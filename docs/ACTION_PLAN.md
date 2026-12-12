@@ -112,42 +112,50 @@ _(Hecho. Vite 8.4.0 + React 19.3.1 + TS 7.0.2 nativo + React Router 8.5.3 + Zod 
 
 > Sin I/O, sin React, sin Firebase. Cobertura objetivo 100 % de ramas. Lugar más barato para encontrar un bug.
 
-### `[ ] DOM-1` · Límites y esquemas
+### `[x] DOM-1` · Límites y esquemas
+_(Hecho. 57 tests: tablas de límites, fecha existente (incluye 1900-02-29 y 2026-04-31), esquemas Zod de cuenta, ejercicio y registro con los mensajes de las specs. Ver BITACORA.md.)_
 **Archivos:** `src/domain/limits.ts`, `src/domain/schemas.ts` + tests
 **Referencia:** `specs/000-fundaciones/tech.md` §4
 **DoD:** tablas de límites (máximo pasa / máximo + 1 falla) para cada campo · fecha existente (`2024-02-29` sí, `2026-02-29` no, `2026-1-01` no) · email normalizado · regex de alias con `\p{L}`.
 
-### `[ ] DOM-2` · Errores
+### `[x] DOM-2` · Errores
+_(Hecho. 20 tests: los 11 códigos con su mensaje literal, `EMAIL_TAKEN` marca `fields.email`, `fromZodError` y `toAppError` (FUN-A10). Ver BITACORA.md.)_
 **Archivos:** `src/domain/errors.ts` + test
 **Referencia:** `000 tech` §5 (catálogo completo, textos exactos)
 **DoD:** `AppError` tipado con `code` · un test por código con su mensaje literal · `fromZod()` arma `fields`.
 
-### `[ ] DOM-3` · Formato es-AR y fecha local
+### `[x] DOM-3` · Formato es-AR y fecha local
+_(Hecho. 21 tests. `todayLocal` probado con TZ de Buenos Aires a las 22:30; mutación a UTC detectada. Ver BITACORA.md.)_
 **Archivos:** `src/domain/format.ts` + test
 **Contenido:** `parseDecimal` (coma o punto), `formatKg` (máx. 2 decimales, `56,25`), `formatDate` (`dd/mm/aaaa`), `todayLocal()` (nunca UTC).
 **DoD:** casos con TZ forzada a `America/Argentina/Buenos_Aires` y a `UTC` cerca de medianoche.
 
-### `[ ] DOM-4` · Alias desde perfil de Google
+### `[x] DOM-4` · Alias desde perfil de Google
+_(Hecho. 12 tests, incluidos NFC con tilde combinante y corte sin partir pares sustitutos; dos mutaciones detectadas. Ver BITACORA.md.)_
 **Archivos:** `src/domain/alias.ts` + test
 **Referencia:** `specs/001-identidad/tech.md` §4, IDN-A10
 **DoD:** nombre con emojis, sin nombre (usa lo previo al @), colapso de espacios, recorte a 40, fallback "Atleta".
 
-### `[ ] DOM-5` · Ejercicios
+### `[x] DOM-5` · Ejercicios
+_(Hecho. 25 tests: precarga, orden con colación `es`, imagen de técnica con guarda de prototipo (mutación detectada) y `toListItem`. Modelos en `src/domain/models.ts`. Ver BITACORA.md.)_
 **Archivos:** `src/domain/exercises.ts`, `src/domain/defaults.ts` + tests
 **Referencia:** `specs/003-ejercicios/tech.md` §1, EJE-A1, A4, A21
 **DoD:** 11 ejercicios precargados con RM inicial 20 kg · orden alfabético sin mayúsculas ni acentos · `techniqueImageFor(name)` matchea ignorando mayúsculas y espacios en extremos.
 
-### `[ ] DOM-6` · Registros y vigente
+### `[x] DOM-6` · Registros y vigente
+_(Hecho. 31 tests: orden y desempate (mutación detectada), vigente, modo gimnástico, único registro y payload del formulario. Ver BITACORA.md.)_
 **Archivos:** `src/domain/entries.ts` + test
 **Referencia:** `specs/004-registros/tech.md` §1, REG-A5–A7
 **DoD:** `currentOf(entries)` (fecha desc, luego `createdAt` desc) · parseo de formulario por modo (gimnástico descarta kg, común descarta reps) · `canRemoveEntry` (no el único).
 
-### `[ ] DOM-7` · Calculadora y nivel de carga
+### `[x] DOM-7` · Calculadora y nivel de carga
+_(Hecho. 37 tests: casos literales de CAL-A9, % personalizado 1–200 con "—", chips, preferencia `bv-round` y `loadLevel`. Ver BITACORA.md.)_
 **Archivos:** `src/domain/calculator.ts`, `src/domain/load.ts` + tests
 **Referencia:** `specs/005-calculadora/tech.md` §1–2, `design-system/03-carga.md`
 **DoD:** casos CAL-A9 literales (85 % de 100 = 85; 80 % de 72,5 con 2,5 = 57,5; `56,25000000000001` → `56,25`) · redondeo Exacto/1,25/2,5/5 · % libre >0 y ≤200 · `loadLevel(pct)` con los cortes 60/75/85/94 de la tabla.
 
-### `[ ] DOM-8` · Acento derivado
+### `[x] DOM-8` · Acento derivado
+_(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` sigue la regla escrita contra `raised` en ambos temas y no los hex de la tabla. Desvío en BITACORA.md.)_
 **Archivos:** `src/domain/accent.ts` + test
 **Referencia:** `design-system/02-acento.md`
 **DoD:** los 5 acentos · `accent-ink` iterado hasta ≥ 4,5:1 contra `surface` y `raised` en ambos temas · test de contraste WCAG para cada par de la tabla de `design-system/README.md`.
@@ -161,7 +169,7 @@ _(Hecho. Vite 8.4.0 + React 19.3.1 + TS 7.0.2 nativo + React Router 8.5.3 + Zod 
 ### `[ ] UI-1` · Tokens, fuentes y anti-parpadeo
 **Archivos:** `src/styles/{tokens.css,bundle.css,fonts.css}`, `public/fonts/*.woff2`, `public/theme-init.js`, `index.html`
 **Referencia:** `design-system/04-implementacion.md` §1–3, `specs/007-apariencia-instalable/tech.md` §1–2
-**Cómo:** copiar tokens y bundle desde `design-system/` (fuente de verdad, no editar la copia a mano: script `pnpm sync:ds`). Archivo 400/500/600 e IBM Plex Mono 500/600 **self-hosted** (CSP `'self'` + offline). `theme-init.js` síncrono en `<head>`: lee `bv-theme` / `prefers-color-scheme`, aplica `data-theme`, `theme-color` y el acento con la misma matemática que `DOM-8`.
+**Cómo:** actualizar primero `accent-ink` en `design-system/tokens.css` y `02-acento.md` con los valores de `DOM-8` (ver bitácora). Copiar tokens y bundle desde `design-system/` (fuente de verdad, no editar la copia a mano: script `pnpm sync:ds`). Archivo 400/500/600 e IBM Plex Mono 500/600 **self-hosted** (CSP `'self'` + offline). `theme-init.js` síncrono en `<head>`: lee `bv-theme` / `prefers-color-scheme`, aplica `data-theme`, `theme-color` y el acento con la misma matemática que `DOM-8`.
 **DoD:** APA-A1, A2 · test de paridad: `theme-init.js` y `accent.ts` producen las mismas variables · sin FOUC en recarga con throttling (verificación manual con `chrome-devtools`).
 
 ### `[ ] UI-2` · Componentes base

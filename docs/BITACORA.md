@@ -14,6 +14,33 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DOM-1` a `DOM-8` — Dominio puro
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, un commit por tarea.
+
+Toda la lógica sin I/O que necesitan las pantallas y la capa de datos: límites y esquemas, errores, formato, alias, ejercicios, registros, calculadora, nivel de carga y acento. 250 tests de dominio, cada uno visto fallar antes de existir el código, y al menos una mutación por módulo con lógica no trivial.
+
+**Decisiones:**
+- **`accent-ink` sigue la regla escrita del design system, no los hex de su tabla.** La tabla de `design-system/02-acento.md` no sale de su propia regla («oscurecer hacia negro hasta 4,5:1»): verde (`#00810d`) y magenta (`#ca00b1`) no se alcanzan con ninguna mezcla hacia negro, y cian y rojo quedan uno o dos puntos más oscuros de lo necesario. Se implementó la regla con pasos de 1 %. `accent` y `accent-strong` sí coinciden exacto con la tabla, y `on-accent` es `#0a0a0a` en los cinco.
+- **`accent-ink` se mide contra `raised` también en oscuro.** El design system lo mide contra `surface` en oscuro, y con eso el rojo queda en **4,29:1 sobre `raised`**, por debajo de AA, aunque `tokens.css` dice que llega a 4,5 «sobre base, surface y raised». Medido contra el peor fondo, el rojo oscuro pasa de `#ff1a1a` a `#ff2f2f`; los otros cuatro no cambian. Valores resultantes (claro / oscuro): cian `#007b91` / `#1adcff`, verde `#00820c` / `#1aff2f`, magenta `#cc00b4` / `#ff1ae4`, rojo `#e00000` / `#ff2f2f`, lima `#627800` / `#d5ff1a`.
+- **Mensajes de validación de cuenta** («Entre 2 y 40 caracteres», «Ingresá un email válido», «Entre 8 y 128 caracteres», «Ingresá tu contraseña»): las specs no los fijan. El login no revela reglas de longitud; solo pide que haya contraseña.
+- **`Infinity` y `NaN` como kg dan «Ingresá un número mayor a 0»**, no «Valor fuera de rango»: Zod 4 los trata como no-número y no son algo que la persona tipee.
+- **`registerSchema` muestra todos los errores juntos sin configuración extra:** en Zod 4 el `refine` del objeto corre aunque fallen longitudes de otros campos. Se había agregado `when`, la mutación mostró que sobraba y se sacó.
+- **Guarda de prototipo en `techniqueImageFor`** (`Object.hasOwn`): sin ella, un ejercicio llamado «constructor» encontraba algo. Misma lección que `SH-2` de bv-bahia-archers-league.
+- **`vi.stubEnv('TZ')` en vez de `@types/node`** para probar la fecha local: una dependencia menos.
+- **`buildEntryPayload` lanza `AppError` `VALIDATION`** en vez de devolver un resultado: la UI ya maneja errores de campo así para todo lo demás.
+- **Modelos en `src/domain/models.ts`** (`Exercise`, `RmEntry`, `Current`, `ExerciseListItem`); `createdAt` de un registro en milisegundos.
+
+**Desvíos:** `design-system/02-acento.md` y el comentario de `--accent-ink` en `tokens.css` quedan desactualizados respecto de los valores de runtime; se corrigen en `UI-1`, cuando se copia `tokens.css` a `src/styles/` y se escribe el test de paridad con `theme-init.js`.
+
+**Tests:** 251 en total (250 de dominio + el de la app). Mutaciones probadas y detectadas: `todayLocal` con UTC, `normalize` y corte de sustitutos en el alias, `hasOwn` en imágenes, desempate por `createdAt`, resultado con % inválido.
+
+**Deuda:**
+- Actualizar la tabla de `design-system/02-acento.md` y `tokens.css` con los `accent-ink` nuevos → `UI-1`.
+- `pnpm test` sigue sin emuladores → `INF-2` (Java 21).
+
+---
+
 ## 2026-12-12 · `INF-1` — Repositorio, dependencias y gate
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
