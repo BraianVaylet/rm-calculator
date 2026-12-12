@@ -56,6 +56,11 @@ describe('tokens.css', () => {
 });
 
 describe('bundle.css', () => {
+  it('la opción de Segmented llega al mínimo táctil (decisión UI-2)', () => {
+    const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
+  });
+
   it('no tiene colores crudos: todo valor de color es un token (Art. II)', () => {
     const withoutComments = bundle.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(withoutComments.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();

@@ -14,6 +14,20 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · Decisión — Segmented a 44 px
+
+**Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
+
+La opción de `Segmented` pasa de 32 px a `size-control-md` (44 px), el mínimo táctil de la regla 9 de `CLAUDE.md`: es el selector de redondeo de la calculadora y se toca con una mano entre series. La pista queda en 50 px.
+
+**Cambios:** `design-system/components/bundle.css` (`.bv-segmented label`) y la regla nueva en `design-system/components/Segmented/README.md`; copia resincronizada con `pnpm sync:ds`. Un test en `src/styles/styles.test.ts` exige el token en la copia, y el de igualdad de copias obliga a que el original diga lo mismo.
+
+**Verificado:** en el navegador integrado a 360 px, las cuatro opciones miden 44 px.
+
+**Sin cambio:** IconButton y Button `sm` (36 px) siguen como los fija su README. Los dos arreglos de `app.css` (margen del mensaje de Field y color del spinner en un botón) siguen sin subir a `design-system/`.
+
+---
+
 ## 2026-12-12 · `UI-2` — Componentes base
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
@@ -40,7 +54,7 @@ Button, IconButton, Spinner, Field y Check, Card, Alert, Badge, Skeleton, EmptyS
 
 **Deuda:**
 - Subir los dos arreglos de `app.css` a `design-system/components/bundle.css` y resincronizar → cuando se registre la decisión.
-- Altura de Segmented → decisión del autor antes de `FE-4` (calculadora).
+- ~~Altura de Segmented~~ → resuelta (44 px), ver entrada siguiente.
 - `ButtonLink` (un `<a>` con las clases de Button) → `UI-3`, cuando haya router.
 
 ---

@@ -177,7 +177,7 @@ _(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` 
 **Archivos:** `src/ui/{Button,IconButton,Field,Card,Alert,Badge,Spinner,Skeleton,EmptyState,BackLink,Segmented,Modal,ConfirmDialog,Icons,Logo}.tsx` + tests de los que tienen comportamiento
 **Referencia:** `design-system/components/*/README.md` (+ `preview.html` como referencia visual)
 **DoD:** Button `loading` → `aria-disabled` y sin doble disparo · Field con label asociado y error/hint · Modal cierra con Escape y tocando afuera, bloquea scroll, atrapa el foco · ConfirmDialog con loading · íconos de `design-system/assets/Icons` inline con `currentColor` · cada uno revisado en claro/oscuro.
-**Resultado (2026-12-12):** 15 componentes en `src/ui/` con 72 tests. Modal sobre `<dialog>` nativo con `showModal()`; íconos con test de paridad contra los SVG del design system; adaptaciones propias en `src/styles/app.css`. Verificado en el navegador integrado a 320, 360 y 720 px, claro y oscuro. Pendiente de decisión: Segmented mide 32 px de alto (ver bitácora).
+**Resultado (2026-12-12):** 15 componentes en `src/ui/` con 72 tests. Modal sobre `<dialog>` nativo con `showModal()`; íconos con test de paridad contra los SVG del design system; adaptaciones propias en `src/styles/app.css`. Verificado en el navegador integrado a 320, 360 y 720 px, claro y oscuro. Segmented subido a 44 px por decisión del autor (ver bitácora).
 
 ### `[ ] UI-3` · Shells, router y guardas
 **Archivos:** `src/app/{router.tsx,guards.tsx,AppLayout.tsx}`, `src/ui/{AuthLayout,AppHeader,AccentPicker,ThemeToggle}.tsx`, `src/pages/NotFound.tsx`

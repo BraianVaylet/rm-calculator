@@ -310,7 +310,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: var(--size-control-md); /* Mínimo táctil: se elige con una mano entre series. */
   padding-inline: var(--space-3);
   border-radius: 6px;
   font-family: var(--font-mono);
