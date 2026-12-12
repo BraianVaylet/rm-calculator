@@ -1,5 +1,5 @@
 import { defineConfig, mergeConfig } from 'vitest/config';
-import viteConfig from './vite.config';
+import viteConfig from './vite.config.ts';
 
 // Proyectos: `unit` corre sin red. El proyecto `emulator` (reglas e
 // integración contra Firebase Emulator Suite) se suma en INF-2.
