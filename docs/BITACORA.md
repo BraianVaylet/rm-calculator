@@ -14,6 +14,30 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-5` — Cuenta sobre Firestore: precarga y borrado
+
+**Autor:** Claude Opus 5.5 (repositorio, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.
+
+`AccountRepository` ya escribe en Firestore: precarga de la cuenta nueva, lectura del perfil y borrado de todos los datos. La app lo usa; ejercicios sigue provisorio hasta DATA-6.
+
+**Decisiones:**
+- **`deleteAllData` no borra la identidad.** El DoD decía «luego `user.delete()` con `REAUTH_REQUIRED`», pero eso ya es `AuthService.deleteAccount` (DATA-4) y 002 tech §2 lo orquesta en la pantalla: reautenticar → borrar datos → borrar identidad. Así cada puerto hace una cosa.
+- **Se borra hijos → padres** (registros, ejercicios, perfil). Si se corta a mitad no quedan registros colgando de un ejercicio borrado, y reintentar termina el trabajo.
+- **Lotes de ≤ 500 aunque Firestore ya no lo exija.** El límite de 500 escrituras por lote se levantó en la plataforma y el emulador acepta más; se mantiene por spec y para no depender de eso. Como el emulador no lo deja ver, el tamaño y el orden se prueban con Firestore simulado.
+- **Errores de Firestore → `AppError`**: `unavailable`/`deadline-exceeded` son `NETWORK`; el resto (reglas incluidas) es `ERROR`.
+- **El alias se valida antes de la transacción** y el error sale en `fields.alias`.
+
+**Tests:** 7 de integración contra el emulador con las reglas reales: precarga completa, dos llamadas en paralelo → una sola precarga, alias inválido sin escrituras, borrado de 521 registros, otra persona intacta, error mapeado. Más 3 unit del borrado (tamaño de lote y orden) y 8 del mapeo. La integración y el mapeo se vieron fallar primero. 6 mutaciones: el primer intento dejó vivas dos (tamaño de lote y orden, invisibles en el emulador); con los tests unit, las 6 detectadas. En el navegador, con caché persistente multi-pestaña: precarga 454 ms, «ya existe» 55 ms.
+
+**Desvíos:** el contrato de datos (`runDataContract`) no corre todavía contra Firebase: sus casos de cuenta verifican con `watchList`, que llega en DATA-6. Hasta entonces la integración lee Firestore directo.
+
+**Deuda:**
+- Dos precargas en paralelo tardan ~4,7 s (la segunda transacción choca, 409, y reintenta con espera). Correcto, pero lento: la guarda contra el doble toque de `useAuthAction` (FE-1) evita ese caso.
+- Correr el contrato completo contra Firebase: `DATA-6`.
+- `/security-review` antes de mergear a `main`.
+
+---
+
 ## 2026-12-12 · `DATA-4` — Login sobre Firebase Auth
 
 **Autor:** Claude Opus 5.5 (servicio, mapeo de errores, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.

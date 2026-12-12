@@ -1,16 +1,10 @@
 import { AppError } from '../domain/errors';
-import type { AccountRepository, ExercisesRepository } from './ports';
+import type { ExercisesRepository } from './ports';
 
-// PROVISORIO hasta DATA-5 (cuenta) y DATA-6 (ejercicios): repositorios sin
-// backend. La sesión ya es real (DATA-4); cualquier operación de datos falla
-// con ERROR hasta que estén los adaptadores.
+// PROVISORIO hasta DATA-6: repositorio de ejercicios sin backend. Sesión
+// (DATA-4) y cuenta (DATA-5) ya son reales; toda operación de ejercicios falla
+// con ERROR hasta que esté el adaptador.
 const unavailable = () => Promise.reject(new AppError('ERROR'));
-
-export const pendingAccount: AccountRepository = {
-  ensureSeeded: unavailable,
-  getProfile: unavailable,
-  deleteAllData: unavailable,
-};
 
 const failWatch = (onError: (error: AppError) => void) => {
   queueMicrotask(() => onError(new AppError('ERROR')));

@@ -1,10 +1,11 @@
-import { pendingAccount, pendingExercises } from '../pending';
+import { pendingExercises } from '../pending';
 import type { Repositories } from '../RepositoriesContext';
+import { createAccountRepository } from './accountRepository';
 import { type FirebaseServices, getFirebase } from './app';
 import { createAuthService } from './authService';
 
-// Raíz de composición de los adaptadores Firebase. Cuenta y ejercicios siguen
-// provisorios hasta DATA-5 y DATA-6.
+// Raíz de composición de los adaptadores Firebase. Ejercicios sigue provisorio
+// hasta DATA-6.
 
 /** La PWA corre instalada: display-mode standalone, o `navigator.standalone` en iOS. */
 export function isStandaloneDisplay(): boolean {
@@ -21,7 +22,7 @@ export function createFirebaseRepositories(
       clearLocalData: () => services.clearLocalData(),
       isStandalone: isStandaloneDisplay,
     }),
-    account: pendingAccount,
+    account: createAccountRepository(services),
     exercises: () => pendingExercises,
   };
 }

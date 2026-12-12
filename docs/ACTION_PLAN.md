@@ -223,7 +223,8 @@ _(Hecho. `createAuthService` sobre Firebase Auth con mapeo completo a `AppError`
 **Referencia:** `specs/001-identidad/tech.md` completo, `002 tech` §2 (reauth)
 **DoD:** registro con email + verificación enviada · Google con popup, **redirect** en standalone o popup bloqueado · cancelación → `null` sin error · `sendPasswordReset` resuelve igual exista o no · mapeo de cada error de Firebase a `AppError` (`BAD_CREDENTIALS` único para credencial mala y email inexistente, `USE_ORIGINAL_METHOD`, `RATE_LIMITED`, `NETWORK`) · `signOut` llama `terminate` + `clearIndexedDbPersistence`.
 
-### `[ ] DATA-5` · AccountRepository
+### `[x] DATA-5` · AccountRepository
+_(Hecho. `createAccountRepository`: precarga en una transacción (perfil + 11 ejercicios + 11 registros), `getProfile` y `deleteAllData` registros → ejercicios → perfil en lotes de ≤ 500. Borrar la identidad queda en `AuthService.deleteAccount` (DATA-4), orquestado en FE. La app ya usa el repositorio real; ejercicios sigue provisorio. 18 tests nuevos (11 unit + 7 de integración), 683 en total. 6 mutaciones, todas detectadas. Verificado en el navegador con caché persistente. Ver BITACORA.md.)_
 **Archivos:** `src/data/firebase/accountRepository.ts` + test de integración
 **Referencia:** `003 tech` §3 (`ensureSeeded`), `002 tech` §2 (`deleteAllData`)
 **DoD:** precarga idempotente en transacción (doble llamada concurrente → 11 ejercicios, no 22) · `deleteAllData` borra entries → exercises → user en lotes de ≤ 500 · luego `user.delete()` con `REAUTH_REQUIRED` mapeado.
