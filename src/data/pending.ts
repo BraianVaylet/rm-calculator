@@ -1,27 +1,12 @@
 import { AppError } from '../domain/errors';
-import type { AccountRepository, AuthService, ExercisesRepository } from './ports';
-import type { Repositories } from './RepositoriesContext';
+import type { AccountRepository, ExercisesRepository } from './ports';
 
-// PROVISORIO hasta DATA-3/DATA-4: implementaciones sin backend para que la app
-// arranque con el router y las guardas. La sesión nunca se abre, así que los
-// repositorios de datos no llegan a usarse; si se usaran, fallan con ERROR.
+// PROVISORIO hasta DATA-5 (cuenta) y DATA-6 (ejercicios): repositorios sin
+// backend. La sesión ya es real (DATA-4); cualquier operación de datos falla
+// con ERROR hasta que estén los adaptadores.
 const unavailable = () => Promise.reject(new AppError('ERROR'));
 
-const pendingAuth: AuthService = {
-  onChange(callback) {
-    callback(null);
-    return () => {};
-  },
-  registerWithEmail: unavailable,
-  signInWithEmail: unavailable,
-  signInWithGoogle: unavailable,
-  sendPasswordReset: unavailable,
-  reauthenticate: unavailable,
-  signOut: () => Promise.resolve(),
-  deleteAccount: unavailable,
-};
-
-const pendingAccount: AccountRepository = {
+export const pendingAccount: AccountRepository = {
   ensureSeeded: unavailable,
   getProfile: unavailable,
   deleteAllData: unavailable,
@@ -32,7 +17,7 @@ const failWatch = (onError: (error: AppError) => void) => {
   return () => {};
 };
 
-const pendingExercises: ExercisesRepository = {
+export const pendingExercises: ExercisesRepository = {
   watchList: (_onData, onError) => failWatch(onError),
   watchDetail: (_id, _onData, onError) => failWatch(onError),
   create: unavailable,
@@ -42,10 +27,4 @@ const pendingExercises: ExercisesRepository = {
   addEntry: unavailable,
   updateEntry: unavailable,
   removeEntry: unavailable,
-};
-
-export const pendingRepositories: Repositories = {
-  auth: pendingAuth,
-  account: pendingAccount,
-  exercises: () => pendingExercises,
 };

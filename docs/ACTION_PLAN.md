@@ -217,7 +217,8 @@ _(Hecho. R1–R5 en `firestore.rules`: dueño, campos exactos, tipos, límites, 
 **Modelo:** `users/{uid}`, `users/{uid}/exercises/{exerciseId}`, `users/{uid}/exercises/{exerciseId}/entries/{entryId}`.
 **DoD:** matriz dueño / otro usuario / anónimo × get / list / create / update / delete para cada colección · tablas de límites importadas de `src/domain/limits.ts` (máx. pasa, máx.+1 falla) · `createdAt`/`updatedAt` = `request.time` · campos extra rechazados · `createdAt` inmutable · consultas cruzadas (collection group) negadas.
 
-### `[ ] DATA-4` · AuthService ⭐
+### `[x] DATA-4` · AuthService ⭐
+_(Hecho. `createAuthService` sobre Firebase Auth con mapeo completo a `AppError`, Google por popup o redirect (instalada / popup bloqueado), cancelación → `null`, reset anti-enumeración y logout/baja que cierran Firestore y borran su IndexedDB. La app ya arranca con el AuthService real; cuenta y ejercicios siguen provisorios. 50 tests nuevos (42 unit + 8 de integración con el emulador), 665 en total. 9 mutaciones, todas detectadas. Verificado en el navegador contra emuladores. Ver BITACORA.md.)_
 **Archivos:** `src/data/firebase/authService.ts`, `src/data/firebase/authErrors.ts` + tests (unit del mapeo + integración con emulador)
 **Referencia:** `specs/001-identidad/tech.md` completo, `002 tech` §2 (reauth)
 **DoD:** registro con email + verificación enviada · Google con popup, **redirect** en standalone o popup bloqueado · cancelación → `null` sin error · `sendPasswordReset` resuelve igual exista o no · mapeo de cada error de Firebase a `AppError` (`BAD_CREDENTIALS` único para credencial mala y email inexistente, `USE_ORIGINAL_METHOD`, `RATE_LIMITED`, `NETWORK`) · `signOut` llama `terminate` + `clearIndexedDbPersistence`.

@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-4` — Login sobre Firebase Auth
+
+**Autor:** Claude Opus 5.5 (servicio, mapeo de errores, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.
+
+El puerto `AuthService` ya habla con Firebase Auth: email y contraseña, Google, recuperación, reautenticación, cierre de sesión y baja. `main.tsx` usa el servicio real; cuenta y ejercicios siguen provisorios hasta DATA-5/6.
+
+**Decisiones:**
+- **Cancelar Google devuelve `null`, no `CANCELLED`.** Lo dice el puerto y el DoD; 001 tech §4 hablaba de `CANCELLED` que «la UI ignora». Mismo efecto, menos casos en la UI. En la reautenticación (que no devuelve nada) sí sale `CANCELLED`.
+- **«Usuario no encontrado» y «contraseña mala» se mapean al mismo `BAD_CREDENTIALS`**, también los códigos viejos (`auth/wrong-password`, `auth/user-not-found`) que el emulador sigue usando cuando la protección contra enumeración está apagada.
+- **`auth/weak-password` y `auth/invalid-email` son `VALIDATION` con error de campo**, con los mismos textos de los esquemas Zod (`VALIDATION_MESSAGES` ahora se exporta).
+- **El logout borra los datos locales aunque falle el cierre remoto** (`finally`). La baja, en cambio, borra lo local solo si la cuenta se borró: con `REAUTH_REQUIRED` la persona sigue adentro.
+- **`db` es un getter en `FirebaseServices`.** `clearLocalData()` hace `terminate` + `clearIndexedDbPersistence` y crea una instancia nueva para el próximo login sin recargar. Consecuencia para DATA-5/6: los adaptadores leen `services.db` en cada operación, nunca lo guardan.
+- **La detección de «app instalada» vive en la raíz de composición** (`display-mode: standalone` o `navigator.standalone` de iOS) y se inyecta; el servicio no toca `window`.
+- **El alias no se guarda en Auth** (`updateProfile`): va al perfil de Firestore con `ensureSeeded`, que orquesta la sesión (FE-1).
+
+**Tests:** 42 unit (tabla de códigos → `AppError`; flujos de Google con `firebase/auth` simulado: popup, redirect en standalone, popup bloqueado, tres códigos de cancelación; orden logout → borrado) y 8 de integración contra el emulador (verificación y reset vía el endpoint `oobCodes`, mismo mensaje para clave mala y email inexistente, `onChange`, reautenticación, baja, instancia de Firestore nueva tras el logout). Los unit se vieron fallar primero por el módulo inexistente; la integración se escribió junto con `clearLocalData`, así que se validó con mutaciones: 9, todas detectadas. En el navegador: registro real contra el emulador, email de verificación emitido, y tras el logout desaparece `firestore/[DEFAULT]/demo-rm-calculator/main` de IndexedDB.
+
+**Deuda:**
+- Errores del resultado del redirect de Google (p. ej. `USE_ORIGINAL_METHOD` al volver): nadie llama `getRedirectResult` todavía. Lo resuelve el contexto de sesión en `FE-1`.
+- `ensureSeeded` tras registro y primer login con Google: orquestación en `FE-1`, repositorio en `DATA-5`.
+- Activar «una cuenta por email» y la protección contra enumeración en el proyecto real, y plantillas de email en español: consola de Firebase, `INF-3` 👤.
+- `/security-review` antes de mergear a `main`.
+
+---
+
 ## 2026-12-12 · `DATA-3` — Security Rules de Firestore
 
 **Autor:** Claude Opus 5.5 (reglas, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main` (CLAUDE.md).

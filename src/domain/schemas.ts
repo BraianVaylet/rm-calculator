@@ -4,7 +4,7 @@ import { ALIAS_PATTERN, ISO_DATE_PATTERN, isExistingIsoDate, LIMITS } from './li
 // Esquemas de la capa cliente (UX y forma). La autoridad final son las
 // Security Rules, que se testean contra los mismos LIMITS (Art. IV.3).
 
-const MSG = {
+export const VALIDATION_MESSAGES = {
   aliasLength: `Entre ${LIMITS.alias.min} y ${LIMITS.alias.max} caracteres`,
   aliasPattern: 'Solo letras, números, espacios, punto, guion y guion bajo',
   email: 'Ingresá un email válido',
@@ -21,6 +21,7 @@ const MSG = {
   commentMax: `Máximo ${LIMITS.comment.max} caracteres`,
   observacionMax: `Máximo ${LIMITS.observacion.max} caracteres`,
 } as const;
+const MSG = VALIDATION_MESSAGES;
 
 /** Texto opcional: recorta, limita, y vacío / ausente se guarda como `null`. */
 const optionalText = (max: number, message: string) =>
