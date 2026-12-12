@@ -1,0 +1,45 @@
+/*
+ * Adaptaciones propias sobre el design system. Solo var(--token): nunca hex ni
+ * funciones de color. Lo visual vive en bundle.css (copia, no se edita a mano).
+ */
+
+/*
+ * <dialog> nativo (src/ui/Modal.tsx): capa transparente a pantalla completa que
+ * envuelve al .bv-modal de bundle.css (velo + hoja). Se anulan los estilos de
+ * agente de usuario y se contiene el scroll sin tocar html ni body.
+ * Sin `display`: el <dialog> cerrado lo oculta el navegador.
+ */
+.bv-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.bv-dialog::backdrop {
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/*
+ * Huecos de bundle.css (pendiente subirlos a design-system/, ver bitácora UI-2):
+ * - El mensaje del campo es un <p> y hereda el margen del navegador; el espacio
+ *   lo da el gap de .bv-field.
+ * - .bv-spinner fija ink-muted, pero su README pide heredar el color del padre
+ *   (on-accent dentro de un primario).
+ */
+.bv-field__error,
+.bv-field__help {
+  margin: 0;
+}
+
+.bv-button .bv-spinner {
+  color: inherit;
+}

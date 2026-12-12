@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import dsBundle from '../../design-system/components/bundle.css?raw';
 import dsTokens from '../../design-system/tokens.css?raw';
 import { deriveAccent, type Theme } from '../domain/accent';
+import app from './app.css?raw';
 import bundle from './bundle.css?raw';
 import tokens from './tokens.css?raw';
 
@@ -58,5 +59,33 @@ describe('bundle.css', () => {
   it('no tiene colores crudos: todo valor de color es un token (Art. II)', () => {
     const withoutComments = bundle.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(withoutComments.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();
+  });
+});
+
+describe('app.css (adaptaciones propias)', () => {
+  const css = app.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('trae contenido y no tiene colores crudos ni funciones de color', () => {
+    expect(app.length).toBeGreaterThan(200);
+    expect(css.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();
+    expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla|oklch)\(/i);
+  });
+
+  it('no pisa el display del <dialog> cerrado', () => {
+    // Un display sin [open] mostraría el diálogo cerrado.
+    expect(css).not.toMatch(/\.bv-dialog\s*\{[^}]*display\s*:/);
+  });
+
+  it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {
+    expect(css).not.toMatch(/(^|[\s,}])(html|body)\s*\{[^}]*overflow/);
+    expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);
+  });
+
+  it('el mensaje del campo no suma margen al gap de .bv-field', () => {
+    expect(css).toMatch(/\.bv-field__error,\s*\.bv-field__help\s*\{[^}]*margin:\s*0/);
+  });
+
+  it('el spinner dentro de un botón hereda su color (on-accent en el primario)', () => {
+    expect(css).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
   });
 });
