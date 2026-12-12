@@ -14,6 +14,37 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `UI-2` — Componentes base
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Button, IconButton, Spinner, Field y Check, Card, Alert, Badge, Skeleton, EmptyState, BackLink, Segmented, Modal, ConfirmDialog, Icons y Logo, todos sobre las clases de `bundle.css`. Los que tienen comportamiento se escribieron test primero; las guardas críticas se probaron con mutaciones.
+
+**Decisiones:**
+- **Modal sobre `<dialog>` nativo con `showModal()`** (guía `dialog` de modern-web-guidance): el navegador pone la página inerte, atrapa el foco, maneja Escape y devuelve el foco al disparador; sin `role`, `aria-modal` ni trampa de foco a mano. El `<dialog>` es una capa transparente a pantalla completa que envuelve el `.bv-modal` de `bundle.css`, así el velo y la hoja (abajo en teléfono, centrada desde 640 px) salen del design system sin tocarlo, y el toque en el velo cierra también en Safari, que no soporta `closedby`. Un arrastre que empieza en el panel y termina en el velo no cierra.
+- **Sin bloqueo de scroll en `html`/`body`.** La guía lo prohíbe (salto de layout, rompe `sticky`); se contiene con `overscroll-behavior` en el diálogo y su `::backdrop`. Es mejora progresiva: en Safari el scroll sobre el velo todavía puede mover la página de atrás, aunque esté inerte.
+- **El modal es controlado por el padre** (`open` / `onClose`): Escape, el velo y «Cerrar» piden cierre, el padre decide. Con `dismissible={false}` (un ConfirmDialog en carga) se ignoran los tres.
+- **La acción segura recibe el foco con `data-autofocus`**: React no escribe el atributo `autofocus` en el DOM, así que `showModal()` enfocaba «Cerrar». Visto en el navegador: el foco cae en «Cancelar».
+- **Button en carga queda `aria-disabled`, no `disabled`**: sigue enfocable y anuncia su etiqueta («Guardando…»). El componente frena el clic además del CSS, porque `pointer-events: none` no detiene el teclado ni el Enter de un campo, que dispara un clic sintético en el submit. La mutación que quita ese `preventDefault` hace fallar el test del formulario.
+- **Field con render-prop** (`{(control) => <input {...control} />}`) en vez de `cloneElement`: se ve qué recibe el control y sirve igual para input, textarea y select. Con error, la ayuda desaparece y el error describe al control.
+- **Íconos inline con test de paridad** contra `design-system/assets/Icons/*.svg`: un ícono que se desvía del set falla.
+- **`src/styles/app.css` para adaptaciones propias**: solo tokens, con test que prohíbe hex y funciones de color.
+
+**Desvíos (huecos de `bundle.css`, corregidos en `app.css`, pendientes de subir a `design-system/`):**
+- `.bv-field__error` y `.bv-field__help` son `<p>` sin `margin: 0`: el mensaje quedaba a 19 px del control en vez de los 6 px del `gap` de `.bv-field`. El preview del design system tiene el mismo hueco.
+- `.bv-spinner` fija `color: var(--ink-muted)`, pero su README pide heredar el color del padre (`on-accent` dentro de un primario). Dentro de un botón ahora hereda.
+
+**Para decidir (👤):** la opción de **Segmented mide 32 px** de alto (38 con la pista), por debajo del mínimo táctil de 44 px de la regla 9 de `CLAUDE.md`. Es el selector de redondeo de la calculadora, que se usa con una mano entre series. IconButton (36 px) y Button `sm` (36 px) también quedan abajo, pero sus README lo fijan a propósito. No se tocó el design system sin decisión.
+
+**Tests:** 351 en total (72 de componentes). jsdom no implementa `showModal`: shim mínimo en `src/test/dialog.ts`; el foco atrapado, Escape, la devolución del foco y el velo se verificaron en el navegador integrado. Mutaciones detectadas: submit en carga, nombres compartidos entre dos Segmented, velo sin la guarda de arrastre, `dismissible` ignorado, foco inicial, coordenada de un ícono.
+
+**Deuda:**
+- Subir los dos arreglos de `app.css` a `design-system/components/bundle.css` y resincronizar → cuando se registre la decisión.
+- Altura de Segmented → decisión del autor antes de `FE-4` (calculadora).
+- `ButtonLink` (un `<a>` con las clases de Button) → `UI-3`, cuando haya router.
+
+---
+
 ## 2026-12-12 · `UI-1` — Tokens, fuentes y anti-parpadeo
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.

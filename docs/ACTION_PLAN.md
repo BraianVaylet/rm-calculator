@@ -173,10 +173,11 @@ _(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` 
 **DoD:** APA-A1, A2 · test de paridad: `theme-init.js` y `accent.ts` producen las mismas variables · sin FOUC en recarga con throttling (verificación manual con `chrome-devtools`).
 **Resultado (2026-12-12):** `accent-ink` corregido en `design-system/` (aprobado), copias con `pnpm sync:ds` y test de igualdad, fuentes con Fontsource (5 woff2, ~73 KB), `public/theme-init.js` con paridad 5 acentos × 2 temas. Verificado en el navegador integrado: el script corre antes del bundle y aplica tema, `theme-color` y acento guardados. La recarga con throttling queda para `REL-1` (ver bitácora).
 
-### `[ ] UI-2` · Componentes base
+### `[x] UI-2` · Componentes base
 **Archivos:** `src/ui/{Button,IconButton,Field,Card,Alert,Badge,Spinner,Skeleton,EmptyState,BackLink,Segmented,Modal,ConfirmDialog,Icons,Logo}.tsx` + tests de los que tienen comportamiento
 **Referencia:** `design-system/components/*/README.md` (+ `preview.html` como referencia visual)
 **DoD:** Button `loading` → `aria-disabled` y sin doble disparo · Field con label asociado y error/hint · Modal cierra con Escape y tocando afuera, bloquea scroll, atrapa el foco · ConfirmDialog con loading · íconos de `design-system/assets/Icons` inline con `currentColor` · cada uno revisado en claro/oscuro.
+**Resultado (2026-12-12):** 15 componentes en `src/ui/` con 72 tests. Modal sobre `<dialog>` nativo con `showModal()`; íconos con test de paridad contra los SVG del design system; adaptaciones propias en `src/styles/app.css`. Verificado en el navegador integrado a 320, 360 y 720 px, claro y oscuro. Pendiente de decisión: Segmented mide 32 px de alto (ver bitácora).
 
 ### `[ ] UI-3` · Shells, router y guardas
 **Archivos:** `src/app/{router.tsx,guards.tsx,AppLayout.tsx}`, `src/ui/{AuthLayout,AppHeader,AccentPicker,ThemeToggle}.tsx`, `src/pages/NotFound.tsx`
