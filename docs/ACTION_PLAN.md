@@ -75,7 +75,8 @@ _(Hecho. Vite 8.4.0 + React 19.3.1 + TS 7.0.2 nativo + React Router 8.5.3 + Zod 
 **Scripts:** `dev`, `build`, `preview`, `typecheck`, `lint`, `test` (todo, con emuladores), `test:unit` (sin emuladores), `emulators`.
 **DoD:** `pnpm install` limpio · `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` en verde con un test trivial · `pnpm dev` levanta en :5173 · versiones fijadas · `.env.example` con todas las `VITE_FIREBASE_*`.
 
-### `[ ] INF-2` · Firebase local (emuladores)
+### `[x] INF-2` · Firebase local (emuladores)
+_(Hecho. firebase-tools 15.37.0, firebase 13.4.0 y @firebase/rules-unit-testing 6.0.0 (las versiones del plan tenían menos de dos semanas). `demo-rm-calculator`, deny-all, proyecto Vitest `emulator`. `pnpm test` = `emulators:exec` con 487 tests (483 unit + 4 emulator); `pnpm emulators` levanta auth :9099, firestore :8080, hosting :5000 y UI :4000. Mutación probada: dejar leer al dueño hace fallar el test de reglas. Ver BITACORA.md.)_
 **Objetivo:** dev y tests nunca tocan recursos reales (Art. V).
 **Archivos:** `firebase.json`, `.firebaserc`, `firestore.rules` (deny-all), `firestore.indexes.json`, `vitest.workspace.ts` (proyectos `unit` y `emulator`)
 **Prerrequisito 👤:** instalar **Java 21** (el emulador de Firestore lo exige; hoy no está en la máquina).
@@ -196,7 +197,7 @@ _(Hecho. ExerciseRow, HistoryRow, PercentGrid, LoadDial y LoadScale sobre el mar
 # Fase 3 — Puertos y adaptadores Firebase · P0
 
 ### `[x] DATA-1` · Puertos, fakes e inyección
-_(Hecho. `AccountRepository`, `ExercisesRepository`, `WriteResult` y `SnapshotMeta` en `ports.ts`; `MemoryBackend` en memoria con red simulada; contrato compartido `runDataContract` (19 casos) que en DATA-4 corre contra Firestore; `createExerciseSchema` y `domain/commands.ts` para que todas las implementaciones validen igual. 483 tests (+33); 9 mutaciones del fake, todas detectadas (una recién después de reforzar el contrato). Ver BITACORA.md.)_
+_(Hecho. `AccountRepository`, `ExercisesRepository`, `WriteResult` y `SnapshotMeta` en `ports.ts`; `MemoryBackend` en memoria con red simulada; contrato compartido `runDataContract` (19 casos) que en DATA-5/DATA-6 corre contra Firestore; `createExerciseSchema` y `domain/commands.ts` para que todas las implementaciones validen igual. 483 tests (+33); 9 mutaciones del fake, todas detectadas (una recién después de reforzar el contrato). Ver BITACORA.md.)_
 **Ya hecho en `UI-3`:** `AuthService` + `AuthUser` en `ports.ts`, `FakeAuthService` en `src/test/fakes.ts` y `RepositoriesContext` con `auth`. Falta el resto de los puertos y el test de contrato.
 **Archivos:** `src/data/ports.ts`, `src/data/RepositoriesContext.tsx`, `src/test/fakes.ts`
 **Referencia:** `specs/000-fundaciones/tech.md` §2 (firmas exactas: `AuthService`, `AccountRepository`, `ExercisesRepository`, `WriteResult`, `meta.pending`)

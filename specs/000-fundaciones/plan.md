@@ -14,10 +14,10 @@
 | Validación de esquemas | Zod | 4.6.7 |
 | Estilos | CSS propio: `tokens.css` + `bundle.css` de `design-system/` | — |
 | Fuentes | Archivo + IBM Plex Mono self-hosted (Fontsource) | 5.3.0 |
-| Plataforma | Firebase JS SDK modular (Auth, Firestore, App Check) | 13.5.0 |
+| Plataforma | Firebase JS SDK modular (Auth, Firestore, App Check) | 13.4.0 |
 | Tests | Vitest + jsdom + Testing Library | 5.1.2 / 31.2.0 / 16.3.3 |
 | Lint y formato | Biome | 2.6.11 |
-| Emuladores / deploy | `firebase-tools` | 15.39.0 |
+| Emuladores / deploy | `firebase-tools` | 15.37.0 |
 
 Versiones exactas (sin `^`): el lockfile y `package.json` coinciden y una actualización es siempre un cambio explícito (Dependabot en `INF-4`).
 
@@ -46,7 +46,7 @@ Cada una: qué aporta, por qué no a mano, costo. Las de producción son las ún
 | `@biomejs/biome` | Lint + formato en un binario | Reemplaza ESLint + Prettier con una sola dependencia |
 | `@types/react`, `@types/react-dom` | Tipos | Necesarios con `strict` |
 | `firebase-tools` _(INF-2)_ | Emuladores y deploy | Art. V: dev y tests contra emuladores |
-| `@firebase/rules-unit-testing` _(DATA-3)_ | Tests de Security Rules | Art. IV.7 |
+| `@firebase/rules-unit-testing` _(INF-2)_ | Tests de Security Rules | Art. IV.7 |
 | `vite-plugin-pwa` _(FE-8)_ | Service worker con precache e invalidación por hash | Un SW a mano con precache versionado y `navigateFallbackDenylist` es fácil de romper |
 | `@playwright/test` _(TEST-1)_ | E2E con viewports móviles | Criterio de éxito de 000 (≤ 3 toques) |
 

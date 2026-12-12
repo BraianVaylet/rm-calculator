@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `INF-2` — Emuladores de Firebase y tests contra ellos
+
+**Autor:** Claude Opus 5.5 (configuración y tests); el autor instaló Java 21 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Firebase corre local con el proyecto `demo-rm-calculator`, reglas deny-all, y `pnpm test` corre la suite entera dentro de los emuladores.
+
+**Decisiones:**
+- **Java 21 LTS (Temurin).** Es el mínimo de los emuladores y la versión que nombra su documentación. Queda primero en el PATH del sistema, por delante del Java 8 que sigue instalado.
+- **Scripts de instalación de terceros denegados** (`allowBuilds` en `pnpm-workspace.yaml`): `@firebase/util` (autoinit de App Hosting, no se usa), `protobufjs` (chequeo de versiones) y `re2` (binding nativo opcional). Los emuladores y los tests andan sin ellos. pnpm 11 exige decidirlo explícitamente.
+- **`@firebase/rules-unit-testing` entra en INF-2, no en DATA-3.** El DoD de INF-2 pide un test de reglas.
+- **Proyecto `emulator` sin paralelismo entre archivos.** Todos comparten un emulador; `clearFirestore` antes de cada test.
+- **El test de reglas también verifica que el proyecto sea `demo-`.** Si alguien cambia `.firebaserc` a un proyecto real, el gate falla (Art. V).
+- **Reglas y `.firebaserc` se importan con `?raw`.** El proyecto no tiene `@types/node` y no hace falta sumarlo para leer dos archivos.
+
+**Desvíos:**
+- **Versiones más viejas que las del plan:** firebase-tools 15.37.0 (no 15.39.0) y firebase 13.4.0 (no 13.5.0). Las del plan tenían menos de dos semanas; `minimumReleaseAge` las rechaza. Actualizado `specs/000-fundaciones/plan.md`.
+- **Corrección a la entrada de DATA-1:** la deuda del adaptador de ejercicios es de DATA-6 y la de la precarga de DATA-5. Decía DATA-4, que es AuthService.
+
+**Tests:** 4 nuevos en el proyecto `emulator`: proyecto `demo-`, lectura anónima negada, lectura y escritura del dueño negadas. 487 en total. Se vio fallar el de lectura del dueño con una regla que la permite.
+
+**Deuda:**
+- La app de Claude heredó el PATH viejo: hasta reiniciarla, su shell y la config `emulators` de `.claude/launch.json` encuentran Java 8. En una terminal nueva anda.
+- Cabeceras de hosting (CSP, caché, `no-cache` de `theme-init.js`) → INF-3.
+- Reglas reales R1–R5 → DATA-3.
+
+
 ## 2026-12-12 · `DATA-1` — Contratos de datos, fake en memoria y test de contrato
 
 **Autor:** Claude Opus 5.5 (diseño, implementación y tests) · **Estado:** completado en la rama `chore/fundaciones`.
@@ -35,8 +61,8 @@ Quedan definidos los puertos de cuenta y ejercicios, un backend en memoria que l
 **Tests:** 33 nuevos (483 en total). El contrato tiene 19 casos. Cuenta: perfil vacío, precarga de 11 con 20 kg de hoy, idempotencia también en paralelo, borrado total. Ejercicios: alta, orden por nombre con acentos, validaciones sin escritura, modo gimnástico, renombrar, meta sin tocar registros, `current` en alta/edición/borrado de registros, desempate por `createdAt`, `LAST_ENTRY`, borrado, detalle inexistente, confirmación vista por un observador ya suscripto. Más 7 casos propios del fake (sin señal, pendiente por ejercicio, aislamiento por usuario, copias defensivas) y 7 de dominio (`createExerciseSchema` y `commands`). Mutaciones del fake: `createdAt` perdido al editar, sin `LAST_ENTRY`, `updateMeta` tocando `current`, lista sin ordenar, precarga no idempotente, `synced` que nunca confirma, `addEntry` sin recalcular, sin prefijo `entry.`, y confirmación sin re-emitir. Esa última sobrevivió al principio: los tests se suscribían de nuevo después de confirmar. Se reforzó el contrato suscribiendo antes de escribir.
 
 **Deuda:**
-- El adaptador de Firestore tiene que escuchar con `includeMetadataChanges: true`; si no, no pasa el caso del observador suscripto → DATA-4.
-- `ensureSeeded` en paralelo con Firestore: el contrato exige exactamente un `created` → transacción en DATA-4.
+- El adaptador de Firestore tiene que escuchar con `includeMetadataChanges: true`; si no, no pasa el caso del observador suscripto → DATA-6.
+- `ensureSeeded` en paralelo con Firestore: el contrato exige exactamente un `created` → transacción en DATA-5.
 - El fake no simula un rechazo del servidor (`synced` → `SYNC_FAILED` y reversión local). Se agrega si lo necesita el indicador de pendientes → DATA-6/FE-7.
 
 

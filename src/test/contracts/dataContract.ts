@@ -11,7 +11,7 @@ import { DEFAULT_EXERCISES, DEFAULT_RM_KG } from '../../domain/exercises';
 import type { ExerciseListItem } from '../../domain/models';
 
 // Contrato de AccountRepository y ExercisesRepository (000 tech §2, 003 y 004
-// tech). Lo cumplen el fake en memoria y, desde DATA-4, los adaptadores de
+// tech). Lo cumplen el fake en memoria y, desde DATA-5/DATA-6, los adaptadores de
 // Firebase contra emuladores: cada implementación llama a runDataContract.
 
 export type DataContractContext = {
