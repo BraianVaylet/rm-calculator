@@ -5,7 +5,7 @@
 | Clave (almacenamiento local) | Valores | Default |
 | --- | --- | --- |
 | `bv-theme` | `light` \| `dark` | `prefers-color-scheme` |
-| `bv-accent` | `orange` \| `green` \| `blue` \| `red` \| `yellow` \| `magenta` | `orange` |
+| `bv-accent` _(enmienda v2)_ | `cyan` \| `green` \| `magenta` \| `red` \| `lime` | `cyan` |
 | `bv-round` (spec 005) | `exact` \| `1.25` \| `2.5` \| `5` | `2.5` |
 
 Todo acceso al almacenamiento va en try/catch: si falla, se usan defaults sin romper.
@@ -15,7 +15,7 @@ Todo acceso al almacenamiento va en try/catch: si falla, se usan defaults sin ro
 Script **síncrono, sin módulos, en el `<head>` antes del bundle**, servido con `no-cache`:
 
 1. Resolver tema (guardado o `prefers-color-scheme`) y marcar el elemento raíz.
-2. Setear `<meta name="theme-color">` a `#191B16` (oscuro) o `#F7F8F3` (claro).
+2. Setear `<meta name="theme-color">` a `#0a0a0a` (oscuro) o `#ffffff` (claro), el `base` de cada tema _(enmienda v2)_.
 3. Leer el acento guardado y aplicar las 5 variables derivadas (`--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft`, `--on-accent`) con la matemática de `design-system/02-acento.md` _(enmienda v2)_.
 
 La misma matemática vive también en el módulo de tema de la app: **duplicación intencional**; un test unitario compara la salida de ambas para los 5 acentos × 2 temas, o se genera el script desde el módulo en el build.

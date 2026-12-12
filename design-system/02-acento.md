@@ -8,10 +8,10 @@ Los cinco valores del catálogo están como tokens (`accent-cyan`, `accent-green
 
 | Opción | Token de catálogo | `accent` claro | `accent-strong` claro | `accent-ink` claro | `accent` oscuro | `accent-strong` oscuro | `accent-ink` oscuro | `on-accent` |
 |---|---|---|---|---|---|---|---|---|
-| Cian | `accent-cyan` `#00d8ff` | `#00d8ff` | `#00b5d6` | `#007a90` | `#1adcff` | `#43e2ff` | `#1adcff` | `#0a0a0a` |
-| Verde | `accent-green` `#00ff18` | `#00ff18` | `#00d614` | `#00810d` | `#1aff2f` | `#43ff54` | `#1aff2f` | `#0a0a0a` |
-| Magenta | `accent-magenta` `#ff00e1` | `#ff00e1` | `#d600bd` | `#ca00b1` | `#ff1ae4` | `#ff43e9` | `#ff1ae4` | `#0a0a0a` |
-| Rojo | `accent-red` `#ff0000` | `#ff0000` | `#d60000` | `#de0000` | `#ff1a1a` | `#ff4343` | `#ff1a1a` | `#0a0a0a` |
+| Cian | `accent-cyan` `#00d8ff` | `#00d8ff` | `#00b5d6` | `#007b91` | `#1adcff` | `#43e2ff` | `#1adcff` | `#0a0a0a` |
+| Verde | `accent-green` `#00ff18` | `#00ff18` | `#00d614` | `#00820c` | `#1aff2f` | `#43ff54` | `#1aff2f` | `#0a0a0a` |
+| Magenta | `accent-magenta` `#ff00e1` | `#ff00e1` | `#d600bd` | `#cc00b4` | `#ff1ae4` | `#ff43e9` | `#ff1ae4` | `#0a0a0a` |
+| Rojo | `accent-red` `#ff0000` | `#ff0000` | `#d60000` | `#e00000` | `#ff1a1a` | `#ff4343` | `#ff2f2f` | `#0a0a0a` |
 | Lima | `accent-lime` `#d0ff00` | `#d0ff00` | `#afd600` | `#627800` | `#d5ff1a` | `#ddff43` | `#d5ff1a` | `#0a0a0a` |
 Los cinco son neón de saturación alta y luminancia alta: como relleno son excelentes y como texto son ilegibles. De ahí la regla del sistema — `accent` rellena, `accent-ink` escribe — y de ahí que `on-accent` sea tinta oscura en los cinco casos, incluido el rojo.
 
@@ -25,7 +25,8 @@ accent        claro: el valor del catálogo
 accent-strong claro: mix(accent, #000000, 0.16)  — hover
               oscuro: mix(accent, #ffffff, 0.18)
 accent-ink    claro: oscurecer accent hacia #000 hasta 4.5:1 sobre raised (el peor fondo)
-              oscuro: aclarar accent hacia #fff hasta 4.5:1 sobre surface
+              oscuro: aclarar accent hacia #fff hasta 4.5:1 sobre raised (el peor fondo)
+              (pasos de 1 % del mix; se toma el primero que cruza)
 accent-soft   rgba(accent, 0.16) en claro · rgba(accent, 0.20) en oscuro
 on-accent     el que más contraste dé entre #0a0a0a y #ffffff sobre accent
 ```
@@ -34,15 +35,17 @@ on-accent     el que más contraste dé entre #0a0a0a y #ffffff sobre accent
 
 ## Contraste verificado
 
-| Opción | `accent-ink` sobre `base` claro | sobre `raised` claro | `accent-ink` sobre `base` oscuro | sobre `surface` oscuro | `on-accent` sobre `accent` |
+| Opción | `accent-ink` sobre `base` claro | sobre `raised` claro | `accent-ink` sobre `base` oscuro | sobre `raised` oscuro | `on-accent` sobre `accent` |
 |---|---|---|---|---|---|
-| Cian | 5.02 | 4.56 | 12.00 | 11.15 | 11.56 |
-| Verde | 5.07 | 4.61 | 14.51 | 13.48 | 14.44 |
-| Magenta | 5.06 | 4.61 | 6.15 | 5.71 | 5.98 |
-| Rojo | 5.11 | 4.65 | 5.10 | 4.74 | 4.95 |
-| Lima | 4.99 | 4.54 | 17.11 | 15.90 | 16.96 |
+| Cian | 4.95 | 4.50 | 12.00 | 10.08 | 11.56 |
+| Verde | 5.00 | 4.55 | 14.51 | 12.19 | 14.44 |
+| Magenta | 4.97 | 4.52 | 6.15 | 5.16 | 5.98 |
+| Rojo | 5.04 | 4.58 | 5.37 | 4.51 | 4.95 |
+| Lima | 4.99 | 4.54 | 17.11 | 14.37 | 16.96 |
 
-El piso es 4,5:1 para texto y 4,5:1 para `on-accent` sobre su relleno. El peor caso de todo el cuadro es el rojo en oscuro (4,74:1 sobre `surface`): pasa, pero es el margen más fino de la paleta.
+El piso es 4,5:1 para texto y 4,5:1 para `on-accent` sobre su relleno. Se mide contra `raised` porque es el fondo más difícil de cada tema: en claro es el más oscuro y en oscuro el más claro. El margen más fino es el rojo en oscuro (4,51:1 sobre `raised`).
+
+> **Revisión 2026-12-12 (rm-calculator, `DOM-8`).** Los `accent-ink` de la versión anterior de esta tabla no salían de la regla de arriba (verde y magenta no se alcanzan mezclando hacia negro) y el rojo en oscuro, medido contra `surface`, quedaba en 4,29:1 sobre `raised`. Ahora la tabla es la salida exacta de `deriveAccent` en `src/domain/accent.ts`, y un test lo verifica.
 
 ## Dónde se usa y dónde no
 

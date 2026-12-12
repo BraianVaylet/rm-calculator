@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import doc from '../../design-system/02-acento.md?raw';
 import {
   ACCENTS,
   type AccentId,
@@ -84,5 +85,30 @@ describe('deriveAccent', () => {
   it('accent-soft es el acento al 16 % en claro y al 20 % en oscuro', () => {
     expect(deriveAccent('cyan', 'light').accentSoft).toBe('#00d8ff29');
     expect(deriveAccent('cyan', 'dark').accentSoft).toBe('#1adcff33');
+  });
+});
+
+describe('documentación del design system', () => {
+  it('la tabla de design-system/02-acento.md es la salida exacta de deriveAccent', () => {
+    const rows = doc
+      .split('\n')
+      .filter((line) => /^\| (Cian|Verde|Magenta|Rojo|Lima) \| `accent-/.test(line))
+      .map((line) => [...line.matchAll(/`(#[0-9a-f]{6})`/g)].map((m) => m[1]));
+
+    expect(rows).toHaveLength(ACCENTS.length);
+    ACCENTS.forEach((accent, i) => {
+      const light = deriveAccent(accent.id, 'light');
+      const dark = deriveAccent(accent.id, 'dark');
+      expect(rows[i]).toEqual([
+        accent.base,
+        light.accent,
+        light.accentStrong,
+        light.accentInk,
+        dark.accent,
+        dark.accentStrong,
+        dark.accentInk,
+        light.onAccent,
+      ]);
+    });
   });
 });
