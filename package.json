@@ -17,7 +17,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sync:ds": "node scripts/sync-design-system.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

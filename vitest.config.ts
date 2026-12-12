@@ -16,6 +16,9 @@ export default mergeConfig(
             include: ['src/**/*.test.{ts,tsx}'],
             setupFiles: ['src/test/setup.ts'],
             restoreMocks: true,
+            // Sin esto Vitest entrega los .css vacíos, también con ?raw, y los tests de
+            // paridad de tokens pasarían comparando vacío con vacío.
+            css: { include: [/\.css/] },
           },
         },
       ],
