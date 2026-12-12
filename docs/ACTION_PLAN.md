@@ -229,7 +229,8 @@ _(Hecho. `createAccountRepository`: precarga en una transacción (perfil + 11 ej
 **Referencia:** `003 tech` §3 (`ensureSeeded`), `002 tech` §2 (`deleteAllData`)
 **DoD:** precarga idempotente en transacción (doble llamada concurrente → 11 ejercicios, no 22) · `deleteAllData` borra entries → exercises → user en lotes de ≤ 500 · luego `user.delete()` con `REAUTH_REQUIRED` mapeado.
 
-### `[ ] DATA-6` · ExercisesRepository ⭐
+### `[x] DATA-6` · ExercisesRepository ⭐
+_(Hecho. `createExercisesRepository` offline-first: lotes sin transacción, ids del cliente, `current` recalculado en add/update/remove, `LAST_ENTRY`, borrado en cascada en lotes de ≤ 500, `watch*` con `includeMetadataChanges` y `pending` desde `hasPendingWrites`. Pasa el contrato de DATA-1 contra los emuladores (19 casos). La app ya usa los tres adaptadores reales; se borró `pending.ts`. 34 tests nuevos (10 unit + 24 de integración), 717 en total. 14 mutaciones detectadas. En el navegador sin red: alta en 5 ms, registro en 3 ms, sincroniza en 349 ms al volver. Ver BITACORA.md.)_
 **Archivos:** `src/data/firebase/exercisesRepository.ts`, `src/data/firebase/converters.ts` + tests de integración
 **Referencia:** `003 tech` §4, `004 tech` §2, `006 tech` §2
 **DoD:** pasa el test de contrato de `DATA-1` · ids generados en el cliente · **sin transacciones con lectura** (funciona offline) · `current` desnormalizado se recalcula en add/update/remove · `LAST_ENTRY` al borrar el único · borrado en cascada con `writeBatch` · `watch*` emite `meta.pending` desde `hasPendingWrites`.

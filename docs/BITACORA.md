@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-6` — Ejercicios y registros sobre Firestore, sin red
+
+**Autor:** Claude Opus 5.5 (repositorio, conversores, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.
+
+`ExercisesRepository` ya escribe y observa Firestore y cumple el mismo contrato que el fake en memoria. La app usa los tres adaptadores reales; el provisorio `pending.ts` se borró.
+
+**Decisiones:**
+- **Ninguna escritura espera al servidor.** Cada operación arma un lote, llama a `commit()` sin esperarlo y devuelve `value`; `synced` es esa confirmación y, si el servidor la rechaza, falla con `SYNC_FAILED`. Un `catch` vacío en `synced` evita el aviso de promesa rechazada sin manejar; quien lo espere recibe el rechazo igual.
+- **Las lecturas previas (modo y registros) usan `getDoc`/`getDocs`**, que sin red responden desde la caché. Nada de transacciones fuera de la precarga.
+- **`serverTimestamps: 'estimate'` descartado.** El SDK redondea la estimación al segundo, así que un registro recién cargado (pendiente) quedaba debajo de uno confirmado del mismo segundo. Apareció como un test del contrato que fallaba de a ratos. En su lugar, `pendingClock`: el `createdAt` pendiente es la hora con que esta app lo escribió (o la primera vez que lo ve, si viene de antes de una recarga). Fija entre emisiones, con milisegundos, y se olvida al confirmarse.
+- **El orden de los registros se calcula en el cliente** (`sortEntries`). Ordenar en la consulta por fecha y `createdAt` pediría un índice compuesto, sin ganancia para pocas decenas de registros.
+- **`watchDetail` combina dos observadores** (ejercicio y registros) y recién emite cuando tiene los dos; `pending` es el OR de ambos.
+- **En `remove`, el ejercicio va en el último lote.** Con menos de 500 registros es un solo lote atómico; si se corta, el ejercicio sigue visible y se puede reintentar.
+- **El contrato compara el `createdAt` confirmado** en «updateEntry conserva el createdAt». Mientras el alta está pendiente, el valor local no es el del servidor; comparar uno contra otro no prueba lo que dice el test. Cambio en `src/test/contracts/dataContract.ts`, no en la spec.
+
+**Tests:** el contrato de DATA-1 (19 casos) contra los emuladores con las reglas reales, más 3 de integración propios (sin huérfanos tras `remove`, rechazo del servidor → `SYNC_FAILED`, errores como `AppError`) y 2 sin red con `disableNetwork` (alta y registro sin señal, `pending`, `synced` recién al volver, `createdAt` fijo mientras está pendiente). Unit: 4 de conversores, 4 del reloj de pendientes, 2 del tamaño de lote de `remove`. Todos se vieron fallar primero. 14 mutaciones detectadas. Las que sobrevivieron en el camino (tamaño de lote, `estimate`, la rama de reserva del reloj) llevaron a los tests unit y al test de `createdAt` fijo.
+
+**Deuda:**
+- Un `remove` sin red borra los registros que haya en la caché. Si el detalle nunca se abrió en ese dispositivo, pueden quedar registros huérfanos en el servidor (invisibles, pero ocupan). Por eso borrar se ofrece desde el detalle, que mantiene los registros en caché (`FE-4`). Una limpieza de huérfanos quedaría para el backlog.
+- Dos dispositivos cargando registros del mismo ejercicio sin red: gana el último en llegar (004 tech §2), y `current` puede no reflejar el registro más nuevo hasta la próxima edición. Aceptado por spec.
+- Registrar cada `synced` en el rastreador de pendientes: `DATA-7`.
+- `/security-review` antes de mergear a `main`.
+
+---
+
 ## 2026-12-12 · `DATA-5` — Cuenta sobre Firestore: precarga y borrado
 
 **Autor:** Claude Opus 5.5 (repositorio, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.

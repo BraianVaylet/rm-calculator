@@ -71,6 +71,17 @@ const detail = (
     (r) => r.value,
   );
 
+/** Como `detail`, pero solo con todo confirmado por el servidor (meta.pending = false). */
+const confirmedDetail = (
+  repo: ExercisesRepository,
+  id: string,
+  predicate: (d: ExerciseDetail | null) => boolean,
+) =>
+  nextEmission<ExerciseDetail | null>(
+    (d, e) => repo.watchDetail(id, d, e),
+    (value, meta) => !meta.pending && predicate(value),
+  ).then((r) => r.value);
+
 const backSquat = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInput => ({
   name: 'Back squat',
   gimnastico: false,
@@ -263,7 +274,8 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           rmKg: 110,
           date: '2026-03-01',
         });
-        const before = await detail(ctx.exercises, id, (x) => x?.entries.length === 2);
+        // Confirmado: mientras el alta está pendiente, createdAt es una estimación local.
+        const before = await confirmedDetail(ctx.exercises, id, (x) => x?.entries.length === 2);
         const createdAt = before?.entries.find((e) => e.id === entryId)?.createdAt;
 
         await ctx.exercises.updateEntry(id, entryId, {
@@ -271,7 +283,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           date: '2025-06-01',
           comment: 'movido',
         });
-        const d = await detail(ctx.exercises, id, (x) => x?.entries[0]?.id !== entryId);
+        const d = await confirmedDetail(ctx.exercises, id, (x) => x?.entries[0]?.id !== entryId);
         expect(d?.entries.map((e) => e.rmKg)).toEqual([100, 112.5]);
         expect(d?.entries[1]).toMatchObject({ id: entryId, comment: 'movido', createdAt });
         const [item] = await list(ctx.exercises, (i) => i[0]?.currentRm?.rmKg === 100);
