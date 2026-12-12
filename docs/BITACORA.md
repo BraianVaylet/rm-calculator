@@ -14,6 +14,25 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · Revisión de seguridad de la fase de datos (DATA-1..7)
+
+**Autor:** Claude Opus 5.5 (revisión manual; el comando `/security-review` pide `origin/HEAD` y el repo no lo tiene) · **Estado:** sin vulnerabilidades encontradas. Alcance: `firestore.rules`, `src/data/**`, configuración, `index.html`, `public/theme-init.js`, `.env.example`, `.gitignore`, contra `main`.
+
+**Qué se revisó y quedó bien:**
+- **Reglas:** dueño por `request.auth.uid` en las tres colecciones, campos exactos, tipos y límites, `request.time`, `createdAt` inmutable, sin `{path=**}`. Un id de ejercicio con `/` no puede salir de `users/{uid}`: la ruta arranca fija en el uid de la sesión y las reglas lo comprueban.
+- **Auth:** login con mensaje único para email inexistente y clave mala; reset que no revela si el email existe; errores de Firebase siempre como `AppError`.
+- **Secretos:** ninguno en el repo; `.env*`, `service-account*.json` y `*-firebase-adminsdk-*.json` ignorados. La config `VITE_FIREBASE_*` es pública por diseño.
+- **Script anti-parpadeo:** solo acepta valores de una lista cerrada; nada de `innerHTML` ni `eval`.
+- **Logout con dos pestañas abiertas** (probado en el navegador contra emuladores): la caché de Firestore en IndexedDB se borra igual, la otra pestaña queda sin sesión en `/login` y no la recrea.
+
+**Observaciones (no son vulnerabilidades):**
+- **El registro revela si un email ya tiene cuenta** (`EMAIL_TAKEN`, `USE_ORIGINAL_METHOD`). Lo pide la spec 001 y es propio del alta; el login y el reset no lo revelan.
+- **Sin límite de cantidad de documentos por usuario.** Una cuenta puede escribir muchos registros propios (costo, no acceso). Lo mitigan App Check y la alerta de presupuesto de `INF-3`.
+- **Redirect de Google y `authDomain`:** los navegadores que bloquean almacenamiento de terceros pueden romper `signInWithRedirect` si `authDomain` no es el mismo sitio que la app. Confirmar con la guía de Firebase al configurar `INF-3` (p. ej. usar como `authDomain` el dominio de Hosting).
+- **Mapas de fuente en producción** (`build.sourcemap: true`): exponen el código del cliente, que igual es público. Decidir en `REL-*`.
+
+---
+
 ## 2026-12-12 · `DATA-7` — Contador de cambios sin sincronizar
 
 **Autor:** Claude Opus 5.5 (tracker, decorador, hook y tests) · **Estado:** completado en la rama `chore/fundaciones`. Con esto cierra la fase de datos (DATA-1..7).
