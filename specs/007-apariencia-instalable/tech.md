@@ -16,9 +16,9 @@ Script **síncrono, sin módulos, en el `<head>` antes del bundle**, servido con
 
 1. Resolver tema (guardado o `prefers-color-scheme`) y marcar el elemento raíz.
 2. Setear `<meta name="theme-color">` a `#191B16` (oscuro) o `#F7F8F3` (claro).
-3. Leer el acento guardado y aplicar las 4 variables derivadas (`--accent`, `--accent-strong`, `--accent-soft`, `--on-accent`) con la matemática de `design-system.md` §2.
+3. Leer el acento guardado y aplicar las 5 variables derivadas (`--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft`, `--on-accent`) con la matemática de `design-system/02-acento.md` _(enmienda v2)_.
 
-La misma matemática vive también en el módulo de tema de la app: **duplicación intencional**; un test unitario compara la salida de ambas para los 6 acentos × 2 temas, o se genera el script desde el módulo en el build.
+La misma matemática vive también en el módulo de tema de la app: **duplicación intencional**; un test unitario compara la salida de ambas para los 5 acentos × 2 temas, o se genera el script desde el módulo en el build.
 
 ## 3. Proveedor de tema
 

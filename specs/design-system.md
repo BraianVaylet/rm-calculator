@@ -1,3 +1,5 @@
+> **⚠️ Reemplazado (enmienda v2, 2026-12-12).** El documento canónico es [`design-system/README.md`](../design-system/README.md) con sus tokens, componentes y las guías `01-paginas` a `04-implementacion`. Este archivo queda como **registro histórico** de la versión heredada de bv-cross. Siguen vigentes de acá, mientras no los contradiga `design-system/`: §4 (ritmo de espaciado), §8 (mecánica anti-parpadeo), §9 (patrones de interacción) y §10 (localización y formato).
+
 # Design system (agnóstico de stack)
 
 Identidad visual y de interacción. Todo valor está expresado en unidades CSS (px / rem / hex) para poder implementarse con cualquier tecnología de estilos. Los nombres de tokens son el contrato: se mantienen aunque cambie la implementación.

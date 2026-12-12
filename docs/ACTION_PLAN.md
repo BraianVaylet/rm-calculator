@@ -61,7 +61,8 @@ Orden de features según `specs/README.md`: **000 → 007 (tema/acento) → 001 
 **Mientras tanto:** se usa "BV Cross" como placeholder en logo y manifest; los textos de producto viven en un único módulo (`src/domain/brand.ts`) para cambiarlos en un lugar.
 **DoD:** nombre decidido · `brand.ts`, `manifest`, `<title>` y logo actualizados · entrada en la bitácora.
 
-### `[ ] DEC-3` · Enmienda v2 de la constitución
+### `[x] DEC-3` · Enmienda v2 de la constitución
+_(Hecho. Constitución v2: Art. II apunta a `design-system/` y a la escala `load-1..5`; Art. V fija Firebase sin Cloud Functions. `specs/design-system.md` marcado como histórico, con las secciones que siguen vigentes. CAL-A7, spec 005 §3, APA-A4 y 007 tech §1 enmendados. Ver BITACORA.md.)_
 **Objetivo:** reflejar DEC-1 en `specs/constitution.md` (historial de enmiendas) y marcar `specs/design-system.md` como reemplazado por `design-system/`.
 **Diferencias a resolver explícitamente:** 5 acentos neón con cian por defecto (no 6 con naranja) · Archivo + IBM Plex Mono (no serif) · escala de carga `load-1..5` de `design-system/03-carga.md` (reemplaza la escala HSL de spec 005 §3) · APA-A4 pasa a "5 opciones".
 **DoD:** enmienda v2 con fecha · `specs/design-system.md` con aviso al inicio apuntando a `design-system/README.md` · specs 005 y 007 con nota de enmienda donde aplique.

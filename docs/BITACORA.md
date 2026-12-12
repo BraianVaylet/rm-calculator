@@ -14,6 +14,23 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DEC-3` — Enmienda v2: Firebase y el design system nuevo pasan a la constitución
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`. Solo documentación.
+
+Las decisiones de `DEC-1` quedan escritas donde mandan: la constitución y las specs afectadas.
+
+**Decisiones:**
+- **Se enmienda en el lugar, marcando `(enmienda v2)`**, en vez de reescribir criterios en silencio. Los IDs (`CAL-A7`, `APA-A4`) no cambian, así la trazabilidad criterio → test sigue igual.
+- **`specs/design-system.md` no se borra:** queda como histórico, con la lista de secciones que siguen vigentes porque `design-system/` no las cubre (ritmo de espaciado, mecánica anti-parpadeo, patrones de interacción, localización).
+- **CAL-A7 cambia de tres etiquetas a cinco niveles** («Carga liviana / media / pesada» con cortes 70/90 pasa a Liviana / Moderada / Media / Pesada / Máxima con cortes 60/75/85/94), con chip de número + palabra obligatorio.
+- **`accent-ink` se suma a las variables que aplica el script anti-parpadeo** (eran 4, ahora 5).
+
+**Deuda:**
+- La clave `bv-accent` guarda ahora ids `cyan|green|magenta|red|lime`. No hay usuarios previos, así que no hace falta migrar valores viejos (`orange`, …); si aparece uno, se cae al default. Lo cubre el test de `UI-1`.
+
+---
+
 ## 2026-12-12 · `DEC-1` — Arranque: plan de acción, decisiones de fundaciones y configuración de Claude Code
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado. Sin código de producción todavía.

@@ -38,6 +38,8 @@ peso del chip p = roundTo(percentWeight(rmKg, p), step)
 
 ## 3. Escala de esfuerzo
 
+> **Reemplazada por la enmienda v2 (2026-12-12).** La escala vigente es `loadLevel(pct)` de [`design-system/03-carga.md`](../../design-system/03-carga.md): cinco niveles con colores de token (`load-N`, `load-N-ink`, `load-N-soft`), sin HSL calculado en runtime. Lo de abajo queda como registro histórico.
+
 ```
 EFFORT_LOW = 50, EFFORT_HIGH = 100
 ratio(pct) = clamp((pct - 50) / 50, 0, 1)
