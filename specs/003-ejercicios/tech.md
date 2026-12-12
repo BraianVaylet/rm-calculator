@@ -85,7 +85,7 @@ Tabla estática nombre normalizado (`trim().toLowerCase()`) → asset:
 
 | Pantalla | `undefined` (cargando) | `null` (no existe) | error | datos |
 | --- | --- | --- | --- | --- |
-| Home | 3 skeletons de 76 px | — | banner | vacío → EmptyState; lista + CTA flotante |
+| Home | 3 skeletons de 81 px (alto de `ExerciseRow`) | — | banner | vacío → EmptyState; lista + CTA flotante |
 | Detalle / Editar | skeletons | EmptyState EJE-A20 | banner | contenido |
 
 ## 7. Tests requeridos

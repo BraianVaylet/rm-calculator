@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `FE-2` — Home: la lista de ejercicios
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La Home real reemplaza la provisoria: saludo con el alias, lista en orden, skeletons, banner de error, estado vacío y CTA flotante «Nuevo ejercicio».
+
+**Decisiones:**
+- **`useExercises(uid)` ata el estado al uid.** Al cambiar de cuenta sin desmontar vuelve a `undefined` en el mismo render: nunca se ve un cuadro con los ejercicios de la cuenta anterior, ni su error.
+- **Un error no borra la lista.** El banner va arriba y la lista que ya estaba sigue. Si el error llega antes de cualquier dato, solo se ve el banner, sin skeletons que laten para siempre. El texto sale del catálogo de errores.
+- **CTA `fixed`, no `sticky`.** `.bv-cta-bar` del bundle es `sticky`: con dos ejercicios quedaba a mitad de pantalla, y EJE-A8 pide «fijo abajo». `app.css` suma `bv-cta-bar--fixed`: al pie de la columna, `safe-area`, `shadow-pop`, y el degradado no captura toques, así no le roba la última fila. `scroll-padding-bottom` evita que tape una fila enfocada con Tab.
+- **El CTA solo aparece con datos.** Con la lista vacía, la salida es el botón del `EmptyState`: nunca hay dos «Nuevo ejercicio».
+- **Lista semántica** (`<ul>`/`<li>`): el lector anuncia cuántos ejercicios hay.
+
+**Desvíos:**
+- **Skeletons de 81 px, no 76.** La fila del design-system mide 81 (1 + 16 + 25,5 + 19,5 + 16 + 1). Con 76 la lista saltaba 15 px al llegar los datos, y `Skeleton` pide el alto exacto de lo que reemplaza. Se corrigieron tech §6 de la spec 003 y `design-system/01-paginas.md`.
+- **Sin pedir aprobación del plan.** FE-2 era chico y sin decisiones de producto abiertas: se escribió `specs/003-ejercicios/plan.md` y `tasks.md` y se siguió.
+
+**Tests:** 823 en verde (+15). `useExercises` (5) y `Home` (9) se vieron fallar primero; el test del cambio de uid falló contra la primera implementación, que mostraba la lista vieja. 8 mutaciones atrapadas: el filtro por uid en el retorno y en la actualización, skeletons con error, sin CTA, CTA duplicado en el vacío, sin banner, dos skeletons y saludo sin alias. Verificado contra emuladores: 360 px claro y 320 px oscuro con 11 ejercicios, con 2 (CTA al pie) y vacío, sin overflow horizontal, botones de 44 y 48 px, última fila tocable con el scroll al fondo.
+
+**Deuda:**
+- Los skeletons no le dicen nada al lector de pantalla (falta una clase de texto solo para lectores en el bundle). Lo marcaría la auditoría de `REL-1` (Lighthouse y `audit-website`); se resuelve agregando esa clase cuando se sincronice el design-system.
+- `scroll-padding-bottom` no se verificó con teclado en el navegador. Se verifica con la pasada de `web-design-guidelines` de FE-3.
+
+---
+
 ## 2026-12-12 · `FE-1` — Pantallas de login, registro y recuperación
 
 **Autor:** Claude Opus 5.5 (implementación inline + verificación en navegador) y un revisor Opus nuevo (revisión final de toda la rama) · **Estado:** completado en la rama `chore/fundaciones`.

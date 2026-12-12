@@ -252,7 +252,8 @@ _(Hecho. Login, registro y recuperación con textos literales; sesión con alias
 **Archivos:** `src/pages/{Login,Register,Recover}.tsx`, `src/ui/GoogleButton.tsx`, `src/hooks/useAuthAction.ts`
 **DoD:** IDN-A1–A19 con test (salvo los manuales declarados) · un solo spinner y todos los botones deshabilitados durante la acción · textos literales de la spec.
 
-### `[ ] FE-2` · Home (spec 003)
+### `[x] FE-2` · Home (spec 003)
+_(Hecho. Saludo con alias, lista en orden, 3 skeletons, banner que no borra la lista, vacío con una sola salida y CTA fijo al pie con safe-area. 823 tests en verde (+15), 8 mutaciones atrapadas. Verificado contra emuladores a 320 y 360 px, claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/pages/Home.tsx`, `src/hooks/useExercises.ts`
 **DoD:** EJE-A3–A8 · "Hola, {alias}" con alias provisorio si el perfil aún no existe · 3 skeletons · CTA flotante con safe-area.
 

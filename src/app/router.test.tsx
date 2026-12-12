@@ -100,6 +100,12 @@ describe('pantallas de identidad (FE-1)', () => {
     renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })));
     expect(await screen.findByText('Hola, Ana Pérez')).toBeVisible();
   });
+
+  it('con sesión, / monta la Home real con la cuenta precargada (FE-2)', async () => {
+    renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })));
+    expect(await screen.findByRole('link', { name: /Back SQ/ })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
 });
 
 describe('404 (FUN-A6)', () => {
