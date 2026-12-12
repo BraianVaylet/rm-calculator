@@ -185,7 +185,8 @@ _(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` 
 **DoD:** rutas privadas redirigen a `/login` recordando destino y vuelven tras login · rutas de auth con sesión redirigen · spinner de pantalla completa mientras se resuelve la sesión · 404 con texto literal · AccentPicker con 5 opciones, Escape y click afuera · tests con `AuthService` fake.
 **Resultado (2026-12-12):** router con el mapa de pantallas y páginas provisorias (se reemplazan en FE-1..6), guardas con destino validado, sesión con una sola suscripción, ThemeProvider, header y 404. Adelanta de `DATA-1` el puerto `AuthService`, su fake y `RepositoriesContext`. Verificado en el navegador integrado a 360 px, claro y oscuro.
 
-### `[ ] UI-4` · Componentes de dominio
+### `[x] UI-4` · Componentes de dominio
+_(Hecho. ExerciseRow, HistoryRow, PercentGrid, LoadDial y LoadScale sobre el markup del design-system; `Icon` suma `label` para íconos con significado y el dominio suma `loadLabel`. 450 tests (+42); 5 mutaciones probadas (tope del arco al 100 %, sentido del arco, modo gimnástico en las dos filas, regla de movimiento reducido). Verificado a 320/360 px en claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/ui/{ExerciseRow,HistoryRow,PercentGrid,LoadDial,LoadScale}.tsx` + tests
 **Referencia:** READMEs de cada componente en `design-system/components/`, `specs/005` CAL-A3, A6, A7
 **DoD:** LoadDial con `aria-label` completo, arco 0–100 % (lleno por encima), nivel con palabra visible, sin transición con `prefers-reduced-motion` · PercentGrid 65/75/80/85/90/95 en 3 columnas · cifras en `bv-num`.

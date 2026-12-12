@@ -57,6 +57,13 @@ describe('Icon', () => {
     expect(svg).toHaveAttribute('focusable', 'false');
   });
 
+  it('con label deja de ser decorativo: es una imagen con nombre', () => {
+    const { getByRole } = render(<Icon name="zap" label="Genera dolor" />);
+    const svg = getByRole('img', { name: 'Genera dolor' });
+    expect(svg).not.toHaveAttribute('aria-hidden');
+    expect(svg).toHaveAttribute('focusable', 'false');
+  });
+
   it('los puntos rellenos de palette usan currentColor, no una tinta fija', () => {
     const { container } = render(<Icon name="palette" />);
     const dots = container.querySelectorAll('circle');

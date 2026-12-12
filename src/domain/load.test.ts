@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadLevel } from './load';
+import { loadLabel, loadLevel } from './load';
 
 describe('loadLevel (design-system/03-carga.md)', () => {
   it.each([
@@ -17,5 +17,17 @@ describe('loadLevel (design-system/03-carga.md)', () => {
     [150, 5, 'Máxima'],
   ])('%s %% → nivel %s (%s)', (pct, level, label) => {
     expect(loadLevel(pct)).toEqual({ level, label });
+  });
+});
+
+describe('loadLabel', () => {
+  it.each([
+    [1, 'Liviana'],
+    [2, 'Moderada'],
+    [3, 'Media'],
+    [4, 'Pesada'],
+    [5, 'Máxima'],
+  ] as const)('nivel %s → %s', (level, label) => {
+    expect(loadLabel(level)).toBe(label);
   });
 });

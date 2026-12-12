@@ -78,6 +78,13 @@ describe('bundle.css', () => {
     expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
   });
 
+  it('el arco del dial anima 500 ms y no se mueve con movimiento reducido (CAL-A7)', () => {
+    expect(bundle).toMatch(/\.bv-dial__arc\s*\{[^}]*transition:\s*stroke-dashoffset \.5s/);
+    const reduced =
+      bundle.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(reduced).toMatch(/\.bv-dial__arc\s*\{\s*transition:\s*none;?\s*\}/);
+  });
+
   it('no tiene colores crudos: todo valor de color es un token (Art. II)', () => {
     const withoutComments = bundle.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(withoutComments.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();

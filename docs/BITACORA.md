@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `UI-4` — Componentes de dominio: filas, grilla de porcentajes y disco de carga
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación visual) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Las cinco piezas que usan las pantallas de Home, detalle y calculadora: fila de ejercicio, fila de historial, grilla de presets, disco de carga y escala de cinco pasos. Todavía no las monta ninguna página (FE-2 y FE-4).
+
+**Decisiones:**
+- **El modo del ejercicio decide qué valor se muestra, en las dos filas.** Un gimnástico con RM en kg muestra «Sin marca» o «— reps»; nunca cae al otro valor. Es EJE-A16 llevado a la vista. Se descartó «mostrar lo que haya», que mezclaría kg y reps en la misma lista.
+- **Los componentes no calculan.** PercentGrid recibe los `chips` de `calculate` y LoadDial recibe el exacto solo cuando hay que mostrarlo (`showExact`). La regla de 0,004 kg vive en un solo lugar, el dominio.
+- **`Icon` acepta `label`.** Los flags de dolor y observación son la única información de su tipo en la fila, así que son imagen con nombre («Genera dolor», «Tiene observación») en lugar de decorativos.
+- **`loadLabel(level)` en el dominio.** LoadScale recibe un nivel, no un porcentaje (README del componente). La palabra sale de la misma tabla que `loadLevel`, no de una copia.
+- **El chip del dial dice «Nivel N · carga palabra»** en minúscula, como el preview del design-system. El `aria-label` del disco sigue el preview («85 % de 165 kg: 140 kg, carga nivel 3»). Sin resultado dice «sin resultado».
+
+**Desvíos:**
+- **«85 % de 165 kg» con espacio antes del %.** CAL-A6 escribe «{pct}% de {RM} kg» y el design-system, que es canónico en lo visual, escribe «85 %» en el dial y en la grilla. Se sigue al design-system, que además es la norma del español. Si se prefiere sin espacio, cambian los dos previews y estos componentes juntos.
+- **Reglas propias en `app.css`** para lo que `bundle.css` no define: color de los flags, «Sin RM» en caption `ink-dim`, comentario del historial truncado a una línea (lo pide el README y el bundle no lo hacía) y el bloque que centra el chip bajo el disco.
+
+**Tests:** 42 nuevos (450 en total). Cubren el link de toda la fila, «Sin RM»/«Sin marca», fechas y cifras es-AR, aria-pressed, badge «Vigente», «— reps», presets 65–95 con su peso y tick, aria-label del disco, arco a 0/85/100/150 %, nivel 5 por encima de 100 %, CAL-A9 (57,5 con exacto 58; 56,25 sin ruido binario), escala encendida hasta el nivel, y que bundle.css apague la transición del arco con movimiento reducido. Todos se vieron fallar primero. Mutaciones detectadas: sacar el tope de 100 %, invertir el arco, elegir el valor por dato en vez de por modo (en las dos filas) y borrar la regla de movimiento reducido.
+
+**Verificación visual:** a 320 y 360 px, claro y oscuro, con un showcase temporal que no se commitea. Sin desborde horizontal, celdas de porcentaje de 54 px, filas de 60–81 px, sin errores de consola. Elegir 95 % y otro registro del historial recalcula disco, chip y escala.
+
+**Deuda:**
+- La fila de ejercicio desborda dentro de un `display: grid` con pista `auto` (el nombre `nowrap` ensancha la pista). La lista de la Home tiene que ser columna flex o `minmax(0, 1fr)` → FE-2.
+- Las pantallas que montan estos componentes → FE-2 (Home) y FE-4 (detalle y calculadora).
+
+
 ## 2026-12-12 · Decisión — Pastillas del selector de acento a 44 px
 
 **Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.

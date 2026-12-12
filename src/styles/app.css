@@ -88,3 +88,42 @@
 .bv-notfound__text {
   color: var(--ink-muted);
 }
+
+/* ExerciseRow (UI-4): flags y el estado sin marca, que bundle.css no define. */
+.bv-row__flag {
+  flex: 0 0 auto;
+  color: var(--ink-dim);
+}
+.bv-row__flag[data-tone="danger"] {
+  color: var(--danger);
+}
+.bv-row__empty {
+  flex: 0 0 auto;
+  font: var(--text-caption);
+  color: var(--ink-dim);
+}
+
+/* HistoryRow (UI-4): el comentario trunca a una línea (README del componente). */
+.bv-hrow__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+.bv-hrow__comment {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bv-hrow__value {
+  flex: 0 0 auto;
+}
+
+/* LoadDial (UI-4): el chip de nivel va centrado debajo del disco (CAL-A7). */
+.bv-dial-block {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}

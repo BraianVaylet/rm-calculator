@@ -104,10 +104,15 @@ type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
   name: IconName;
   /** En px. Sin tamaño, lo fija la hoja del contenedor (IconButton 20, Alert 18…). */
   size?: number;
+  /** Solo si el ícono dice algo que no está en texto (p. ej. el flag de dolor). */
+  label?: string;
 };
 
-/** Ícono decorativo: la etiqueta la da el contenedor (texto o aria-label). */
-export function Icon({ name, size = 24, ...rest }: IconProps) {
+/**
+ * Por defecto decorativo: la etiqueta la da el contenedor (texto o aria-label).
+ * Con `label` pasa a ser una imagen con nombre propio.
+ */
+export function Icon({ name, size = 24, label, ...rest }: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -118,7 +123,9 @@ export function Icon({ name, size = 24, ...rest }: IconProps) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden="true"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
       focusable="false"
       {...rest}
     >

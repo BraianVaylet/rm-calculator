@@ -1,0 +1,60 @@
+import { Link } from 'react-router';
+import { formatDate, formatNumber } from '../domain/format';
+import type { ExerciseListItem } from '../domain/models';
+import { Icon } from './Icons';
+
+type ExerciseRowProps = { item: ExerciseListItem };
+
+/** Ítem de la Home (EJE-A5): toda la fila es el link al detalle. */
+export function ExerciseRow({ item }: ExerciseRowProps) {
+  // EJE-A16: el modo actual decide qué marca se muestra; los registros no cambian.
+  const mark = item.gimnastico
+    ? item.currentReps && {
+        value: item.currentReps.reps,
+        date: item.currentReps.date,
+        unit: ' reps',
+      }
+    : item.currentRm && { value: item.currentRm.rmKg, date: item.currentRm.date, unit: ' kg' };
+
+  return (
+    <Link className="bv-row" to={`/exercises/${encodeURIComponent(item.id)}`}>
+      <span className="bv-row__main">
+        <span className="bv-row__name">
+          <span>{item.name}</span>
+          {item.dolor && (
+            <Icon
+              name="zap"
+              size={14}
+              label="Genera dolor"
+              className="bv-row__flag"
+              data-tone="danger"
+            />
+          )}
+          {item.observacion && (
+            <Icon
+              name="message-square"
+              size={14}
+              label="Tiene observación"
+              className="bv-row__flag"
+            />
+          )}
+        </span>
+        {mark && (
+          <span className="bv-row__meta">
+            {item.gimnastico ? 'Marca del ' : 'RM del '}
+            {formatDate(mark.date)}
+          </span>
+        )}
+      </span>
+      {mark ? (
+        <span className="bv-row__value bv-num">
+          {formatNumber(mark.value)}
+          <span className="bv-row__unit">{mark.unit}</span>
+        </span>
+      ) : (
+        <span className="bv-row__empty">{item.gimnastico ? 'Sin marca' : 'Sin RM'}</span>
+      )}
+      <Icon name="chevron-right" className="bv-row__chevron" />
+    </Link>
+  );
+}

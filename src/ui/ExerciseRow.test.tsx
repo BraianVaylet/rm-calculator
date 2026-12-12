@@ -1,0 +1,83 @@
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import type { ExerciseListItem } from '../domain/models';
+import { ExerciseRow } from './ExerciseRow';
+
+function inRouter(element: ReactNode) {
+  const router = createMemoryRouter([{ path: '*', element }]);
+  return render(<RouterProvider router={router} />);
+}
+
+const base: ExerciseListItem = {
+  id: 'ex1',
+  name: 'Back squat',
+  gimnastico: false,
+  observacion: null,
+  dolor: false,
+  currentRm: { rmKg: 112.5, date: '2026-06-10' },
+  currentReps: null,
+};
+
+describe('ExerciseRow', () => {
+  it('toda la fila es un link al detalle del ejercicio', () => {
+    inRouter(<ExerciseRow item={base} />);
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/exercises/ex1');
+    expect(link).toHaveClass('bv-row');
+    expect(within(link).getByText('Back squat')).toBeInTheDocument();
+  });
+
+  it('muestra el RM vigente en es-AR, en cifra tabular, con su fecha', () => {
+    inRouter(<ExerciseRow item={base} />);
+    const value = screen.getByText('112,5');
+    expect(value).toHaveClass('bv-row__value', 'bv-num');
+    expect(value).toHaveTextContent('112,5 kg');
+    expect(screen.getByText('RM del 10/06/2026')).toBeInTheDocument();
+  });
+
+  it('en gimnásticos muestra las reps y "Marca del"', () => {
+    inRouter(
+      <ExerciseRow
+        item={{
+          ...base,
+          gimnastico: true,
+          currentRm: null,
+          currentReps: { reps: 12, date: '2026-04-28' },
+        }}
+      />,
+    );
+    expect(screen.getByText('12')).toHaveTextContent('12 reps');
+    expect(screen.getByText('Marca del 28/04/2026')).toBeInTheDocument();
+  });
+
+  it('sin marca vigente dice "Sin RM" o "Sin marca" y no muestra fecha', () => {
+    const { unmount } = inRouter(<ExerciseRow item={{ ...base, currentRm: null }} />);
+    expect(screen.getByText('Sin RM')).toBeInTheDocument();
+    expect(screen.queryByText(/RM del/)).not.toBeInTheDocument();
+    unmount();
+
+    inRouter(<ExerciseRow item={{ ...base, gimnastico: true, currentRm: null }} />);
+    expect(screen.getByText('Sin marca')).toBeInTheDocument();
+    expect(screen.queryByText(/Marca del/)).not.toBeInTheDocument();
+  });
+
+  it('el modo manda: un gimnástico con RM en kg muestra la marca en reps', () => {
+    // EJE-A16: cambiar el modo no reescribe registros; solo cambia la vista.
+    inRouter(<ExerciseRow item={{ ...base, gimnastico: true }} />);
+    expect(screen.getByText('Sin marca')).toBeInTheDocument();
+    expect(screen.queryByText('112,5')).not.toBeInTheDocument();
+  });
+
+  it('los flags de dolor y observación tienen nombre accesible', () => {
+    inRouter(<ExerciseRow item={{ ...base, dolor: true, observacion: 'Cuidar rodilla' }} />);
+    expect(screen.getByRole('img', { name: 'Genera dolor' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Tiene observación' })).toBeInTheDocument();
+  });
+
+  it('sin flags no muestra íconos con nombre', () => {
+    inRouter(<ExerciseRow item={base} />);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});

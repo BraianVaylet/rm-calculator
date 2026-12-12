@@ -15,3 +15,8 @@ export function loadLevel(pct: number): { level: LoadLevel; label: string } {
   const hit = LOAD_LEVELS.find((l) => pct <= l.max) ?? { level: 5 as const, label: 'Máxima' };
   return { level: hit.level, label: hit.label };
 }
+
+/** La palabra de un nivel ya conocido (p. ej. para la escala de cinco pasos). */
+export function loadLabel(level: LoadLevel): string {
+  return LOAD_LEVELS.find((l) => l.level === level)?.label ?? 'Máxima';
+}
