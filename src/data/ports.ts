@@ -27,6 +27,8 @@ export interface AuthService {
   signInWithEmail(email: string, password: string): Promise<AuthUser>;
   /** null = la persona canceló o se inició un redirect (PWA instalada). */
   signInWithGoogle(): Promise<AuthUser | null>;
+  /** Resultado de un redirect de Google al volver a la app; null si no hubo o se canceló. */
+  completeGoogleRedirect(): Promise<AuthUser | null>;
   /** Resuelve igual exista o no el email (sin enumeración de cuentas). */
   sendPasswordReset(email: string): Promise<void>;
   reauthenticate(password?: string): Promise<void>;

@@ -89,6 +89,7 @@ Set propio en línea, sin librería externa: `viewBox 24`, `fill: none`, `stroke
 - Tamaños: 14px junto a texto chico, 16–18px en botones, 20px en icon buttons, 36px en `EmptyState`.
 - Un ícono nunca va solo si transporta información: lleva `aria-label` o texto al lado.
 - `barbell` es el ícono de dominio y `zap` significa dolor. Si hace falta uno nuevo, copiá el path de Lucide: comparte exactamente este estilo.
+- **Única excepción: la «G» de Google** en «Continuar con Google» (`src/ui/GoogleButton.tsx`). Va con sus cuatro colores oficiales en hex, sin `currentColor` y a 20px, porque las pautas de marca de Google no permiten recolorearla. Es decorativa (`aria-hidden`): el nombre lo da el texto del botón. Ningún otro ícono ni color de la app puede usar hex (bitácora 2026-12-12, FE-1).
 
 ## Movimiento
 

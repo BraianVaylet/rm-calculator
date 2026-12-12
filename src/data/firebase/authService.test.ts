@@ -9,6 +9,8 @@ const fa = vi.hoisted(() => ({
   signInWithEmailAndPassword: vi.fn(),
   signInWithPopup: vi.fn(),
   signInWithRedirect: vi.fn(),
+  getRedirectResult: vi.fn(),
+  updateProfile: vi.fn(),
   sendEmailVerification: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
   reauthenticateWithCredential: vi.fn(),
@@ -44,6 +46,34 @@ function setup({ standalone = false, currentUser = user as User | null } = {}) {
 beforeEach(() => {
   for (const fn of Object.values(fa)) fn.mockReset();
   fa.credential.mockImplementation((email: string, password: string) => ({ email, password }));
+  fa.updateProfile.mockResolvedValue(undefined);
+  fa.sendEmailVerification.mockResolvedValue(undefined);
+});
+
+describe('completeGoogleRedirect (001 tech §4)', () => {
+  it('con resultado devuelve el usuario', async () => {
+    fa.getRedirectResult.mockResolvedValue({ user });
+    expect(await setup().service.completeGoogleRedirect()).toMatchObject({ uid: 'u1' });
+  });
+
+  it('sin redirect pendiente devuelve null', async () => {
+    fa.getRedirectResult.mockResolvedValue(null);
+    expect(await setup().service.completeGoogleRedirect()).toBeNull();
+  });
+
+  it.each(['auth/user-cancelled', 'auth/popup-closed-by-user'])('%s → null', async (code) => {
+    fa.getRedirectResult.mockRejectedValue(fbError(code));
+    expect(await setup().service.completeGoogleRedirect()).toBeNull();
+  });
+
+  it('cuenta existente con otro método → USE_ORIGINAL_METHOD', async () => {
+    fa.getRedirectResult.mockRejectedValue(
+      fbError('auth/account-exists-with-different-credential'),
+    );
+    await expect(setup().service.completeGoogleRedirect()).rejects.toMatchObject({
+      code: 'USE_ORIGINAL_METHOD',
+    });
+  });
 });
 
 describe('signInWithGoogle (001 tech §4)', () => {
@@ -104,6 +134,16 @@ describe('registro y login', () => {
       'secreto-123',
     );
     expect(fa.sendEmailVerification).toHaveBeenCalledWith(user);
+    // El alias queda en Auth: si la precarga falla, la sesión lo recupera de ahí.
+    expect(fa.updateProfile).toHaveBeenCalledWith(user, { displayName: 'Atleta' });
+  });
+
+  it('si falla guardar el alias en Auth, el registro igual resuelve con ese alias', async () => {
+    fa.createUserWithEmailAndPassword.mockResolvedValue({ user });
+    fa.updateProfile.mockRejectedValue(fbError('auth/network-request-failed'));
+    await expect(
+      setup().service.registerWithEmail({ email: 'a@b.com', password: 'secreto-123', alias: 'Ab' }),
+    ).resolves.toMatchObject({ uid: 'u1', displayName: 'Ab' });
   });
 
   it('si falla el envío de la verificación, el registro igual resuelve', async () => {

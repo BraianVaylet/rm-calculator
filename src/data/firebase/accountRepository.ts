@@ -4,6 +4,7 @@ import {
   doc,
   type Firestore,
   getDoc,
+  getDocFromCache,
   getDocs,
   runTransaction,
   serverTimestamp,
@@ -82,9 +83,21 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
     },
 
     async getProfile(uid) {
-      const snapshot = await mapped(() => getDoc(userRef(uid)));
-      const alias = snapshot.get('alias');
-      return typeof alias === 'string' ? { alias } : null;
+      const toProfile = (snapshot: { get(field: string): unknown }) => {
+        const alias = snapshot.get('alias');
+        return typeof alias === 'string' ? { alias } : null;
+      };
+      // Caché primero (revisión final FE-1, I2): getDoc va al servidor y con
+      // señal mala tarda segundos en caer al caché. Si está, se responde ya y se
+      // refresca en segundo plano para que el próximo arranque vea cambios de
+      // otro dispositivo.
+      const cached = await getDocFromCache(userRef(uid)).catch(() => null);
+      const fromCache = cached?.exists() ? toProfile(cached) : null;
+      if (fromCache) {
+        void getDoc(userRef(uid)).catch(() => {});
+        return fromCache;
+      }
+      return toProfile(await mapped(() => getDoc(userRef(uid))));
     },
 
     async deleteAllData(uid) {

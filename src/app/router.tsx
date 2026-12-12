@@ -1,11 +1,9 @@
 import type { RouteObject } from 'react-router';
+import { Login } from '../pages/Login';
 import { NotFound } from '../pages/NotFound';
-import {
-  AppPlaceholder,
-  LoginPlaceholder,
-  RecoverPlaceholder,
-  RegisterPlaceholder,
-} from '../pages/placeholders';
+import { AppPlaceholder, HomePlaceholder } from '../pages/placeholders';
+import { Recover } from '../pages/Recover';
+import { Register } from '../pages/Register';
 import { AppLayout } from './AppLayout';
 import { RequireAuth, RequireGuest } from './guards';
 
@@ -15,9 +13,9 @@ export const routes: RouteObject[] = [
   {
     element: <RequireGuest />,
     children: [
-      { path: '/login', element: <LoginPlaceholder /> },
-      { path: '/register', element: <RegisterPlaceholder /> },
-      { path: '/recover', element: <RecoverPlaceholder /> },
+      { path: '/login', element: <Login /> },
+      { path: '/register', element: <Register /> },
+      { path: '/recover', element: <Recover /> },
     ],
   },
   {
@@ -26,7 +24,7 @@ export const routes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { path: '/', element: <AppPlaceholder title="Tus ejercicios" task="FE-2" /> },
+          { path: '/', element: <HomePlaceholder /> },
           {
             path: '/exercises/new',
             element: <AppPlaceholder title="Nuevo ejercicio" task="FE-3" />,

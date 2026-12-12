@@ -5,6 +5,7 @@ import {
   EmailAuthProvider,
   signOut as firebaseSignOut,
   GoogleAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
@@ -14,6 +15,7 @@ import {
   signInWithPopup,
   signInWithRedirect,
   type User,
+  updateProfile,
 } from 'firebase/auth';
 import { AppError } from '../../domain/errors';
 import type { AuthService, AuthUser } from '../ports';
@@ -81,13 +83,17 @@ export function createAuthService({
       return onAuthStateChanged(auth, (user) => callback(user ? toAuthUser(user) : null));
     },
 
-    async registerWithEmail({ email, password }) {
+    async registerWithEmail({ email, password, alias }) {
       const { user } = await mapped(() =>
         createUserWithEmailAndPassword(auth, normalizeEmail(email), password),
       );
-      // Fallo no bloqueante (001 tech §3.4): la cuenta ya existe y se puede reenviar.
-      await sendEmailVerification(user).catch(() => {});
-      return toAuthUser(user);
+      // Fallos no bloqueantes (001 tech §3.4): la cuenta ya existe. El alias en
+      // Auth es el respaldo de la precarga si esta falla (revisión final FE-1, I1).
+      await Promise.all([
+        updateProfile(user, { displayName: alias }).catch(() => {}),
+        sendEmailVerification(user).catch(() => {}),
+      ]);
+      return { ...toAuthUser(user), displayName: alias };
     },
 
     async signInWithEmail(email, password) {
@@ -107,6 +113,17 @@ export function createAuthService({
       } catch (error) {
         const code = errorCodeOf(error);
         if (code === 'auth/popup-blocked') return redirectToGoogle();
+        if (code && CANCEL_CODES.has(code)) return null;
+        throw mapAuthError(error);
+      }
+    },
+
+    async completeGoogleRedirect() {
+      try {
+        const result = await getRedirectResult(auth);
+        return result ? toAuthUser(result.user) : null;
+      } catch (error) {
+        const code = errorCodeOf(error);
         if (code && CANCEL_CODES.has(code)) return null;
         throw mapAuthError(error);
       }

@@ -4,21 +4,31 @@
     {
       "name": "app",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeArgs": [
+        "dev"
+      ],
       "port": 5173,
-      "autoPort": false
+      "autoPort": false,
+      "url": "http://127.0.0.1:5173"
     },
     {
       "name": "emulators",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["emulators"],
+      "runtimeArgs": [
+        "emulators"
+      ],
       "port": 4000,
       "autoPort": false
     },
     {
       "name": "preview",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["preview", "--port", "4173", "--strictPort"],
+      "runtimeArgs": [
+        "preview",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
       "port": 4173,
       "autoPort": false
     }

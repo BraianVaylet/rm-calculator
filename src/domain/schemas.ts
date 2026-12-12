@@ -61,6 +61,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, MSG.passwordRequired).max(LIMITS.password.max, MSG.passwordLength),
 });
 
+/** Recuperar contraseña: solo el email (001 tech §5). */
+export const resetSchema = z.object({ email: emailSchema });
+
 export const exerciseNameSchema = z
   .string()
   .trim()
@@ -108,6 +111,7 @@ export const createExerciseSchema = z.strictObject({
 
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
+export type ResetInput = z.input<typeof resetSchema>;
 export type EntryInput = z.output<typeof entryInputSchema>;
 export type ExerciseMeta = z.output<typeof exerciseMetaSchema>;
 export type CreateExerciseInput = z.input<typeof createExerciseSchema>;

@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase/firestore';
+import { type Firestore, getDoc, getDocFromCache } from 'firebase/firestore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAccountRepository, MAX_BATCH_OPS } from './accountRepository';
 
@@ -36,6 +36,7 @@ vi.mock('firebase/firestore', () => {
       };
     },
     getDoc: vi.fn(),
+    getDocFromCache: vi.fn(),
     runTransaction: vi.fn(),
     serverTimestamp: vi.fn(),
   };
@@ -79,5 +80,44 @@ describe('deleteAllData (002 tech §2)', () => {
   it('sin ejercicios borra solo el perfil', async () => {
     await repo.deleteAllData('u1');
     expect(fs.batches).toEqual([['users/u1']]);
+  });
+});
+
+// Revisión final FE-1 (I2): getDoc va primero al servidor y con señal mala tarda
+// hasta ~10 s antes de caer al caché. El perfil se lee del caché si está.
+describe('getProfile', () => {
+  const snapshot = (alias: string | null) => ({
+    exists: () => alias !== null,
+    get: (field: string) => (field === 'alias' ? (alias ?? undefined) : undefined),
+  });
+
+  beforeEach(() => {
+    vi.mocked(getDoc).mockReset();
+    vi.mocked(getDocFromCache).mockReset();
+  });
+
+  it('con el perfil en caché responde sin esperar al servidor y refresca el caché', async () => {
+    vi.mocked(getDocFromCache).mockResolvedValue(snapshot('Braian') as never);
+    vi.mocked(getDoc).mockReturnValue(new Promise(() => {}));
+    expect(await repo.getProfile('u1')).toEqual({ alias: 'Braian' });
+    expect(getDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin caché lo pide al servidor', async () => {
+    vi.mocked(getDocFromCache).mockRejectedValue(new Error('unavailable'));
+    vi.mocked(getDoc).mockResolvedValue(snapshot('Servidor') as never);
+    expect(await repo.getProfile('u1')).toEqual({ alias: 'Servidor' });
+  });
+
+  it('si el caché dice que no existe, confirma con el servidor', async () => {
+    vi.mocked(getDocFromCache).mockResolvedValue(snapshot(null) as never);
+    vi.mocked(getDoc).mockResolvedValue(snapshot('Recién creado') as never);
+    expect(await repo.getProfile('u1')).toEqual({ alias: 'Recién creado' });
+  });
+
+  it('si el refresco en segundo plano falla no rompe nada', async () => {
+    vi.mocked(getDocFromCache).mockResolvedValue(snapshot('Braian') as never);
+    vi.mocked(getDoc).mockRejectedValue(new Error('terminated'));
+    expect(await repo.getProfile('u1')).toEqual({ alias: 'Braian' });
   });
 });

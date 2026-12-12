@@ -44,8 +44,8 @@ export class FakeAuthService implements AuthService {
     };
   }
 
-  async registerWithEmail({ email }: RegisterWithEmailInput) {
-    const user = makeUser({ email, emailVerified: false });
+  async registerWithEmail({ email, alias }: RegisterWithEmailInput) {
+    const user = makeUser({ email, emailVerified: false, displayName: alias });
     this.emit(user);
     return user;
   }
@@ -56,10 +56,19 @@ export class FakeAuthService implements AuthService {
     return user;
   }
 
-  async signInWithGoogle() {
+  async signInWithGoogle(): Promise<AuthUser | null> {
     const user = makeUser({ displayName: 'Atleta' });
     this.emit(user);
     return user;
+  }
+
+  /** Lo que devuelve `completeGoogleRedirect`: usuario, null o un error a rechazar. */
+  redirectResult: AuthUser | null | Error = null;
+
+  async completeGoogleRedirect() {
+    if (this.redirectResult instanceof Error) throw this.redirectResult;
+    if (this.redirectResult) this.emit(this.redirectResult);
+    return this.redirectResult;
   }
 
   async sendPasswordReset() {}

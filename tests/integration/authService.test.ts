@@ -52,8 +52,11 @@ describe('AuthService sobre el emulador', () => {
       password: PASSWORD,
       alias: 'Atleta',
     });
-    expect(user).toMatchObject({ email, emailVerified: false });
+    expect(user).toMatchObject({ email, emailVerified: false, displayName: 'Atleta' });
     expect(await oobCodesFor(email)).toContain('VERIFY_EMAIL');
+    // Respaldo del alias en Auth (revisión final FE-1, I1): lo ve el servidor.
+    await services.auth.currentUser?.reload();
+    expect(services.auth.currentUser?.displayName).toBe('Atleta');
   });
 
   it('email repetido → EMAIL_TAKEN con error de campo', async () => {

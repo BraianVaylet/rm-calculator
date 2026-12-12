@@ -247,7 +247,8 @@ _(Hecho. `createPendingTracker` (cuenta, suscripción y aviso de rechazo con `Ap
 
 > Cada tarea: `plan.md` + `tasks.md` de la spec si no existen → tests de componente con fakes → implementación. Al terminar la pantalla: `web-design-guidelines` y revisión visual en claro/oscuro a 360 px con el navegador integrado.
 
-### `[ ] FE-1` · Identidad (spec 001)
+### `[x] FE-1` · Identidad (spec 001)
+_(Hecho. Login, registro y recuperación con textos literales; sesión con alias (perfil en caché, tope de 1,5 s y alias provisorio), vuelta del redirect de Google, precarga que se completa sola si falló. 808 tests en verde (+79), 24 mutaciones atrapadas. Verificado en navegador contra emuladores a 320 y 360 px, claro y oscuro, Google por redirect incluido. Revisión final con revisor nuevo: 2 Important corregidos. Ver BITACORA.md.)_
 **Archivos:** `src/pages/{Login,Register,Recover}.tsx`, `src/ui/GoogleButton.tsx`, `src/hooks/useAuthAction.ts`
 **DoD:** IDN-A1–A19 con test (salvo los manuales declarados) · un solo spinner y todos los botones deshabilitados durante la acción · textos literales de la spec.
 

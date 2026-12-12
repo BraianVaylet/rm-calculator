@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
@@ -53,15 +53,15 @@ describe('rutas privadas sin sesión (FUN-A4)', () => {
     act(() => auth.emit(null));
     expect(at(router)).toBe('/login');
     act(() => auth.emit(makeUser()));
-    expect(at(router)).toBe('/exercises/abc?tab=historial');
+    await waitFor(() => expect(at(router)).toBe('/exercises/abc?tab=historial'));
     expect(await screen.findByRole('banner')).toBeInTheDocument();
   });
 
-  it('sin destino recordado, tras iniciar sesión va a /', () => {
+  it('sin destino recordado, tras iniciar sesión va a /', async () => {
     const auth = new FakeAuthService(null);
     const router = renderAt('/login', auth);
     act(() => auth.emit(makeUser()));
-    expect(at(router)).toBe('/');
+    await waitFor(() => expect(at(router)).toBe('/'));
   });
 
   it('cerrar sesión estando adentro lleva a /login', () => {
@@ -73,15 +73,32 @@ describe('rutas privadas sin sesión (FUN-A4)', () => {
 });
 
 describe('rutas de auth con sesión (FUN-A5)', () => {
-  it.each(['/login', '/register', '/recover'])('%s redirige a /', (path) => {
+  it.each(['/login', '/register', '/recover'])('%s redirige a /', async (path) => {
     const router = renderAt(path, new FakeAuthService(makeUser()));
-    expect(at(router)).toBe('/');
+    await waitFor(() => expect(at(router)).toBe('/'));
   });
 
-  it('con sesión, una ruta privada muestra el header de la app (FUN-A2)', () => {
+  it('con sesión, una ruta privada muestra el header de la app (FUN-A2)', async () => {
     renderAt('/', new FakeAuthService(makeUser()));
-    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(await screen.findByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveClass('bv-main');
+  });
+});
+
+describe('pantallas de identidad (FE-1)', () => {
+  it.each([
+    ['/login', 'Iniciá sesión'],
+    ['/register', 'Creá tu cuenta'],
+    ['/recover', 'Recuperá tu contraseña'],
+  ])('%s monta la pantalla real', async (path, title) => {
+    renderAt(path, new FakeAuthService(null));
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+
+  it('con sesión, / saluda con el alias (IDN-A19)', async () => {
+    renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })));
+    expect(await screen.findByText('Hola, Ana Pérez')).toBeVisible();
   });
 });
 

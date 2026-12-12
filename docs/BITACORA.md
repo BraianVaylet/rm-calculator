@@ -14,6 +14,40 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `FE-1` — Pantallas de login, registro y recuperación
+
+**Autor:** Claude Opus 5.5 (implementación inline + verificación en navegador) y un revisor Opus nuevo (revisión final de toda la rama) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Login, registro y recuperación con Google arriba, divisor y formulario; la sesión muestra «Hola, {alias}» y procesa la vuelta del redirect de Google.
+
+**Decisiones:**
+- **El puerto `AuthService` suma `completeGoogleRedirect()`.** Sin esto el error de un redirect se perdía y nadie precargaba la cuenta (deuda de DATA-4).
+- **Todo acceso exitoso precarga la cuenta** (idempotente), no solo el primero. Y si la precarga falló (señal mala), **la sesión la completa sola** la próxima vez que lee el perfil y confirma que no existe, con el alias tipeado si lo hay. Además el registro guarda el alias como `displayName` en Auth, de respaldo. Salió de la revisión final: antes, una precarga fallida dejaba la cuenta vacía y el alias tipeado perdido para siempre.
+- **El perfil se lee del caché primero** y se refresca en segundo plano. `getDoc` va al servidor y con señal mala tarda ~10 s en caer al caché: el arranque en el box quedaba en el spinner.
+- **Tope de 1,5 s para el perfil** (primer acceso, sin caché): pasado eso se entra con el alias provisorio y se corrige cuando llega.
+- **La «G» de Google va a color**, única excepción a la regla 6 (solo tokens). Documentado en `design-system/README.md`; las pautas de Google no permiten recolorearla.
+- **El divisor «o con tu email» es un `<p>`** y no `role="separator"`: los hijos de un separator son presentacionales y el lector no lo leería.
+- **Foco al primer campo con error** al enviar, y links sueltos de auth a 44 px (medían 15–16 px).
+- **Vite en `127.0.0.1` y no `localhost`.** Con `localhost` el iframe del emulador de Auth es de otro sitio, el navegador le particiona el almacenamiento y el resultado del redirect de Google nunca llega (verificado: sin `signInWithIdp` al volver). `localhost:5173` ya no abre la app.
+
+**Desvíos:**
+- 001 tech §2 pedía esperar el perfil antes de entrar; se espera como máximo 1,5 s (requisito duro: señal mala).
+- 001 tech §3–§4 precargaba solo en el primer acceso; ahora en todos y con autocompletado desde la sesión.
+- El esquema de recuperación se llama `resetSchema` (como en tech), no `recoverSchema` (plan).
+- Texto «Olvidé mi contraseña» de la spec; el preview del design-system dice «¿Olvidaste tu contraseña?».
+
+**Tests:** 808 en verde (+79). Todos se vieron fallar antes de implementar. En el navegador apareció un bug que ningún test cubría: bajo StrictMode la primera llamada a `completeGoogleRedirect` consumía el resultado y una guarda de desmontaje lo descartaba. Test de StrictMode RED→GREEN. Mutaciones: 24 de 24 atrapadas. Dos sobrevivieron primero (bandera anti-bucle y `rememberAlias`, que el fake ocultaba porque ponía `displayName` antes de `onChange`); se sumaron tests. Navegador contra emuladores a 320 y 360 px, claro y oscuro: registro con precarga de 11 ejercicios, credenciales malas, email repetido con links, Google por redirect y recuperación sin enumeración.
+
+**Deuda:**
+- **Producción: redirect de Google con `authDomain` ≠ dominio de hosting** pierde el resultado por la misma partición de almacenamiento (y es el flujo de la PWA instalada). Usar el dominio de hosting como `authDomain` → `INF-3`.
+- `refresh(user)` tardío puede revivir una sesión ya cerrada (latente hasta que haya logout) → `FE-6`.
+- Enter en un campo no final envía el formulario; debería pasar al siguiente. Es el patrón de todos los formularios → `FE-3` (primer formulario de la app).
+- Al pasar a «Revisá tu correo» el foco queda en el body → `FE-3`, junto con el anterior.
+- `13px` literal en el divisor; usar `--text-caption` → `FE-3`.
+- Sin toggle «Mostrar contraseña» (lo sugiere la guía de autofill, la spec no lo pide) → decisión de producto, sin tarea.
+
+---
+
 ## 2026-12-12 · Revisión de seguridad de la fase de datos (DATA-1..7)
 
 **Autor:** Claude Opus 5.5 (revisión manual; el comando `/security-review` pide `origin/HEAD` y el repo no lo tiene) · **Estado:** sin vulnerabilidades encontradas. Alcance: `firestore.rules`, `src/data/**`, configuración, `index.html`, `public/theme-init.js`, `.env.example`, `.gitignore`, contra `main`.
