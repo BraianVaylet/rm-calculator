@@ -67,10 +67,11 @@ _(Hecho. Constitución v2: Art. II apunta a `design-system/` y a la escala `load
 **Diferencias a resolver explícitamente:** 5 acentos neón con cian por defecto (no 6 con naranja) · Archivo + IBM Plex Mono (no serif) · escala de carga `load-1..5` de `design-system/03-carga.md` (reemplaza la escala HSL de spec 005 §3) · APA-A4 pasa a "5 opciones".
 **DoD:** enmienda v2 con fecha · `specs/design-system.md` con aviso al inicio apuntando a `design-system/README.md` · specs 005 y 007 con nota de enmienda donde aplique.
 
-### `[ ] INF-1` · Repositorio y gate
+### `[x] INF-1` · Repositorio y gate
+_(Hecho. Vite 8.4.0 + React 19.3.1 + TS 7.0.2 nativo + React Router 8.5.3 + Zod 4.6.7 + Vitest 5.1.2 + Biome 2.6.9, versiones exactas y con ≥ 2 semanas publicadas (`minimumReleaseAge` en `pnpm-workspace.yaml`). Deps justificadas en `specs/000-fundaciones/plan.md`. `lint`, `typecheck` y `test` en verde (1 test, visto fallar primero). Biome rechaza `firebase/*` fuera de `src/data/firebase/` (probado). Bundle inicial 68,6 KB gz. `pnpm test` todavía sin emuladores: los suma INF-2. Ver BITACORA.md.)_
 **Objetivo:** proyecto único (sin monorepo: no hay servidor propio) listo para trabajar.
 **Archivos:** `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `vite.config.ts`, `biome.json`, `vitest.config.ts`, `index.html`, `src/main.tsx`, `.gitignore`, `.env.example`, `.nvmrc`
-**Stack:** Node 24 LTS (la versión local) · pnpm · Vite · React 19 · TypeScript `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` · React Router · Zod · Vitest + Testing Library + jsdom · Biome. Cada dependencia justificada en `specs/000-fundaciones/plan.md` (Art. III).
+**Stack:** Node 24 LTS · pnpm · Vite · React 19 · TypeScript `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` · React Router · Zod · Vitest + Testing Library + jsdom · Biome. Cada dependencia justificada en `specs/000-fundaciones/plan.md` (Art. III).
 **Scripts:** `dev`, `build`, `preview`, `typecheck`, `lint`, `test` (todo, con emuladores), `test:unit` (sin emuladores), `emulators`.
 **DoD:** `pnpm install` limpio · `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` en verde con un test trivial · `pnpm dev` levanta en :5173 · versiones fijadas · `.env.example` con todas las `VITE_FIREBASE_*`.
 

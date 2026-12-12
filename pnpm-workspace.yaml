@@ -1,0 +1,4 @@
+# Regla del autor (heredada de bv-bahia-archers-league): ninguna versión de
+# dependencia con menos de dos semanas publicada. 20160 min = 14 días.
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true

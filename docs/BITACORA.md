@@ -14,6 +14,30 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `INF-1` — Repositorio, dependencias y gate
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Proyecto Vite + React + TypeScript en un solo paquete, con Biome, Vitest y Testing Library. El gate corre en verde con un primer test de la app, que se vio fallar antes de existir el código. `pnpm dev` levanta en :5173 desde el `launch.json`.
+
+**Decisiones:**
+- **Ninguna dependencia con menos de dos semanas publicada**, la regla de bv-bahia-archers-league, ahora **impuesta por pnpm** con `minimumReleaseAge: 20160` y `minimumReleaseAgeStrict`. pnpm 11 había agregado sola una excepción para Biome 2.6.11, que salió hoy: se borró la excepción y se bajaron cinco paquetes a la última versión de antes del 2026-11-28 (React Router 8.5.3, Vite 8.4.0, plugin-react 6.3.0, jsdom 31.0.1, user-event 14.6.13; Biome 2.6.9). El lockfile se regeneró de cero porque también había transitivas nuevas (`whatwg-url`).
+- **TypeScript 7 (el compilador nativo).** Es la `latest` estable desde julio, el lenguaje es el mismo y el typecheck es mucho más rápido. Ninguna herramienta del proyecto usa la API de TS en JS (Vite y Vitest transpilan con su propio motor), así que no hay riesgo de compatibilidad. Si apareciera uno, la vuelta atrás es la 5.9.
+- **La regla de capas la hace cumplir Biome**, no solo la revisión: `noRestrictedImports` prohíbe `firebase`, `firebase/*` y `@firebase/*` fuera de `src/data/firebase/` y de `tests/`. Se probó con un archivo de muestra en `src/ui/`.
+- **Biome no formatea markdown.** En la 2.6 alinea las tablas y reescribía `CLAUDE.md` y la documentación; se excluyó `**/*.md`.
+- **`.gitattributes` con `eol=lf`**, para cortar los avisos de CRLF y que el repo sea igual en Windows y en CI.
+- **`src/domain/brand.ts`** junta nombre y frase de la marca: `DEC-2` se resuelve cambiando un solo archivo (más el `<title>` de `index.html`).
+
+**Desvíos:** el plan decía Node 22 y se usa 24, la versión instalada, que ya es LTS.
+
+**Tests:** 1 (el título de la app). Bundle inicial: 68,6 KB gz, casi todo React.
+
+**Deuda:**
+- `pnpm test` todavía no corre contra emuladores: `INF-2` lo envuelve con `firebase emulators:exec` y suma el proyecto `emulator`. Bloqueado por Java 21 (la máquina tiene Java 1.8).
+- El `<title>` de `index.html` repite el nombre de la marca. Lo unifica `FE-8` al generar el manifest.
+
+---
+
 ## 2026-12-12 · `DEC-3` — Enmienda v2: Firebase y el design system nuevo pasan a la constitución
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`. Solo documentación.
