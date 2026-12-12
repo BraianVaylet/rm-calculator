@@ -6,6 +6,7 @@ import { type AuthActionKind, useAuthAction } from '../hooks/useAuthAction';
 import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 import { useIdentity } from '../hooks/useIdentity';
 import { AuthLayout } from '../ui/AuthLayout';
+import { advanceOnEnter } from '../ui/advanceOnEnter';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { AuthDivider, GoogleButton } from '../ui/GoogleButton';
@@ -51,7 +52,13 @@ export function Login() {
           onClick={() => void start('google', identity.signInWithGoogle)}
         />
         <AuthDivider />
-        <form ref={formRef} className="bv-auth__form" noValidate onSubmit={handleSubmit}>
+        <form
+          ref={formRef}
+          className="bv-auth__form"
+          noValidate
+          onSubmit={handleSubmit}
+          onKeyDown={advanceOnEnter}
+        >
           <Field label="Email" error={action.fields.email}>
             {(control) => (
               <input

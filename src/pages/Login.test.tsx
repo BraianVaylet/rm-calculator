@@ -77,6 +77,15 @@ describe('Login (IDN-A1, IDN-A2)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
+  it('Enter en el email pasa a la contraseña sin enviar (deuda de FE-1)', async () => {
+    const { auth, user } = setup();
+    const spy = vi.spyOn(auth, 'signInWithEmail');
+    await user.type(screen.getByLabelText('Email'), 'ana@mail.com{Enter}');
+    expect(screen.getByLabelText('Contraseña')).toHaveFocus();
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByText('Ingresá tu contraseña')).toBeNull();
+  });
+
   it('Enter + clic en el mismo envío llaman una sola vez (IDN-A18)', async () => {
     const { auth, user } = setup();
     const spy = vi.spyOn(auth, 'signInWithEmail').mockReturnValue(new Promise(() => {}));

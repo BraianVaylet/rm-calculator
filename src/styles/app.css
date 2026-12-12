@@ -173,7 +173,7 @@
   align-items: center;
   gap: var(--space-3);
   margin: 0;
-  font-size: 13px;
+  font: var(--text-caption);
   color: var(--ink-muted);
 }
 
@@ -222,4 +222,11 @@
 /* Con el CTA fijo en pantalla, el foco por teclado nunca queda debajo de él. */
 :root:has(.bv-cta-bar--fixed) {
   scroll-padding-bottom: calc(var(--space-28) + env(safe-area-inset-bottom));
+}
+
+/* Casilla sin borde («Genera dolor»): toda la fila es el blanco táctil, y mide
+   al menos el mínimo de 44 px (regla 9); el bundle la deja en el alto del texto. */
+.bv-check:not(.bv-check--boxed) {
+  min-height: var(--size-control-md);
+  align-items: center;
 }

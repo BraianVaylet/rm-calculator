@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { prepareCreate, prepareEntry, prepareMeta, prepareName } from './commands';
+import {
+  exerciseFormToInput,
+  type NewExerciseForm,
+  prepareCreate,
+  prepareEntry,
+  prepareMeta,
+  prepareName,
+} from './commands';
+import { AppError } from './errors';
 
 describe('prepareCreate', () => {
   it('normaliza el alta y aplica el modo al primer registro', () => {
@@ -58,6 +66,69 @@ describe('prepareName y prepareMeta', () => {
       gimnastico: false,
       observacion: 'x',
       dolor: true,
+    });
+  });
+});
+
+describe('exerciseFormToInput (EJE-A10)', () => {
+  const form = (patch: Partial<NewExerciseForm> = {}, entry = {}): NewExerciseForm => ({
+    name: 'Clean',
+    gimnastico: false,
+    observacion: '',
+    dolor: false,
+    ...patch,
+    entry: { rm: '', reps: '', date: '2026-12-12', comment: '', ...entry },
+  });
+  const fieldsOf = (value: NewExerciseForm) => {
+    try {
+      prepareCreate(exerciseFormToInput(value));
+    } catch (error) {
+      if (error instanceof AppError) return error.fields;
+      throw error;
+    }
+    return undefined;
+  };
+
+  it('acepta coma decimal en el RM', () => {
+    expect(prepareCreate(exerciseFormToInput(form({}, { rm: '72,5' }))).entry.rmKg).toBe(72.5);
+  });
+
+  it('nombre y RM vacíos dan los dos errores en la misma pasada', () => {
+    expect(fieldsOf(form({ name: '  ' }))).toEqual({
+      name: ['Ingresá un nombre'],
+      'entry.rmKg': ['Ingresá un número mayor a 0'],
+    });
+  });
+
+  it('un RM ilegible pide un número mayor a 0', () => {
+    expect(fieldsOf(form({}, { rm: 'abc' }))).toEqual({
+      'entry.rmKg': ['Ingresá un número mayor a 0'],
+    });
+  });
+
+  it('en gimnástico las reps vacías son válidas y el RM tipeado se descarta', () => {
+    const { entry } = prepareCreate(exerciseFormToInput(form({ gimnastico: true }, { rm: '80' })));
+    expect(entry).toMatchObject({ rmKg: null, reps: null });
+  });
+
+  it.each(['2,5', 'abc', '0'])('en gimnástico, reps «%s» piden un entero mayor a 0', (reps) => {
+    expect(fieldsOf(form({ gimnastico: true }, { reps }))).toEqual({
+      'entry.reps': ['Ingresá un número entero mayor a 0'],
+    });
+  });
+
+  it('pasa observación, dolor, fecha y comentario', () => {
+    const result = prepareCreate(
+      exerciseFormToInput(
+        form({ observacion: ' rodilla ', dolor: true }, { rm: '100', comment: ' cinturón ' }),
+      ),
+    );
+    expect(result.exercise).toMatchObject({ observacion: 'rodilla', dolor: true });
+    expect(result.entry).toEqual({
+      rmKg: 100,
+      reps: null,
+      date: '2026-12-12',
+      comment: 'cinturón',
     });
   });
 });

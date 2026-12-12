@@ -124,6 +124,20 @@ describe('Registro (IDN-A3, IDN-A5, IDN-A6)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Necesitás conexión para esto.');
   });
 
+  it('Enter en cada campo pasa al siguiente sin enviar (deuda de FE-1)', async () => {
+    const { auth, user } = setup();
+    const spy = vi.spyOn(auth, 'registerWithEmail');
+    await user.type(screen.getByLabelText('Alias'), 'Ana{Enter}');
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+    await user.keyboard('ana@mail.com{Enter}');
+    expect(screen.getByLabelText('Contraseña')).toHaveFocus();
+    await user.keyboard('secreta123{Enter}');
+    expect(screen.getByLabelText('Repetí la contraseña')).toHaveFocus();
+    expect(spy).not.toHaveBeenCalled();
+    // Ningún envío a medias: no hay campos marcados con error.
+    expect(document.querySelector('[aria-invalid="true"]')).toBeNull();
+  });
+
   it('doble toque en «Crear cuenta» crea una sola cuenta', async () => {
     const { auth, user } = setup();
     const spy = vi.spyOn(auth, 'registerWithEmail').mockReturnValue(new Promise(() => {}));

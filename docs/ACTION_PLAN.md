@@ -257,7 +257,8 @@ _(Hecho. Saludo con alias, lista en orden, 3 skeletons, banner que no borra la l
 **Archivos:** `src/pages/Home.tsx`, `src/hooks/useExercises.ts`
 **DoD:** EJE-A3–A8 · "Hola, {alias}" con alias provisorio si el perfil aún no existe · 3 skeletons · CTA flotante con safe-area.
 
-### `[ ] FE-3` · Nuevo ejercicio (spec 003)
+### `[x] FE-3` · Nuevo ejercicio (spec 003)
+_(Hecho. Alta con `EntryFields`, todos los errores en una pasada, navega al detalle sin esperar `synced` (59 ms sin red), doble toque y toque post-alta crean uno solo; Enter con «Siguiente» pasa de campo en todos los formularios y se cerraron las deudas de FE-1. 853 tests en verde (+30), 13 mutaciones atrapadas. Verificado contra emuladores a 320 y 360 px, claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/pages/NewExercise.tsx`, `src/ui/EntryFields.tsx`
 **DoD:** EJE-A9–A11 · navega al detalle **sin esperar** `synced` · doble toque crea uno solo.
 

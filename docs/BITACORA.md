@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `FE-3` — Alta de ejercicio con su primera marca
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Pantalla «Nuevo ejercicio»: nombre, modo gimnástico, campos del registro (`EntryFields`, reutilizable en FE-4), observación y dolor. Guarda y aterriza en el detalle al instante, con o sin señal. Cierra también las tres deudas de formularios de FE-1.
+
+**Decisiones:**
+- **El repositorio es el validador.** `create` ya corre `prepareCreate`; la pantalla solo traduce el texto (`exerciseFormToInput`) y muestra los `VALIDATION` que vuelven, con su prefijo `entry.`.
+- **Todos los errores en una sola pasada.** El RM vacío en modo común y el número ilegible viajan como `NaN`, que el esquema rechaza con el mensaje del campo. Con `null`, el «RM obligatorio» de `buildEntry` solo aparecía después de corregir el nombre.
+- **Bloqueo después de crear.** La navegación de React Router es una transición: un toque que cae entre el `create` y el cambio de pantalla creaba un segundo ejercicio. La pantalla queda bloqueada hasta desmontarse, además del ref de envío único.
+- **`useAction<K>` genérico.** `useAuthAction` pasa a ser un alias; el alta usa el mismo envío único.
+- **Enter con «Siguiente» pasa al próximo campo de texto** (`advanceOnEnter`), salteando casillas y botones como el teclado nativo. Aplica al alta, Login y Registro.
+- **«Revisá tu correo» recibe el foco** (`AuthLayout focusTitle`). El divisor de auth usa `var(--text-caption)`.
+- **Casilla sin borde de 44 px** («Genera dolor»). El bundle la dejaba en 41 px, el alto del texto; `app.css` le da el mínimo táctil (regla 9).
+
+**Desvíos:** ninguno respecto de la spec. El placeholder «Ej: 100» queda sin «…» porque es literal de REG-A1.
+
+**Tests:** 853 en verde (+30). Se vieron fallar primero: `exerciseFormToInput` (8), `EntryFields` (5), `advanceOnEnter` (2), `NewExercise` (11) y los de Login, Registro y Recover. El de Registro pasaba por casualidad (el foco al primer error caía justo en el campo siguiente) y se endureció exigiendo que no quede ningún campo marcado. 13 mutaciones atrapadas; la única que sobrevivió (el alta sin `advanceOnEnter`) sumó su test, y ese test mostró que «Siguiente» caía en la casilla. Verificado contra emuladores: 360 px claro y 320 px oscuro, errores juntos con foco al nombre, Enter con teclado real (nombre → RM → fecha), alta **sin red** que navega en 59 ms y sincroniza al volver (92,5 kg en el emulador). También se cerró la deuda de FE-2: una fila tapada por el CTA sube al enfocarla.
+
+**Deuda:**
+- No avisa al salir con cambios sin guardar. Es decisión de producto y no hay tarea: anotarla si se quiere.
+- `EntryFields` fija `enterKeyHint="next"` en el comentario. En FE-4, si es el último campo, necesita `go`/`done`: agregar la prop ahí.
+
+---
+
 ## 2026-12-12 · `FE-2` — Home: la lista de ejercicios
 
 **Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.

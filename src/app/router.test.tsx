@@ -108,6 +108,14 @@ describe('pantallas de identidad (FE-1)', () => {
   });
 });
 
+describe('alta de ejercicio (FE-3)', () => {
+  it('/exercises/new monta la pantalla real', async () => {
+    renderAt('/exercises/new', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('button', { name: 'Guardar ejercicio' })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
 describe('404 (FUN-A6)', () => {
   it.each([null, makeUser()])('con texto literal y salida al inicio (sesión: %o)', (user) => {
     renderAt('/no/existe', new FakeAuthService(user));

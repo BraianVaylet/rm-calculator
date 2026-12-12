@@ -59,6 +59,15 @@ describe('Recuperación (IDN-A4, IDN-A15, IDN-A17)', () => {
     },
   );
 
+  it('al pasar a «Revisá tu correo» el foco va al título (deuda de FE-1)', async () => {
+    const { user } = setup();
+    await user.type(screen.getByLabelText('Email'), 'ana@mail.com');
+    await user.click(send());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Revisá tu correo' }),
+    ).toHaveFocus();
+  });
+
   it('sin red muestra el mensaje y sigue en el formulario', async () => {
     const { auth, user } = setup();
     vi.spyOn(auth, 'sendPasswordReset').mockRejectedValue(new AppError('NETWORK'));

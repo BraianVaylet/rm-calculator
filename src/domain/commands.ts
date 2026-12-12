@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { buildEntry } from './entries';
+import { buildEntry, type EntryFormValues } from './entries';
 import { AppError, type FieldErrors, fromZodError } from './errors';
 import type { EntryData } from './models';
 import {
@@ -55,4 +55,45 @@ export function prepareCreate(input: CreateExerciseInput): {
     }
     throw error;
   }
+}
+
+/** Texto del formulario de alta (FE-3). */
+export type NewExerciseForm = {
+  name: string;
+  gimnastico: boolean;
+  observacion: string;
+  dolor: boolean;
+  entry: EntryFormValues;
+};
+
+/**
+ * Texto numérico → número. Vacío → `null` (opcional); ilegible → `NaN`, que el
+ * esquema rechaza con el mensaje del campo. Acepta coma decimal.
+ */
+function numberOrNaN(text: string): number | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : Number(trimmed.replace(',', '.'));
+}
+
+/**
+ * Formulario de alta → input de `create` (003 plan FE-3, decisión 2). El modo
+ * descarta el valor del otro campo, y en modo común el RM vacío viaja como
+ * `NaN`: así el esquema informa todos los errores en una sola pasada, en vez
+ * de esperar a `buildEntry`, que solo corre si el resto ya es válido.
+ */
+export function exerciseFormToInput(form: NewExerciseForm): CreateExerciseInput {
+  const { entry } = form;
+  const value = numberOrNaN(form.gimnastico ? entry.reps : entry.rm);
+  return {
+    name: form.name,
+    gimnastico: form.gimnastico,
+    observacion: form.observacion,
+    dolor: form.dolor,
+    entry: {
+      rmKg: form.gimnastico ? null : (value ?? Number.NaN),
+      reps: form.gimnastico ? value : null,
+      date: entry.date,
+      comment: entry.comment,
+    },
+  };
 }

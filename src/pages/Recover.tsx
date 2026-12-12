@@ -29,6 +29,7 @@ export function Recover() {
     return (
       <AuthLayout
         title="Revisá tu correo"
+        focusTitle
         subtitle="Si existe una cuenta con ese email, te enviamos las instrucciones."
       >
         <ButtonLink to="/login" variant="primary" size="lg" full>

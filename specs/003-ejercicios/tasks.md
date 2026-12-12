@@ -1,4 +1,4 @@
-# Tareas 003 — Ejercicios (FE-2: Home)
+# Tareas 003 — Ejercicios (FE-2: Home · FE-3: Nuevo ejercicio)
 
 > Pares test → implementación del [`plan.md`](plan.md). Cada tarea: escribir el test, **verlo fallar**, implementar, verlo pasar. Gate al final: `pnpm lint && pnpm typecheck && pnpm test`.
 
@@ -44,3 +44,47 @@
 - [ ] Verlo fallar; cambiar la ruta y borrar `HomePlaceholder`; verlo pasar.
 - [ ] `app.css`: reset de la `<ul>` y `bv-cta-bar--fixed` (decisión 6).
 - [ ] Navegador contra emuladores: 320 y 360 px, claro y oscuro; lista corta y larga; vacío; sin overflow horizontal.
+
+---
+
+## FE-3 — Nuevo ejercicio
+
+### Foco de revisión
+
+1. **Nombre y RM vacíos a la vez** → los dos errores juntos, no uno por envío (T4, T7).
+2. **Toque entre el `create` y el cambio de pantalla** → no crea un segundo ejercicio (T7).
+3. **Sin señal** → navega igual al detalle (T7).
+4. **Cambiar de modo con algo tipeado** → no se pierde ni se guarda lo del otro modo (T5, T7).
+5. **«Siguiente» del teclado de Android** → pasa de campo, no envía (T6).
+
+### T4 · `exerciseFormToInput`
+
+**Archivos:** `src/domain/commands.ts` (+ `commands.test.ts`)
+**Produce:** `type NewExerciseForm = { name: string; gimnastico: boolean; observacion: string; dolor: boolean; entry: EntryFormValues }`; `exerciseFormToInput(form: NewExerciseForm): CreateExerciseInput`.
+
+- [ ] Tests (contra `prepareCreate`): RM `72,5` → 72.5; RM vacío en común → error `entry.rmKg` «Ingresá un número mayor a 0» junto con `name` «Ingresá un nombre»; reps vacías en gimnástico → `reps: null`; reps `2,5` y `abc` → «Ingresá un número entero mayor a 0»; en gimnástico el RM tipeado se descarta.
+- [ ] Verlos fallar; implementar; verlos pasar.
+
+### T5 · `useAction` y `EntryFields`
+
+**Archivos:** `src/hooks/useAction.ts`, `src/hooks/useAuthAction.ts`, `src/ui/EntryFields.tsx` (+ `EntryFields.test.tsx`)
+**Produce:** `useAction<K extends string>(): { busy: K | null; error; fields; run(kind: K, action); clearError }`; `EntryFields({ gimnastico, values, errors, onChange })`.
+
+- [ ] `useAuthAction.test` sigue verde tras mover la implementación a `useAction`.
+- [ ] Tests de `EntryFields`: común muestra «RM (kg)» y no reps; gimnástico al revés; placeholders e `inputMode`; error bajo su campo; `onChange` con el campo tocado.
+- [ ] Verlos fallar; implementar; verlos pasar.
+
+### T6 · `advanceOnEnter` y deudas de FE-1
+
+**Archivos:** `src/ui/advanceOnEnter.ts` (+ test), `src/pages/Login.tsx`, `Register.tsx`, `Recover.tsx` (+ tests), `src/styles/app.css`
+
+- [ ] Tests: Enter en input con `enterKeyHint="next"` enfoca el siguiente control y no envía; Enter con `go`/`send` envía; Login y Registro lo usan; Recover enfoca «Revisá tu correo».
+- [ ] Verlos fallar; implementar; verlos pasar. Divisor con `var(--text-caption)`.
+
+### T7 · Pantalla y ruta
+
+**Archivos:** `src/pages/NewExercise.tsx` (+ test), `src/app/router.tsx` (+ `router.test.tsx`)
+
+- [ ] Tests EJE-A9..A11 del plan (incluye sin señal y doble envío) y la ruta real en `router.test`.
+- [ ] Verlos fallar; implementar; verlos pasar.
+- [ ] Navegador contra emuladores: 320 y 360 px, claro y oscuro; crear común y gimnástico; errores; teclado.
