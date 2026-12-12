@@ -1,4 +1,6 @@
 import type { AuthService, AuthUser, RegisterWithEmailInput } from '../data/ports';
+import type { Repositories } from '../data/RepositoriesContext';
+import { MemoryBackend } from './memoryRepositories';
 
 export function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
   return {
@@ -69,4 +71,15 @@ export class FakeAuthService implements AuthService {
   async deleteAccount() {
     this.emit(null);
   }
+}
+
+/** Repositorios de test: auth fake y datos en memoria compartiendo un backend. */
+export function fakeRepositories(auth: AuthService = new FakeAuthService(null)) {
+  const backend = new MemoryBackend();
+  const repositories: Repositories = {
+    auth,
+    account: backend.account,
+    exercises: (uid) => backend.exercisesFor(uid),
+  };
+  return { repositories, backend };
 }

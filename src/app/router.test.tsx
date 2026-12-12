@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
-import { FakeAuthService, makeUser } from '../test/fakes';
+import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { safeRedirect } from './guards';
 import { routes } from './router';
 import { SessionProvider } from './session';
@@ -11,7 +11,7 @@ import { ThemeProvider } from './theme';
 function renderAt(path: string, auth: FakeAuthService) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
-    <RepositoriesProvider value={{ auth }}>
+    <RepositoriesProvider value={fakeRepositories(auth).repositories}>
       <SessionProvider>
         <ThemeProvider>
           <RouterProvider router={router} />
@@ -102,7 +102,7 @@ describe('sesión', () => {
     const auth = new FakeAuthService(makeUser());
     const router = createMemoryRouter(routes, { initialEntries: ['/'] });
     const { unmount } = render(
-      <RepositoriesProvider value={{ auth }}>
+      <RepositoriesProvider value={fakeRepositories(auth).repositories}>
         <SessionProvider>
           <ThemeProvider>
             <RouterProvider router={router} />

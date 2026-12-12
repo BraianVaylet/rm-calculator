@@ -195,7 +195,8 @@ _(Hecho. ExerciseRow, HistoryRow, PercentGrid, LoadDial y LoadScale sobre el mar
 
 # Fase 3 — Puertos y adaptadores Firebase · P0
 
-### `[ ] DATA-1` · Puertos, fakes e inyección
+### `[x] DATA-1` · Puertos, fakes e inyección
+_(Hecho. `AccountRepository`, `ExercisesRepository`, `WriteResult` y `SnapshotMeta` en `ports.ts`; `MemoryBackend` en memoria con red simulada; contrato compartido `runDataContract` (19 casos) que en DATA-4 corre contra Firestore; `createExerciseSchema` y `domain/commands.ts` para que todas las implementaciones validen igual. 483 tests (+33); 9 mutaciones del fake, todas detectadas (una recién después de reforzar el contrato). Ver BITACORA.md.)_
 **Ya hecho en `UI-3`:** `AuthService` + `AuthUser` en `ports.ts`, `FakeAuthService` en `src/test/fakes.ts` y `RepositoriesContext` con `auth`. Falta el resto de los puertos y el test de contrato.
 **Archivos:** `src/data/ports.ts`, `src/data/RepositoriesContext.tsx`, `src/test/fakes.ts`
 **Referencia:** `specs/000-fundaciones/tech.md` §2 (firmas exactas: `AuthService`, `AccountRepository`, `ExercisesRepository`, `WriteResult`, `meta.pending`)

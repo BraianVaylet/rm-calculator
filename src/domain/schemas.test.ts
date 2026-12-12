@@ -4,6 +4,7 @@ import { LIMITS } from './limits';
 import {
   aliasSchema,
   commentSchema,
+  createExerciseSchema,
   emailSchema,
   entryInputSchema,
   exerciseMetaSchema,
@@ -212,5 +213,40 @@ describe('exerciseMetaSchema', () => {
       observacion: null,
       dolor: false,
     });
+  });
+});
+
+describe('createExerciseSchema (003 tech §4)', () => {
+  const valid = {
+    name: '  Clean  ',
+    gimnastico: false,
+    observacion: ' ',
+    dolor: false,
+    entry: { rmKg: 72.5, date: '2026-06-10', comment: '' },
+  };
+
+  it('normaliza nombre, observación y registro', () => {
+    expect(createExerciseSchema.parse(valid)).toEqual({
+      name: 'Clean',
+      gimnastico: false,
+      observacion: null,
+      dolor: false,
+      entry: { rmKg: 72.5, reps: null, date: '2026-06-10', comment: null },
+    });
+  });
+
+  it('marca los errores con la ruta del campo, también dentro del registro', () => {
+    const result = createExerciseSchema.safeParse({
+      ...valid,
+      name: ' ',
+      entry: { ...valid.entry, date: '2026-02-30' },
+    });
+    expect(result.success).toBe(false);
+    const paths = result.error?.issues.map((i) => i.path.join('.'));
+    expect(paths).toEqual(expect.arrayContaining(['name', 'entry.date']));
+  });
+
+  it('rechaza campos extra (esquema estricto)', () => {
+    expect(createExerciseSchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
   });
 });

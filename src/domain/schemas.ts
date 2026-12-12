@@ -98,7 +98,17 @@ export const exerciseMetaSchema = z.strictObject({
   dolor: z.boolean(),
 });
 
+/** Alta de ejercicio con su primer registro (003 tech §4). El modo lo aplica `buildEntry`. */
+export const createExerciseSchema = z.strictObject({
+  name: exerciseNameSchema,
+  ...exerciseMetaSchema.shape,
+  entry: entryInputSchema,
+});
+
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
 export type EntryInput = z.output<typeof entryInputSchema>;
 export type ExerciseMeta = z.output<typeof exerciseMetaSchema>;
+export type CreateExerciseInput = z.input<typeof createExerciseSchema>;
+export type EntryInputData = z.input<typeof entryInputSchema>;
+export type ExerciseMetaInput = z.input<typeof exerciseMetaSchema>;

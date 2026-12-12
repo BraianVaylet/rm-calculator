@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-1` — Contratos de datos, fake en memoria y test de contrato
+
+**Autor:** Claude Opus 5.5 (diseño, implementación y tests) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Quedan definidos los puertos de cuenta y ejercicios, un backend en memoria que los cumple y un test de contrato que va a correr igual contra los adaptadores de Firebase.
+
+**Decisiones:**
+- **Las escrituras devuelven `Promise<WriteResult>`, no `WriteResult` directo.** `addEntry` y compañía leen el ejercicio antes de escribir (004 tech §2). La promesa resuelve cuando la escritura quedó aplicada en el dispositivo, también sin señal (de la caché). La espera del servidor es `synced`. Errores de validación y `LAST_ENTRY` rechazan la promesa externa, antes de escribir.
+- **`exercises` se inyecta como fábrica por uid** (`exercises(uid)`). El puerto no recibe uid en cada método (000 §2); el repositorio se arma para el usuario con sesión.
+- **La validación de las escrituras vive en el dominio** (`prepareCreate`, `prepareEntry`, `prepareName`, `prepareMeta`). El fake y el adaptador real normalizan y validan con el mismo código. Sin esto, el fake podría aceptar lo que Firestore rechaza.
+- **Errores del primer registro con prefijo `entry.`** en `create` (`entry.rmKg`, `entry.date`), vengan de Zod o de `buildEntry`. En `addEntry`/`updateEntry` van sin prefijo. El formulario de alta tiene que mapearlos así (FE-3).
+- **El fake simula la red** (`setOnline`). Sin señal aplica la escritura, emite `pending: true` y deja `synced` esperando; al volver la señal confirma y re-emite. `ensureSeeded` y `deleteAllData` rechazan con `NETWORK` sin señal.
+- **`createExerciseSchema` agregado al dominio.** 003 tech §4 lo nombra y no existía.
+- **`pendingAuth` pasa a `pending.ts` con los tres repositorios provisorios.** La sesión nunca se abre, así que los de datos no se usan.
+
+**Desvíos:**
+- **`updateMeta` exige los tres campos.** 003 tech §4 describe defaults para campos omitidos (gimnástico omitido mantiene el actual). `exerciseMetaSchema` (DOM) ya los pedía obligatorios, y EJE-A14 guarda los tres juntos siempre. Se mantiene el esquema; si aparece un caso de actualización parcial, se agrega ahí.
+
+**Tests:** 33 nuevos (483 en total). El contrato tiene 19 casos. Cuenta: perfil vacío, precarga de 11 con 20 kg de hoy, idempotencia también en paralelo, borrado total. Ejercicios: alta, orden por nombre con acentos, validaciones sin escritura, modo gimnástico, renombrar, meta sin tocar registros, `current` en alta/edición/borrado de registros, desempate por `createdAt`, `LAST_ENTRY`, borrado, detalle inexistente, confirmación vista por un observador ya suscripto. Más 7 casos propios del fake (sin señal, pendiente por ejercicio, aislamiento por usuario, copias defensivas) y 7 de dominio (`createExerciseSchema` y `commands`). Mutaciones del fake: `createdAt` perdido al editar, sin `LAST_ENTRY`, `updateMeta` tocando `current`, lista sin ordenar, precarga no idempotente, `synced` que nunca confirma, `addEntry` sin recalcular, sin prefijo `entry.`, y confirmación sin re-emitir. Esa última sobrevivió al principio: los tests se suscribían de nuevo después de confirmar. Se reforzó el contrato suscribiendo antes de escribir.
+
+**Deuda:**
+- El adaptador de Firestore tiene que escuchar con `includeMetadataChanges: true`; si no, no pasa el caso del observador suscripto → DATA-4.
+- `ensureSeeded` en paralelo con Firestore: el contrato exige exactamente un `created` → transacción en DATA-4.
+- El fake no simula un rechazo del servidor (`synced` → `SYNC_FAILED` y reversión local). Se agrega si lo necesita el indicador de pendientes → DATA-6/FE-7.
+
+
 ## 2026-12-12 · `UI-4` — Componentes de dominio: filas, grilla de porcentajes y disco de carga
 
 **Autor:** Claude Opus 5.5 (implementación, tests y verificación visual) · **Estado:** completado en la rama `chore/fundaciones`.
