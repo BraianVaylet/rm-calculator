@@ -67,6 +67,12 @@ describe('bundle.css', () => {
     expect(bundle).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
   });
 
+  it('la pastilla del selector de acento llega al mínimo táctil (decisión UI-3)', () => {
+    const rule = bundle.match(/\.bv-swatch\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/width:\s*var\(--size-control-md\)/);
+    expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
+  });
+
   it('la opción de Segmented llega al mínimo táctil (decisión UI-2)', () => {
     const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
@@ -95,6 +101,11 @@ describe('app.css (adaptaciones propias)', () => {
   it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {
     expect(css).not.toMatch(/(^|[\s,}])(html|body)\s*\{[^}]*overflow/);
     expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);
+  });
+
+  it('el panel de acento se ancla a las acciones del header, no al botón', () => {
+    expect(css).toMatch(/\.bv-header__actions\s*\{[^}]*position:\s*relative/);
+    expect(css).not.toMatch(/\.bv-accent-anchor\s*\{/);
   });
 
   it('no repite reglas que ya viven en bundle.css', () => {

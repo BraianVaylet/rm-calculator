@@ -29,10 +29,12 @@
 }
 
 /*
- * Panel del selector de acento (src/ui/AccentPicker.tsx), anclado al botón de
- * paleta del header. Borde y no sombra: la sombra es solo del modal y el CTA.
+ * Panel del selector de acento (src/ui/AccentPicker.tsx). Se ancla al grupo de
+ * acciones del header y no al botón de paleta: con pastillas de 44 px el panel
+ * mide ~286 px y, alineado al botón, se saldría por la izquierda a 320-360 px.
+ * Borde y no sombra: la sombra es solo del modal y el CTA.
  */
-.bv-accent-anchor {
+.bv-header__actions {
   position: relative;
 }
 

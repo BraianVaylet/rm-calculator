@@ -14,6 +14,18 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · Decisión — Pastillas del selector de acento a 44 px
+
+**Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
+
+`.bv-swatch` pasa de 32 px a `size-control-md` (44 px), el mínimo táctil, igual que la opción de Segmented. Cambio en `design-system/components/bundle.css` y regla nueva en el README de AccentPicker; copia resincronizada, con test que exige el token.
+
+**Consecuencia:** el panel «Color de la app» pasa a ~286 px. Anclado al botón de paleta se salía por la izquierda a 320–360 px, así que ahora se ancla al grupo de acciones del header (`.bv-header__actions` con `position: relative` en `app.css`) y queda alineado al borde derecho de la columna.
+
+**Verificado:** a 320 px el panel va de 18 a 304 px, sin scroll horizontal, y las cinco pastillas miden 44 px.
+
+---
+
 ## 2026-12-12 · `UI-3` — Shells, router y guardas
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
@@ -38,7 +50,7 @@ Router con el mapa de pantallas de la spec 000, guardas de sesión, `SessionProv
 **Bundle:** 104,3 KB gz de JS (antes 68,6). React Router pesa más que los ~15 KB que estimó el plan de 000; queda para revisar con code splitting en `REL`.
 
 **Deuda:**
-- Pastillas del selector de acento de 32 px, debajo del mínimo táctil de 44 px (como Segmented antes de su decisión) → decisión del autor 👤.
+- ~~Pastillas del selector de acento de 32 px~~ → subidas a 44 px (entrada siguiente arriba).
 - Páginas provisorias → `FE-1`..`FE-6`.
 - `pendingAuth` → reemplazar por el adaptador de Firebase en `DATA-3`.
 - Botón de instalar del header (slot `install`) → `FE-8`.
