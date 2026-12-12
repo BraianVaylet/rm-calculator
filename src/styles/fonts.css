@@ -1,0 +1,8 @@
+/* Fuentes self-hosted (DEC-1): la CSP pide font-src 'self' y la app abre offline.
+   Solo el subset latin, que cubre el español (á, é, ñ, ¿, ¡). Pesos del design system:
+   Archivo 400/500/600 para la interfaz, IBM Plex Mono 500/600 para todo dato numérico. */
+@import "@fontsource/archivo/latin-400.css";
+@import "@fontsource/archivo/latin-500.css";
+@import "@fontsource/archivo/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
