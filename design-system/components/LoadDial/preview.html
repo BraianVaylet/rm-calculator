@@ -1,0 +1,41 @@
+<!-- @dsCard group="Carga" height=420 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo" style="justify-content:center;gap:var(--space-7)">
+    <div class="bv-dial" role="img" aria-label="85 % de 165 kg: 140 kg, carga nivel 3">
+    <svg viewBox="0 0 240 240">
+      <circle class="bv-dial__grid" cx="120" cy="120" r="100"/>
+      <circle class="bv-dial__track" cx="120" cy="120" r="115"/>
+      <circle class="bv-dial__arc" data-level="3" cx="120" cy="120" r="115"
+        stroke-dasharray="722.57" stroke-dashoffset="108.38" transform="rotate(-90 120 120)"/>
+    </svg>
+    <div class="bv-dial__center">
+      <p class="bv-dial__eyebrow">85 % de 165 kg</p>
+      <p class="bv-dial__value">140</p>
+      <p class="bv-dial__unit">kg</p>
+      <p class="bv-dial__exact">exacto: 140,25 kg</p>
+    </div>
+  </div>
+    <div class="bv-legend">
+      <p style="margin:0 0 var(--space-1\.5);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)">Nivel de carga</p>
+      <div class="bv-legend__row"><span class="bv-legend__key bv-chip--solid" data-level="1" style="background:var(--load-1);color:var(--on-load)">1</span><span><strong style="color:var(--ink);font-weight:600">Liviana</strong> · <span class="bv-num">≤ 60 %</span></span></div><div class="bv-legend__row"><span class="bv-legend__key bv-chip--solid" data-level="2" style="background:var(--load-2);color:var(--on-load)">2</span><span><strong style="color:var(--ink);font-weight:600">Moderada</strong> · <span class="bv-num">61–75 %</span></span></div><div class="bv-legend__row"><span class="bv-legend__key bv-chip--solid" data-level="3" style="background:var(--load-3);color:var(--on-load)">3</span><span><strong style="color:var(--ink);font-weight:600">Media</strong> · <span class="bv-num">76–85 %</span></span></div><div class="bv-legend__row"><span class="bv-legend__key bv-chip--solid" data-level="4" style="background:var(--load-4);color:var(--on-load)">4</span><span><strong style="color:var(--ink);font-weight:600">Pesada</strong> · <span class="bv-num">86–94 %</span></span></div><div class="bv-legend__row"><span class="bv-legend__key bv-chip--solid" data-level="5" style="background:var(--load-5);color:var(--on-load-5)">5</span><span><strong style="color:var(--ink);font-weight:600">Máxima</strong> · <span class="bv-num">≥ 95 %</span></span></div>
+    </div>
+  </div>
+  <div class="demo" style="justify-content:center;margin-top:var(--space-4)">
+    <span class="bv-chip" data-level="3"><span class="bv-chip__dot"></span>Nivel 3 · carga media</span>
+  </div>
+</body>
+</html>

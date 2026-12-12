@@ -1,0 +1,32 @@
+# Dependencias y builds
+node_modules/
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+
+# Secretos (Art. IV.6)
+.env
+.env.local
+.env.*.local
+*-firebase-adminsdk-*.json
+service-account*.json
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+
+# Claude Code (local, no compartido)
+.claude/settings.local.json
+.claude/worktrees/
+.remember/
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

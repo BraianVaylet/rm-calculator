@@ -1,0 +1,30 @@
+<!-- @dsCard group="Marca" height=220 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo--narrow">
+    <p class="bv-field__label" style="margin:0 0 var(--space-2)">Color de acento</p>
+    <div class="bv-accents" role="group" aria-label="Color de acento">
+      <button class="bv-swatch" type="button" aria-pressed="true" aria-label="Cian" style="background:var(--accent-cyan)"></button><button class="bv-swatch" type="button" aria-pressed="false" aria-label="Verde" style="background:var(--accent-green)"></button><button class="bv-swatch" type="button" aria-pressed="false" aria-label="Magenta" style="background:var(--accent-magenta)"></button><button class="bv-swatch" type="button" aria-pressed="false" aria-label="Rojo" style="background:var(--accent-red)"></button><button class="bv-swatch" type="button" aria-pressed="false" aria-label="Lima" style="background:var(--accent-lime)"></button>
+    </div>
+    <p class="bv-field__help" style="margin-top:var(--space-3)">Se guarda en el dispositivo y se aplica antes del primer pintado.</p>
+    <div class="demo" style="margin-top:var(--space-4)">
+      <button class="bv-button" data-variant="primary">Guardar</button>
+      <a class="bv-link" href="#">Un link con acent-ink</a>
+      <span class="bv-badge" data-tone="accent">Vigente</span>
+    </div>
+  </div>
+</body>
+</html>

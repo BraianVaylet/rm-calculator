@@ -1,0 +1,52 @@
+<!-- @dsCard group="Carga" height=300 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo--narrow">
+    <div class="bv-scale" role="img" aria-label="Carga en nivel 3 de 5: media">
+      <span class="bv-scale__step" data-level="1" data-on="true"></span><span class="bv-scale__step" data-level="2" data-on="true"></span><span class="bv-scale__step" data-level="3" data-on="true"></span><span class="bv-scale__step" data-level="4" data-on="false"></span><span class="bv-scale__step" data-level="5" data-on="false"></span>
+    </div>
+    <div class="bv-scale__labels"><span>Liviana</span><span>Máxima</span></div>
+    <div class="bv-legend" style="margin-top:var(--space-5)">
+      <div class="bv-legend__row">
+        <span class="bv-legend__key" style="background:var(--load-1);color:var(--on-load)">1</span>
+        <span class="bv-chip" data-level="1"><span class="bv-chip__dot"></span>Liviana</span>
+        <span class="bv-num" style="color:var(--ink-dim);font-size:12px">≤ 60 %</span>
+        <span style="color:var(--ink-dim);font-size:12px">· Óptimo / completado</span>
+      </div><div class="bv-legend__row">
+        <span class="bv-legend__key" style="background:var(--load-2);color:var(--on-load)">2</span>
+        <span class="bv-chip" data-level="2"><span class="bv-chip__dot"></span>Moderada</span>
+        <span class="bv-num" style="color:var(--ink-dim);font-size:12px">61–75 %</span>
+        <span style="color:var(--ink-dim);font-size:12px">· En buen camino</span>
+      </div><div class="bv-legend__row">
+        <span class="bv-legend__key" style="background:var(--load-3);color:var(--on-load)">3</span>
+        <span class="bv-chip" data-level="3"><span class="bv-chip__dot"></span>Media</span>
+        <span class="bv-num" style="color:var(--ink-dim);font-size:12px">76–85 %</span>
+        <span style="color:var(--ink-dim);font-size:12px">· Precaución / medio</span>
+      </div><div class="bv-legend__row">
+        <span class="bv-legend__key" style="background:var(--load-4);color:var(--on-load)">4</span>
+        <span class="bv-chip" data-level="4"><span class="bv-chip__dot"></span>Pesada</span>
+        <span class="bv-num" style="color:var(--ink-dim);font-size:12px">86–94 %</span>
+        <span style="color:var(--ink-dim);font-size:12px">· Riesgo / retraso</span>
+      </div><div class="bv-legend__row">
+        <span class="bv-legend__key" style="background:var(--load-5);color:var(--on-load-5)">5</span>
+        <span class="bv-chip" data-level="5"><span class="bv-chip__dot"></span>Máxima</span>
+        <span class="bv-num" style="color:var(--ink-dim);font-size:12px">≥ 95 %</span>
+        <span style="color:var(--ink-dim);font-size:12px">· Crítico / detenido</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

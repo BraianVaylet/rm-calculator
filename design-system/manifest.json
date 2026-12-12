@@ -1,0 +1,494 @@
+{
+  "manifestVersion": 3,
+  "name": "BV Cross",
+  "namespace": "BVCross",
+  "files": [
+    "01-paginas.md",
+    "02-acento.md",
+    "03-carga.md",
+    "04-implementacion.md",
+    "assets/Brand/README.md",
+    "assets/Exercises/README.md",
+    "assets/Icons/README.md",
+    "components/AccentPicker/README.md",
+    "components/Alert/README.md",
+    "components/AppHeader/README.md",
+    "components/AuthLayout/README.md",
+    "components/BackLink/README.md",
+    "components/Badge/README.md",
+    "components/Button/README.md",
+    "components/Card/README.md",
+    "components/EmptyState/README.md",
+    "components/ExerciseRow/README.md",
+    "components/Field/README.md",
+    "components/HistoryRow/README.md",
+    "components/IconButton/README.md",
+    "components/LoadDial/README.md",
+    "components/LoadScale/README.md",
+    "components/Logo/README.md",
+    "components/Modal/README.md",
+    "components/PercentGrid/README.md",
+    "components/Segmented/README.md",
+    "components/Skeleton/README.md",
+    "components/Spinner/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "AccentPicker",
+      "group": "Marca",
+      "summary": "Grilla de cinco pastillas para elegir el acento de la app; la elegida lleva borde ink y un tilde en on-accent."
+    },
+    {
+      "name": "Alert",
+      "group": "Base",
+      "summary": "Mensaje de estado en bloque: borde y texto danger sobre danger-soft, con el ícono del set a la izquierda."
+    },
+    {
+      "name": "AppHeader",
+      "group": "Navegación",
+      "summary": "Barra sticky de 56px con la marca a la izquierda y las acciones globales a la derecha, sobre base y con un hairline line abajo."
+    },
+    {
+      "name": "AuthLayout",
+      "group": "Navegación",
+      "summary": "Columna centrada verticalmente para login, registro y recuperación: logo grande, título, subtítulo, contenido y un pie con el link cruzado."
+    },
+    {
+      "name": "BackLink",
+      "group": "Navegación",
+      "summary": "Link de vuelta con chevron: ink-muted en reposo, ink en hover, en estilo label."
+    },
+    {
+      "name": "Badge",
+      "group": "Datos",
+      "summary": "Etiqueta de estado de 20px en mayúsculas (estilo micro), en pastilla."
+    },
+    {
+      "name": "Button",
+      "group": "Base",
+      "summary": "Acción de la app en cuatro variantes y tres alturas; el relleno de acento es el único lugar donde el color de marca ocupa área."
+    },
+    {
+      "name": "Card",
+      "group": "Base",
+      "summary": "Superficie agrupadora: surface, borde line de 1px y radio radius-lg, sin sombra."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Base",
+      "summary": "Caja de borde punteado con ícono, título, una línea de explicación y una acción: lo que se ve en lugar de una pantalla en blanco."
+    },
+    {
+      "name": "ExerciseRow",
+      "group": "Datos",
+      "summary": "Fila de la lista de ejercicios: nombre, fecha de la marca vigente y el valor en grande a la derecha, con chevron."
+    },
+    {
+      "name": "Field",
+      "group": "Formularios",
+      "summary": "Campo de formulario completo: label, control, y error o ayuda — con input, textarea, select y checkbox sobre el mismo esqueleto."
+    },
+    {
+      "name": "HistoryRow",
+      "group": "Datos",
+      "summary": "Registro del historial, seleccionable: al tocarlo pasa a ser el RM base del cálculo."
+    },
+    {
+      "name": "IconButton",
+      "group": "Base",
+      "summary": "Acción sin etiqueta de 36×36, para el header y para la barra de acciones de una página de detalle."
+    },
+    {
+      "name": "LoadDial",
+      "group": "Carga",
+      "summary": "El resultado del cálculo: un disco de 240px cuyo arco crece con el porcentaje del RM y toma el color del nivel de carga (1 verde → 5 rojo)."
+    },
+    {
+      "name": "LoadScale",
+      "group": "Carga",
+      "summary": "La escala de carga como barra de cinco pasos más su leyenda: el vocabulario de color del producto, de load-1 a load-5."
+    },
+    {
+      "name": "Logo",
+      "group": "Marca",
+      "summary": "La marca en SVG inline (nunca ): el tile cuadrado con la barra y los dos pares de discos, en dos tamaños — 52px para auth y 36px para el header."
+    },
+    {
+      "name": "Modal",
+      "group": "Base",
+      "summary": "Panel sobre un velo overlay, pegado al borde inferior en teléfono y centrado desde 640px."
+    },
+    {
+      "name": "PercentGrid",
+      "group": "Carga",
+      "summary": "Los seis porcentajes de trabajo (65, 75, 80, 85, 90, 95) como grilla de 3×2, cada uno con su peso ya calculado y un tick de 3px con su nivel de carga."
+    },
+    {
+      "name": "Segmented",
+      "group": "Formularios",
+      "summary": "Selector de 2 a 4 opciones excluyentes, con radios nativos y una pista raised; la opción activa sube a surface con borde line-strong."
+    },
+    {
+      "name": "Skeleton",
+      "group": "Base",
+      "summary": "Placeholder de carga: bloque raised con un latido suave, del alto exacto del contenido que va a ocupar."
+    },
+    {
+      "name": "Spinner",
+      "group": "Base",
+      "summary": "Indicador de acción en curso de 20px que hereda el color del contexto con currentColor."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Brand",
+      "tile": "l",
+      "order": [
+        "icon.svg",
+        "favicon.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Brand/icon.svg",
+          "id": "13fc5b2f5b30f447b49ec7e2c3a45269"
+        },
+        {
+          "path": "assets/Brand/favicon.svg",
+          "id": "439d55c5d9ea91aa6087643deb683346"
+        }
+      ]
+    },
+    {
+      "name": "Icons",
+      "tile": "xs",
+      "order": [
+        "alert.svg",
+        "barbell.svg",
+        "check.svg",
+        "chevron-left.svg",
+        "chevron-right.svg",
+        "close.svg",
+        "download.svg",
+        "image.svg",
+        "logout.svg",
+        "message-square.svg",
+        "moon.svg",
+        "palette.svg",
+        "pencil.svg",
+        "plus.svg",
+        "sun.svg",
+        "trash.svg",
+        "zap.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Icons/alert.svg",
+          "id": "69a1bf721834b7ccaa33945c22ee396f"
+        },
+        {
+          "path": "assets/Icons/barbell.svg",
+          "id": "1203f01a0911172e6e87e9fa867dfbc6"
+        },
+        {
+          "path": "assets/Icons/check.svg",
+          "id": "2cf749786d5d0aa837ee1e9cf25711eb"
+        },
+        {
+          "path": "assets/Icons/chevron-left.svg",
+          "id": "d46d80ab150dc6f3f92e58c38922b650"
+        },
+        {
+          "path": "assets/Icons/chevron-right.svg",
+          "id": "d5c3c4d27012d4417141fe4abefe19d0"
+        },
+        {
+          "path": "assets/Icons/close.svg",
+          "id": "e49b5c2030291f37c3fc9975ee9bf1c9"
+        },
+        {
+          "path": "assets/Icons/download.svg",
+          "id": "8fb1ae62c2245c9c04c398a40f0ebb3e"
+        },
+        {
+          "path": "assets/Icons/image.svg",
+          "id": "b1f09d561258517d3212f59056c89ba0"
+        },
+        {
+          "path": "assets/Icons/logout.svg",
+          "id": "aa4a8beddb3329b8316c6e48e41b843f"
+        },
+        {
+          "path": "assets/Icons/message-square.svg",
+          "id": "34c198de541f0059865040631645461f"
+        },
+        {
+          "path": "assets/Icons/moon.svg",
+          "id": "8c6a8e5c19be4575c4e83ba65b54d75a"
+        },
+        {
+          "path": "assets/Icons/palette.svg",
+          "id": "6209df3981ca91f3c957092a78d80ccd"
+        },
+        {
+          "path": "assets/Icons/pencil.svg",
+          "id": "41b710dfc9a14c0e31dfe3d0732cf068"
+        },
+        {
+          "path": "assets/Icons/plus.svg",
+          "id": "3b76ea32bab869d0e71991078f6c7a0e"
+        },
+        {
+          "path": "assets/Icons/sun.svg",
+          "id": "d511e60492d104e52ed88797ad0374da"
+        },
+        {
+          "path": "assets/Icons/trash.svg",
+          "id": "bec6f60099e5d3a5b2a2309234997a07"
+        },
+        {
+          "path": "assets/Icons/zap.svg",
+          "id": "40adb929aa88d4afb2c48929957d6dfa"
+        }
+      ]
+    },
+    {
+      "name": "Exercises",
+      "order": [
+        "back-sq.webp",
+        "dl.webp",
+        "floor-press.webp",
+        "front-sq-clean.webp",
+        "hip-thrust.webp",
+        "press-militar.webp",
+        "push-press.webp",
+        "snatch.webp",
+        "split-jerk.webp",
+        "thruster.webp"
+      ],
+      "files": [
+        {
+          "path": "assets/Exercises/back-sq.webp",
+          "id": "86b6d30756d8539fc2991b968e3d4501"
+        },
+        {
+          "path": "assets/Exercises/dl.webp",
+          "id": "57b0d070b978bdca395c595c5e2bcb15"
+        },
+        {
+          "path": "assets/Exercises/floor-press.webp",
+          "id": "32c7d957a13a2aaef7cd0bc31ec4e9a0"
+        },
+        {
+          "path": "assets/Exercises/front-sq-clean.webp",
+          "id": "d387b3b0cb9098a517b117e73ee44cdd"
+        },
+        {
+          "path": "assets/Exercises/hip-thrust.webp",
+          "id": "2132880ccee1a7115c2cf038ba7422e4"
+        },
+        {
+          "path": "assets/Exercises/press-militar.webp",
+          "id": "3fb29edbc54828ce48d2bfced582749f"
+        },
+        {
+          "path": "assets/Exercises/push-press.webp",
+          "id": "f74d3d594b4e8e911002d26a52737cda"
+        },
+        {
+          "path": "assets/Exercises/snatch.webp",
+          "id": "04548579038e1644f0c9ecdc9d750363"
+        },
+        {
+          "path": "assets/Exercises/split-jerk.webp",
+          "id": "76f7b1e01a5dc77d967c1383e9f60395"
+        },
+        {
+          "path": "assets/Exercises/thruster.webp",
+          "id": "8a5898ff8276c1452177cb54459b273c"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Brand/favicon.svg": {
+        "store": "blob",
+        "id": "439d55c5d9ea91aa6087643deb683346",
+        "bytes": 598,
+        "type": "image/svg+xml"
+      },
+      "assets/Brand/icon.svg": {
+        "store": "blob",
+        "id": "13fc5b2f5b30f447b49ec7e2c3a45269",
+        "bytes": 613,
+        "type": "image/svg+xml"
+      },
+      "assets/Exercises/back-sq.webp": {
+        "store": "blob",
+        "id": "86b6d30756d8539fc2991b968e3d4501",
+        "bytes": 5542,
+        "type": "image/webp"
+      },
+      "assets/Exercises/dl.webp": {
+        "store": "blob",
+        "id": "57b0d070b978bdca395c595c5e2bcb15",
+        "bytes": 7060,
+        "type": "image/webp"
+      },
+      "assets/Exercises/floor-press.webp": {
+        "store": "blob",
+        "id": "32c7d957a13a2aaef7cd0bc31ec4e9a0",
+        "bytes": 6572,
+        "type": "image/webp"
+      },
+      "assets/Exercises/front-sq-clean.webp": {
+        "store": "blob",
+        "id": "d387b3b0cb9098a517b117e73ee44cdd",
+        "bytes": 6458,
+        "type": "image/webp"
+      },
+      "assets/Exercises/hip-thrust.webp": {
+        "store": "blob",
+        "id": "2132880ccee1a7115c2cf038ba7422e4",
+        "bytes": 7050,
+        "type": "image/webp"
+      },
+      "assets/Exercises/press-militar.webp": {
+        "store": "blob",
+        "id": "3fb29edbc54828ce48d2bfced582749f",
+        "bytes": 5166,
+        "type": "image/webp"
+      },
+      "assets/Exercises/push-press.webp": {
+        "store": "blob",
+        "id": "f74d3d594b4e8e911002d26a52737cda",
+        "bytes": 5534,
+        "type": "image/webp"
+      },
+      "assets/Exercises/snatch.webp": {
+        "store": "blob",
+        "id": "04548579038e1644f0c9ecdc9d750363",
+        "bytes": 6460,
+        "type": "image/webp"
+      },
+      "assets/Exercises/split-jerk.webp": {
+        "store": "blob",
+        "id": "76f7b1e01a5dc77d967c1383e9f60395",
+        "bytes": 5720,
+        "type": "image/webp"
+      },
+      "assets/Exercises/thruster.webp": {
+        "store": "blob",
+        "id": "8a5898ff8276c1452177cb54459b273c",
+        "bytes": 6708,
+        "type": "image/webp"
+      },
+      "assets/Icons/alert.svg": {
+        "store": "blob",
+        "id": "69a1bf721834b7ccaa33945c22ee396f",
+        "bytes": 344,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/barbell.svg": {
+        "store": "blob",
+        "id": "1203f01a0911172e6e87e9fa867dfbc6",
+        "bytes": 466,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/check.svg": {
+        "store": "blob",
+        "id": "2cf749786d5d0aa837ee1e9cf25711eb",
+        "bytes": 257,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/chevron-left.svg": {
+        "store": "blob",
+        "id": "d46d80ab150dc6f3f92e58c38922b650",
+        "bytes": 265,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/chevron-right.svg": {
+        "store": "blob",
+        "id": "d5c3c4d27012d4417141fe4abefe19d0",
+        "bytes": 265,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/close.svg": {
+        "store": "blob",
+        "id": "e49b5c2030291f37c3fc9975ee9bf1c9",
+        "bytes": 298,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/download.svg": {
+        "store": "blob",
+        "id": "8fb1ae62c2245c9c04c398a40f0ebb3e",
+        "bytes": 370,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/image.svg": {
+        "store": "blob",
+        "id": "b1f09d561258517d3212f59056c89ba0",
+        "bytes": 357,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/logout.svg": {
+        "store": "blob",
+        "id": "aa4a8beddb3329b8316c6e48e41b843f",
+        "bytes": 361,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/message-square.svg": {
+        "store": "blob",
+        "id": "34c198de541f0059865040631645461f",
+        "bytes": 300,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/moon.svg": {
+        "store": "blob",
+        "id": "8c6a8e5c19be4575c4e83ba65b54d75a",
+        "bytes": 276,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/palette.svg": {
+        "store": "blob",
+        "id": "6209df3981ca91f3c957092a78d80ccd",
+        "bytes": 545,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/pencil.svg": {
+        "store": "blob",
+        "id": "41b710dfc9a14c0e31dfe3d0732cf068",
+        "bytes": 286,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/plus.svg": {
+        "store": "blob",
+        "id": "3b76ea32bab869d0e71991078f6c7a0e",
+        "bytes": 299,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/sun.svg": {
+        "store": "blob",
+        "id": "d511e60492d104e52ed88797ad0374da",
+        "bytes": 645,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/trash.svg": {
+        "store": "blob",
+        "id": "bec6f60099e5d3a5b2a2309234997a07",
+        "bytes": 441,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/zap.svg": {
+        "store": "blob",
+        "id": "40adb929aa88d4afb2c48929957d6dfa",
+        "bytes": 277,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 69533
+  }
+}

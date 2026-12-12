@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 5173,
+      "autoPort": false
+    },
+    {
+      "name": "emulators",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["emulators"],
+      "port": 4000,
+      "autoPort": false
+    },
+    {
+      "name": "preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["preview", "--port", "4173", "--strictPort"],
+      "port": 4173,
+      "autoPort": false
+    }
+  ]
+}

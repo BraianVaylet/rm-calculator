@@ -1,0 +1,28 @@
+<!-- @dsCard group="Formularios" height=170 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo--narrow">
+    <p class="bv-field__label" style="margin:0 0 var(--space-1\.5)">Redondeo (kg)</p>
+    <div class="bv-segmented bv-segmented--full" role="radiogroup" aria-label="Redondeo en kg">
+      <input type="radio" name="r" id="r0"><label for="r0">Exacto</label>
+      <input type="radio" name="r" id="r1"><label for="r1">1,25</label>
+      <input type="radio" name="r" id="r2" checked><label for="r2">2,5</label>
+      <input type="radio" name="r" id="r3"><label for="r3">5</label>
+    </div>
+    <p class="bv-field__help" style="margin-top:var(--space-2)">Se guarda en el dispositivo y se reusa en todos los ejercicios.</p>
+  </div>
+</body>
+</html>

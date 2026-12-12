@@ -1,0 +1,43 @@
+# Spec 005 — Calculadora de cargas por porcentaje
+
+> **Estado:** lista para planificar. Es el corazón del producto.
+
+## Por qué
+
+En el box el coach dice "3×5 al 80 %" y el atleta necesita saber **ya** cuánto cargar en la barra, redondeado a los discos que tiene. Hacer la cuenta mental entre series es lento y propenso a errores.
+
+## User stories
+
+- **US1** — Como atleta, quiero tocar un porcentaje y ver el peso a cargar al instante.
+- **US2** — Como atleta, quiero un porcentaje libre (ej. 72,5 %).
+- **US3** — Como atleta, quiero que el peso se redondee al salto de discos que uso, y que la app recuerde mi preferencia.
+- **US4** — Como atleta, quiero calcular sobre una marca vieja del historial para comparar.
+- **US5** — Como atleta, quiero una señal visual de qué tan pesada es la carga.
+
+## Criterios de aceptación
+
+- **CAL-A1** — La calculadora aparece en el detalle de ejercicios **comunes**; en gimnásticos no se muestra.
+- **CAL-A2** — Card de base: etiqueta "RM base" (o "Máximo de reps" en gimnásticos), badge "Vigente" si la base es el registro vigente o "Histórico" si no, valor grande ("72,5 kg"), fecha y comentario en cursiva si hay. En gimnásticos muestra las reps de la base ("— reps" si no hay).
+- **CAL-A3** — Chips de porcentaje **65 / 75 / 80 / 85 / 90 / 95 %** en grilla de 3 columnas; cada chip muestra el % y debajo el peso ya redondeado. El chip activo queda resaltado con el acento. Por defecto está activo **80 %**.
+- **CAL-A4** — Campo "Porcentaje personalizado" (sufijo "%", placeholder "Ej: 72,5", acepta coma o punto). Con un valor válido (> 0 y ≤ 200) reemplaza al chip activo (ningún chip queda resaltado); vacío vuelve al chip. Fuera de rango: error "Ingresá un porcentaje entre 1 y 200" y el resultado muestra "—". Tocar un chip vacía el campo personalizado.
+- **CAL-A5** — Control "Redondeo (kg)" con opciones **Exacto / 1,25 / 2,5 / 5**; por defecto **2,5**. La elección se recuerda en el dispositivo (todas las pantallas, entre visitas).
+- **CAL-A6** — Resultado en un "disco" central: arriba "{pct}% de {RM} kg", el peso redondeado en grande, "kg" debajo y, si el redondeo difiere del exacto en más de 0,004 kg, "exacto: {valor} kg".
+- **CAL-A7** — Alrededor del disco, un anillo de progreso que se llena según el porcentaje (100 % = lleno; más de 100 % se ve lleno) y cambia de color con el esfuerzo: verde (liviano) → amarillo → rojo (pesado). Debajo, una etiqueta "Carga liviana" (< 70 %), "Carga media" (70 – < 90 %) o "Carga pesada" (≥ 90 %), del mismo color. Transición animada suave.
+- **CAL-A8** — La base es por defecto el registro vigente; tocar un registro del historial cambia la base (spec 004) y todos los valores se recalculan al instante.
+- **CAL-A9** — Resultados exactos de referencia: 85 % de 100 kg = 85; 80 % de 72,5 con redondeo 2,5 = 57,5 (exacto 58); el valor binario 56,25000000000001 se muestra 56,25.
+- **CAL-A10** — Todo el cálculo funciona sin conexión.
+
+## Edge cases
+
+- Porcentaje personalizado 0, negativo, > 200 o no numérico → error y "—".
+- Porcentaje > 100 (ej. 105 % para cargas de prueba) → se calcula; anillo lleno, carga pesada.
+- RM con decimales (72,25) y redondeo exacto → muestra hasta 2 decimales.
+- Redondeo con resultado a mitad de camino (ej. 56,25 con paso 2,5) → redondeo matemático estándar al múltiplo más cercano (hacia arriba en el empate).
+- Base histórica borrada → la base vuelve a la vigente.
+
+## Fuera de alcance
+
+- Calculadora de discos (qué discos poner de cada lado) y peso de la barra.
+- Libras.
+- Porcentajes preferidos configurables.
+- Tablas de series/repeticiones.

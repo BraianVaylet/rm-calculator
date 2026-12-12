@@ -1,0 +1,36 @@
+<!-- @dsCard group="Datos" height=260 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo demo--col demo--narrow" style="gap:var(--space-2)">
+    <div class="demo" style="justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:18px;font-weight:600;letter-spacing:-0.01em">Historial</h2>
+      <span style="font-size:13px;color:var(--ink-dim)">Tocá uno para usarlo de base</span>
+    </div>
+    <button class="bv-hrow" type="button" aria-pressed="true">
+      <span><span class="bv-hrow__date bv-num">10/06/2026</span> <span class="bv-badge">Vigente</span><br><span class="bv-hrow__comment">con cinturón</span></span>
+      <span class="bv-hrow__value">165<span class="bv-row__unit"> kg</span></span>
+    </button>
+    <button class="bv-hrow" type="button" aria-pressed="false">
+      <span><span class="bv-hrow__date bv-num">14/03/2026</span></span>
+      <span class="bv-hrow__value">157,5<span class="bv-row__unit"> kg</span></span>
+    </button>
+    <button class="bv-hrow" type="button" aria-pressed="false">
+      <span><span class="bv-hrow__date bv-num">02/01/2026</span><br><span class="bv-hrow__comment">sin cinturón, tempo</span></span>
+      <span class="bv-hrow__value">150<span class="bv-row__unit"> kg</span></span>
+    </button>
+  </div>
+</body>
+</html>

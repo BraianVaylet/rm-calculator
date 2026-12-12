@@ -1,0 +1,14 @@
+# AccentPicker
+
+Grilla de cinco pastillas para elegir el acento de la app; la elegida lleva borde `ink` y un tilde en `on-accent`.
+
+Vive en el header (detrás del ícono `palette`) y persiste en el dispositivo. Las cinco opciones son `accent-cyan`, `accent-green`, `accent-magenta`, `accent-red` y `accent-lime`.
+
+## Lo que provee el consumidor
+- El acento actual y `onChange`; el id elegido se guarda en `localStorage` (`bv-accent`) y se aplica sobre `--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft` y `--on-accent` en el `<html>`.
+- La misma derivación corre en el script anti-FOUC del `<head>`, antes del primer pintado. Si tocás una, tocá la otra.
+
+## Reglas
+- Las cinco opciones son neón de alta saturación: sólo sirven como **relleno**. La derivación oscurece el acento hasta 4.5:1 para texto (`accent-ink`) y elige siempre tinta oscura para `on-accent`.
+- El tilde del seleccionado no alcanza solo: el borde `ink` de 2px es lo que lo marca en cualquier acento.
+- Cinco, no seis: no agregues un acento sin pasarlo por la verificación de contraste de `accent-ink` en los dos temas.

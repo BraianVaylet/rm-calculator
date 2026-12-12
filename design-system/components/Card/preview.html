@@ -1,0 +1,37 @@
+<!-- @dsCard group="Base" height=260 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo demo--col demo--narrow">
+    <div class="bv-card">
+      <div class="demo" style="gap:var(--space-2)">
+        <span style="font-size:14px;font-weight:500;color:var(--ink-muted)">RM base</span>
+        <span class="bv-badge" data-tone="accent">Vigente</span>
+      </div>
+      <p style="margin:var(--space-1) 0 0">
+        <span class="bv-num" style="font-size:34px;font-weight:600;letter-spacing:-0.02em">165</span>
+        <span style="margin-left:6px;color:var(--ink-muted)">kg</span>
+        <span class="bv-num" style="margin-left:12px;font-size:13px;color:var(--ink-dim)">10/06/2026</span>
+      </p>
+      <p style="margin:var(--space-1\.5) 0 0;font-size:14px;font-style:italic;color:var(--ink-muted)">con cinturón, sin dolor de hombro</p>
+    </div>
+    <div class="bv-card bv-card--danger">
+      <h3 class="bv-card__title">Eliminar ejercicio</h3>
+      <p style="margin:var(--space-1\.5) 0 var(--space-4);font-size:14px;color:var(--ink-muted)">Se borra el ejercicio con todo su historial.</p>
+      <button class="bv-button bv-button--full" data-variant="danger">Eliminar ejercicio</button>
+    </div>
+  </div>
+</body>
+</html>

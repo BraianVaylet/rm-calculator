@@ -1,0 +1,38 @@
+<!-- @dsCard group="Navegación" height=440 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="bv-auth" style="min-height:auto;padding-block:var(--space-5)">
+    <div class="bv-auth__head">
+      <svg class="bv-logo bv-logo--lg" viewBox="0 0 512 512" role="img" aria-label="BV Cross"><rect class="bv-logo__tile" width="512" height="512" rx="112"/><path class="bv-logo__bar" d="M168 256 L344 256" fill="none" stroke-width="30" stroke-linecap="round"/><path class="bv-logo__plate" d="M168 156 L168 356 M344 156 L344 356 M110 206 L110 306 M402 206 L402 306" fill="none" stroke-width="38" stroke-linecap="round"/><circle class="bv-logo__core" cx="256" cy="256" r="22"/></svg>
+      <h1 class="bv-auth__title">Iniciá sesión</h1>
+      <p class="bv-auth__subtitle">Tus RMs y cargas, listos para entrenar.</p>
+    </div>
+    <form class="demo demo--col" style="gap:var(--space-4)">
+      <div class="bv-field">
+        <label class="bv-field__label" for="a1">Alias</label>
+        <div class="bv-field__control"><input class="bv-field__input" id="a1" autocomplete="username"></div>
+      </div>
+      <div class="bv-field">
+        <label class="bv-field__label" for="a2">Contraseña</label>
+        <div class="bv-field__control"><input class="bv-field__input" id="a2" type="password"></div>
+      </div>
+      <button class="bv-button bv-button--full" data-variant="primary" data-size="lg">Entrar</button>
+      <p style="margin:0;text-align:center"><a class="bv-link" href="#" style="color:var(--ink-muted)">¿Olvidaste tu contraseña?</a></p>
+    </form>
+    <p class="bv-auth__footer">¿No tenés cuenta? <a class="bv-link" href="#">Creá una</a></p>
+  </div>
+</body>
+</html>

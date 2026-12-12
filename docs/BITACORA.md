@@ -1,0 +1,52 @@
+# Bitácora — RM Calculator (nombre provisorio)
+
+Registro de avance. **Se actualiza al terminar cada tarea de [`ACTION_PLAN.md`](ACTION_PLAN.md)** (skill de proyecto `/cerrar-tarea`).
+
+Qué anotar en cada entrada:
+- Qué se hizo, en una o dos líneas.
+- **Decisiones tomadas** que no estaban en la documentación, y por qué.
+- **Desvíos** respecto de lo planificado o de las specs, y su justificación.
+- **Deuda técnica** que se deja abierta, con el ID de la tarea que la resolvería.
+
+Qué **no** anotar: el detalle de la implementación (para eso está el código), ni el listado de archivos tocados (para eso está el commit).
+
+Formato: entradas nuevas **arriba**.
+
+---
+
+## 2026-12-12 · `DEC-1` — Arranque: plan de acción, decisiones de fundaciones y configuración de Claude Code
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado. Sin código de producción todavía.
+
+El repo arranca con `specs/` (funcionales y técnicas, agnósticas de stack) y `design-system/` traídos de bv-cross. Se escribió el plan de acción por fases, el `CLAUDE.md`, la configuración de Claude Code y esta bitácora.
+
+**Decisiones** (consultadas con el autor):
+- **Firebase como plataforma única** (Auth + Firestore + Hosting), cliente directo bajo Security Rules, **sin Cloud Functions**. Cubre todo lo que pide la spec 006 §1 (caché persistente multi-pestaña, escrituras encoladas, `hasPendingWrites`) sin construir una capa offline propia, y deja a la constitución Art. V con un solo proveedor. `deleteAllData` se hace desde el cliente en lotes: una Function o la extensión "Delete User Data" serían un segundo servicio.
+- **Identidad: Google + email/contraseña**, la spec 001 completa. Se evaluó quedarse solo con Google (menos pantallas y superficie) y el autor eligió mantener email.
+- **Estilos: CSS propio** con `tokens.css` + `bundle.css` del design system, sin Tailwind. `bundle.css` ya está escrito solo con tokens y con clases `bv-*`, así que los componentes React solo emiten clases. Una dependencia menos (Art. III).
+- **Desde cero.** bv-cross local tiene buena parte de la migración a Firebase hecha (dominio, auth, puertos, páginas con tests), pero el autor prefiere reescribir siguiendo las specs. Se usa solo como consulta; nada se copia.
+- **`design-system/` es canónico en lo visual** y manda sobre `specs/design-system.md`. Es la versión más nueva y contradice a la spec en varios puntos (ver Desvíos). La enmienda formal queda en `DEC-3`.
+- **Fuentes self-hosted** (Archivo, IBM Plex Mono). El design system dice "desde Google Fonts", pero la CSP de `000 tech §8` pide `font-src 'self'` y la app tiene que abrir offline. Servirlas desde el mismo origen cumple las dos cosas.
+- **Proyecto sin monorepo:** no hay servidor propio, así que un solo paquete Vite alcanza.
+- **Región propuesta `southamerica-east1`** (São Paulo), la más cercana a Argentina. **Es irreversible**: se confirma al crear el proyecto (`INF-3`).
+- **Nombre y marca: abiertos** (`DEC-2`). "BV Cross" queda de placeholder, centralizado en un solo módulo para cambiarlo de una vez.
+
+**Desvíos** entre `design-system/` y las specs (se resuelven a favor de `design-system/`, formalizado en `DEC-3`):
+- Paleta blanco/negro (`base` `#ffffff` / casi negro) en lugar de crema/verdosa.
+- **5 acentos neón con cian por defecto**, no 6 con naranja. APA-A4 pasa de "6 opciones" a 5. `accent-ink` se deriva iterando hasta 4,5:1 y no con un `mix` fijo.
+- Tipografía Archivo + IBM Plex Mono tabular; se retira la serif display.
+- Escala de carga `load-1..5` con cortes 60/75/85/94 % (`design-system/03-carga.md`) en lugar de la escala HSL de spec 005 §3.
+- Foco monocromo (`focus`) en lugar del anillo de acento al 50 %.
+
+**Configuración de Claude Code:**
+- `CLAUDE.md` con reglas, fuentes de verdad, skills por momento y errores típicos del dominio.
+- `.claude/settings.json`: permisos de comandos de pnpm, emuladores y git de lectura; `firebase deploy` y `git push` piden confirmación; leer `.env*` y credenciales de servicio está denegado.
+- `.mcp.json`: MCP oficial de Firebase (`firebase-tools mcp`), verificado que arranca. Con `cmd /c` porque es Windows nativo.
+- `.claude/launch.json`: `app` (:5173), `emulators` (UI :4000), `preview` (:4173).
+- Skill de proyecto `/cerrar-tarea`: gate + marcar el plan + entrada en esta bitácora.
+
+**Deuda / pendientes del autor:**
+- 👤 **Instalar Java 21**: el emulador de Firestore lo necesita y hoy no está en la máquina. Bloquea `INF-2`.
+- 👤 Crear el proyecto Firebase real (`INF-3`).
+- 👤 Autorizar el MCP `context7` (`/mcp`) y reconectar el MCP de GitHub, que falló con un error de autorización.
+- Confirmar el nombre del producto (`DEC-2`) antes de `FE-8` (manifest).

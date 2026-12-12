@@ -1,0 +1,227 @@
+/* BV Cross — generated from tokens.json */
+:root, [data-theme="light"] {
+  --base: #ffffff; /* Fondo de la app (body). Blanco puro en claro, negro casi puro en oscuro: es la mitad de la identidad. */
+  --surface: #ffffff; /* Cards, inputs, filas de lista, header, panel de modal. En claro coincide con base: la separación la da line, no un gris. */
+  --raised: #f4f4f5; /* Superficie elevada: hover de ghost, pista del segmented, fondo de skeleton, badge neutro. */
+  --ink: #0a0a0a; /* Texto principal, títulos y números grandes sobre base, surface y raised (19.8:1 / 15.9:1 en el peor caso). También es el anillo de foco. */
+  --ink-muted: #56565c; /* Texto secundario, labels, unidades (kg, reps) sobre base, surface y raised (6.6:1 mínimo). */
+  --ink-dim: #696972; /* Texto terciario: placeholders, metadatos, hints sobre base, surface y raised (4.5:1 mínimo). */
+  --line: #e4e4e7; /* Hairline decorativo: divisores, borde de card y de fila. No transporta significado, por eso puede quedar por debajo de 3:1. */
+  --line-strong: #c4c4cc; /* Hairline con más presencia: separador de secciones, borde de card sobre raised, grilla del dial. */
+  --line-control: #8a8a93; /* Borde de todo control interactivo (input, select, textarea, botón secundario, checkbox): 3.1:1 mínimo sobre base, surface y raised, el piso para una marca con significado. */
+  --focus: #0a0a0a; /* Anillo de foco visible, 2px sólido + 2px de offset. Es monocromo a propósito: ningún acento neón llega a 3:1 sobre blanco. */
+  --overlay: #0a0a0a99; /* Velo detrás de modal y confirm dialog. */
+  --accent: #00d8ff; /* Acento activo, SOLO como relleno o trazo grueso: botón primario, chip de % activo, borde de fila seleccionada, platos del logo. Nunca como texto. Lo sobrescribe en runtime el acento elegido. */
+  --accent-strong: #00b5d6; /* Hover/active del relleno de acento. */
+  --accent-ink: #007a90; /* El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre base, surface y raised (5.0:1 y 4.6:1 en claro; 12.0:1 y 11.2:1 en oscuro). */
+  --accent-soft: #00d8ff29; /* Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Con texto ink da 17.8:1 en claro y 11.6:1 en oscuro. */
+  --on-accent: #0a0a0a; /* Texto e íconos sobre accent. Siempre tinta oscura: los cinco acentos son claros (4.95:1 el peor, el rojo). */
+  --accent-cyan: #00d8ff; /* Opción 1 del selector de acento — cian. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-green: #00ff18; /* Opción 2 del selector de acento — verde. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-magenta: #ff00e1; /* Opción 3 del selector de acento — magenta. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-red: #ff0000; /* Opción 4 del selector de acento — rojo. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-lime: #d0ff00; /* Opción 5 del selector de acento — lima. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --load-1: #2dc937; /* Nivel 1 — Óptimo / completado. Relleno de barra, arco del dial o punto. Valor exacto de la escala, igual en ambos temas. */
+  --load-2: #99c140; /* Nivel 2 — En buen camino. Relleno; mismo valor en ambos temas. */
+  --load-3: #e7b416; /* Nivel 3 — Precaución / medio. Relleno; mismo valor en ambos temas. */
+  --load-4: #db7b2b; /* Nivel 4 — Riesgo / retraso. Relleno; mismo valor en ambos temas. */
+  --load-5: #cc3232; /* Nivel 5 — Crítico / detenido. Relleno; mismo valor en ambos temas. */
+  --load-1-ink: #1c7f23; /* Nivel 1 como texto, sobre base, surface, raised y load-1-soft (4.5:1 mínimo). */
+  --load-2-ink: #5f7828; /* Nivel 2 como texto, sobre base, surface, raised y load-2-soft (4.5:1 mínimo). */
+  --load-3-ink: #8b6c0d; /* Nivel 3 como texto, sobre base, surface, raised y load-3-soft (4.5:1 mínimo). */
+  --load-4-ink: #a25b20; /* Nivel 4 como texto, sobre base, surface, raised y load-4-soft (4.5:1 mínimo). */
+  --load-5-ink: #c23030; /* Nivel 5 como texto, sobre base, surface, raised y load-5-soft (4.5:1 mínimo). */
+  --load-1-soft: #2dc93724; /* Tinte del nivel 1 (14% / 18%): fondo del chip de carga. Se usa con load-1-ink. */
+  --load-2-soft: #99c14024; /* Tinte del nivel 2. Se usa con load-2-ink. */
+  --load-3-soft: #e7b41624; /* Tinte del nivel 3. Se usa con load-3-ink. */
+  --load-4-soft: #db7b2b24; /* Tinte del nivel 4. Se usa con load-4-ink. */
+  --load-5-soft: #cc323224; /* Tinte del nivel 5. Se usa con load-5-ink. */
+  --on-load: #0a0a0a; /* Texto sobre un relleno load-1 a load-4 (6.5:1 el peor, el naranja). */
+  --on-load-5: #ffffff; /* Texto sobre un relleno load-5: el rojo es el único nivel que pide tinta clara (5.2:1). */
+  --danger: #c63030; /* Error, acción destructiva, marca de dolor: texto e ícono sobre base, surface, raised y danger-soft (4.5:1 mínimo). Mismo rojo que load-5. */
+  --danger-soft: #cc32321f; /* Fondo del banner de error y del chip de dolor. Se usa con danger. */
+  --on-danger: #ffffff; /* Texto sobre un relleno danger (5.4:1). */
+  --ok: #1d8123; /* Confirmación: «Disponible ✓», centro del logo. Texto sobre base, surface, raised y ok-soft. Mismo verde que load-1. */
+  --ok-soft: #2dc9371f; /* Fondo de confirmación. Se usa con ok. */
+  --shadow-none: none; /* Por defecto: el sistema separa con line, no con sombra. */
+  --shadow-pop: 0 16px 48px -12px #0a0a0a40; /* Sólo el panel de modal y el CTA flotante, para despegarlos del contenido. */
+}
+[data-theme="dark"] {
+  --base: #0a0a0a;
+  --surface: #141416;
+  --raised: #1e1e21;
+  --ink: #fafafa;
+  --ink-muted: #a1a1aa;
+  --ink-dim: #85858f;
+  --line: #27272b;
+  --line-strong: #3f3f46;
+  --line-control: #6b6b75;
+  --focus: #fafafa;
+  --overlay: #0a0a0ad6;
+  --accent: #1adcff;
+  --accent-strong: #43e2ff;
+  --accent-ink: #1adcff;
+  --accent-soft: #1adcff33;
+  --on-accent: #0a0a0a;
+  --accent-cyan: #00d8ff;
+  --accent-green: #00ff18;
+  --accent-magenta: #ff00e1;
+  --accent-red: #ff0000;
+  --accent-lime: #d0ff00;
+  --load-1: #2dc937;
+  --load-2: #99c140;
+  --load-3: #e7b416;
+  --load-4: #db7b2b;
+  --load-5: #cc3232;
+  --load-1-ink: #2dc937;
+  --load-2-ink: #99c140;
+  --load-3-ink: #e7b416;
+  --load-4-ink: #db7b2b;
+  --load-5-ink: #d86363;
+  --load-1-soft: #2dc9372e;
+  --load-2-soft: #99c1402e;
+  --load-3-soft: #e7b4162e;
+  --load-4-soft: #db7b2b2e;
+  --load-5-soft: #cc32322e;
+  --on-load: #0a0a0a;
+  --on-load-5: #ffffff;
+  --danger: #d86161;
+  --danger-soft: #cc32322e;
+  --on-danger: #ffffff;
+  --ok: #2dc937;
+  --ok-soft: #2dc9372e;
+  --shadow-pop: 0 16px 48px -12px #00000099;
+}
+:root {
+  --space-0\.5: 2px; /* Separación mínima: ícono junto a texto chico. */
+  --space-1: 4px; /* Gap de ícono+texto, alto del arco del dial. */
+  --space-1\.5: 6px; /* Label a control dentro de un campo. */
+  --space-2: 8px; /* Gap de grilla de %, de swatches y de botones en fila. */
+  --space-2\.5: 10px; /* Separación entre filas de lista. */
+  --space-3: 12px; /* Padding interno de fila de historial, gap de header. */
+  --space-3\.5: 14px; /* Padding horizontal de input y de botón md. */
+  --space-4: 16px; /* Padding de card y padding horizontal de la columna de app. */
+  --space-5: 20px; /* Separación entre secciones de una página. Padding de modal. */
+  --space-6: 24px; /* Padding horizontal de pantallas de auth. */
+  --space-7: 28px; /* Aire sobre y bajo el dial. */
+  --space-28: 112px; /* Padding inferior del main para que el CTA flotante no tape contenido. */
+  --radius-xs: 4px; /* Checkbox, chip micro. */
+  --radius-sm: 8px; /* Botón sm, icon button, anillo de foco, pista del segmented. */
+  --radius-md: 12px; /* Botón md/lg, input, select, textarea, fila de historial. */
+  --radius-lg: 16px; /* Card, fila de ejercicio, panel de modal. */
+  --radius-pill: 999px; /* Badge, chip de carga, swatch de acento. */
+  --size-container: 448px; /* Ancho máximo de la columna de app y de auth. Todo el producto vive en una columna. */
+  --size-header: 56px; /* Alto del header sticky. */
+  --size-control-sm: 36px; /* Alto de botón sm e icon button. */
+  --size-control-md: 44px; /* Alto de input, select y botón md. Mínimo táctil. */
+  --size-control-lg: 48px; /* Alto de botón lg (submit de formulario, CTA). */
+  --size-dial: 240px; /* Lado del dial de carga. */
+  --size-hairline: 1px; /* Grosor de todo borde. */
+  --size-arc: 10px; /* Grosor del arco del dial y de la barra de escala. */
+  --font-sans: Archivo, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-display-xl: 600 48px/1 var(--font-sans); /* El resultado del dial en kg. Numerales tabulares. */
+  --text-display-lg: 600 34px/1.05 var(--font-sans); /* RM base o máximo de reps en su card. */
+  --text-title-xl: 600 26px/1.15 var(--font-sans); /* h1 de página: nombre del ejercicio, «Tus ejercicios». */
+  --text-title-lg: 600 22px/1.2 var(--font-sans); /* Título de pantalla de auth. */
+  --text-title-md: 600 18px/1.25 var(--font-sans); /* Título de sección, de card y de modal. */
+  --text-body-lg: 500 17px/1.35 var(--font-sans); /* Nombre de ítem en lista. */
+  --text-body: 400 15px/1.5 var(--font-sans); /* Cuerpo e inputs. Tamaño por defecto del body. */
+  --text-label: 500 14px/1.4 var(--font-sans); /* Label de campo y texto de botón sm. */
+  --text-caption: 400 13px/1.35 var(--font-sans); /* Metadato, hint, texto de ayuda. */
+  --text-micro: 600 11px/1.2 var(--font-sans); /* Badge y eyebrow, en mayúsculas. */
+  --text-num-lg: 600 16px/1.1 var(--font-mono); /* Peso calculado dentro de un chip de %. */
+  --text-num: 500 13px/1.2 var(--font-mono); /* Porcentajes y pesos en grillas y tablas. */
+  --text-num-sm: 500 11px/1.2 var(--font-mono); /* Pasos de redondeo y cifras auxiliares. */
+}
+.display-xl {
+  font-family: var(--font-sans);
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.display-lg {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.title-xl {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.title-lg {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.title-md {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.body-lg {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.micro {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.num-lg {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.num-sm {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}

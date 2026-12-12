@@ -1,0 +1,117 @@
+# Páginas
+
+Las ocho rutas del producto siguen siendo las mismas. Esta es la composición de cada una con los componentes de este sistema: qué bloques lleva, en qué orden y qué cambia respecto del diseño anterior (crema + naranja + serif).
+
+| Ruta | Pantalla | Shell |
+|---|---|---|
+| `/login` | Iniciar sesión | `AuthLayout` |
+| `/register` | Crear cuenta | `AuthLayout` |
+| `/recover` | Recuperar cuenta (3 pasos) | `AuthLayout` |
+| `/` | Mis ejercicios | `AppHeader` + columna |
+| `/exercises/new` | Nuevo ejercicio | `AppHeader` + columna |
+| `/exercises/:id` | Detalle y cálculo de carga | `AppHeader` + columna |
+| `/exercises/:id/edit` | Editar ejercicio | `AppHeader` + columna |
+| `*` | No encontrada | columna centrada |
+
+---
+
+## `/login` — Iniciar sesión
+
+`AuthLayout` con logo `lg`, `title-lg` «Iniciá sesión» y subtítulo «Tus RMs y cargas, listos para entrenar.».
+
+1. `Alert` de error, si la API lo devolvió.
+2. `Field` Alias (`autocomplete="username"`, sin autocapitalizar).
+3. `Field` Contraseña (`type="password"`, `autocomplete="current-password"`).
+4. `Button` `primary` `lg` a ancho completo: «Entrar», con `Spinner` mientras valida.
+5. Link centrado «¿Olvidaste tu contraseña?» en `ink-muted` → `/recover`.
+6. Pie: «¿No tenés cuenta? **Creá una**» con el link en `accent-ink` → `/register`.
+
+**Cambia:** el fondo crema pasa a `base` blanco puro (negro en oscuro); el título deja la serif y va en `sans` 600; el link del pie es el único acento de la pantalla y ya no es naranja de relleno sino `accent-ink`; los inputs ganan borde `line-control` (3:1) y el foco pasa de halo naranja a anillo monocromo.
+
+## `/register` — Crear cuenta
+
+`AuthLayout`, título «Creá tu cuenta».
+
+1. `Alert` de error general.
+2. `Field` Alias con verificación en vivo: `help` «Verificando…», o «Disponible» como `Badge` `ok`, o `error` «Ese alias ya está en uso» / regla de formato.
+3. `Field` Contraseña y `Field` Repetir contraseña (error «Las contraseñas no coinciden» bajo el segundo).
+4. `Field` tipo `select` con la pregunta de seguridad, y `Field` con la respuesta.
+5. `Button` `primary` `lg` «Crear cuenta».
+6. Pie: «¿Ya tenés cuenta? **Entrá**».
+
+**Cambia:** el estado del alias se muestra con los tres canales del sistema (texto de ayuda, `Badge ok`, error en `danger`), no sólo con color; el `select` usa `appearance: none` con el chevron del set.
+
+## `/recover` — Recuperar cuenta
+
+Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
+
+1. **Paso 1** — título «Recuperá tu cuenta», subtítulo «Ingresá tu alias y te mostramos tu pregunta de seguridad.»: `Field` Alias + `Button` `lg` «Continuar».
+2. **Paso 2** — subtítulo con el alias entre comillas angulares: la pregunta en una `Card`, `Field` respuesta, `Field` nueva contraseña, `Field` repetir, `Button` `lg` «Cambiar contraseña».
+3. **Paso 3** — título «Contraseña actualizada», `Alert` `ok` y `Button` `lg` «Ir a iniciar sesión».
+
+**Cambia:** nada estructural. El paso 3 usa `Alert` `ok` en lugar de texto suelto.
+
+## `/` — Mis ejercicios
+
+`AppHeader` (logo · nombre · instalar · acento · tema · salir) y columna con `space-5` entre bloques.
+
+1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios».
+2. `Alert` si falló la carga.
+3. Mientras `items === null`: tres `Skeleton` de 76px.
+4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio».
+5. Con datos: lista de `ExerciseRow` separadas `space-2.5`, cada una con nombre, flags (`zap` dolor en `danger`, `message-square` observación en `ink-dim`), fecha de la marca y el valor en `font-mono` (kg o reps).
+6. CTA flotante al pie: `ButtonLink` `primary` `lg` a ancho completo sobre un degradado desde `base`, respetando `env(safe-area-inset-bottom)`.
+
+**Cambia:** los valores pasan a `font-mono` tabular y alinean en columna; el hover de la fila ya no tiñe el borde de acento sino de `line-control`; el CTA conserva la sombra pero ahora es `shadow-pop` sin tinte de color.
+
+## `/exercises/new` — Nuevo ejercicio
+
+1. `BackLink` «Ejercicios».
+2. `h1` `title-xl` «Nuevo ejercicio».
+3. `Alert` de error general.
+4. `Field` Nombre (`maxLength` 60, `autoFocus`), placeholder «Ej: Clean, Back squat, Muscle-up…».
+5. `Field` checkbox `--boxed` «Ejercicio gimnástico» con su hint: al activarse, el bloque de RM se reemplaza por el de repeticiones.
+6. Campos del registro (`EntryFields`): RM en kg **o** máximo de reps, fecha (hoy por defecto) y comentario opcional.
+7. `Field` textarea «Observación (opcional)», hasta 500 caracteres.
+8. `Field` checkbox `data-tone="danger"` «Genera dolor» con hint «(lesión o molestia)».
+9. `Button` `primary` `lg` a ancho completo «Guardar ejercicio».
+
+**Cambia:** los dos checkbox usan el mismo `.bv-check` (antes eran un `accent-[var(--color-accent)]` nativo y un peer-checked a mano); el tilde del de dolor va en `danger` con `on-danger`.
+
+## `/exercises/:id` — Detalle y cálculo de carga
+
+La pantalla donde vive el producto. Orden de arriba a abajo:
+
+1. Fila superior: `BackLink` «Ejercicios» y, a la derecha, `IconButton` ver técnica (sólo si el ejercicio tiene imagen), editar y eliminar (`data-tone="danger"`).
+2. `h1` `title-xl` con el nombre y, si corresponde, `Badge` `accent` «Gimnástico».
+3. `Alert` de error.
+4. `Card` **RM base**: label «RM base» o «Máximo de reps» + `Badge` «Vigente» (acento) u «Histórico» (neutro); cifra en `display-lg`, unidad en `ink-muted`, fecha en `caption`/`font-mono`; comentario en itálica `ink-muted`.
+5. Si hay observación: fila con `message-square` en `line` + `surface`. Si genera dolor: `Alert` con `zap`.
+6. **Sólo si no es gimnástico:**
+   - `LoadDial` centrado con el resultado, el porcentaje activo y el RM de referencia; debajo, el chip de nivel («Nivel 3 · carga media»).
+   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno y su tick de nivel.
+   - `Card` con `Field` «Porcentaje personalizado» (1 a 200, sufijo `%`) y `Segmented` «Redondeo (kg)» con Exacto / 1,25 / 2,5 / 5.
+7. Sección **Historial**: `title-md` + hint «Tocá uno para usarlo de base», y la lista de `HistoryRow`; el seleccionado con borde `accent` y fondo `accent-soft`, el más nuevo con `Badge` «Vigente».
+8. `Button` `secondary` a ancho completo «Registrar nuevo RM» que se despliega en una `Card` con los campos del registro y las acciones Cancelar / Guardar.
+9. `Modal` de técnica (imagen del grupo de assets **Exercises**) y `Modal` de confirmación de borrado.
+
+**Cambia:** el disco deja de interpolar un HSL calculado en JS y pasa a los cinco niveles discretos de la escala (`load-1`…`load-5`), con el nivel escrito al lado; el número del centro va en `ink`, no en el color de la carga; los chips de % ganan el tick de nivel y pierden el relleno naranja de reposo; la grilla y todas las cifras pasan a `font-mono` tabular.
+
+## `/exercises/:id/edit` — Editar ejercicio
+
+1. `BackLink` «Volver al ejercicio».
+2. `h1` `title-xl` «Editar ejercicio».
+3. `Card` **Nombre**: `Field` + `Button` `secondary` «Guardar nombre».
+4. `Card` **Observación y dolor**: `Field` textarea + checkbox de dolor + `Button` `secondary` «Guardar».
+5. Sección **Historial**: cada registro como `Card` colapsada con fecha y valor y dos `IconButton` (editar, borrar); al editar, la card se abre con los campos del registro y Cancelar / Guardar.
+6. `Button` `secondary` a ancho completo «Agregar registro», que despliega su `Card`.
+7. `Card` `--danger` **Eliminar ejercicio** con la explicación y `Button` `danger` a ancho completo.
+8. Dos `Modal` de confirmación: borrar un registro y borrar el ejercicio.
+
+**Cambia:** la zona destructiva pasa a `Card --danger` con borde `danger` pleno (antes `border-danger/30`); los botones de guardado de cada card quedan `secondary` para que el único primario de la pantalla sea el que el usuario busca.
+
+## `*` — No encontrada
+
+Columna centrada vertical: `404` en `display-xl` y `accent-ink`, `h1` `title-md` «Esta página no existe», una línea en `ink-muted` y `ButtonLink` `secondary` «Ir al inicio».
+
+**Cambia:** el `404` pasa de relleno de acento a `accent-ink`, porque a 48px un neón sobre blanco no llega ni a 3:1.

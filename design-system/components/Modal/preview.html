@@ -1,0 +1,33 @@
+<!-- @dsCard group="Base" height=380 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div style="position:relative;height:330px;border-radius:var(--radius-lg);overflow:hidden;background:var(--overlay)">
+    <div class="bv-modal" style="position:absolute">
+      <div class="bv-modal__panel" style="max-width:380px">
+        <div class="bv-modal__head">
+          <h3 class="bv-modal__title">¿Eliminar «Back squat»?</h3>
+          <button class="bv-icon-button" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <p class="bv-modal__text">Se borra el ejercicio con todo su historial. No se puede deshacer.</p>
+        <div class="bv-modal__actions">
+          <button class="bv-button bv-button--full" data-variant="secondary">Cancelar</button>
+          <button class="bv-button bv-button--full" data-variant="danger">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Badge
+
+Etiqueta de estado de 20px en mayúsculas (estilo `micro`), en pastilla.
+
+Usala para «Vigente» / «Histórico» sobre el RM base, para marcar un ejercicio «Gimnástico» y para «Dolor» en la fila de la lista.
+
+## Lo que provee el consumidor
+- El texto, siempre una palabra o dos; y un ícono opcional de 12px.
+- `data-tone`: sin atributo = neutro (`raised` + `ink-muted`), `accent` (`accent-soft` + `accent-ink`), `danger`, `ok`.
+
+## Reglas
+- El badge **dice** su estado: nunca comuniques estado sólo con el color del badge.
+- El tono acento marca «lo vigente», no «lo importante»: si todo es acento, nada lo es.
+- No la uses como botón ni la hagas clickeable.

@@ -1,0 +1,57 @@
+<!-- @dsCard group="Formularios" height=430 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; padding: 20px; background: var(--base); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+    .demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .demo--col { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    .demo--narrow { max-width: var(--size-container); margin-inline: auto; }
+  </style>
+</head>
+<body class="bv-app">
+
+  <div class="demo demo--col demo--narrow">
+    <div class="bv-field">
+      <label class="bv-field__label" for="f1">RM (kg)</label>
+      <div class="bv-field__control">
+        <input class="bv-field__input" id="f1" type="number" value="132.5" inputmode="decimal">
+        <span class="bv-field__affix">kg</span>
+      </div>
+    </div>
+    <div class="bv-field">
+      <label class="bv-field__label" for="f2">Porcentaje personalizado</label>
+      <div class="bv-field__control">
+        <input class="bv-field__input" id="f2" type="number" placeholder="Ej: 72,5" aria-invalid="true">
+        <span class="bv-field__affix">%</span>
+      </div>
+      <p class="bv-field__error">Ingresá un porcentaje entre 1 y 200</p>
+    </div>
+    <div class="bv-field">
+      <label class="bv-field__label" for="f3">Alias</label>
+      <div class="bv-field__control"><input class="bv-field__input" id="f3" value="braian"></div>
+      <p class="bv-field__help">Con esto entrás a la app. No usamos email.</p>
+    </div>
+    <div class="bv-field">
+      <label class="bv-field__label" for="f4">Observación (opcional)</label>
+      <div class="bv-field__control"><textarea class="bv-field__input bv-field__textarea" id="f4" placeholder="Ej: cuidar el hombro, mantener escápulas activas…"></textarea></div>
+    </div>
+    <label class="bv-check bv-check--boxed">
+      <input type="checkbox" checked>
+      <span class="bv-check__box"></span>
+      <span>
+        <span class="bv-check__title">Ejercicio gimnástico</span>
+        <span class="bv-check__hint">Sin cálculo de cargas. Registra el máximo de repeticiones.</span>
+      </span>
+    </label>
+    <label class="bv-check" data-tone="danger">
+      <input type="checkbox" checked>
+      <span class="bv-check__box"></span>
+      <span class="bv-check__title">Genera dolor <span class="bv-check__hint" style="display:inline">(lesión o molestia)</span></span>
+    </label>
+  </div>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600&display=swap">
+  <style>
+    html, body { margin: 0; padding: 0; background: var(--base); }
+    .cover { position: relative; width: 960px; height: 288px; background: var(--base); overflow: hidden; }
+    .cover svg { position: absolute; inset: 0; }
+    .slab { fill: var(--ink); }
+    .dot { fill: var(--base); }
+    .relief { fill: var(--line-strong); }
+    .accent { fill: var(--accent); }
+    .band-1 { fill: var(--load-1); } .band-2 { fill: var(--load-2); } .band-3 { fill: var(--load-3); }
+    .band-4 { fill: var(--load-4); } .band-5 { fill: var(--load-5); }
+    .text { position: absolute; left: 48px; bottom: 40px; width: 440px; }
+    .name { margin: 0; font-family: Archivo, system-ui, sans-serif; font-size: 88px; font-weight: 600; line-height: .92; letter-spacing: -0.045em; color: var(--ink); }
+    .tag { margin: 10px 0 0; font-family: Archivo, system-ui, sans-serif; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <!-- bloques: ink (slab 440×232, sangra a derecha y arriba) · accent (96×160, sangra abajo) · line-strong (64×140) · load-1…load-5 (banda 5×76×16) -->
+    <!-- disposición: un slab alto a la derecha con satélites en la columna x=496 y la escala como tira fina bajo el slab; el negro toma el bloque grande porque la identidad es blanco y negro, y la escala queda chica a propósito: es vocabulario de estado, no campo -->
+    <!-- patrón: grilla de puntos a un paso de espaciado (fila «preciso, técnico, mono, grilla») — el sistema pone todo dato numérico en IBM Plex Mono tabular y mide con una escala de 4px, así que su forma propia es la retícula, no la curva -->
+    <!-- escalas: paso space-5 (20px) de la grilla, r=2.5; radios radius-lg (16px) en slab y satélites, radius-sm (8px) en las bandas; gaps space-1 (4px) y space-2 (8px) -->
+    <svg viewBox="0 0 960 288" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect class="slab" x="560" y="-24" width="440" height="256" rx="16"/>
+      <g class="dot">
+        <circle cx="590" cy="30" r="2.5"/><circle cx="610" cy="30" r="2.5"/><circle cx="630" cy="30" r="2.5"/><circle cx="650" cy="30" r="2.5"/><circle cx="670" cy="30" r="2.5"/><circle cx="690" cy="30" r="2.5"/><circle cx="710" cy="30" r="2.5"/><circle cx="730" cy="30" r="2.5"/><circle cx="750" cy="30" r="2.5"/><circle cx="770" cy="30" r="2.5"/><circle cx="790" cy="30" r="2.5"/><circle cx="810" cy="30" r="2.5"/>
+        <circle cx="590" cy="50" r="2.5"/><circle cx="610" cy="50" r="2.5"/><circle cx="630" cy="50" r="2.5"/><circle cx="650" cy="50" r="2.5"/><circle cx="670" cy="50" r="2.5"/><circle cx="690" cy="50" r="2.5"/><circle cx="710" cy="50" r="2.5"/><circle cx="730" cy="50" r="2.5"/><circle cx="750" cy="50" r="2.5"/><circle cx="770" cy="50" r="2.5"/>
+        <circle cx="590" cy="70" r="2.5"/><circle cx="610" cy="70" r="2.5"/><circle cx="630" cy="70" r="2.5"/><circle cx="650" cy="70" r="2.5"/><circle cx="670" cy="70" r="2.5"/><circle cx="690" cy="70" r="2.5"/><circle cx="710" cy="70" r="2.5"/><circle cx="730" cy="70" r="2.5"/>
+        <circle cx="590" cy="90" r="2.5"/><circle cx="610" cy="90" r="2.5"/><circle cx="630" cy="90" r="2.5"/><circle cx="650" cy="90" r="2.5"/><circle cx="670" cy="90" r="2.5"/><circle cx="690" cy="90" r="2.5"/>
+        <circle cx="590" cy="110" r="2.5"/><circle cx="610" cy="110" r="2.5"/><circle cx="630" cy="110" r="2.5"/><circle cx="650" cy="110" r="2.5"/>
+        <circle cx="590" cy="130" r="2.5"/><circle cx="610" cy="130" r="2.5"/>
+        <circle cx="590" cy="150" r="2.5"/>
+      </g>
+      <rect class="relief" x="496" y="0" width="48" height="140" rx="16"/>
+      <rect class="accent" x="496" y="172" width="48" height="140" rx="16"/>
+      <rect class="band-1" x="560" y="248" width="76" height="16" rx="8"/>
+      <rect class="band-2" x="644" y="248" width="76" height="16" rx="8"/>
+      <rect class="band-3" x="728" y="248" width="76" height="16" rx="8"/>
+      <rect class="band-4" x="812" y="248" width="76" height="16" rx="8"/>
+      <rect class="band-5" x="896" y="248" width="76" height="16" rx="8"/>
+    </svg>
+    <div class="text">
+      <p class="name">BV Cross</p>
+      <p class="tag">Tus RMs y cargas, listos para entrenar.</p>
+    </div>
+  </div>
+</body>
+</html>
