@@ -1,5 +1,7 @@
+import { createPendingTracker } from '../data/pendingTracker';
 import type { AuthService, AuthUser, RegisterWithEmailInput } from '../data/ports';
 import type { Repositories } from '../data/RepositoriesContext';
+import { trackWrites } from '../data/trackWrites';
 import { MemoryBackend } from './memoryRepositories';
 
 export function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
@@ -76,10 +78,12 @@ export class FakeAuthService implements AuthService {
 /** Repositorios de test: auth fake y datos en memoria compartiendo un backend. */
 export function fakeRepositories(auth: AuthService = new FakeAuthService(null)) {
   const backend = new MemoryBackend();
+  const pending = createPendingTracker();
   const repositories: Repositories = {
     auth,
     account: backend.account,
-    exercises: (uid) => backend.exercisesFor(uid),
+    exercises: (uid) => trackWrites(backend.exercisesFor(uid), pending),
+    pending,
   };
   return { repositories, backend };
 }

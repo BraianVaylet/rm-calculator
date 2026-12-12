@@ -14,6 +14,27 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-7` — Contador de cambios sin sincronizar
+
+**Autor:** Claude Opus 5.5 (tracker, decorador, hook y tests) · **Estado:** completado en la rama `chore/fundaciones`. Con esto cierra la fase de datos (DATA-1..7).
+
+Un único contador de escrituras sin confirmar para toda la app, listo para el aviso «Cambios sin sincronizar», el banner de rechazo, la confirmación de logout y el bloqueo de eliminar cuenta.
+
+**Decisiones:**
+- **El registro lo hace un decorador (`trackWrites`), no las pantallas.** Envuelve el repositorio de ejercicios en la raíz de composición; ninguna pantalla puede olvidarse de llamar a `track`. Lo que falla antes de escribir (validación, `LAST_ENTRY`) no se registra.
+- **El tracker vive en `Repositories.pending`.** Uno por app, inyectado como los puertos; los fakes usan el mismo decorador, así los tests de pantalla ven el mismo comportamiento.
+- **`usePendingWrites` devuelve `{ count, error, dismissError }`.** La spec nombraba el hook sin forma; `error` + `dismissError` cubren el banner con «Entendido» (OFF-A5). `count` usa `useSyncExternalStore`.
+- **Un rechazo que no es `AppError` se avisa como `SYNC_FAILED`**, por si algún adaptador futuro deja pasar un error crudo.
+
+**Tests:** 6 unit del tracker (tabla de 006 tech §6), 3 del decorador sobre el backend en memoria (las 7 escrituras sin red suman 7 y vuelven a 0; validación no registra; lecturas intactas), 2 del hook y 1 de integración con `createFirebaseRepositories`: sin red `count() === 2` y `pending`, con red `count() === 0`, y una segunda app de Firebase (otro «dispositivo») lee el dato sincronizado. Los unit se vieron fallar primero; la integración, escrita después, se validó con mutaciones: 8, todas detectadas.
+
+**Deuda:**
+- Aviso OFF-A4 y banner OFF-A5 en pantalla (con rol de estado): `FE-*`.
+- Confirmación de logout con pendientes y bloqueo de eliminar cuenta (spec 002): `FE-6`.
+- `/security-review` de toda la fase (auth, reglas, datos) antes de mergear a `main`.
+
+---
+
 ## 2026-12-12 · `DATA-6` — Ejercicios y registros sobre Firestore, sin red
 
 **Autor:** Claude Opus 5.5 (repositorio, conversores, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.

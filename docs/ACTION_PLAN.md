@@ -235,7 +235,8 @@ _(Hecho. `createExercisesRepository` offline-first: lotes sin transacción, ids 
 **Referencia:** `003 tech` §4, `004 tech` §2, `006 tech` §2
 **DoD:** pasa el test de contrato de `DATA-1` · ids generados en el cliente · **sin transacciones con lectura** (funciona offline) · `current` desnormalizado se recalcula en add/update/remove · `LAST_ENTRY` al borrar el único · borrado en cascada con `writeBatch` · `watch*` emite `meta.pending` desde `hasPendingWrites`.
 
-### `[ ] DATA-7` · PendingTracker
+### `[x] DATA-7` · PendingTracker
+_(Hecho. `createPendingTracker` (cuenta, suscripción y aviso de rechazo con `AppError`), decorador `trackWrites` que registra cada `synced` sin depender de la UI, y `usePendingWrites` → `{ count, error, dismissError }` para OFF-A4/A5. `Repositories` suma `pending`; lo usan la app y los fakes. 12 tests nuevos (11 unit + 1 de integración con la composición real y una segunda instancia), 729 en total. 8 mutaciones detectadas. Ver BITACORA.md.)_
 **Archivos:** `src/data/pendingTracker.ts`, `src/hooks/usePendingWrites.ts` + tests
 **Referencia:** `006 tech` §3
 **DoD:** casos de la tabla de tests de `006 tech` §6 (1 → 1, resuelve → 0, dos → 2, rechazo → 0 y `onError` con `AppError`).

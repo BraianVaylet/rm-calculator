@@ -1,4 +1,6 @@
+import { createPendingTracker } from '../pendingTracker';
 import type { Repositories } from '../RepositoriesContext';
+import { trackWrites } from '../trackWrites';
 import { createAccountRepository } from './accountRepository';
 import { type FirebaseServices, getFirebase } from './app';
 import { createAuthService } from './authService';
@@ -15,6 +17,7 @@ export function isStandaloneDisplay(): boolean {
 export function createFirebaseRepositories(
   services: FirebaseServices = getFirebase(),
 ): Repositories {
+  const pending = createPendingTracker();
   return {
     auth: createAuthService({
       auth: services.auth,
@@ -22,6 +25,7 @@ export function createFirebaseRepositories(
       isStandalone: isStandaloneDisplay,
     }),
     account: createAccountRepository(services),
-    exercises: (uid) => createExercisesRepository(services, uid),
+    exercises: (uid) => trackWrites(createExercisesRepository(services, uid), pending),
+    pending,
   };
 }
