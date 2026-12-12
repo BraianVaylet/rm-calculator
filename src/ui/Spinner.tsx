@@ -20,3 +20,12 @@ export function Spinner({ label, className }: SpinnerProps) {
     </svg>
   );
 }
+
+/** Solo mientras se resuelve la sesión (FUN-A3). Para listas, Skeleton. */
+export function FullScreenSpinner() {
+  return (
+    <div className="bv-fullscreen">
+      <Spinner label="Cargando" />
+    </div>
+  );
+}

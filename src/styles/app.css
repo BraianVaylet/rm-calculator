@@ -27,3 +27,62 @@
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/*
+ * Panel del selector de acento (src/ui/AccentPicker.tsx), anclado al botón de
+ * paleta del header. Borde y no sombra: la sombra es solo del modal y el CTA.
+ */
+.bv-accent-anchor {
+  position: relative;
+}
+
+.bv-accent-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 1;
+  padding: var(--space-4);
+  border: var(--size-hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.bv-accent-menu__group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bv-accent-menu__title {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+/* Spinner de pantalla completa mientras se resuelve la sesión (FUN-A3). */
+.bv-fullscreen {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+/* No encontrada (design-system/01-paginas.md): columna centrada, 404 en accent-ink. */
+.bv-notfound {
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.bv-notfound__code,
+.bv-notfound__title,
+.bv-notfound__text {
+  margin: 0;
+}
+
+.bv-notfound__code {
+  color: var(--accent-ink);
+}
+
+.bv-notfound__text {
+  color: var(--ink-muted);
+}

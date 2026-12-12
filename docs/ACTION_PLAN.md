@@ -179,10 +179,11 @@ _(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` 
 **DoD:** Button `loading` → `aria-disabled` y sin doble disparo · Field con label asociado y error/hint · Modal cierra con Escape y tocando afuera, bloquea scroll, atrapa el foco · ConfirmDialog con loading · íconos de `design-system/assets/Icons` inline con `currentColor` · cada uno revisado en claro/oscuro.
 **Resultado (2026-12-12):** 15 componentes en `src/ui/` con 72 tests. Modal sobre `<dialog>` nativo con `showModal()`; íconos con test de paridad contra los SVG del design system; adaptaciones propias en `src/styles/app.css`. Verificado en el navegador integrado a 320, 360 y 720 px, claro y oscuro. Segmented subido a 44 px por decisión del autor (ver bitácora).
 
-### `[ ] UI-3` · Shells, router y guardas
+### `[x] UI-3` · Shells, router y guardas
 **Archivos:** `src/app/{router.tsx,guards.tsx,AppLayout.tsx}`, `src/ui/{AuthLayout,AppHeader,AccentPicker,ThemeToggle}.tsx`, `src/pages/NotFound.tsx`
 **Referencia:** `specs/000-fundaciones/spec.md` (mapa de pantallas, FUN-A1–A6), `specs/007` APA-A4–A6
 **DoD:** rutas privadas redirigen a `/login` recordando destino y vuelven tras login · rutas de auth con sesión redirigen · spinner de pantalla completa mientras se resuelve la sesión · 404 con texto literal · AccentPicker con 5 opciones, Escape y click afuera · tests con `AuthService` fake.
+**Resultado (2026-12-12):** router con el mapa de pantallas y páginas provisorias (se reemplazan en FE-1..6), guardas con destino validado, sesión con una sola suscripción, ThemeProvider, header y 404. Adelanta de `DATA-1` el puerto `AuthService`, su fake y `RepositoriesContext`. Verificado en el navegador integrado a 360 px, claro y oscuro.
 
 ### `[ ] UI-4` · Componentes de dominio
 **Archivos:** `src/ui/{ExerciseRow,HistoryRow,PercentGrid,LoadDial,LoadScale}.tsx` + tests
@@ -194,6 +195,7 @@ _(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` 
 # Fase 3 — Puertos y adaptadores Firebase · P0
 
 ### `[ ] DATA-1` · Puertos, fakes e inyección
+**Ya hecho en `UI-3`:** `AuthService` + `AuthUser` en `ports.ts`, `FakeAuthService` en `src/test/fakes.ts` y `RepositoriesContext` con `auth`. Falta el resto de los puertos y el test de contrato.
 **Archivos:** `src/data/ports.ts`, `src/data/RepositoriesContext.tsx`, `src/test/fakes.ts`
 **Referencia:** `specs/000-fundaciones/tech.md` §2 (firmas exactas: `AuthService`, `AccountRepository`, `ExercisesRepository`, `WriteResult`, `meta.pending`)
 **DoD:** fakes en memoria que cumplen los mismos contratos (incluido `synced`) · test de contrato compartido que luego corre también contra los adaptadores reales.

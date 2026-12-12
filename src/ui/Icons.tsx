@@ -88,6 +88,12 @@ const PATHS = {
       <line x1="14" y1="11" x2="14" y2="17" />
     </>
   ),
+  user: (
+    <>
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </>
+  ),
   zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
 } satisfies Record<string, ReactNode>;
 

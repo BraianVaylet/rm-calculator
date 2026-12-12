@@ -1,0 +1,135 @@
+import { act, render, screen } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { RepositoriesProvider } from '../data/RepositoriesContext';
+import { FakeAuthService, makeUser } from '../test/fakes';
+import { safeRedirect } from './guards';
+import { routes } from './router';
+import { SessionProvider } from './session';
+import { ThemeProvider } from './theme';
+
+function renderAt(path: string, auth: FakeAuthService) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <RepositoriesProvider value={{ auth }}>
+      <SessionProvider>
+        <ThemeProvider>
+          <RouterProvider router={router} />
+        </ThemeProvider>
+      </SessionProvider>
+    </RepositoriesProvider>,
+  );
+  return router;
+}
+
+const at = (router: ReturnType<typeof renderAt>) =>
+  router.state.location.pathname + router.state.location.search;
+
+describe('mientras se resuelve la sesión (FUN-A3)', () => {
+  it.each(['/', '/exercises/abc', '/login', '/cuenta'])(
+    '%s muestra solo el spinner de pantalla completa',
+    (path) => {
+      const router = renderAt(path, new FakeAuthService());
+      expect(screen.getByRole('status', { name: 'Cargando' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.queryByRole('banner')).toBeNull();
+      expect(at(router)).toBe(path);
+    },
+  );
+});
+
+describe('rutas privadas sin sesión (FUN-A4)', () => {
+  it.each(['/', '/exercises/new', '/exercises/abc', '/exercises/abc/edit', '/cuenta'])(
+    '%s redirige a /login',
+    (path) => {
+      const router = renderAt(path, new FakeAuthService(null));
+      expect(at(router)).toBe('/login');
+    },
+  );
+
+  it('tras iniciar sesión vuelve al destino recordado, con su query', async () => {
+    const auth = new FakeAuthService();
+    const router = renderAt('/exercises/abc?tab=historial', auth);
+    act(() => auth.emit(null));
+    expect(at(router)).toBe('/login');
+    act(() => auth.emit(makeUser()));
+    expect(at(router)).toBe('/exercises/abc?tab=historial');
+    expect(await screen.findByRole('banner')).toBeInTheDocument();
+  });
+
+  it('sin destino recordado, tras iniciar sesión va a /', () => {
+    const auth = new FakeAuthService(null);
+    const router = renderAt('/login', auth);
+    act(() => auth.emit(makeUser()));
+    expect(at(router)).toBe('/');
+  });
+
+  it('cerrar sesión estando adentro lleva a /login', () => {
+    const auth = new FakeAuthService(makeUser());
+    const router = renderAt('/cuenta', auth);
+    act(() => auth.emit(null));
+    expect(at(router)).toBe('/login');
+  });
+});
+
+describe('rutas de auth con sesión (FUN-A5)', () => {
+  it.each(['/login', '/register', '/recover'])('%s redirige a /', (path) => {
+    const router = renderAt(path, new FakeAuthService(makeUser()));
+    expect(at(router)).toBe('/');
+  });
+
+  it('con sesión, una ruta privada muestra el header de la app (FUN-A2)', () => {
+    renderAt('/', new FakeAuthService(makeUser()));
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveClass('bv-main');
+  });
+});
+
+describe('404 (FUN-A6)', () => {
+  it.each([null, makeUser()])('con texto literal y salida al inicio (sesión: %o)', (user) => {
+    renderAt('/no/existe', new FakeAuthService(user));
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Esta página no existe' })).toBeVisible();
+    expect(
+      screen.getByText('Capaz el link está mal escrito o la página se movió.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir al inicio' })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('sesión', () => {
+  it('se suscribe una sola vez y se desuscribe al desmontar', () => {
+    const auth = new FakeAuthService(makeUser());
+    const router = createMemoryRouter(routes, { initialEntries: ['/'] });
+    const { unmount } = render(
+      <RepositoriesProvider value={{ auth }}>
+        <SessionProvider>
+          <ThemeProvider>
+            <RouterProvider router={router} />
+          </ThemeProvider>
+        </SessionProvider>
+      </RepositoriesProvider>,
+    );
+    expect(auth.listenerCount).toBe(1);
+    unmount();
+    expect(auth.listenerCount).toBe(0);
+  });
+});
+
+describe('safeRedirect', () => {
+  it.each([
+    [{ from: '/exercises/abc' }, '/exercises/abc'],
+    [{ from: '/cuenta?x=1#y' }, '/cuenta?x=1#y'],
+    [null, '/'],
+    [undefined, '/'],
+    [{}, '/'],
+    [{ from: 42 }, '/'],
+    [{ from: 'https://evil.example' }, '/'],
+    [{ from: '//evil.example' }, '/'],
+    [{ from: '/\\evil.example' }, '/'],
+    [{ from: '/login' }, '/'],
+    [{ from: '/register' }, '/'],
+  ])('%o → %s', (state, expected) => {
+    expect(safeRedirect(state)).toBe(expected);
+  });
+});

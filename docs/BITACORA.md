@@ -14,6 +14,38 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `UI-3` — Shells, router y guardas
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Router con el mapa de pantallas de la spec 000, guardas de sesión, `SessionProvider`, `ThemeProvider` (spec 007 §3), header con selector de acento, alternador de tema y acceso a «Tu cuenta», `AuthLayout`, `ButtonLink` y la 404. Las pantallas todavía son provisorias («Pantalla en construcción (FE-n)»).
+
+**Decisiones:**
+- **Se adelanta parte de `DATA-1`:** el puerto `AuthService` (firmas exactas de 000 tech §2), `FakeAuthService` y `RepositoriesContext` con `auth`, porque el DoD pide tests con el fake. El resto de los puertos sigue en `DATA-1`.
+- **`pendingAuth` provisorio en `main.tsx`:** un `AuthService` sin backend, siempre sin sesión, para que la app arranque hasta `DATA-3`. No tiene cuentas ni guarda nada; sus métodos rechazan con `AppError` `ERROR`.
+- **El destino recordado se valida** (`safeRedirect`): solo rutas internas; se rechazan URLs absolutas, `//host` y `/\host` (open redirect) y volver a `/login`, `/register` o `/recover` (bucle). Se conserva query y hash.
+- **La vuelta tras el login la hace la guarda de invitado**, no la pantalla: al cambiar la sesión, `RequireGuest` navega al destino. `FE-1` no tiene que acordarse.
+- **El tema y el acento se guardan solo cuando la persona los cambia.** La spec 007 §3 persiste en un efecto, lo que fijaría la preferencia del sistema en la primera visita y dejaría de seguirla; APA-A1 pide recordar «la elección».
+- **AccentPicker: conflicto spec ↔ design system.** La spec pide un menú de filas con nombre y check; el design system (canónico en lo visual) pide la grilla de pastillas. Va el panel «Color de la app» con la grilla, cada pastilla con su nombre como etiqueta accesible y `aria-pressed`. Es un panel con posición absoluta dentro del header, con cierre al elegir, con Escape (el foco vuelve al botón) y con mousedown afuera. No usa `popover` + anchor positioning: anchor positioning no tiene soporte en Firefox y habría que sumar polyfills. Siguiendo la guía de modern-web-guidance, **sin `aria-haspopup`** (la spec lo pedía): promete un `role="menu"` con navegación por flechas que no existe. Grupo nativo con `<fieldset>` + `<legend>`.
+- **Etiquetas con el texto literal de la spec** («Cambiar color de la app», «Usar tema oscuro/claro»), no las del preview del design system.
+- **Ícono `user` agregado al set** (`design-system/assets/Icons/user.svg`, de Feather, como permite su README) para el acceso a «Tu cuenta» que pide la spec 002 CTA-A1. El README del set pasa a 18 íconos.
+- **Una sola suscripción a `AuthService`** para toda la app (test: se suscribe una vez y se desuscribe al desmontar).
+
+**Tests:** 406 en total (55 nuevos). Mutaciones detectadas: destino sin recordar, `//` permitido, auth como destino, guarda sin estado de carga, acento sin re-derivar al cambiar tema, clic adentro del selector que lo cierra.
+
+**Verificado en el navegador integrado (360 px):** `/exercises/abc` sin sesión → `/login` con `from` recordado; 404 con su texto; con sesión simulada: `/login` → `/`, panel de acento dentro del viewport con foco en la opción actual, elegir/Escape/afuera cierran y el foco vuelve, el cambio de tema re-deriva el acento (magenta claro `#cc00b4`) y sobrevive la recarga, «Tu cuenta» lleva a `/cuenta`. Sin errores de consola.
+
+**Bundle:** 104,3 KB gz de JS (antes 68,6). React Router pesa más que los ~15 KB que estimó el plan de 000; queda para revisar con code splitting en `REL`.
+
+**Deuda:**
+- Pastillas del selector de acento de 32 px, debajo del mínimo táctil de 44 px (como Segmented antes de su decisión) → decisión del autor 👤.
+- Páginas provisorias → `FE-1`..`FE-6`.
+- `pendingAuth` → reemplazar por el adaptador de Firebase en `DATA-3`.
+- Botón de instalar del header (slot `install`) → `FE-8`.
+- Peso del router → `REL`.
+
+---
+
 ## 2026-12-12 · Decisión — Arreglos de Field y Spinner al design system
 
 **Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
