@@ -203,7 +203,8 @@ _(Hecho. `AccountRepository`, `ExercisesRepository`, `WriteResult` y `SnapshotMe
 **Referencia:** `specs/000-fundaciones/tech.md` §2 (firmas exactas: `AuthService`, `AccountRepository`, `ExercisesRepository`, `WriteResult`, `meta.pending`)
 **DoD:** fakes en memoria que cumplen los mismos contratos (incluido `synced`) · test de contrato compartido que luego corre también contra los adaptadores reales.
 
-### `[ ] DATA-2` · Inicialización de Firebase
+### `[x] DATA-2` · Inicialización de Firebase
+_(Hecho. `parseFirebaseEnv` (pura, 8 tests) y `initFirebase`/`getFirebase` con caché persistente multi-pestaña, emuladores en dev/test y App Check en producción. Integración contra emuladores (2 tests); 497 tests en total. Mutaciones: sin conectar Auth o Firestore al emulador, falla. Verificado en el navegador: IndexedDB creada, dos pestañas a la vez, todo el tráfico a 127.0.0.1. Ver BITACORA.md.)_
 **Archivos:** `src/data/firebase/app.ts`, `src/data/firebase/config.ts`
 **Cómo:** SDK modular. `initializeFirestore` con `persistentLocalCache({ tabManager: persistentMultipleTabManager() })`. En dev/test conecta a emuladores; en prod activa App Check. Config desde `import.meta.env.VITE_FIREBASE_*` validada con Zod.
 **Referencia:** `specs/006-offline/tech.md` §1

@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-2` — Inicialización de Firebase
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en el navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La app ya sabe inicializar Firebase: contra los emuladores en desarrollo y tests, contra el proyecto real con App Check en producción, con la caché offline persistente de la spec 006.
+
+**Decisiones:**
+- **Con emuladores, el proyecto es siempre `demo-rm-calculator`**, aunque `.env.local` traiga el id real. Así un `.env.local` de producción con `VITE_USE_EMULATORS=true` no puede mezclar entornos (Art. V).
+- **Sin `VITE_USE_EMULATORS`, decide el modo de Vite:** emuladores en dev y tests, producción en el build. Un clon nuevo arranca sin crear `.env.local`. Un valor que no sea `true`/`false` falla en lugar de adivinar.
+- **En producción la clave de App Check es obligatoria**, igual que las cinco variables del SDK. El error nombra todas las que faltan y apunta a `.env.example`.
+- **Configuración pura separada de la inicialización.** `parseFirebaseEnv` se testea sin SDK; `initFirebase` recibe su resultado. `getFirebase()` lee `import.meta.env` una sola vez.
+- **Puertos de los emuladores en `config.ts` con test de paridad contra `firebase.json`.** Si alguien cambia un puerto en un solo lugar, falla el gate.
+- **Caché `memory` solo para los tests en Node.** La app usa `persistentLocalCache` con `persistentMultipleTabManager`.
+
+**Desvíos:**
+- **`main.tsx` todavía no inicializa Firebase.** Sin adaptadores no hay quién use los servicios, y cargarlos sumaría el SDK al bundle sin función. El «la app arranca contra emuladores» del DoD se verificó con un enganche temporal (no commiteado). El enganche real llega con DATA-4, junto con el primer adaptador.
+
+**Tests:** 10 nuevos. 8 de configuración (paridad con `.firebaserc` y `firebase.json`, default por modo, emuladores ignoran el proyecto real, opciones de producción, variables faltantes nombradas, valor inválido) y 2 de integración contra emuladores (proyecto demo; alta en el emulador de Auth y `permission-denied` de las reglas locales). Se vieron fallar primero. Mutaciones: quitar `connectFirestoreEmulator` o `connectAuthEmulator` hace fallar la integración.
+
+**Verificación en el navegador:** con los emuladores levantados, alta de usuario y lectura negada; IndexedDB `firestore/[DEFAULT]/demo-rm-calculator/main` creada; dos pestañas usando la caché a la vez sin error; todo el tráfico a 127.0.0.1.
+
+**Deuda:**
+- Enganchar `getFirebase()` en `main.tsx` cuando exista el primer adaptador → DATA-4.
+- El impacto del SDK en el bundle se mide cuando entre al bundle → INF-4 / REL.
+
+
 ## 2026-12-12 · `INF-2` — Emuladores de Firebase y tests contra ellos
 
 **Autor:** Claude Opus 5.5 (configuración y tests); el autor instaló Java 21 · **Estado:** completado en la rama `chore/fundaciones`.
