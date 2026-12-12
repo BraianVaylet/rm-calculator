@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `DATA-3` — Security Rules de Firestore
+
+**Autor:** Claude Opus 5.5 (reglas, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main` (CLAUDE.md).
+
+Reemplaza el deny-all de INF-2 por R1–R5: cada usuario lee y escribe solo lo suyo, con forma, tipos y límites verificados en el servidor.
+
+**Decisiones:**
+- **La fecha se valida completa en las reglas.** Regex de formato más días por mes y años bisiestos (regla del siglo incluida) calculados en la regla. 004 tech §3 preveía caer a rangos 01–12/01–31 si no se podía; no hizo falta.
+- **Una sola función de forma por documento para alta y modificación.** La modificación valida el documento resultante completo y agrega «`createdAt` igual al anterior». Así no se pueden agregar ni borrar campos (`deleteField`) al editar.
+- **Toda modificación de ejercicio lleva `updatedAt = request.time`.** Una escritura que no lo toca se rechaza. Los adaptadores (DATA-6) tienen que incluir `serverTimestamp()` en cada update, también en el lote de `addEntry`.
+- **El perfil no se puede listar ni editar**: `get` y `delete` de la dueña, `create` con forma exacta. Editar el alias queda fuera de alcance (R3).
+- **Sin reglas sobre `{path=**}`**: las consultas collection group quedan negadas por defecto (R2), con test.
+- **Los límites están literales en las reglas** (Rules no importa módulos) y los tests los leen de `src/domain/limits.ts`. Si un límite cambia en un solo lado, el gate falla.
+- **Un `setDoc` sobre un documento existente es una modificación**, y la regla de `createdAt` inmutable lo rechaza. Los adaptadores crean con id nuevo; nunca «crean» encima.
+
+**Desvíos:**
+- **El test de integración de DATA-2 leía el perfil propio esperando `permission-denied`**, que solo valía con deny-all. Ahora lee el perfil de otro usuario.
+
+**Tests:** 121 de reglas (más 1 de entorno). Matriz dueña / otro usuario / anónimo × get / list / create / update / delete para users, exercises y entries. Tablas de límites con máximo que pasa y máximo + 1 que falla. Campos extra y faltantes, tipos, `request.time`, `createdAt` inmutable, 15 fechas (bisiestos, 31 de abril, mes 13, formatos cortos) y collection group. Contra el deny-all fallaron primero los 34 casos que esperan éxito. 14 mutaciones de las reglas, todas detectadas: cualquier usuario como dueño, `createdAt` mutable en ejercicio y registro, sin días por mes, bisiesto sin regla del siglo, solo `hasOnly`, perfil editable, collection group abierto, rmKg 0, nombre de espacios, alias sin patrón, `updatedAt` libre, reps con decimales y comentario sin tope.
+
+**Deuda:**
+- `/security-review` antes de mergear a `main`.
+- Desplegar las reglas al proyecto real → INF-3 / REL (requiere pedido explícito).
+
+
 ## 2026-12-12 · `DATA-2` — Inicialización de Firebase
 
 **Autor:** Claude Opus 5.5 (implementación, tests y verificación en el navegador) · **Estado:** completado en la rama `chore/fundaciones`.

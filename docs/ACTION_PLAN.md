@@ -210,7 +210,8 @@ _(Hecho. `parseFirebaseEnv` (pura, 8 tests) y `initFirebase`/`getFirebase` con c
 **Referencia:** `specs/006-offline/tech.md` §1
 **DoD:** test de config (falla clara si falta una variable) · la app arranca contra emuladores.
 
-### `[ ] DATA-3` · Security Rules ⭐
+### `[x] DATA-3` · Security Rules ⭐
+_(Hecho. R1–R5 en `firestore.rules`: dueño, campos exactos, tipos, límites, `request.time`, `createdAt` inmutable, fecha existente (bisiestos incluidos) y collection group negado. 121 tests de reglas (matriz dueño/otro/anónimo × get/list/create/update/delete en las tres colecciones + tablas de límites desde `limits.ts`); 615 tests en total. 14 mutaciones de las reglas, todas detectadas. Falta `/security-review` antes de mergear a `main`. Ver BITACORA.md.)_
 **Archivos:** `firestore.rules`, `tests/rules/*.test.ts`
 **Referencia:** `000 tech` §3, §6 (R1–R5), `004 tech` §3
 **Modelo:** `users/{uid}`, `users/{uid}/exercises/{exerciseId}`, `users/{uid}/exercises/{exerciseId}/entries/{entryId}`.

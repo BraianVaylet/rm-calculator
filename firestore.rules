@@ -1,11 +1,132 @@
 rules_version = '2';
 
-// INF-2: deny-all. Las reglas reales (R1–R5, 000 tech §6) llegan con DATA-3,
-// cada una con su test del caso permitido y del denegado (CLAUDE.md, regla 4).
+// Security Rules (DATA-3): 000 tech §6 (R1–R5), 004 tech §3.
+// Deny-by-default: lo que no está permitido acá se niega (R1). No hay reglas
+// sobre {path=**}, así que las consultas que cruzan usuarios (collection
+// group) quedan negadas (R2).
+//
+// Los números son los de src/domain/limits.ts; tests/rules los importan de
+// ahí: si un límite cambia en un solo lado, falla el gate.
+//
+// Seguridad, no integridad: estas reglas garantizan dueño, forma y límites.
+// "No borrar el último registro", `current` correcto y el modo gimnástico los
+// garantiza la capa de datos (una integridad rota solo afecta datos propios).
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ───────────────────────── comunes ─────────────────────────
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function exactly(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
+    function optionalText(value, max) {
+      return value == null || (value is string && value.size() <= max);
+    }
+
+    function validRmKg(value) {
+      return value == null || (value is number && value > 0 && value <= 1000);
+    }
+
+    function validReps(value) {
+      return value == null || (value is int && value >= 1 && value <= 1000);
+    }
+
+    function isLeap(year) {
+      return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    }
+
+    function daysIn(year, month) {
+      return month == 2 ? (isLeap(year) ? 29 : 28) : (month in [4, 6, 9, 11] ? 30 : 31);
+    }
+
+    function validYmd(year, month, day) {
+      return month >= 1 && month <= 12 && day >= 1 && day <= daysIn(year, month);
+    }
+
+    // 'YYYY-MM-DD' con formato exacto y fecha que existe en el calendario.
+    function validDate(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validYmd(int(value.split('-')[0]), int(value.split('-')[1]), int(value.split('-')[2]));
+    }
+
+    // ───────────────────────── R3: users/{uid} ─────────────────────────
+
+    function validNewUser(data) {
+      return exactly(data, ['alias', 'createdAt', 'schemaVersion'])
+        && data.alias is string
+        && data.alias.size() >= 2 && data.alias.size() <= 40
+        && data.alias.matches('^[\\p{L}\\p{N} ._-]+$')
+        && data.createdAt == request.time
+        && data.schemaVersion is int && data.schemaVersion == 1;
+    }
+
+    // ───────────────────────── R4: exercises ─────────────────────────
+
+    function validCurrent(current) {
+      return current == null
+        || (current is map
+          && exactly(current, ['rmKg', 'reps', 'date'])
+          && validRmKg(current.rmKg)
+          && validReps(current.reps)
+          && validDate(current.date));
+    }
+
+    // Forma completa del documento resultante; vale para alta y modificación.
+    function validExercise(data) {
+      return exactly(data, ['name', 'gimnastico', 'observacion', 'dolor', 'current', 'createdAt', 'updatedAt'])
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 60
+        && data.name.trim().size() > 0
+        && data.gimnastico is bool
+        && data.dolor is bool
+        && optionalText(data.observacion, 500)
+        && validCurrent(data.current)
+        && data.updatedAt == request.time;
+    }
+
+    // ───────────────────────── R5: entries ─────────────────────────
+
+    function validEntry(data) {
+      return exactly(data, ['rmKg', 'reps', 'date', 'comment', 'createdAt'])
+        && validRmKg(data.rmKg)
+        && validReps(data.reps)
+        && validDate(data.date)
+        && optionalText(data.comment, 300);
+    }
+
+    // ───────────────────────── rutas ─────────────────────────
+
+    match /users/{uid} {
+      allow get, delete: if signedInAs(uid);
+      allow create: if signedInAs(uid) && validNewUser(request.resource.data);
+      // Editar el perfil está fuera de alcance: update y list quedan negados.
+
+      match /exercises/{exerciseId} {
+        allow get, list, delete: if signedInAs(uid);
+        allow create: if signedInAs(uid)
+          && validExercise(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if signedInAs(uid)
+          && validExercise(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+
+        match /entries/{entryId} {
+          allow get, list, delete: if signedInAs(uid);
+          allow create: if signedInAs(uid)
+            && validEntry(request.resource.data)
+            && request.resource.data.createdAt == request.time;
+          allow update: if signedInAs(uid)
+            && validEntry(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt;
+        }
+      }
     }
   }
 }
