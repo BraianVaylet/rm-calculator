@@ -56,6 +56,17 @@ describe('tokens.css', () => {
 });
 
 describe('bundle.css', () => {
+  it('el mensaje del campo no suma margen al gap de .bv-field (revisión UI-2)', () => {
+    for (const cls of ['error', 'help']) {
+      const rule = bundle.match(new RegExp(`\\.bv-field__${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+      expect(rule).toMatch(/margin:\s*0/);
+    }
+  });
+
+  it('el spinner dentro de un botón hereda su color, on-accent en el primario (revisión UI-2)', () => {
+    expect(bundle).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
+  });
+
   it('la opción de Segmented llega al mínimo táctil (decisión UI-2)', () => {
     const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
@@ -86,11 +97,8 @@ describe('app.css (adaptaciones propias)', () => {
     expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);
   });
 
-  it('el mensaje del campo no suma margen al gap de .bv-field', () => {
-    expect(css).toMatch(/\.bv-field__error,\s*\.bv-field__help\s*\{[^}]*margin:\s*0/);
-  });
-
-  it('el spinner dentro de un botón hereda su color (on-accent en el primario)', () => {
-    expect(css).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
+  it('no repite reglas que ya viven en bundle.css', () => {
+    expect(css).not.toMatch(/\.bv-field__(error|help)/);
+    expect(css).not.toMatch(/\.bv-spinner/);
   });
 });

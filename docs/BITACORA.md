@@ -14,6 +14,20 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · Decisión — Arreglos de Field y Spinner al design system
+
+**Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
+
+Los dos huecos de `bundle.css` detectados en `UI-2` pasan de `src/styles/app.css` al original en `design-system/components/bundle.css`:
+- `.bv-field__error` y `.bv-field__help` con `margin: 0`: el espacio con el control lo da el `gap` de `.bv-field` (6 px), no el margen del `<p>`.
+- `.bv-button .bv-spinner { color: inherit; }`: dentro de un botón el spinner toma su color (`on-accent` en el primario), como ya decía el README de Spinner.
+
+**Tests:** los de `bundle.css` exigen las dos reglas en la copia (y la igualdad de copias, en el original); uno nuevo prohíbe que `app.css` las repita. `app.css` queda solo con la capa del `<dialog>`.
+
+**Sin verificación visual nueva:** las reglas son las mismas que se vieron en el navegador en `UI-2`; solo cambiaron de archivo.
+
+---
+
 ## 2026-12-12 · Decisión — Segmented a 44 px
 
 **Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
@@ -24,7 +38,7 @@ La opción de `Segmented` pasa de 32 px a `size-control-md` (44 px), el mínimo 
 
 **Verificado:** en el navegador integrado a 360 px, las cuatro opciones miden 44 px.
 
-**Sin cambio:** IconButton y Button `sm` (36 px) siguen como los fija su README. Los dos arreglos de `app.css` (margen del mensaje de Field y color del spinner en un botón) siguen sin subir a `design-system/`.
+**Sin cambio:** IconButton y Button `sm` (36 px) siguen como los fija su README. Los dos arreglos de `app.css` se subieron después (entrada siguiente arriba).
 
 ---
 
@@ -53,7 +67,7 @@ Button, IconButton, Spinner, Field y Check, Card, Alert, Badge, Skeleton, EmptyS
 **Tests:** 351 en total (72 de componentes). jsdom no implementa `showModal`: shim mínimo en `src/test/dialog.ts`; el foco atrapado, Escape, la devolución del foco y el velo se verificaron en el navegador integrado. Mutaciones detectadas: submit en carga, nombres compartidos entre dos Segmented, velo sin la guarda de arrastre, `dismissible` ignorado, foco inicial, coordenada de un ícono.
 
 **Deuda:**
-- Subir los dos arreglos de `app.css` a `design-system/components/bundle.css` y resincronizar → cuando se registre la decisión.
+- ~~Subir los dos arreglos de `app.css` al design system~~ → hecho, ver «Arreglos de Field y Spinner al design system».
 - ~~Altura de Segmented~~ → resuelta (44 px), ver entrada siguiente.
 - `ButtonLink` (un `<a>` con las clases de Button) → `UI-3`, cuando haya router.
 

@@ -118,8 +118,8 @@
   color: var(--ink-dim);
   pointer-events: none;
 }
-.bv-field__error { font-size: 13px; color: var(--danger); }
-.bv-field__help { font-size: 13px; color: var(--ink-dim); }
+.bv-field__error { margin: 0; font-size: 13px; color: var(--danger); }
+.bv-field__help { margin: 0; font-size: 13px; color: var(--ink-dim); }
 
 /* Checkbox: cuadrado de 20px, tilde con el acento o con danger. */
 .bv-check { display: flex; align-items: flex-start; gap: var(--space-3); cursor: pointer; }
@@ -328,6 +328,8 @@
 .bv-skeleton { border-radius: var(--radius-md); background: var(--raised); animation: bv-pulse 1.6s ease-in-out infinite; }
 @keyframes bv-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
 .bv-spinner { width: 20px; height: 20px; color: var(--ink-muted); animation: bv-spin .8s linear infinite; }
+/* Dentro de un botón hereda su color: on-accent en el primario, ink en el secundario. */
+.bv-button .bv-spinner { color: inherit; }
 .bv-spinner circle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 44; stroke-dashoffset: 30; opacity: 1; }
 @keyframes bv-spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) {
