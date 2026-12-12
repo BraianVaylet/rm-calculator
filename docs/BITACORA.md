@@ -14,6 +14,33 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `UI-1` — Tokens, fuentes y anti-parpadeo
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+La app ya pinta con el design system: `tokens.css` y `bundle.css` copiados desde `design-system/`, Archivo e IBM Plex Mono servidas desde el propio origen, y `public/theme-init.js` aplicando tema, `theme-color` y acento guardados antes del primer pintado.
+
+**Decisiones:**
+- **Se actualizó `design-system/` con los `accent-ink` de `DOM-8`** (aprobado por el autor): `tokens.css`, `tokens.json`, la tabla y la regla de `02-acento.md` («contra `raised` en los dos temas»), `04-implementacion.md` y la fila de accesibilidad del README. Un test compara la tabla del markdown con `deriveAccent`, así que la documentación no puede volver a desviarse del runtime.
+- **Copias con `pnpm sync:ds`, nunca a mano.** Un test exige que `src/styles/tokens.css` y `bundle.css` sean idénticos a su original, que el acento por defecto de los bloques claro y oscuro sea `deriveAccent('cyan', tema)` y que `bundle.css` no tenga hex crudos. Se probó editando la copia a mano: el test falla.
+- **Fuentes con Fontsource** (`@fontsource/archivo` y `@fontsource/ibm-plex-mono` 5.3.0, solo el subset latin de los pesos que usa el design system) en vez de bajar woff2 sueltos a `public/fonts/`: versionadas, con hash en el nombre y cacheables. Siguen siendo self-hosted (CSP `'self'`, offline).
+- **`theme-init.js` duplica la matemática del acento a propósito**: corre antes del bundle, no puede importar `accent.ts`. La paridad la cuida `src/app/themeInit.test.ts`, que ejecuta el script en jsdom para los 5 acentos × 2 temas. Mutaciones probadas y detectadas: pasos de `accent-ink` cambiados y almacenamiento vacío tratado como «sin preferencia».
+- **Sin `localStorage` disponible, claro y cian**, aunque el sistema esté en oscuro: si no se puede leer la preferencia guardada, no se adivina. Un acento guardado inválido (`orange`, `CYAN`, vacío) también cae en cian.
+- **Claves de la spec 007 corregidas** en DEC-3 (`cyan|green|magenta|red|lime`): se usan esas, en inglés, como los ids de `ACCENTS`.
+
+**Desvíos:**
+- **Vitest entregaba los `.css?raw` vacíos** (no procesa CSS por defecto), y los tests de paridad de estilos pasaban comparando vacío con vacío. Se activó `css.include` en `vitest.config.ts` y se agregó una guarda de largo mínimo en cada test que lee archivos crudos.
+- **El DoD pedía verificar sin FOUC con throttling en `chrome-devtools`.** Se verificó en el navegador integrado, sin throttling: tras recargar con oscuro + rojo guardados, `theme-init.js` se pide antes que `main.tsx`, y `data-theme`, las variables y `theme-color` ya están aplicados. Al ser un script clásico síncrono en `<head>`, frena el parseo antes del `<body>`, así que la red lenta no cambia el orden. La prueba con throttling queda para `REL-1`, contra el build servido.
+
+**Tests:** 276 en total (18 nuevos de `theme-init.js`, más los de estilos y la tabla del design system). Build: 68,6 KB gz de JS, 4,7 KB gz de CSS, 5 woff2.
+
+**Deuda:**
+- Servir `theme-init.js` con `Cache-Control: no-cache` en `firebase.json` → `INF-3`.
+- Recarga con throttling y Lighthouse contra el build → `REL-1`.
+- En `pnpm dev` el CSS lo inyecta JS (no así en el build); no afecta el tema porque lo pone `theme-init.js`, pero puede verse un instante sin estilos en desarrollo.
+
+---
+
 ## 2026-12-12 · `DOM-1` a `DOM-8` — Dominio puro
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, un commit por tarea.

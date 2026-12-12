@@ -166,11 +166,12 @@ _(Hecho. 47 tests. `accent` y `accent-strong` reproducen la tabla; `accent-ink` 
 
 > CSS propio: `tokens.css` + `bundle.css` (clases `bv-*`). Cada componente React emite esas clases; **no** se escriben estilos nuevos salvo que falten en `bundle.css` (y entonces se agregan ahí, solo con tokens). Usar skill `frontend-design` para dirección visual y `web-design-guidelines` al terminar cada componente.
 
-### `[ ] UI-1` · Tokens, fuentes y anti-parpadeo
+### `[x] UI-1` · Tokens, fuentes y anti-parpadeo
 **Archivos:** `src/styles/{tokens.css,bundle.css,fonts.css}`, `public/fonts/*.woff2`, `public/theme-init.js`, `index.html`
 **Referencia:** `design-system/04-implementacion.md` §1–3, `specs/007-apariencia-instalable/tech.md` §1–2
 **Cómo:** actualizar primero `accent-ink` en `design-system/tokens.css` y `02-acento.md` con los valores de `DOM-8` (ver bitácora). Copiar tokens y bundle desde `design-system/` (fuente de verdad, no editar la copia a mano: script `pnpm sync:ds`). Archivo 400/500/600 e IBM Plex Mono 500/600 **self-hosted** (CSP `'self'` + offline). `theme-init.js` síncrono en `<head>`: lee `bv-theme` / `prefers-color-scheme`, aplica `data-theme`, `theme-color` y el acento con la misma matemática que `DOM-8`.
 **DoD:** APA-A1, A2 · test de paridad: `theme-init.js` y `accent.ts` producen las mismas variables · sin FOUC en recarga con throttling (verificación manual con `chrome-devtools`).
+**Resultado (2026-12-12):** `accent-ink` corregido en `design-system/` (aprobado), copias con `pnpm sync:ds` y test de igualdad, fuentes con Fontsource (5 woff2, ~73 KB), `public/theme-init.js` con paridad 5 acentos × 2 temas. Verificado en el navegador integrado: el script corre antes del bundle y aplica tema, `theme-color` y acento guardados. La recarga con throttling queda para `REL-1` (ver bitácora).
 
 ### `[ ] UI-2` · Componentes base
 **Archivos:** `src/ui/{Button,IconButton,Field,Card,Alert,Badge,Spinner,Skeleton,EmptyState,BackLink,Segmented,Modal,ConfirmDialog,Icons,Logo}.tsx` + tests de los que tienen comportamiento
