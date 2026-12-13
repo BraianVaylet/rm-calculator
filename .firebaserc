@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-rm-calculator"
+    "default": "demo-rm-calculator",
+    "prod": "rm-calculator-bv"
   }
 }
