@@ -14,6 +14,35 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `INF-4` — CI en GitHub Actions (deploy pendiente de INF-3)
+
+**Autor:** Claude Opus 5.5 (plan, workflows y verificación) · **Estado:** en curso. El primer run de CI en el PR #1 estaba corriendo al escribir esta entrada; el deploy espera a `INF-3` 👤.
+
+Cada PR y cada push a `main` corren el gate con emuladores, el build con el tamaño del bundle y la E2E. Dependabot actualiza npm y Actions. El deploy de `main` quedó escrito y apagado.
+
+**Decisiones:**
+- **Actions fijadas por SHA**, con el tag en un comentario y al menos dos semanas publicadas, la misma regla que las dependencias. Dependabot las mantiene con el mismo cooldown de 14 días.
+- **Deploy por Workload Identity Federation, sin clave JSON.** Corre por `workflow_run` después de un CI verde en `main`, en el environment `production`. Solo arranca si el run vino de un push a este repo: el filtro `branches: [main]` también matchea un PR de un fork con una rama `main`.
+- **La config del cliente y los ids de WIF son variables de repo, no secretos.** La config pública va al bundle igual, y los ids no dan acceso sin la confianza del lado de GCP. El repo no tiene ningún secreto.
+- **El build de CI apunta a los emuladores** (`VITE_USE_EMULATORS=true`): los PR nunca ven la config real.
+- **El tamaño del bundle se informa sin umbral.** Primera medición: un chunk de 1120 kB (335 kB gzip), casi todo Firebase. El presupuesto y el code splitting se deciden en `REL-1`.
+
+**Desvíos:** el DoD pide «deploy de `main` publicado», pero sin proyecto real (`INF-3` 👤) no hay a dónde deployar. La tarea queda `[~]`.
+
+**Tests:** sin tests unitarios nuevos: son workflows y un script de medición. El script se probó en local contra el build y el YAML se validó con un parser. La prueba de verdad es el run del PR #1, todavía en curso al escribir esto.
+
+**Deuda:**
+- 👤 Al cerrar `INF-3`:
+  - crear el pool y el proveedor de WIF, limitado a este repo y a `refs/heads/main`;
+  - crear la cuenta de servicio con los roles de deploy de Firebase;
+  - crear el environment `production` (con revisor, si se quiere);
+  - cargar las variables que lista `deploy.yml`.
+
+  El primer deploy cierra `INF-4`.
+- Proteger `main` en GitHub, exigiendo los checks «Lint, tipos y tests» y «E2E» antes de mergear (👤, configuración del repo).
+
+---
+
 ## 2026-12-13 · `TEST-1` — E2E del camino crítico
 
 **Autor:** Claude Opus 5.5 (plan, tests y verificación) · **Estado:** completado en la rama `chore/fundaciones`.

@@ -96,7 +96,8 @@ _(Hecho. firebase-tools 15.37.0, firebase 13.4.0 y @firebase/rules-unit-testing 
 **Referencia:** `specs/001-identidad/tech.md` §7, constitución Art. IV.5.
 **DoD:** checklist completo anotado en la bitácora (sin valores secretos) · `firebase projects:list` muestra el proyecto.
 
-### `[ ] INF-4` · CI/CD en GitHub Actions · P1
+### `[~] INF-4` · CI/CD en GitHub Actions · P1
+_(En curso. CI en cada PR y en `main`: gate con emuladores, build y tamaño del bundle, y E2E. Dependabot con cooldown de 14 días. `deploy.yml` por Workload Identity Federation, salteado hasta que `INF-3` 👤 cargue `FIREBASE_PROJECT_ID`. Falta el primer deploy de `main`. Ver BITACORA.md y `specs/000-fundaciones/inf-4.md`.)_
 **Archivos:** `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/dependabot.yml`
 **Cómo:** en cada PR → lint + typecheck + `pnpm test` con emuladores (Java 21 para el emulador de Firestore) + tamaño de bundle en el resumen. En `main` → `firebase deploy --only firestore:rules,firestore:indexes,hosting` con credencial de servicio como secreto (preferir Workload Identity Federation).
 **Referencia:** `specs/000-fundaciones/tech.md` §10.
