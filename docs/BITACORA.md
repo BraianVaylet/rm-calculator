@@ -14,6 +14,29 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `SEC-1` — Auditoría de seguridad de la rama (parte de código)
+
+**Autor:** Claude Opus 5.5 (auditoría y corrección; la revisión de la rama la hizo un subagente con contexto limpio) · **Estado:** en curso: falta lo que depende de `INF-3` 👤.
+
+Revisión de seguridad de toda la rama, escaneo de Aikido (SAST, secretos y dependencias) y un hallazgo corregido.
+
+**Resultado:**
+- **`/security-review` de la rama: sin hallazgos altos ni medios.** Revisado: reglas R1–R5 (dueño, campos exactos, límites, `request.time`, `createdAt` inmutable, sin consultas entre usuarios), rutas de Firestore, anti-enumeración en login y recuperación, borrado de cuenta y limpieza local, `safeRedirect`, `theme-init.js`, ausencia de sumideros XSS, CSP y cabeceras, denylist `/__/` del service worker, workflows y archivos de config.
+- **Aikido SAST: un hallazgo real, corregido.** El deploy se disparaba con `workflow_run`. Estaba acotado (solo push del mismo repo), pero ahora es un job de `ci.yml` con `needs: [gate, e2e]`, solo en push a `main`. Los otros dos avisos (lectura de archivos en `scripts/bundle-size.mjs` y `scripts/traceability.mjs`) son falsos positivos: scripts locales que leen carpetas propias. El escaneo de IaC no corrió (Checkov no está instalado en el MCP).
+- **Aikido dependencias: 22 avisos, ninguno en el bundle.** `@grpc/grpc-js` y `websocket-driver` entran por las builds de Node del SDK de Firebase (Firestore del navegador usa WebChannel; Realtime Database no se importa); verificado buscando en `dist/assets`. El resto (`cross-spawn`, `undici`, `uuid`, `nanoid`…) es de `firebase-tools`, Vite o Vitest. Las actualiza Dependabot.
+
+**Decisiones:**
+- **Deploy dentro de `ci.yml` en vez de `workflow_run`.** Se va el disparador y la confusión con forks que tengan una rama `main`. Costo: un PR puede editar `ci.yml`, mientras que `workflow_run` siempre usaba la versión de `main`. Por eso la barrera real pasa a ser la condición de atributos del proveedor de WIF (`repository` y `ref == refs/heads/main`; los claims los firma GitHub) más el environment `production` limitado a `main`. Queda como requisito de `INF-4` T4 (`inf-4.md` decisión 4).
+- **Riesgos aceptados.** El registro dice «ese email ya tiene cuenta» (`EMAIL_TAKEN`): es inherente al alta y la spec lo pide; la protección contra enumeración de `INF-3` cubre el resto. Los source maps se publican: el repo es público, no exponen nada nuevo. `style-src 'unsafe-inline'` ya estaba decidido en `000 tech §8`.
+
+**Tests:** `src/build/workflows.repo.test.ts` (4): sin `pull_request_target` ni `workflow_run`, sin `secrets.*`, deploy después del gate y la E2E solo en push a `main`, `id-token: write` solo en el job de deploy. Visto fallar con el `deploy.yml` viejo; 3 mutaciones detectadas (quitar la E2E de `needs`, quitar la condición de `main`, `id-token` a nivel de workflow).
+
+**Deuda:**
+- Con `INF-3` 👤: revisar las reglas desplegadas con el MCP `firebase`, App Check en enforcement en Firestore y Auth, alertas de presupuesto confirmadas, protección contra enumeración activada, condición de atributos de WIF. Ahí se cierra `SEC-1`.
+- Reautenticación con Google para borrar la cuenta: solo por popup, falla en la PWA instalada (sin tarea; no es de seguridad, es de uso).
+
+---
+
 ## 2026-12-13 · `TEST-2` — Cada criterio apunta a su test o a su verificación manual
 
 **Autor:** Claude Opus 5.5 (implementación) · **Estado:** completado en la rama `chore/fundaciones`.

@@ -97,8 +97,8 @@ _(Hecho. firebase-tools 15.37.0, firebase 13.4.0 y @firebase/rules-unit-testing 
 **DoD:** checklist completo anotado en la bitácora (sin valores secretos) · `firebase projects:list` muestra el proyecto.
 
 ### `[~] INF-4` · CI/CD en GitHub Actions · P1
-_(En curso. CI en cada PR y en `main`: gate con emuladores, build y tamaño del bundle, y E2E. Dependabot con cooldown de 14 días. `deploy.yml` por Workload Identity Federation, salteado hasta que `INF-3` 👤 cargue `FIREBASE_PROJECT_ID`. Falta el primer deploy de `main`. Ver BITACORA.md y `specs/000-fundaciones/inf-4.md`.)_
-**Archivos:** `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/dependabot.yml`
+_(En curso. CI en cada PR y en `main`: gate con emuladores, build y tamaño del bundle, y E2E. Dependabot con cooldown de 14 días. Job de deploy por Workload Identity Federation (en `ci.yml` desde SEC-1), salteado hasta que `INF-3` 👤 cargue `FIREBASE_PROJECT_ID`. Falta el primer deploy de `main`. Ver BITACORA.md y `specs/000-fundaciones/inf-4.md`.)_
+**Archivos:** `.github/workflows/ci.yml`, `.github/dependabot.yml`
 **Cómo:** en cada PR → lint + typecheck + `pnpm test` con emuladores (Java 21 para el emulador de Firestore) + tamaño de bundle en el resumen. En `main` → `firebase deploy --only firestore:rules,firestore:indexes,hosting` con credencial de servicio como secreto (preferir Workload Identity Federation).
 **Referencia:** `specs/000-fundaciones/tech.md` §10.
 **DoD:** PR de prueba en verde · deploy de `main` publicado · ningún secreto en el repo.
@@ -304,7 +304,8 @@ _(Hecho. `docs/TRAZABILIDAD.md` generado con `pnpm trace`: 107 criterios: 104 co
 **Archivos:** `docs/TRAZABILIDAD.md` (o tabla en cada `plan.md`)
 **DoD:** cada criterio `XXX-An` apunta a su test o está declarado manual (`000 tech` §11).
 
-### `[ ] SEC-1` · Auditoría de seguridad
+### `[~] SEC-1` · Auditoría de seguridad
+_(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni medios; Aikido SAST con un solo hallazgo real, el disparador `workflow_run` del deploy, corregido (deploy como job de `ci.yml` y `workflows.repo.test.ts`, 3 mutaciones detectadas); dependencias: ninguna de las señaladas llega al bundle. Reglas revisadas a mano contra R1–R5 (121 tests). Falta, con `INF-3` 👤: revisión de reglas con el MCP `firebase` contra el proyecto real, App Check en enforcement, alertas de presupuesto y la condición de atributos de WIF. Ver BITACORA.md.)_
 **Cómo:** `/security-review` sobre toda la rama · `aikido:scan` del código generado · revisión de reglas con el MCP `firebase` · App Check en enforcement · alertas de presupuesto confirmadas.
 **DoD:** sin hallazgos altos abiertos · resultado en la bitácora.
 
