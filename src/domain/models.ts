@@ -35,3 +35,12 @@ export type ExerciseListItem = {
   currentRm: { rmKg: number; date: IsoDate } | null;
   currentReps: { reps: number; date: IsoDate } | null;
 };
+
+/** Ejercicio del catálogo del profe (009 tech §1). `deleted` = borrado lógico. */
+export type CatalogItem = {
+  id: string;
+  name: string;
+  gimnastico: boolean;
+  observacion: string | null;
+  deleted: boolean;
+};

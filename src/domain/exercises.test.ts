@@ -7,6 +7,7 @@ import {
   filterByQuery,
   parseSortOption,
   SORT_OPTIONS,
+  slugify,
   sortByName,
   sortExercises,
   toListItem,
@@ -232,5 +233,23 @@ describe('preferencia de orden (DOM-10)', () => {
     ['LOAD', 'name'],
   ])('parseSortOption(%s) → %s', (value, expected) => {
     expect(parseSortOption(value)).toBe(expected);
+  });
+});
+
+describe('slugify (009 tech §3)', () => {
+  it.each([
+    ['Back SQ', 'back-sq'],
+    ['Press Militar', 'press-militar'],
+    ['  Split  Jerk ', 'split-jerk'],
+    ['Tracción en barra', 'traccion-en-barra'],
+    ['Ñandú', 'nandu'],
+    ['Clean & Jerk', 'clean-jerk'],
+    ['DL', 'dl'],
+  ])('%s → %s', (name, slug) => {
+    expect(slugify(name)).toBe(slug);
+  });
+
+  it('los 11 ejercicios precargados dan ids distintos', () => {
+    expect(new Set(DEFAULT_EXERCISES.map(slugify)).size).toBe(DEFAULT_EXERCISES.length);
   });
 });

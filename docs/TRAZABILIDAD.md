@@ -189,7 +189,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CAT-A14 | _pendiente: FE-12_ |  |
 | CAT-A15 | _pendiente: FE-12_ |  |
 | CAT-A16 | _pendiente: FE-12_ |  |
-| CAT-A17 | `tests/rules/admins.test.ts`<br>`tests/rules/catalog.test.ts` |  |
+| CAT-A17 | `tests/integration/catalogRepository.test.ts`<br>`tests/rules/admins.test.ts`<br>`tests/rules/catalog.test.ts` |  |
 | CAT-A18 | `tests/rules/catalog.test.ts` |  |
 
 ## Spec 010 — Estimación de RM

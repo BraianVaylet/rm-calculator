@@ -117,7 +117,7 @@ CatalogRepository.ensureSeeded():                      // transacción; solo la 
   → 'created'
 ```
 
-- Dos transacciones concurrentes: la segunda reintenta, ve el documento y devuelve `existing` (CAT-A2).
+- Dos transacciones concurrentes: la que pierde escribe sobre documentos que ya existen, R7 lo evalúa como `update` y lo niega (`permission-denied`, no `aborted`: no reintenta). El adaptador relee el marcador y, si existe, devuelve `existing` (CAT-A2; desvío registrado en `DATA-9`).
 - Se llama tras el login del admin, con la misma política que la precarga de cuenta: si falla por red, se reintenta en el próximo login.
 - `slug(nombre)` = minúsculas, sin acentos, espacios → `-`.
 

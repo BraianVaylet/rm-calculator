@@ -14,9 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
-## 2026-12-13 · `DATA-8` — Reglas del catálogo del profe
+## 2026-12-13 · `DATA-9` — Repositorio del catálogo y rol de admin
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Existe el puerto del catálogo del profe con su adaptador Firebase y su fake, y la sesión puede preguntar si la cuenta es admin. Todavía nadie lo usa desde la UI (`FE-12`, `FE-13`).
+
+**Decisiones:**
+- **Nombres del puerto cortos: `watch`, `create`, `update`, `remove`, `ensureSeeded`.** El plan decía `watchCatalog`, `softDelete`, `ensureCatalogSeeded`; dentro de `CatalogRepository` el prefijo sobra y `remove` sigue la convención de `ExercisesRepository`. El borrado es lógico igual (`deleted: true`).
+- **`watch` devuelve también los borrados.** Lo dice la tech 009 y hace falta para resolver huérfanos; filtrar es trabajo de `DATA-10`, que fusiona catálogo y vínculos.
+- **Ids de la precarga = `slugify(nombre)`** (`back-sq`…). Son estables y permiten que la precarga sea idempotente mirando un solo documento marcador.
+- **`isAdmin` lee `admins/{uid}` con `getDoc` y devuelve `false` ante cualquier error.** Offline, Firestore responde desde la caché si ya lo leyó; si no, `false`: el peor caso es que el profe no vea la pantalla de catálogo sin red, nunca que un atleta la vea.
+- **`written` y `mapped` salen a `src/data/firebase/writes.ts`.** Los usan los dos repositorios; duplicarlos era invitar a que diverjan.
+
+**Desvíos:**
+- **La precarga concurrente no reintenta: falla y se resuelve releyendo.** La tech decía que la segunda transacción «reintenta y ve el documento». En el emulador, la que pierde escribe sobre documentos que ya existen, la regla lo evalúa como `update` (con `createdAt` distinto) y lo niega con `permission-denied`, que el SDK no reintenta. El adaptador, ante error, relee el marcador y devuelve `existing` si está. Tech 009 actualizada.
+
+**Tests:** contrato compartido `runCatalogContract` (precarga 11 con ids slug, idempotente, concurrente → `created` + `existing`, alta ordenada, alta inválida → `VALIDATION` sin escribir, `update` parcial, borrado lógico, `isAdmin`) contra fake y emulador; en el emulador además atleta no admin, escritura de atleta rechazada (`SYNC_FAILED`, CAT-A17) y alta del admin offline con `value` inmediato y `synced` al volver. Se vio fallar primero la precarga concurrente (`permission-denied`). Mutaciones: 4 en el fake y 2 en el adaptador detectadas; sacar el chequeo del marcador **dentro** de la transacción sobrevive y es equivalente (la segunda precarga cae al camino de error y devuelve `existing` igual), se deja porque evita una escritura rechazada.
+
+**Deuda:**
+- Ningún test cita CAT-A2 todavía: la precarga del catálogo al entrar el admin se engancha en `DATA-11`/`FE-13`.
+
+---
+
+## 2026-12-13 · `DATA-8` — Reglas del catálogo del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `8f26d82`.
 
 Las Security Rules ya conocen al admin (`admins/{uid}`), el catálogo (`catalog/{id}`) y los dos tipos de ejercicio del atleta: propio (`source: 'own'`) y vínculo al catálogo (`source: 'catalog'`, mismo id, solo `current` y fechas). El perfil nuevo lleva `schemaVersion: 2`.
 

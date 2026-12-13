@@ -41,6 +41,16 @@ function normalize(text: string): string {
     .trim();
 }
 
+/**
+ * Id determinista de un ejercicio del catálogo precargado (009 tech §3): minúsculas, sin
+ * acentos, y cualquier tramo que no sea letra o número pasa a un guion.
+ */
+export function slugify(name: string): string {
+  return normalize(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 /** Búsqueda de la Home por parte del nombre (003 tech, filtro y orden). Vacía → la lista entera. */
 export function filterByQuery<T extends { name: string }>(items: readonly T[], query: string): T[] {
   const q = normalize(query);

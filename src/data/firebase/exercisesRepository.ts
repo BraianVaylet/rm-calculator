@@ -17,7 +17,7 @@ import { canRemoveEntry, pickCurrent } from '../../domain/entries';
 import { AppError } from '../../domain/errors';
 import { sortByName } from '../../domain/exercises';
 import type { EntryData, RmEntry } from '../../domain/models';
-import type { ExerciseDetail, ExercisesRepository, WriteResult } from '../ports';
+import type { ExerciseDetail, ExercisesRepository } from '../ports';
 import { MAX_BATCH_OPS } from './accountRepository';
 import {
   type EntryDoc,
@@ -28,6 +28,7 @@ import {
 } from './converters';
 import { mapFirestoreError } from './firestoreErrors';
 import { createPendingClock } from './pendingClock';
+import { mapped, written } from './writes';
 
 // ExercisesRepository sobre Firestore (DATA-6; 003 tech §4, 004 tech §2,
 // 006 tech §2). Offline-first:
@@ -50,28 +51,6 @@ const entriesOf = (snap: QuerySnapshot): RmEntry[] =>
     const data = d.data(READ) as EntryDoc;
     return toEntry(d.id, data, clock.resolve(d.id, data.createdAt));
   });
-
-/** La escritura ya está aplicada localmente; `synced` rechaza con SYNC_FAILED. */
-function written<T>(value: T, commits: Promise<void>[]): WriteResult<T> {
-  const synced = Promise.all(commits).then(
-    () => undefined,
-    () => {
-      throw new AppError('SYNC_FAILED');
-    },
-  );
-  // Sin esto, un rechazo que nadie escucha todavía sería "unhandled"; quien
-  // espere `synced` lo recibe igual (DATA-7 los registra a todos).
-  synced.catch(() => {});
-  return { value, synced };
-}
-
-async function mapped<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    throw mapFirestoreError(error);
-  }
-}
 
 export function createExercisesRepository(
   services: ExercisesRepositoryDeps,

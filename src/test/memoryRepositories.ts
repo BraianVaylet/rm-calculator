@@ -1,21 +1,36 @@
 import type {
   AccountRepository,
+  CatalogRepository,
   ErrorCallback,
   ExerciseDetail,
   ExercisesRepository,
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
-import { prepareCreate, prepareEntry, prepareMeta, prepareName } from '../domain/commands';
+import {
+  prepareCatalogInput,
+  prepareCatalogUpdate,
+  prepareCreate,
+  prepareEntry,
+  prepareMeta,
+  prepareName,
+} from '../domain/commands';
 import { canRemoveEntry, pickCurrent, sortEntries } from '../domain/entries';
 import { AppError, fromZodError } from '../domain/errors';
-import { defaultSeed, sortByName, toListItem } from '../domain/exercises';
-import type { Current, EntryData, ExerciseListItem, RmEntry } from '../domain/models';
+import {
+  DEFAULT_EXERCISES,
+  defaultSeed,
+  slugify,
+  sortByName,
+  toListItem,
+} from '../domain/exercises';
+import type { CatalogItem, Current, EntryData, ExerciseListItem, RmEntry } from '../domain/models';
 import { aliasSchema } from '../domain/schemas';
 
-// Implementación en memoria de AccountRepository y ExercisesRepository. Cumple
-// el contrato de src/test/contracts/dataContract.ts y simula la red: sin señal
-// las escrituras se aplican igual y `synced` espera a `setOnline(true)`.
+// Implementación en memoria de AccountRepository, ExercisesRepository y
+// CatalogRepository. Cumple los contratos de src/test/contracts/ y simula la red:
+// sin señal las escrituras se aplican igual y `synced` espera a `setOnline(true)`.
+// No simula permisos: quién puede escribir el catálogo lo prueban las reglas.
 
 type StoredExercise = {
   id: string;
@@ -30,10 +45,15 @@ type StoredExercise = {
 
 type UserData = { alias: string | null; exercises: Map<string, StoredExercise> };
 
+/** Dueño ficticio de las escrituras del catálogo en la cola de pendientes. */
+const CATALOG_OWNER = '__catalog__';
+
 type PendingWrite = { uid: string; exerciseId: string; confirm: () => void };
 
 export class MemoryBackend {
   private users = new Map<string, UserData>();
+  private catalogItems = new Map<string, CatalogItem>();
+  private admins = new Set<string>();
   private pending = new Set<PendingWrite>();
   private listeners = new Set<() => void>();
   private online = true;
@@ -68,7 +88,57 @@ export class MemoryBackend {
       this.users.delete(uid);
       this.notify();
     },
+    isAdmin: async (uid) => this.online && this.admins.has(uid),
   };
+
+  readonly catalog: CatalogRepository = {
+    watch: (onData, onError) =>
+      this.watch(
+        onError,
+        () => {
+          const items = sortByName([...this.catalogItems.values()]).map((item) => ({ ...item }));
+          return [items, { pending: this.hasPending(CATALOG_OWNER) }] as const;
+        },
+        onData,
+      ),
+    create: async (input) => {
+      const data = prepareCatalogInput(input);
+      const id = this.newId('cat');
+      this.catalogItems.set(id, { id, ...data, deleted: false });
+      return this.commit(CATALOG_OWNER, id, id);
+    },
+    update: async (id, input) => {
+      const item = this.findCatalogItem(id);
+      Object.assign(item, prepareCatalogUpdate(input));
+      return this.commit(CATALOG_OWNER, id, undefined);
+    },
+    remove: async (id) => {
+      this.findCatalogItem(id).deleted = true;
+      return this.commit(CATALOG_OWNER, id, undefined);
+    },
+    ensureSeeded: async () => {
+      this.requireNetwork();
+      // Sin await antes de este punto: dos llamadas en paralelo no se intercalan.
+      if (this.catalogItems.has(slugify(DEFAULT_EXERCISES[0]))) return 'existing';
+      for (const name of DEFAULT_EXERCISES) {
+        const id = slugify(name);
+        this.catalogItems.set(id, {
+          id,
+          name,
+          gimnastico: false,
+          observacion: null,
+          deleted: false,
+        });
+      }
+      this.notify();
+      return 'created';
+    },
+  };
+
+  /** Marca `uid` como el profe (lo que en Firestore es crear `admins/{uid}`). */
+  setAdmin(uid: string) {
+    this.admins.add(uid);
+  }
 
   /** Simula la conectividad. Al volver la señal se confirman las escrituras pendientes. */
   setOnline(online: boolean) {
@@ -175,6 +245,12 @@ export class MemoryBackend {
   }
 
   // ───────────────────────── internos ─────────────────────────
+
+  private findCatalogItem(id: string): CatalogItem {
+    const item = this.catalogItems.get(id);
+    if (!item) throw new AppError('ERROR');
+    return item;
+  }
 
   private user(uid: string): UserData {
     let user = this.users.get(uid);

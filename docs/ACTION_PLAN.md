@@ -420,7 +420,8 @@ _(Hecho. R6 `admins`, R7 `catalog`, R4' propio/vínculo con `exists()` solo al c
 - `users/{uid}.schemaVersion` = 2.
 **DoD:** matriz admin / usuario / anónimo × get / list / create / update / delete en `admins` y `catalog` · un usuario no puede escribir el catálogo ni crearse admin · formas exactas de `own` y `catalog` (campo extra o mezclado → falla) · transición `catalog → own` permitida y la inversa negada · mutaciones de las reglas detectadas · constitución v3 ya enmendada (`DEC-5`).
 
-### `[ ] DATA-9` · CatalogRepository y rol de admin
+### `[x] DATA-9` · CatalogRepository y rol de admin
+_(Hecho. Puerto `CatalogRepository` (`watch`, `create`, `update`, `remove` lógico, `ensureSeeded`) y `AccountRepository.isAdmin`, con contrato compartido en verde contra fake y emulador (7 casos + 3 del adaptador: atleta no admin, escritura de atleta rechazada con `SYNC_FAILED`, alta del admin offline sin esperar al servidor). Doble precarga concurrente → 11. `CATALOG_READ_ONLY` en el catálogo de errores, `slugify` y esquemas del catálogo en dominio. 1102 tests; 7 mutaciones, 6 detectadas y 1 equivalente. Ver BITACORA.md.)_
 **Archivos:** `src/data/ports.ts`, `src/test/fakes.ts`, `src/data/firebase/catalogRepository.ts` + tests (contrato compartido contra fake y emulador)
 **Cómo:** `watchCatalog()` (excluye borrados, salvo que se pida para resolver huérfanos), `create`/`update`/`softDelete` solo para admin, `ensureCatalogSeeded()` en transacción e idempotente con los 11 de `DEFAULT_EXERCISES` sin RM (corre cuando entra el admin; es online por ser justo tras el login, como la precarga de hoy). `isAdmin` en la sesión desde `get(admins/{uid})`, con caché y `false` si falla.
 **DoD:** contrato compartido en verde contra fake y emulador · doble precarga concurrente → 11, no 22 · escrituras sin lectura (offline) salvo la precarga.

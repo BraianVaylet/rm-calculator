@@ -122,5 +122,15 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
         }
       });
     },
+
+    async isAdmin(uid) {
+      // R6 deja leer solo la propia marca. Sin señal y sin caché, o ante cualquier
+      // error, el admin entra como atleta hasta el próximo login (009 tech §6).
+      try {
+        return (await getDoc(doc(services.db, 'admins', uid))).exists();
+      } catch {
+        return false;
+      }
+    },
   };
 }

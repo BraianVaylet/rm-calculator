@@ -1,10 +1,11 @@
 import { isStandaloneDisplay } from '../../lib/pwaInstall';
 import { createPendingTracker } from '../pendingTracker';
 import type { Repositories } from '../RepositoriesContext';
-import { trackWrites } from '../trackWrites';
+import { trackCatalogWrites, trackWrites } from '../trackWrites';
 import { createAccountRepository } from './accountRepository';
 import { type FirebaseServices, getFirebase } from './app';
 import { createAuthService } from './authService';
+import { createCatalogRepository } from './catalogRepository';
 import { createExercisesRepository } from './exercisesRepository';
 
 // Raíz de composición: la app usa los adaptadores de Firebase para los tres puertos.
@@ -28,6 +29,7 @@ export function createFirebaseRepositories(
     }),
     account: createAccountRepository(services),
     exercises: (uid) => trackWrites(createExercisesRepository(services, uid), pending),
+    catalog: trackCatalogWrites(createCatalogRepository(services), pending),
     pending,
   };
 }

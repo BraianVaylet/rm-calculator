@@ -6,8 +6,13 @@
 // aplicada en el dispositivo; `synced` dice cuándo la confirmó el servidor.
 
 import type { AppError } from '../domain/errors';
-import type { ExerciseListItem, IsoDate, RmEntry } from '../domain/models';
-import type { CreateExerciseInput, EntryInputData, ExerciseMetaInput } from '../domain/schemas';
+import type { CatalogItem, ExerciseListItem, IsoDate, RmEntry } from '../domain/models';
+import type {
+  CatalogInput,
+  CreateExerciseInput,
+  EntryInputData,
+  ExerciseMetaInput,
+} from '../domain/schemas';
 
 export type AuthUser = {
   uid: string;
@@ -62,6 +67,29 @@ export interface AccountRepository {
   ensureSeeded(uid: string, alias: string, today: IsoDate): Promise<'created' | 'existing'>;
   getProfile(uid: string): Promise<Profile | null>;
   deleteAllData(uid: string): Promise<void>;
+  /**
+   * ¿Es la cuenta del profe? (009 tech §2). Solo decide qué se muestra: lo que se
+   * permite lo deciden las reglas. Sin señal o ante cualquier error → `false`.
+   */
+  isAdmin(uid: string): Promise<boolean>;
+}
+
+export type { CatalogInput, CatalogItem };
+
+/** Catálogo del profe (009 tech §2). Lo lee toda cuenta con sesión; escribe solo el admin. */
+export interface CatalogRepository {
+  /** Todos los ítems, también los borrados (`deleted: true`), ordenados por nombre. */
+  watch(
+    onData: (items: CatalogItem[], meta: SnapshotMeta) => void,
+    onError: ErrorCallback,
+  ): Unsubscribe;
+  /** El id se genera en el cliente; sin lectura, funciona sin señal. */
+  create(input: CatalogInput): Promise<WriteResult<string>>;
+  update(id: string, input: Partial<CatalogInput>): Promise<WriteResult>;
+  /** Borrado lógico: `deleted: true`. El documento sigue (CAT-A5, A14). */
+  remove(id: string): Promise<WriteResult>;
+  /** Precarga idempotente de los 11 de `DEFAULT_EXERCISES` con ids `slugify`. Requiere red. */
+  ensureSeeded(): Promise<'created' | 'existing'>;
 }
 
 export type ExerciseDetail = {

@@ -109,6 +109,16 @@ export const createExerciseSchema = z.strictObject({
   entry: entryInputSchema,
 });
 
+/** Ejercicio del catálogo del profe (009 tech §1): sin "Genera dolor" ni registro. */
+export const catalogInputSchema = z.strictObject({
+  name: exerciseNameSchema,
+  gimnastico: z.boolean(),
+  observacion: observacionSchema,
+});
+
+/** Modificación parcial del catálogo: valida solo los campos que trae. */
+export const catalogUpdateSchema = catalogInputSchema.partial();
+
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
 export type ResetInput = z.input<typeof resetSchema>;
@@ -117,3 +127,6 @@ export type ExerciseMeta = z.output<typeof exerciseMetaSchema>;
 export type CreateExerciseInput = z.input<typeof createExerciseSchema>;
 export type EntryInputData = z.input<typeof entryInputSchema>;
 export type ExerciseMetaInput = z.input<typeof exerciseMetaSchema>;
+export type CatalogInput = z.input<typeof catalogInputSchema>;
+export type CatalogData = z.output<typeof catalogInputSchema>;
+export type CatalogUpdateData = z.output<typeof catalogUpdateSchema>;
