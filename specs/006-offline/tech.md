@@ -28,6 +28,7 @@ PendingTracker
   count() → n
   subscribe(cb(n)) → unsubscribe
   onError(cb(AppError)) → unsubscribe   // al rechazar: AppError recibido o SYNC_FAILED
+  reset()                  // conteo a 0; lo anterior que resuelva o rechace después no cuenta ni avisa (FE-6)
 ```
 
 - Cada `WriteResult.synced` de los repositorios se registra en un único tracker de la app.
@@ -42,7 +43,7 @@ PendingTracker
 
 ## 5. Limpieza
 
-Al cerrar sesión o eliminar la cuenta: cerrar la instancia local de datos y borrar la persistencia local (spec 002 tech §1).
+Al cerrar sesión o eliminar la cuenta: cerrar la instancia local de datos y borrar la persistencia local (spec 002 tech §1), y `reset()` del tracker: las escrituras de la instancia cerrada pueden no resolver nunca y no deben contar para la cuenta siguiente.
 
 ## 6. Tests requeridos
 

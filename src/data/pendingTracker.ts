@@ -12,10 +12,17 @@ export type PendingTracker = {
   subscribe(listener: (count: number) => void): Unsubscribe;
   /** Al rechazar: el AppError recibido, o SYNC_FAILED si llegó otra cosa. */
   onError(listener: (error: AppError) => void): Unsubscribe;
+  /**
+   * Conteo a 0 y olvida lo anterior: lo que resuelva o rechace después no cuenta
+   * ni avisa error. Tras logout o baja (002 plan, decisión 8).
+   */
+  reset(): void;
 };
 
 export function createPendingTracker(): PendingTracker {
   let pending = 0;
+  // Cada reset abre una generación nueva; las promesas de antes quedan huérfanas.
+  let generation = 0;
   const countListeners = new Set<(count: number) => void>();
   const errorListeners = new Set<(error: AppError) => void>();
 
@@ -26,10 +33,14 @@ export function createPendingTracker(): PendingTracker {
 
   return {
     track(synced) {
+      const mine = generation;
       changeBy(1);
       synced.then(
-        () => changeBy(-1),
+        () => {
+          if (mine === generation) changeBy(-1);
+        },
         (reason: unknown) => {
+          if (mine !== generation) return;
           changeBy(-1);
           const error = isAppError(reason) ? reason : new AppError('SYNC_FAILED');
           for (const listener of errorListeners) listener(error);
@@ -44,6 +55,10 @@ export function createPendingTracker(): PendingTracker {
     onError(listener) {
       errorListeners.add(listener);
       return () => errorListeners.delete(listener);
+    },
+    reset() {
+      generation += 1;
+      changeBy(-pending);
     },
   };
 }

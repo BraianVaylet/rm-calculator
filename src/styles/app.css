@@ -418,3 +418,17 @@
 .bv-icon-button[aria-disabled="true"] {
   opacity: 0.5;
 }
+
+/* FE-6 · Tu cuenta: card de identidad (002 plan, decisión 9). */
+.bv-identity__alias {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bv-identity__email {
+  margin: var(--space-1) 0 0;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}

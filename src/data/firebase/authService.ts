@@ -51,6 +51,7 @@ function toAuthUser(user: User): AuthUser {
     email: user.email,
     emailVerified: user.emailVerified,
     displayName: user.displayName,
+    provider: user.providerData.some((p) => p.providerId === 'google.com') ? 'google' : 'password',
   };
 }
 

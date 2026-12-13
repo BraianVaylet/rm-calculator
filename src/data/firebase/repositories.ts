@@ -21,7 +21,14 @@ export function createFirebaseRepositories(
   return {
     auth: createAuthService({
       auth: services.auth,
-      clearLocalData: () => services.clearLocalData(),
+      // "Reset equivalente" de 002 tech §1.4: además de Firestore, el tracker.
+      clearLocalData: async () => {
+        try {
+          await services.clearLocalData();
+        } finally {
+          pending.reset();
+        }
+      },
       isStandalone: isStandaloneDisplay,
     }),
     account: createAccountRepository(services),

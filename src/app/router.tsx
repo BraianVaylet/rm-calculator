@@ -1,18 +1,17 @@
 import type { RouteObject } from 'react-router';
+import { AccountPage } from '../pages/Account';
 import { EditExercisePage } from '../pages/EditExercise';
 import { ExerciseDetailPage } from '../pages/ExerciseDetail';
 import { Home } from '../pages/Home';
 import { Login } from '../pages/Login';
 import { NewExercise } from '../pages/NewExercise';
 import { NotFound } from '../pages/NotFound';
-import { AppPlaceholder } from '../pages/placeholders';
 import { Recover } from '../pages/Recover';
 import { Register } from '../pages/Register';
 import { AppLayout } from './AppLayout';
 import { RequireAuth, RequireGuest } from './guards';
 
-// Mapa de pantallas de specs/000-fundaciones/spec.md. Las páginas provisorias
-// se reemplazan en FE-6.
+// Mapa de pantallas de specs/000-fundaciones/spec.md.
 export const routes: RouteObject[] = [
   {
     element: <RequireGuest />,
@@ -32,7 +31,7 @@ export const routes: RouteObject[] = [
           { path: '/exercises/new', element: <NewExercise /> },
           { path: '/exercises/:id', element: <ExerciseDetailPage /> },
           { path: '/exercises/:id/edit', element: <EditExercisePage /> },
-          { path: '/cuenta', element: <AppPlaceholder title="Tu cuenta" task="FE-6" /> },
+          { path: '/cuenta', element: <AccountPage /> },
         ],
       },
     ],

@@ -52,7 +52,12 @@ describe('AuthService sobre el emulador', () => {
       password: PASSWORD,
       alias: 'Atleta',
     });
-    expect(user).toMatchObject({ email, emailVerified: false, displayName: 'Atleta' });
+    expect(user).toMatchObject({
+      email,
+      emailVerified: false,
+      displayName: 'Atleta',
+      provider: 'password',
+    });
     expect(await oobCodesFor(email)).toContain('VERIFY_EMAIL');
     // Respaldo del alias en Auth (revisión final FE-1, I1): lo ve el servidor.
     await services.auth.currentUser?.reload();

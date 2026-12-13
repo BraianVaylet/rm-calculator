@@ -39,7 +39,7 @@ AuthService
   signOut() → void                            // borra los datos locales del dispositivo
   deleteAccount() → void
 
-AuthUser = { uid, email | null, emailVerified, displayName | null }
+AuthUser = { uid, email | null, emailVerified, displayName | null, provider: 'google' | 'password' }   // provider: FE-6, 002 plan §1
 
 AccountRepository
   ensureSeeded(uid, alias, today) → 'created' | 'existing'   // idempotente

@@ -10,6 +10,7 @@ export function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
     email: 'atleta@example.com',
     emailVerified: true,
     displayName: null,
+    provider: 'password',
     ...overrides,
   };
 }
@@ -73,7 +74,7 @@ export class FakeAuthService implements AuthService {
 
   async sendPasswordReset() {}
 
-  async reauthenticate() {}
+  async reauthenticate(_password?: string) {}
 
   async signOut() {
     this.emit(null);

@@ -134,6 +134,14 @@ describe('editar ejercicio (FE-5)', () => {
   });
 });
 
+describe('tu cuenta (FE-6)', () => {
+  it('/cuenta monta la pantalla real', async () => {
+    renderAt('/cuenta', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
 describe('404 (FUN-A6)', () => {
   it.each([null, makeUser()])('con texto literal y salida al inicio (sesión: %o)', (user) => {
     renderAt('/no/existe', new FakeAuthService(user));

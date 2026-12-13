@@ -14,7 +14,11 @@ export type AuthUser = {
   email: string | null;
   emailVerified: boolean;
   displayName: string | null;
+  /** Con qué se reautentica (002 CTA-A6): Google si está vinculado, si no contraseña. */
+  provider: AuthProvider;
 };
+
+export type AuthProvider = 'google' | 'password';
 
 export type Unsubscribe = () => void;
 

@@ -32,6 +32,7 @@ const user = {
   email: 'atleta@example.com',
   emailVerified: false,
   displayName: 'Atleta',
+  providerData: [{ providerId: 'password' }],
 } as User;
 
 const fbError = (code: string) => Object.assign(new Error(code), { code });
@@ -84,6 +85,7 @@ describe('signInWithGoogle (001 tech §4)', () => {
       email: 'atleta@example.com',
       emailVerified: false,
       displayName: 'Atleta',
+      provider: 'password',
     });
     expect(fa.signInWithRedirect).not.toHaveBeenCalled();
   });
@@ -247,10 +249,33 @@ describe('onChange', () => {
     emit(user);
     emit(null);
     expect(seen).toEqual([
-      { uid: 'u1', email: 'atleta@example.com', emailVerified: false, displayName: 'Atleta' },
+      {
+        uid: 'u1',
+        email: 'atleta@example.com',
+        emailVerified: false,
+        displayName: 'Atleta',
+        provider: 'password',
+      },
       null,
     ]);
     off();
     expect(unsubscribe).toHaveBeenCalled();
+  });
+
+  // 002 plan, decisión 1: la pantalla de cuenta elige la reautenticación según esto.
+  it.each([
+    [['google.com'], 'google'],
+    [['password'], 'password'],
+    [['password', 'google.com'], 'google'],
+  ])('proveedores %j → provider %s', (providers, provider) => {
+    let emit: (u: User | null) => void = () => {};
+    fa.onAuthStateChanged.mockImplementation((_auth, cb) => {
+      emit = cb;
+      return vi.fn();
+    });
+    const seen: unknown[] = [];
+    setup().service.onChange((u) => seen.push(u));
+    emit({ ...user, providerData: providers.map((providerId) => ({ providerId })) } as User);
+    expect(seen).toEqual([expect.objectContaining({ provider })]);
   });
 });

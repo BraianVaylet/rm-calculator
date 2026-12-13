@@ -74,4 +74,39 @@ describe('createPendingTracker', () => {
     expect(onCount).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
   });
+
+  // 002 plan, decisión 8: tras logout o baja, lo de la instancia terminada no cuenta.
+  describe('reset', () => {
+    it('deja el conteo en 0 y avisa a los suscriptores', () => {
+      const tracker = createPendingTracker();
+      tracker.track(deferred().promise);
+      tracker.track(deferred().promise);
+      const seen: number[] = [];
+      tracker.subscribe((n) => seen.push(n));
+      tracker.reset();
+      expect(tracker.count()).toBe(0);
+      expect(seen).toEqual([0]);
+    });
+
+    it('lo de antes que resuelve o rechaza después no cambia el conteo ni avisa error', async () => {
+      const tracker = createPendingTracker();
+      const ok = deferred();
+      const ko = deferred();
+      tracker.track(ok.promise);
+      tracker.track(ko.promise);
+      tracker.reset();
+      const onError = vi.fn();
+      tracker.onError(onError);
+      const next = deferred();
+      tracker.track(next.promise);
+      ok.resolve();
+      ko.reject(new AppError('SYNC_FAILED'));
+      await flush();
+      expect(tracker.count()).toBe(1);
+      expect(onError).not.toHaveBeenCalled();
+      next.resolve();
+      await flush();
+      expect(tracker.count()).toBe(0);
+    });
+  });
 });

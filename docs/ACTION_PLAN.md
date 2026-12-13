@@ -272,7 +272,8 @@ _(Hecho. Nombre y metadatos con «✓ Guardado» 2 s, formularios que no pisan l
 **Archivos:** `src/pages/EditExercise.tsx`
 **DoD:** EJE-A12–A18 · REG-A11–A15 · "✓ Guardado" 2 s · formularios no pisados por updates remotos (EJE-A15) · único registro no borrable.
 
-### `[ ] FE-6` · Tu cuenta (spec 002)
+### `[x] FE-6` · Tu cuenta (spec 002)
+_(Hecho. Pantalla «Tu cuenta» con logout (confirmación con pendientes) y baja con reautenticación por contraseña o Google; `AuthUser.provider` y `PendingTracker.reset()` tras limpiar datos locales. 951 tests (+28), 24 mutaciones atrapadas, verificado contra emuladores a 320/360 px claro y oscuro. Falta verificar a mano la reauth de Google con popup. Ver BITACORA.md.)_
 **Archivos:** `src/pages/Account.tsx`
 **DoD:** CTA-A1–A10 · logout con pendientes pide confirmación · eliminar bloqueado con pendientes · reauth Google o contraseña · al volver atrás no se ven datos.
 

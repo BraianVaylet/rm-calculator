@@ -14,6 +14,33 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `FE-6` — Tu cuenta: cerrar sesión y eliminar cuenta
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD, verificación en navegador y revisión de seguridad) · **Estado:** completado en la rama `chore/fundaciones`; falta verificar a mano la baja con Google en un navegador con popups.
+
+Pantalla «Tu cuenta»: alias y email, cerrar sesión (con confirmación si hay cambios sin sincronizar) y eliminar la cuenta con reautenticación.
+
+**Decisiones:**
+- **`AuthUser.provider` (`'google' | 'password'`)**, derivado de `providerData`; con los dos vinculados gana Google. La pantalla tiene que saber qué reautenticación pedir. Se descartó «probar Google y si falla pedir contraseña»: le abriría un popup de Google a quien entró con email. Cambia `000 tech §2`.
+- **Con email, el modal de contraseña aparece siempre**, no solo ante `requires-recent-login`: tech §2 reautentica antes de borrar para que nunca queden los datos borrados y la identidad viva.
+- **Errores con el modal abierto, dentro del modal**: contraseña mala en el campo (vacío y con foco para reintentar), el resto en un `Alert` interno; el banner de la pantalla queda inerte detrás del `<dialog>`. `REAUTH_REQUIRED` después de reautenticar reabre el modal con email y va al banner con Google, sin bucle de popups.
+- **Sin señal, ni se intenta** (`navigator.onLine` falso → mensaje `NETWORK`).
+- **`PendingTracker.reset()`** como «reset equivalente» de tech §1.4, llamado por la raíz de composición tras cada `clearLocalData`. Las escrituras de la instancia de Firestore terminada pueden no resolver nunca: sin esto la cuenta siguiente vería «Cambios sin sincronizar» y la baja bloqueada sin motivo. Sin recarga completa: offline y sin service worker (FE-8) mostraría la página de error del navegador. Cambia `006 tech §3 y §5`.
+- **Layout compuesto**, porque `01-paginas.md` no tiene esta pantalla: identidad en card (alias `title-lg`, email en `ink-muted`), «Cerrar sesión» secundario a lo ancho y zona de peligro como en «Editar ejercicio».
+- **La contraseña no queda en memoria** al cerrar el modal (revisión de seguridad).
+
+**Desvíos:** la skill `/security-review` no corre sin `origin/HEAD`; la revisión se hizo a mano sobre el diff. Sin hallazgos explotables; una mejora de higiene aplicada (la contraseña de arriba).
+
+**Tests:** 951 en verde (+28). Se vieron fallar primero: `provider` (4), `reset` (2), la composición (1), la pantalla (19), la ruta real y la limpieza de la contraseña. 24 mutaciones: 22 atrapadas de entrada; de las dos sobrevivientes, una era código muerto (se borró) y la otra sumó el test de dos envíos en el mismo tick. Verificado contra emuladores: 360 px oscuro y 320 px claro, sin overflow y botones de 44 px; con una escritura pendiente real el botón de baja queda bloqueado con el texto de espera; logout sin red pide confirmación, vuelve al login, borra la IndexedDB de Firestore y la sesión de Auth, y atrás no muestra datos; al volver a entrar la baja está habilitada (el tracker quedó en 0); contraseña mala en el emulador → error en el campo; la buena borra perfil, ejercicios y la cuenta de Auth.
+
+**Deuda:**
+- La reautenticación con Google es solo por popup: en la PWA instalada o con popups bloqueados falla con el error genérico. Resolver con redirect y retomar la baja al volver (`FE-8`).
+- Si la señal se corta entre la reautenticación y el borrado, `deleteAllData` puede quedar esperando (lee de la caché y el lote no confirma). Aceptado; sin tarea.
+- Tras cerrar sesión, el próximo login vuelve a `/cuenta` (o a la última ruta) por el `from` de la guarda. Menor; sin tarea.
+- El error de contraseña mala dice «Email o contraseña incorrectos.» también en el modal, donde no hay email: es el mensaje único del catálogo (anti-enumeración).
+
+---
+
 ## 2026-12-12 · `FE-5` — Editar ejercicio
 
 **Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
