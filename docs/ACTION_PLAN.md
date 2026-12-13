@@ -290,6 +290,11 @@ _(Hecho. vite-plugin-pwa 2.0.0 con autoUpdate, `skipWaiting`/`clientsClaim` expl
 **Archivos:** `vite.config.ts` (vite-plugin-pwa, justificar dep), `src/lib/pwaInstall.ts`, `src/ui/InstallButton.tsx`, `public/icons/*`
 **DoD:** OFF-A8 · APA-A7–A11 · `registerType: 'autoUpdate'` (APA-A11) · `navigateFallbackDenylist` incluye `/__/auth/` · diálogo de iOS con los pasos literales · Lighthouse PWA verde.
 
+### `[ ] FE-9` · Reautenticación con Google por redirect en la PWA instalada (spec 002)
+**Objetivo:** borrar la cuenta con Google desde la app instalada. Hoy la reautenticación es solo por popup y en standalone falla con el error genérico (deuda de FE-6 y FE-8).
+**Cómo:** `reauthenticateWithRedirect` en standalone, como el login; al volver, retomar la baja donde quedó.
+**DoD:** borrar la cuenta con Google en la PWA instalada (Android e iOS) · test del retorno del redirect.
+
 ---
 
 # Fase 5 — Calidad y lanzamiento · P1
@@ -310,7 +315,8 @@ _(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni med
 **Cómo:** `/security-review` sobre toda la rama · `aikido:scan` del código generado · revisión de reglas con el MCP `firebase` · App Check en enforcement · alertas de presupuesto confirmadas _(no aplican en Spark; ver INF-3)_.
 **DoD:** sin hallazgos altos abiertos · resultado en la bitácora.
 
-### `[ ] REL-1` · Primer deploy a producción
+### `[~] REL-1` · Primer deploy a producción
+_(En curso. Deploy desde CI hecho; `/__/auth/*`, cabeceras y caché verificados en producción. Lighthouse móvil: accesibilidad 100, buenas prácticas 73, SEO 82. Lighthouse encontró la CSP bloqueando el iframe de Auth: `authDomain` corregido a `web.app`. También meta description, `robots.txt` y presupuesto del bundle (360 kB gzip). Falta 👤: URI de redirección OAuth, login y app instalada en Android e iOS, `audit-website` (CLI `squirrel`). Ver `specs/000-fundaciones/rel-1.md` y BITACORA.md.)_
 **DoD:** `firebase deploy` desde CI · login real con Google en Android e iOS (instalada y en navegador) · `audit-website` y Lighthouse contra la URL pública · resultados en la bitácora.
 
 ---

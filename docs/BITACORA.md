@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `REL-1` — Verificación de producción (parte automática)
+
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares y la URI de OAuth 👤.
+
+Producción revisada con curl, Lighthouse (chrome-devtools) y una carga con throttling. Resultados y checklist en `specs/000-fundaciones/rel-1.md`.
+
+**Hallazgos:**
+- **La CSP bloqueaba el iframe de Auth** (`frame-src`). `authDomain` era `rm-calculator-bv.firebaseapp.com`: lo cargué de `apps:sdkconfig` en INF-3 sin mirar que `inf-5.md` pedía el dominio de la app. Corregido en la variable de repo a `rm-calculator-bv.web.app`. Así, `frame-src 'self'` alcanza y el redirect de Google no depende de almacenamiento de terceros. **Antes del próximo deploy** hay que agregar `https://rm-calculator-bv.web.app/__/auth/handler` al cliente OAuth web 👤; si no, el login con Google falla.
+- **`robots.txt` era `index.html`**, por el rewrite de la SPA. Ahora es un archivo estático en `public/`.
+- Faltaba `meta description`: sale de `BRAND.tagline`.
+
+**Decisiones:**
+- **Presupuesto del bundle: 360 kB gzip** (medido: 341). `bundle-size.mjs` falla en CI si se pasa; verificado bajando el tope a 300 kB, y el script sale con 1.
+- **Sin code splitting.** Un chunk diferido que falte offline es peor que la carga inicial. FCP en frío con Slow 4G y CPU 4×: 3,3 s; con service worker, LCP 0,9 s.
+- **Source maps públicos**, como se aceptó en SEC-1.
+- **`vite.config.ts` sin avisos del loader nativo:** imports con `.ts` y JSON con `with { type: 'json' }`.
+
+**Tests:** 1010, 3 nuevos (`brandHtml.test.ts`), los dos de meta description y `robots.txt` vistos fallar primero.
+
+**Deuda:**
+- `FE-9` (nueva): reautenticación con Google por redirect en la PWA instalada. Venía de FE-6, que pedía sumarla antes de REL-1.
+- `audit-website` necesita la CLI `squirrel`. No la instalo sin pedido: es un binario externo.
+- Lighthouse de las pantallas con sesión: necesita una cuenta de prueba en producción 👤.
+
+---
+
 ## 2026-12-13 · `SEC-1` — Revisión contra producción
 
 **Autor:** Claude Opus 5.5 · **Estado:** en curso. Falta el enforcement de App Check.
