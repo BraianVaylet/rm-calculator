@@ -40,7 +40,41 @@ Popover anclado al botón, ancho ~224 px, título "Color de la app", lista de op
 - **Captura del prompt:** escuchar `beforeinstallprompt` **a nivel de módulo al arrancar** (se emite una sola vez, antes de montar el botón), `preventDefault()` y guardarlo; `appinstalled` lo limpia. Store mínimo con `get`, `clear`, `subscribe`.
 - **Detección:** standalone = media query `(display-mode: standalone)` o `navigator.standalone`; iOS = user agent iPhone/iPad/iPod.
 - Botón visible ⇔ `!standalone && (prompt || iOS)`. Click: con prompt → `prompt()` y esperar `userChoice`, luego limpiar; en iOS → modal de ayuda.
-- Service worker con actualización automática (spec 006 §4).
+- ~~Service worker con actualización automática~~ _(enmienda v2)_: actualización con aviso, §5.1.
+- **iPad moderno** (enmienda v2): se declara «Macintosh»; se lo trata como iOS si además `navigator.maxTouchPoints > 1` (lo hace así bv-bahia-archers-league).
+
+### 5.1 Aviso de versión nueva (APA-A11, v2)
+
+Port de `AvisoDeVersion` + `registroDeVersion` + `progresoDeActualizacion` de bv-bahia-archers-league.
+
+```
+registerType: 'prompt'; sin skipWaiting ni clientsClaim en workbox
+useRegisterSW() (virtual:pwa-register/react) → needRefresh, updateServiceWorker
+  en tests: alias de vitest a un doble con needRefresh controlable
+
+fases: reposo → (needRefresh && !pospuesto) oferta → instalando → listo → [recarga] → actualizado → reposo
+                                                                   listo ──8 s──► fallo ──Reintentar──► reload()
+progresoSimulado(ms) = ms ≥ 2500 ? 100 : floor((1 − (1 − ms/2500)³) × 100)   // pasos de 100 ms
+al llegar a 100: guardar huella en sessionStorage ('bv-update-from') y updateServiceWorker(true)
+al arrancar: huella guardada y distinta de la actual → 'actualizado' (5 s); se consume al leerla
+huella = atributo src del <script type="module"> de entrada (Vite lo firma con hash)
+```
+
+- `role="status"`; el texto cambia una vez por fase; el porcentaje va `aria-hidden` y el valor lo lleva un `progressbar` con `aria-valuenow`. Relleno con `scaleX` (sin layout); sin transición con movimiento reducido. Relleno en `accent` (acción primaria).
+- Barra fija abajo con safe-area; en la Home el CTA flotante sube mientras la barra está visible (no se tapan).
+- "Ahora no" vive en memoria: no vuelve a preguntar mientras la app siga abierta.
+
+### 5.2 Aviso de instalación al entrar (APA-A12, v2)
+
+```
+estadoDeInstalacion({ instalada, tieneEvento, esIOS }):
+  instalada → 'instalada' · tieneEvento → 'puede-instalar' · esIOS → 'instrucciones' · si no → 'nada'
+mostrar ⇔ estado ∈ { puede-instalar, instrucciones } && !silenciado && !mostradoEnEstaSesion
+silenciado ⇔ ahora − localStorage['bv-install-dismissed'] < 7 días (valor inválido → no silenciado)
+```
+
+- Reutiliza el store del prompt de §5 (no se escucha `beforeinstallprompt` dos veces). `Modal` del design system.
+- Se evalúa al montar el layout con sesión; si el `beforeinstallprompt` llega después, aparece en ese momento (una vez).
 
 ## 6. Assets
 
@@ -56,4 +90,6 @@ Popover anclado al botón, ancho ~224 px, título "Color de la app", lista de op
 | APA-A6 | Unit | `on-accent` elige el de mayor contraste (amarillo → oscuro, azul → blanco) |
 | APA-A4, A5 | Componente | Abre, elige, marca check, cierra con Escape y click fuera |
 | APA-A7..A9 | Componente | Con prompt simulado → botón y `prompt()`; iOS → modal; standalone → sin botón |
+| APA-A11 | Unit + componente + build | `progresoSimulado` (0, 2499, 2500); máquina de fases con el doble de `useRegisterSW` y timers falsos; huella igual → sin «actualizada»; `pwaOptions` con `registerType: 'prompt'` y sin `skipWaiting` |
+| APA-A12 | Unit + componente | `estadoDeInstalacion` en sus 4 salidas; silencio de 7 días (6 días sí, 8 no, inválido no); una vez por sesión; iPad «Macintosh» táctil |
 | APA-A3, A10 | Manual | Revisión visual por pantalla; instalación en Android e iOS |

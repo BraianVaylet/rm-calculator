@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractCriteria, extractReferences } from './traceability';
+import { extractCriteria, extractReferences, openTasks } from './traceability';
 
 describe('extractCriteria', () => {
   it('toma los criterios definidos como ítems en negrita, en orden y sin repetir', () => {
@@ -35,5 +35,26 @@ describe('extractReferences', () => {
 
   it('no confunde otros prefijos ni números sueltos', () => {
     expect(extractReferences('R4, A5 suelto, DOM-1, FE-8, XXX-An')).toEqual(new Set());
+  });
+});
+
+describe('extractReferences: prefijos de la v2', () => {
+  it('reconoce GRA (008), CAT (009) y EST (010)', () => {
+    expect(extractReferences('GRA-A1 · CAT-A2 y A3 · EST-A1..A2')).toEqual(
+      new Set(['GRA-A1', 'CAT-A2', 'CAT-A3', 'EST-A1', 'EST-A2']),
+    );
+  });
+});
+
+describe('openTasks', () => {
+  it('toma los ids de tareas pendientes o en curso, no los hechos', () => {
+    const md = [
+      '### `[x] DEC-4` · Decisiones',
+      '### `[ ] DOM-9` · Redondeo',
+      '### `[~] SEC-1` · Auditoría',
+      '### `[ ] REL-2` 👤 · Producción',
+      'Texto que menciona `[ ] FE-1` fuera de un título.',
+    ].join('\n');
+    expect(openTasks(md)).toEqual(new Set(['DOM-9', 'SEC-1', 'REL-2']));
   });
 });

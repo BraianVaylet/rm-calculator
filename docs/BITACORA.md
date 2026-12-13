@@ -14,6 +14,61 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `DEC-5` — Specs y enmiendas de la v2
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Se escribió todo el *qué* y el *cómo* de la Fase 6 antes de codear. Specs nuevas: 009 (catálogo del profe) y 010 (estimación de RM). La 008 (gráfico) sale del backlog con sus dos clarificaciones resueltas. Llevan `plan` y `tasks` la 008 y la 009. Se enmendaron 003, 005, 006 tech, 007, 000 tech y la constitución (v3, Art. IV.2).
+
+**Decisiones** (puntos que `DEC-4` dejó abiertos; si el autor no está de acuerdo, se cambian en la spec antes de la tarea que los implementa):
+- **Estimación: peso > 0 y ≤ 1000, repeticiones 1–20.** Más allá de ~10–12 la fórmula de Brzycki pierde precisión y diverge en 37. «Guardar como RM» precarga el comentario «Estimado con {peso} kg × {reps} reps», editable. Si el estimado pasa de 1000 kg, el botón se deshabilita.
+- **En un ejercicio del catálogo se puede borrar el único registro** (CAT-A10). El ejercicio sigue existiendo por el catálogo, así que REG-A14 no tiene sentido ahí. Borrar el último registro borra también el vínculo.
+- **El aviso de instalación se silencia 7 días** con «Ahora no» y sale como mucho una vez por sesión (APA-A12). El botón «Instalar app» del header queda.
+- **Orden «por carga»:** primero los de kg, de mayor a menor; después los gimnásticos por reps; al final los que no tienen marca. «Última actualización» toma la fecha de la marca vigente y no el `updatedAt` del documento, porque renombrar no es progresar.
+- **Ids del catálogo base deterministas** (`slugify`), así su precarga es idempotente sin un documento marcador.
+- **`Repositories.catalog` es uno solo para toda la app, y `SessionUser` suma `isAdmin`.** `isAdmin` solo decide qué se muestra: autorizan las reglas.
+- **Gráfico:** el área táctil es todo el trazado y se elige el punto más cercano, porque los círculos chicos no se aciertan con el pulgar. El acento solo marca el punto seleccionado.
+- **El design system no se tocó acá.** Lo cambian `UI-6` y `UI-7` junto con su CSS, para que el canónico nunca diga una cosa y el CSS otra.
+
+**Desvíos:**
+- **Trazabilidad con criterios pendientes.** El gate rechazaba cualquier criterio de una spec que no tuviera test, así que las specs nuevas no se podían escribir antes del código. Se sumó `PENDING_CRITERIA` (criterio → tarea). Un pendiente vale solo mientras su tarea siga `[ ]` o `[~]` en este plan y ningún test lo cite. Así, cerrar la tarea sin escribir los tests rompe el gate, y escribirlos obliga a sacar el pendiente. `docs/TRAZABILIDAD.md` los muestra como «pendiente: ID».
+- **Criterios enmendados con tests viejos.** EJE-A1, A2, A21, CAL-A3, A5, A9 y APA-A11 ya cambiaron de texto, pero sus tests siguen probando la v1 hasta `DATA-11`, `FE-10`, `UI-6`, `DOM-9`, `UI-5` y `FE-17`. Cada criterio lo marca con «implementa `ID`».
+
+**Tests:** 1013 en verde (+3). `openTasks` y los prefijos `GRA`, `CAT` y `EST` se vieron fallar primero. Dos mutaciones del control de pendientes, las dos detectadas: un pendiente con la tarea cerrada (`DEC-4`) y un pendiente que un test ya cita (`CAL-A1`).
+
+**Deuda:**
+- Que el autor confirme las decisiones de arriba antes de `DOM-10`, `DOM-11`, `FE-12` y `FE-16`.
+- `README` y CSS de `PercentGrid` y `LoadDial` → `UI-6` y `UI-7`.
+
+---
+
+## 2026-12-13 · `DEC-4` — Decisiones de la v2 (catálogo del profe y mejoras de uso)
+
+**Autor:** Claude Opus 5.5 con el autor · **Estado:** hecho. Plan en `ACTION_PLAN.md`, Fase 6.
+
+El autor pidió: admin que carga ejercicios para todos, quitar imágenes, redondeo Exacto/Aproximado, avisos de instalación y de versión (reutilizando bv-bahia-archers-league), dial de 200 px, gráfico de progreso, buscador y orden en la Home, botones de % sin marca de nivel y seleccionados como el historial, y una estimación de RM.
+
+**Decisiones (con el autor):**
+- **Datos de producción: se borran y se empieza limpio.** Los 11 precargados de cada usuario (con 20 kg) chocan con el catálogo; la app recién se lanzó y migrar no compensa.
+- **El admin crea siempre en el catálogo.** No tiene ejercicios privados.
+- **Estimación de RM con «Guardar como RM»**, que abre el formulario precargado.
+- **Gráfico con eje X en tiempo real**; al tocar un punto, valor, fecha y comentario. Resuelve las dos clarificaciones de la spec 008.
+
+**Decisiones (propuestas por Claude, a confirmar en `DEC-5`):**
+- **Admin por documento `admins/{uid}`**, creado a mano en la consola. Custom claims pedirían Admin SDK y una credencial de servicio en la máquina (Art. IV.6); el `exists()` cuesta una lectura solo en las escrituras del catálogo.
+- **Borrado lógico en el catálogo** (`deleted: true`): con borrado físico, el usuario que tiene datos no tendría de dónde sacar el nombre para «Conservar».
+- **El vínculo usuario ↔ ejercicio del catálogo usa el mismo id**, así registrar sin red no necesita leer nada antes.
+- **«Aproximado» = 0,5 kg más cercano.** Es la única regla que da los tres ejemplos del autor (19,2 → 19; 21,5 → 21,5; 15,8 → 16).
+- **El aviso de versión es la barra inferior de la referencia, no un modal.** Allá se eligió así para no interrumpir a mitad de un recorrido; acá vale lo mismo entre series.
+
+**Desvíos que vienen (se formalizan en `DEC-5`):**
+- **APA-A11** («una versión nueva se aplica sola») deja de valer: `registerType` pasa de `autoUpdate` a `prompt`.
+- **Constitución Art. IV.2:** el catálogo no tiene dueño por usuario; lo escribe solo el admin y lo lee cualquier cuenta autenticada. Requiere enmienda v3.
+- **Design system:** `PercentGrid` pierde la marca de nivel `.bv-pct__tick` y cambia el seleccionado; `LoadDial` pasa de 240 a 200 px.
+- **EJE-A21** (imágenes de técnica) se retira.
+
+---
+
 ## 2026-12-13 · `REL-1` — Verificación de producción (parte automática)
 
 **Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares 👤. Fix desplegado en el PR #4 (run 49155735647): Lighthouse 100 · 77 · 100 y el iframe de Auth carga desde `web.app`.

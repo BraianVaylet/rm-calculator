@@ -2,9 +2,9 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-107 criterios, 6 con una parte manual.
+144 criterios, 6 con una parte manual, 37 pendientes de implementar.
 
-**Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales se declaran en `src/build/traceability.manual.ts`.
+**Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
 ## Spec 000 — Fundaciones: shell, navegación y producto
 
@@ -85,6 +85,9 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A19 | `src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A20 | `src/hooks/useExercise.test.tsx`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A21 | `src/domain/exercises.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/techniqueImages.test.ts` |  |
+| EJE-A23 | _pendiente: FE-11_ |  |
+| EJE-A24 | _pendiente: FE-11_ |  |
+| EJE-A25 | _pendiente: FE-11_ |  |
 | EJE-A22 | `tests/rules/exercises.test.ts` |  |
 
 ## Spec 004 — Registros: historial de marcas y marca vigente
@@ -152,3 +155,52 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | APA-A9 | `src/ui/InstallButton.test.tsx` |  |
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
 | APA-A11 | `src/build/pwaOptions.test.ts` |  |
+| APA-A12 | _pendiente: FE-16_ |  |
+
+## Spec 008 — Gráfico de progresión de marcas
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| GRA-A1 | _pendiente: FE-15_ |  |
+| GRA-A2 | _pendiente: FE-15_ |  |
+| GRA-A3 | _pendiente: FE-15_ |  |
+| GRA-A4 | _pendiente: FE-15_ |  |
+| GRA-A5 | _pendiente: FE-15_ |  |
+| GRA-A6 | _pendiente: FE-15_ |  |
+| GRA-A7 | _pendiente: FE-15_ |  |
+| GRA-A8 | _pendiente: FE-15_ |  |
+
+## Spec 009 — Catálogo del profe
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| CAT-A1 | _pendiente: FE-13_ |  |
+| CAT-A2 | _pendiente: DATA-11_ |  |
+| CAT-A3 | _pendiente: FE-13_ |  |
+| CAT-A4 | _pendiente: FE-13_ |  |
+| CAT-A5 | _pendiente: FE-13_ |  |
+| CAT-A6 | _pendiente: FE-13_ |  |
+| CAT-A7 | _pendiente: FE-12_ |  |
+| CAT-A8 | _pendiente: FE-12_ |  |
+| CAT-A9 | _pendiente: DATA-10_ |  |
+| CAT-A10 | _pendiente: FE-12_ |  |
+| CAT-A11 | _pendiente: FE-12_ |  |
+| CAT-A12 | _pendiente: DATA-10_ |  |
+| CAT-A13 | _pendiente: FE-12_ |  |
+| CAT-A14 | _pendiente: FE-12_ |  |
+| CAT-A15 | _pendiente: FE-12_ |  |
+| CAT-A16 | _pendiente: FE-12_ |  |
+| CAT-A17 | _pendiente: DATA-8_ |  |
+| CAT-A18 | _pendiente: DATA-8_ |  |
+
+## Spec 010 — Estimación de RM
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| EST-A1 | _pendiente: FE-14_ |  |
+| EST-A2 | _pendiente: FE-14_ |  |
+| EST-A3 | _pendiente: FE-14_ |  |
+| EST-A4 | _pendiente: FE-14_ |  |
+| EST-A5 | _pendiente: FE-14_ |  |
+| EST-A6 | _pendiente: FE-14_ |  |
+| EST-A7 | _pendiente: FE-14_ |  |

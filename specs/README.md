@@ -23,9 +23,11 @@ Especificaciones **funcionales** (`spec.md`: qué y por qué) y **técnicas agn�
 | [`005-calculadora/`](005-calculadora/) | Porcentajes, % libre, redondeo persistente, base elegible, disco con escala de esfuerzo |
 | [`006-offline/`](006-offline/) | Offline-first, escrituras encoladas, indicador de pendientes, app shell offline |
 | [`007-apariencia-instalable/`](007-apariencia-instalable/) | Tema claro/oscuro sin parpadeo, selector de acento, instalación PWA (Android + iOS) |
-| [`backlog/008-grafico-progresion/`](backlog/008-grafico-progresion/) | Gráfico de progresión — **2 clarificaciones pendientes**, no planificar aún |
+| [`008-grafico-progresion/`](008-grafico-progresion/) | Gráfico de progresión en el detalle (v2) |
+| [`009-catalogo/`](009-catalogo/) | Admin (profe), catálogo compartido, ejercicios huérfanos (v2) |
+| [`010-estimacion-rm/`](010-estimacion-rm/) | Estimación de RM con peso × repeticiones (v2) |
 
-Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008).
+Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010).
 
 ## Orden de implementación sugerido
 

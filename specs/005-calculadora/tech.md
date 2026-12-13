@@ -13,7 +13,7 @@ roundTo(value, step | null):
   return round(r * 100) / 100           // limpia residuos binarios (56.25000000000001 → 56.25)
 
 PRESET_PCTS = [65, 75, 80, 85, 90, 95]; DEFAULT_PCT = 80
-ROUND_OPTIONS = exact | 1.25 | 2.5 | 5; DEFAULT_ROUND = 2.5
+ROUND_OPTIONS = exact | approx; DEFAULT_ROUND = approx     // v2 (DOM-9); approx = paso 0.5
 ```
 
 ## 2. Estado de la calculadora
@@ -24,7 +24,7 @@ custom: string = ''              // campo libre
 customNum = custom == '' ? null : Number(custom.replace(',', '.'))
 customValid = customNum == null || (finito && customNum > 0 && customNum <= 200)
 activePct = (customNum != null && customValid) ? customNum : pct
-step = round == 'exact' ? null : Number(round)
+step = round == 'exact' ? null : 0.5
 rmKg = base.rmKg ?? 0
 exact  = percentWeight(rmKg, activePct)
 result = roundTo(exact, step)
@@ -34,7 +34,7 @@ peso del chip p = roundTo(percentWeight(rmKg, p), step)
 ```
 
 - Tocar un chip: `pct = p; custom = ''`.
-- Preferencia de redondeo persistida en almacenamiento local del dispositivo con clave `bv-round` (valores `'exact' | '1.25' | '2.5' | '5'`). Si no hay o es inválida → `'2.5'`.
+- Preferencia de redondeo persistida en almacenamiento local del dispositivo con clave `bv-round` (valores `'exact' | 'approx'`). Los valores de la v1 (`'1.25'`, `'2.5'`, `'5'`) se leen como `'approx'`; si no hay o es inválida → `'approx'`.
 
 ## 3. Escala de esfuerzo
 
@@ -67,7 +67,7 @@ SVG de 240 × 240 (mostrado a 240 px):
 
 | Criterio | Nivel | Caso |
 | --- | --- | --- |
-| CAL-A9 | Unit | `percentWeight(100, 85)` → 85; `roundTo(57.3, 2.5)` → 57.5; `roundTo(56.25000000000001, null)` → igual; `roundTo(x, 1.25)` múltiplos |
+| CAL-A9 | Unit | `percentWeight(100, 85)` → 85; `roundTo(19.2, 0.5)` → 19; `roundTo(21.5, 0.5)` → 21.5; `roundTo(15.75, 0.5)` → 16; `roundTo(19.25, 0.5)` → 19.5; `roundTo(56.25000000000001, null)` → igual; `parseRoundOption('2.5')` → `approx` |
 | CAL-A3, A4 | Componente | 80 % activo por defecto; chip cambia resultado; % libre válido desactiva chips; inválido muestra error y "—"; chip vacía el libre |
 | CAL-A5 | Componente | Cambiar redondeo persiste y se recupera al remontar |
 | CAL-A6 | Componente | "exacto" visible solo cuando difiere > 0,004 |

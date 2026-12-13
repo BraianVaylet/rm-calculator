@@ -57,6 +57,8 @@ ExercisesRepository
   updateEntry(id, entryId, input) → WriteResult
   removeEntry(id, entryId) → WriteResult      // rechaza LAST_ENTRY si es el único
 
+CatalogRepository                             // v2: ver 009 tech §2 (también isAdmin, keepOrphan y los cambios de ExercisesRepository)
+
 WriteResult<T> = { value: T, synced: Promise<void> }
   // value: disponible apenas la escritura queda aplicada localmente (también sin señal)
   // synced: resuelve cuando el servidor la confirma; rechaza si la rechaza
@@ -67,7 +69,7 @@ Lecturas **reactivas** (suscripción): la UI nunca "recarga" tras escribir; el c
 
 ## 3. Modelo de datos conceptual
 
-Jerárquico por usuario; ningún dato se comparte entre usuarios.
+Jerárquico por usuario; ningún dato de un usuario se comparte con otro. _(Enmienda v2: además existe el **catálogo del profe**, legible por toda cuenta y escrito solo por el admin; modelo completo en `009 tech` §1.)_
 
 ```
 User (id = uid del proveedor de identidad)
@@ -114,7 +116,8 @@ Un único módulo de dominio exporta los límites; lo usan los esquemas del clie
 | rmKg | número > 0 y ≤ 1000 |
 | reps | entero ≥ 1 y ≤ 1000 |
 | date | `^\d{4}-\d{2}-\d{2}$` **y** fecha existente (rechaza `2026-02-29`, `2026-13-01`, `2026-1-01`; acepta `2024-02-29`) |
-| RM inicial de precarga | 20 kg |
+| ~~RM inicial de precarga~~ | ~~20 kg~~ _(retirado en la v2: el catálogo no trae marcas)_ |
+| estimateReps | entero 1–20 (spec 010) |
 
 ## 5. Errores
 
@@ -133,6 +136,7 @@ AppError { code: string, message: string (texto para el usuario), fields?: Recor
 | `REAUTH_REQUIRED` | "Por seguridad, volvé a identificarte para continuar." | Operación sensible |
 | `USE_ORIGINAL_METHOD` | "Ya tenés una cuenta con ese email. Entrá con el método que usaste al registrarte." | Conflicto de proveedor |
 | `LAST_ENTRY` | "Es el único registro del ejercicio. Si querés sacarlo, eliminá el ejercicio completo." | Borrar registro |
+| `CATALOG_READ_ONLY` | "Este ejercicio lo carga el profe: solo podés registrar tus marcas." | Editar un ejercicio del catálogo (v2, `009 tech` §5) |
 | `SYNC_FAILED` | "No pudimos guardar un cambio. Revisá los datos y probá de nuevo." | Escritura rechazada al sincronizar |
 | `ERROR` | "Ocurrió un error inesperado." | Cualquier otro |
 
@@ -146,6 +150,7 @@ AppError { code: string, message: string (texto para el usuario), fields?: Recor
 - **R3** User: alta con exactamente `{alias, createdAt, schemaVersion}`, `createdAt` = hora del servidor; modificación negada (editar perfil fuera de alcance); baja permitida al dueño.
 - **R4** Exercise: solo campos permitidos, tipos y límites de §4; `updatedAt` = hora del servidor; `createdAt` inmutable.
 - **R5** Entry: ídem, con validación de fecha existente; `createdAt` = hora del servidor al crear e inmutable.
+- **R6, R7 y R4'** _(v2)_: `admins` (solo el propio, sin escritura), `catalog` (lee toda cuenta, escribe el admin, sin borrado físico) y las dos formas de Exercise (`own` / vínculo `catalog`). Detalle en `009 tech` §4.
 - **Seguridad vs. integridad:** la capa confiable garantiza dueño, forma y límites. Integridad entre entidades (no borrar el último registro, `current` correcto, modo gimnástico vs. kg) la garantiza la capa de dominio/datos con tests: una integridad rota solo afecta datos propios.
 - Cada regla se testea: dueño / otro usuario / anónimo × leer / listar / crear / modificar / borrar, más tablas de límites.
 

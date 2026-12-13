@@ -19,7 +19,7 @@ Nunca colores crudos en componentes. Solo tokens semánticos (`base`, `surface`,
 ## Artículo IV — Seguridad innegociable
 
 1. **Denegar por defecto.** Todo acceso a datos que no esté permitido explícitamente se niega.
-2. **Ownership verificado del lado confiable.** Toda lectura o escritura de datos de usuario exige que la identidad autenticada sea la dueña del dato. La autorización la impone el servidor o la plataforma de datos, **nunca el cliente**.
+2. **Ownership verificado del lado confiable.** Toda lectura o escritura de datos de usuario exige que la identidad autenticada sea la dueña del dato. La autorización la impone el servidor o la plataforma de datos, **nunca el cliente**. _(v3)_ La única excepción es el **catálogo compartido**: lo lee cualquier identidad autenticada y lo escribe solo una cuenta con rol de administrador, rol que se asigna fuera de la app y que la capa confiable verifica en cada escritura. El rol no da acceso a datos de otros usuarios.
 3. **Validación en dos capas.** Toda entrada se valida en el cliente (UX y forma) y en la capa confiable (autoridad final: tipos, campos permitidos, límites). Los límites viven en **un único módulo de dominio**; tests automáticos garantizan que ambas capas coinciden.
 4. **Credenciales delegadas.** La app no almacena contraseñas propias: la identidad la gestiona un proveedor de identidad (email + contraseña y Google). La recuperación de cuenta es solo por email.
 5. **Anti-abuso.** Protección contra enumeración de cuentas, rate limiting / atestación del cliente en el acceso a los servicios, alertas de presupuesto.
@@ -58,3 +58,4 @@ Interfaz en español rioplatense (voseo), tono cercano, directo y motivador. Nú
 
 - **v1** — Constitución inicial del proyecto nuevo, derivada de bv-cross (Enmienda 1 de bv-cross) y reescrita sin referencias de stack.
 - **v2** (2026-12-12, `DEC-1`/`DEC-3`) — Art. V fija Firebase como plataforma única, sin Cloud Functions. Art. II: `design-system/` reemplaza a `specs/design-system.md` como documento canónico (paleta blanco/negro, 5 acentos neón con cian por defecto, Archivo + IBM Plex Mono, escala de carga `load-1..5`, foco monocromo). Fuentes self-hosted para cumplir la CSP y el uso offline. Ver `docs/BITACORA.md`.
+- **v3** (2026-12-13, `DEC-4`/`DEC-5`) — Art. IV.2: excepción del catálogo compartido del profe (spec 009), de lectura para toda cuenta autenticada y escritura solo del admin. El rol de admin se asigna fuera de la app y no da acceso a datos de otros usuarios. Ver `docs/BITACORA.md`.
