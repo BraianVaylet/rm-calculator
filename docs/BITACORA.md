@@ -14,6 +14,26 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `TEST-2` — Cada criterio apunta a su test o a su verificación manual
+
+**Autor:** Claude Opus 5.5 (implementación) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Matriz criterio → test generada desde las specs y los tests, y un test del gate que no deja criterios huérfanos.
+
+**Decisiones:**
+- **El test cita el id; no hay tabla a mano.** Una tabla en cada `plan.md` se desincroniza al primer cambio. Los ids se leen de las specs y de los títulos o comentarios de los tests; listas y rangos (`IDN-A9 y A10`, `EJE-A3..A5`) se expanden.
+- **Lo manual se declara en código** (`traceability.manual.ts`, con qué y cuándo), así el gate lo ve. Criterios solo manuales: FUN-A9 (teclado y foco), IDN-A16 y APA-A3.
+- **`docs/TRAZABILIDAD.md` se genera** con `pnpm trace`. El gate no compara el archivo con lo generado: lo que se hace cumplir es la cobertura, no el documento.
+- **El autotest del parser queda fuera del escaneo.** Sus ejemplos usan ids reales y tapaban `FUN-A1`, que no tenía ningún test que lo citara.
+
+**Tests:** 9 nuevos (5 del parser, vistos fallar sobre stubs; 4 de repo). El test de repo se vio fallar quitando una declaración manual y una etiqueta. Había 17 huecos: 16 eran tests que ya cubrían el criterio sin nombrarlo; el de OFF-A6 en registro no existía y se agregó (pasó de entrada, queda como regresión). Gate: 1002 tests.
+
+**Deuda:**
+- `docs/TRAZABILIDAD.md` puede quedar viejo si no se corre `pnpm trace`; si molesta, un check en CI que lo regenere y compare.
+- Las verificaciones manuales (FUN-A8, FUN-A9, IDN-A16, OFF-A9, APA-A3, APA-A10) quedan para cada pantalla y `REL-1`.
+
+---
+
 ## 2026-12-13 · `INF-5` — Hosting endurecido
 
 **Autor:** Claude Opus 5.5 (plan, tests y verificación) · **Estado:** completado en la rama `chore/fundaciones`. Queda una verificación en producción (`REL-1`).

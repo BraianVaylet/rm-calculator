@@ -44,6 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// FUN-A8: el tema se aplica antes del bundle, sin parpadeo (lo visual es manual).
 describe('theme-init.js', () => {
   it('trae contenido (guarda contra un import vacío)', () => {
     expect(script.length).toBeGreaterThan(500);

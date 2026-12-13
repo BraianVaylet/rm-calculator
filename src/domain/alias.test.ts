@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aliasFromProfile } from './alias';
 import { aliasSchema } from './schemas';
 
+// IDN-A10
 describe('aliasFromProfile', () => {
   it('usa el nombre de Google tal cual si es válido', () => {
     expect(aliasFromProfile('Ana Pérez', 'a@x.com')).toBe('Ana Pérez');

@@ -55,6 +55,7 @@ describe('entries: matriz de actores', () => {
   });
 });
 
+// REG-A16 (R4): los límites se aplican aunque se salteen las pantallas.
 describe('entries: forma del alta', () => {
   it('campos extra o faltantes se rechazan', async () => {
     await assertFails(create({ ...validEntry(), extra: 1 }));

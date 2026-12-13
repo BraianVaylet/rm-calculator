@@ -17,6 +17,7 @@ describe('parseDecimal', () => {
   });
 });
 
+// FUN-A7: números y fechas con formato argentino.
 describe('formatNumber', () => {
   it.each([
     [78.25, '78,25'],

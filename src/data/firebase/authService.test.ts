@@ -122,6 +122,7 @@ describe('signInWithGoogle (001 tech §4)', () => {
 });
 
 describe('registro y login', () => {
+  // IDN-A7
   it('normaliza el email y envía la verificación', async () => {
     fa.createUserWithEmailAndPassword.mockResolvedValue({ user });
     fa.sendEmailVerification.mockResolvedValue(undefined);

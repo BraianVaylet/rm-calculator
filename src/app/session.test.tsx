@@ -144,6 +144,7 @@ describe('resolución del alias (001 tech §2)', () => {
 // Revisión final FE-1 (I1): si la precarga falló con señal mala, la cuenta queda
 // sin perfil; la sesión la completa en la próxima resolución con lectura exitosa.
 describe('autocompletar la precarga', () => {
+  // IDN-A9 y A10: primer acceso con Google → cuenta precargada con el alias derivado.
   it('perfil inexistente → precarga con aliasFromProfile y toma el alias', async () => {
     const { auth, spies, backend } = setup();
     act(() => auth.emit(makeUser({ displayName: 'Ana Pérez' })));

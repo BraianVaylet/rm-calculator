@@ -125,6 +125,7 @@ describe('Cerrar sesión (CTA-A2, A3, A4)', () => {
     expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument();
   });
 
+  // OFF-A7
   it('con pendientes pide confirmación; Cancelar no cierra y «Cerrar sesión igual» sí', async () => {
     const { user, signOut } = await setup({ pending: 1 });
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
@@ -330,6 +331,7 @@ describe('Eliminar cuenta con Google (CTA-A6, A10)', () => {
 });
 
 describe('Sin conexión (CTA-A9)', () => {
+  // OFF-A6
   it('muestra el mensaje de conexión y no intenta nada', async () => {
     const { user, calls } = await setup();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);

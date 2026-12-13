@@ -57,6 +57,7 @@ describe('exercises: matriz de actores', () => {
   });
 });
 
+// EJE-A22 (R4): los límites se aplican aunque se salteen las pantallas.
 describe('exercises: forma del alta', () => {
   it('campos extra o faltantes se rechazan', async () => {
     await assertFails(create({ ...validExercise(), extra: 1 }));

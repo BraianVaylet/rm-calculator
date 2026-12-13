@@ -299,7 +299,8 @@ _(Hecho. Playwright 1.65.1 contra el build de producción + emuladores (`pnpm te
 **Cómo:** Playwright contra `vite preview` + emuladores, viewport Pixel 7 e iPhone. Login con email (Google se prueba manual).
 **DoD:** registro → Home con 11 ejercicios → detalle → tocar 85 % en **≤ 3 toques** desde la Home (criterio de éxito de spec 000) · modo avión: crear registro offline y ver que sincroniza al volver.
 
-### `[ ] TEST-2` · Trazabilidad
+### `[x] TEST-2` · Trazabilidad
+_(Hecho. `docs/TRAZABILIDAD.md` generado con `pnpm trace`: 107 criterios: 104 con test y 3 solo manuales (FUN-A9, IDN-A16, APA-A3); 6 con parte manual declarada en `src/build/traceability.manual.ts`. El gate falla ante un criterio huérfano o un id inexistente. Había 17 huecos (uno, `FUN-A1`, tapado por el autotest del parser); se cerraron con etiquetas y un test nuevo de OFF-A6 en registro. Gate 1002 tests. Ver BITACORA.md.)_
 **Archivos:** `docs/TRAZABILIDAD.md` (o tabla en cada `plan.md`)
 **DoD:** cada criterio `XXX-An` apunta a su test o está declarado manual (`000 tech` §11).
 

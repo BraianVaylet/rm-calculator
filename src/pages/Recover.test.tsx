@@ -68,6 +68,7 @@ describe('Recuperación (IDN-A4, IDN-A15, IDN-A17)', () => {
     ).toHaveFocus();
   });
 
+  // OFF-A6
   it('sin red muestra el mensaje y sigue en el formulario', async () => {
     const { auth, user } = setup();
     vi.spyOn(auth, 'sendPasswordReset').mockRejectedValue(new AppError('NETWORK'));

@@ -15,6 +15,7 @@ test('registro, Home con los 11 ejercicios y la carga del 85 % en ≤ 3 toques',
   expect(taps.count).toBeLessThanOrEqual(3);
 });
 
+// FUN-A1
 test('sin scroll horizontal a 320 y 360 px', async ({ page }) => {
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 640 });

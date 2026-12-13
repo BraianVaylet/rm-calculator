@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "test:e2e": "firebase emulators:exec --only auth,firestore \"playwright test\"",
     "sync:ds": "node scripts/sync-design-system.mjs",
+    "trace": "node scripts/traceability.mjs",
     "emulators": "firebase emulators:start"
   },
   "dependencies": {

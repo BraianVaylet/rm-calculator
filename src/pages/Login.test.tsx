@@ -65,6 +65,7 @@ describe('Login (IDN-A1, IDN-A2)', () => {
     expect(screen.getByLabelText('Email')).toHaveFocus();
   });
 
+  // IDN-A12, IDN-A13 y OFF-A6
   it.each([
     ['BAD_CREDENTIALS', 'Email o contraseña incorrectos.'],
     ['RATE_LIMITED', 'Demasiados intentos. Esperá unos minutos.'],

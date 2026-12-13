@@ -117,6 +117,22 @@ describe('Registro (IDN-A3, IDN-A5, IDN-A6)', () => {
     );
   });
 
+  it('OFF-A6: sin conexión lo dice en el banner y sigue en el formulario', async () => {
+    const { auth, user } = setup();
+    vi.spyOn(auth, 'registerWithEmail').mockRejectedValue(new AppError('NETWORK'));
+    await fill(user, {
+      alias: 'Braian',
+      email: 'braian@mail.com',
+      password: 'secreta123',
+      confirm: 'secreta123',
+    });
+    await user.click(submit());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Necesitás conexión para esto. Revisá tu señal y probá de nuevo.',
+    );
+    expect(submit()).toBeEnabled();
+  });
+
   it('el error de la vuelta del redirect de Google se muestra en el banner', async () => {
     const auth = new FakeAuthService(null);
     auth.redirectResult = new AppError('NETWORK');

@@ -25,6 +25,7 @@ describe('mapAuthError (000 tech §5, 001 tech §5)', () => {
     expect(mapAuthError(fb(code)).code).toBe(expected);
   });
 
+  // IDN-A12
   it('email inexistente y contraseña mala dan exactamente el mismo error (sin enumeración)', () => {
     const a = mapAuthError(fb('auth/user-not-found'));
     const b = mapAuthError(fb('auth/wrong-password'));

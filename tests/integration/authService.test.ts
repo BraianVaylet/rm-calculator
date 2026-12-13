@@ -45,6 +45,7 @@ afterAll(async () => {
 });
 
 describe('AuthService sobre el emulador', () => {
+  // IDN-A7
   it('registro: crea la cuenta con el email normalizado y envía la verificación', async () => {
     const email = newEmail();
     const user = await auth.registerWithEmail({

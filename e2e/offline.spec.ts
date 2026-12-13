@@ -35,7 +35,7 @@ test('modo avión: el registro se ve al instante, sincroniza al volver y la app 
   await expect(page.getByRole('status')).toHaveText('', { timeout: 20_000 });
   await expect.poll(() => countEntriesWithComment(request, comment)).toBe(1);
 
-  // OFF-A8 y A1: sin red, la app abre desde el precache con los datos guardados.
+  // OFF-A8, A1 y A9 (recarga): sin red, la app abre desde el precache con los datos guardados.
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Back SQ' })).toBeVisible();

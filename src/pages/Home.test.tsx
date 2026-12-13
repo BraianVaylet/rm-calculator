@@ -153,6 +153,7 @@ describe('Home (EJE-A3..A8)', () => {
     expect(names).toEqual(['Back SQ', 'clean', 'snatch']);
   });
 
+  // REG-A8
   it('EJE-A5: cada fila lleva al detalle y muestra la marca vigente', async () => {
     const { ids } = await renderHome({ names: [['Back SQ', 72.5]] });
     const row = await screen.findByRole('link', { name: /Back SQ/ });

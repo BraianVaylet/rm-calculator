@@ -75,6 +75,7 @@ describe('ExercisesRepository sin conexión', () => {
     await expect(synced).resolves.toBeUndefined();
   });
 
+  // REG-A8: la vigente se recalcula y la Home la lee de `current`.
   it('addEntry y removeEntry sin red leen la caché y recalculan current', async () => {
     const { value: id, synced } = await repo.create({
       name: 'Clean',

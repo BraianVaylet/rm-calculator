@@ -26,6 +26,7 @@ describe('pwaOptions', () => {
     expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,webp,woff2}']);
   });
 
+  // APA-A10 (lo que se ve instalada en un dispositivo es manual).
   it('manifest de 007 tech §5 con el nombre de brand.ts y el fondo claro del design system', () => {
     const manifest = pwaOptions.manifest;
     expect(manifest).toMatchObject({
