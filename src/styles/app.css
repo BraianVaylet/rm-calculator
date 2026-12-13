@@ -230,3 +230,125 @@
   min-height: var(--size-control-md);
   align-items: center;
 }
+
+/* BackLink: el bundle lo deja en el alto del texto (~20 px). Regla 9: 44 px. */
+.bv-back {
+  min-height: var(--size-control-md);
+}
+
+/* ─────────────── Detalle de ejercicio (FE-4, 01-paginas.md) ─────────────── */
+
+/* Fila superior: volver a la izquierda, acciones a la derecha. */
+.bv-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bv-detail-top__actions {
+  display: flex;
+  gap: var(--space-0\.5);
+}
+
+/* El título y el badge «Gimnástico» comparten línea; un nombre largo baja el badge. */
+.bv-detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bv-detail-title > h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Card de base (CAL-A2, como Card/preview.html). */
+.bv-base__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bv-base__label {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.bv-base__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1\.5);
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+}
+
+.bv-base__unit {
+  color: var(--ink-muted);
+}
+
+.bv-base__date {
+  margin-left: var(--space-1\.5);
+  font: var(--text-num);
+  color: var(--ink-dim);
+}
+
+.bv-base__comment {
+  margin: var(--space-1\.5) 0 0;
+  font: var(--text-label);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Observación (EJE-A19): mensaje sobre surface, sin el tono de un error. */
+.bv-note {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3\.5);
+  border: var(--size-hairline) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.bv-note svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.bv-note p {
+  margin: 0;
+  font: var(--text-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Encabezado del historial: título y ayuda juntos. */
+.bv-section-head > * {
+  margin: 0;
+}
+
+.bv-section-head > .caption {
+  color: var(--ink-muted);
+}
+
+/* Cancelar / Guardar del formulario de registro, mitad y mitad. */
+.bv-form-actions {
+  display: flex;
+  gap: var(--space-2\.5);
+}
+
+/* Imagen de técnica en el modal (assets/Exercises/README.md). */
+.bv-technique {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}

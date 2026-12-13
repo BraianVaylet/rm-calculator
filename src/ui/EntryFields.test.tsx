@@ -10,10 +10,12 @@ const empty: EntryFormValues = { rm: '', reps: '', date: '2026-12-12', comment: 
 function Harness({
   gimnastico = false,
   errors = {},
+  lastHint,
   onValues,
 }: {
   gimnastico?: boolean;
   errors?: EntryErrors;
+  lastHint?: 'next' | 'go';
   onValues?: (values: EntryFormValues) => void;
 }) {
   const [values, setValues] = useState(empty);
@@ -22,6 +24,7 @@ function Harness({
       gimnastico={gimnastico}
       values={values}
       errors={errors}
+      {...(lastHint ? { lastHint } : {})}
       onChange={(patch) => {
         const next = { ...values, ...patch };
         setValues(next);
@@ -56,6 +59,14 @@ describe('EntryFields', () => {
     const comment = screen.getByLabelText('Comentario (opcional)');
     expect(comment).toHaveAttribute('maxlength', '300');
     expect(comment).toHaveAttribute('placeholder', 'Ej: con cinturón, sin dolor de hombro…');
+  });
+
+  it('el comentario es «siguiente» por defecto y «go» si es el último campo', () => {
+    const { unmount } = render(<Harness />);
+    expect(screen.getByLabelText('Comentario (opcional)')).toHaveAttribute('enterkeyhint', 'next');
+    unmount();
+    render(<Harness lastHint="go" />);
+    expect(screen.getByLabelText('Comentario (opcional)')).toHaveAttribute('enterkeyhint', 'go');
   });
 
   it('muestra cada error bajo su campo', () => {

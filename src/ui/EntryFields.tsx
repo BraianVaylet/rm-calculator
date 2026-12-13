@@ -5,11 +5,28 @@ import { Field } from './Field';
 /** Errores por campo del registro, con las claves del repositorio (sin prefijo). */
 export type EntryErrors = Partial<Record<'rmKg' | 'reps' | 'date' | 'comment', string>>;
 
+const ENTRY_KEYS = ['rmKg', 'reps', 'date', 'comment'] as const;
+
+/**
+ * Errores de campo de `useAction` → los del registro. El alta los manda con
+ * prefijo `entry.` (DATA-6); `addEntry`/`updateEntry`, sin prefijo.
+ */
+export function entryErrorsFrom(fields: Record<string, string>, prefix = ''): EntryErrors {
+  const errors: EntryErrors = {};
+  for (const key of ENTRY_KEYS) {
+    const message = fields[`${prefix}${key}`];
+    if (message) errors[key] = message;
+  }
+  return errors;
+}
+
 type EntryFieldsProps = {
   gimnastico: boolean;
   values: EntryFormValues;
   errors: EntryErrors;
   onChange: (patch: Partial<EntryFormValues>) => void;
+  /** Tecla de Enter del comentario: `go` si es el último campo y Enter guarda. */
+  lastHint?: 'next' | 'go';
 };
 
 /**
@@ -17,7 +34,13 @@ type EntryFieldsProps = {
  * según el modo, fecha y comentario. Cambiar de modo no borra lo tipeado en el
  * otro campo: se descarta al guardar (REG-A5).
  */
-export function EntryFields({ gimnastico, values, errors, onChange }: EntryFieldsProps) {
+export function EntryFields({
+  gimnastico,
+  values,
+  errors,
+  onChange,
+  lastHint = 'next',
+}: EntryFieldsProps) {
   return (
     <>
       {gimnastico ? (
@@ -69,7 +92,7 @@ export function EntryFields({ gimnastico, values, errors, onChange }: EntryField
             {...control}
             name="comment"
             autoComplete="off"
-            enterKeyHint="next"
+            enterKeyHint={lastHint}
             maxLength={LIMITS.comment.max}
             placeholder="Ej: con cinturón, sin dolor de hombro…"
             value={values.comment}

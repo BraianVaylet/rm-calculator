@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { ExerciseDetailPage } from '../pages/ExerciseDetail';
 import { Home } from '../pages/Home';
 import { Login } from '../pages/Login';
 import { NewExercise } from '../pages/NewExercise';
@@ -10,7 +11,7 @@ import { AppLayout } from './AppLayout';
 import { RequireAuth, RequireGuest } from './guards';
 
 // Mapa de pantallas de specs/000-fundaciones/spec.md. Las páginas provisorias
-// se reemplazan en FE-4..FE-6.
+// se reemplazan en FE-5 y FE-6.
 export const routes: RouteObject[] = [
   {
     element: <RequireGuest />,
@@ -28,7 +29,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <Home /> },
           { path: '/exercises/new', element: <NewExercise /> },
-          { path: '/exercises/:id', element: <AppPlaceholder title="Ejercicio" task="FE-4" /> },
+          { path: '/exercises/:id', element: <ExerciseDetailPage /> },
           {
             path: '/exercises/:id/edit',
             element: <AppPlaceholder title="Editar ejercicio" task="FE-5" />,

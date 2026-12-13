@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildEntry,
-  buildEntryPayload,
-  canRemoveEntry,
-  parseReps,
-  parseRm,
-  pickCurrent,
-  sortEntries,
-} from './entries';
+import { prepareEntry } from './commands';
+import { buildEntry, canRemoveEntry, entryFormToInput, pickCurrent, sortEntries } from './entries';
 import { AppError } from './errors';
 import type { RmEntry } from './models';
 
@@ -109,64 +102,46 @@ describe('canRemoveEntry', () => {
   });
 });
 
-describe('parseRm', () => {
-  it.each([
-    ['100', 100],
-    ['72,5', 72.5],
-    [' 72.5 ', 72.5],
-  ])('%s → %s', (input, expected) => {
-    expect(parseRm(input)).toBe(expected);
-  });
-
-  it.each(['', '0', '-5', 'abc'])('%s → null', (input) => {
-    expect(parseRm(input)).toBeNull();
-  });
-});
-
-describe('parseReps', () => {
-  it.each([
-    ['12', 12],
-    [' 3 ', 3],
-  ])('%s → %s', (input, expected) => {
-    expect(parseReps(input)).toBe(expected);
-  });
-
-  it.each(['', '0', '2.5', '2,5', '-1', 'x'])('%s → null', (input) => {
-    expect(parseReps(input)).toBeNull();
-  });
-});
-
-describe('buildEntryPayload', () => {
+describe('entryFormToInput (REG-A1, A4)', () => {
   const values = { rm: '', reps: '', date: '2026-06-10', comment: '  ' };
+  const fieldsOf = (gimnastico: boolean, form: typeof values) =>
+    thrownBy(() => prepareEntry(gimnastico, entryFormToInput(gimnastico, form))).fields;
 
-  it('modo común: arma el payload con kg parseado y comentario recortado', () => {
-    expect(buildEntryPayload(false, { ...values, rm: '72,5', comment: ' sin dolor ' })).toEqual({
-      rmKg: 72.5,
-      date: '2026-06-10',
-      comment: 'sin dolor',
-    });
+  it('modo común: acepta coma decimal y recorta el comentario', () => {
+    expect(
+      prepareEntry(
+        false,
+        entryFormToInput(false, { ...values, rm: '72,5', comment: ' sin dolor ' }),
+      ),
+    ).toEqual({ rmKg: 72.5, reps: null, date: '2026-06-10', comment: 'sin dolor' });
   });
 
-  it('modo común: kg inválido es error en rmKg', () => {
-    expect(thrownBy(() => buildEntryPayload(false, { ...values, rm: '0' })).fields).toEqual({
+  it('modo común: RM vacío y fecha inválida dan los dos errores en la misma pasada', () => {
+    expect(fieldsOf(false, { ...values, date: '' })).toEqual({
       rmKg: ['Ingresá un número mayor a 0'],
+      date: ['Formato de fecha inválido'],
     });
   });
 
-  it('modo gimnástico: reps vacías es válido', () => {
-    expect(buildEntryPayload(true, values)).toEqual({ date: '2026-06-10' });
+  it.each(['0', '-3', 'abc'])('modo común: RM «%s» pide un número mayor a 0', (rm) => {
+    expect(fieldsOf(false, { ...values, rm })).toEqual({ rmKg: ['Ingresá un número mayor a 0'] });
   });
 
-  it('modo gimnástico: reps inválidas es error en reps', () => {
-    expect(thrownBy(() => buildEntryPayload(true, { ...values, reps: '2.5' })).fields).toEqual({
-      reps: ['Ingresá un número entero mayor a 0'],
-    });
-  });
-
-  it('modo gimnástico: ignora lo que haya en el campo de kg', () => {
-    expect(buildEntryPayload(true, { ...values, rm: 'basura', reps: '10' })).toEqual({
-      reps: 10,
+  it('modo gimnástico: reps vacías son válidas y el kg tipeado se descarta', () => {
+    expect(prepareEntry(true, entryFormToInput(true, { ...values, rm: 'basura' }))).toEqual({
+      rmKg: null,
+      reps: null,
       date: '2026-06-10',
+      comment: null,
     });
   });
+
+  it.each(['2,5', '2.5', 'abc', '0'])(
+    'modo gimnástico: reps «%s» piden un entero mayor a 0',
+    (reps) => {
+      expect(fieldsOf(true, { ...values, reps })).toEqual({
+        reps: ['Ingresá un número entero mayor a 0'],
+      });
+    },
+  );
 });

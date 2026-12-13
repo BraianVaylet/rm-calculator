@@ -1,4 +1,4 @@
-# Plan 003 — Ejercicios (FE-2: Home · FE-3: Nuevo ejercicio)
+# Plan 003 — Ejercicios (FE-2: Home · FE-3: Nuevo ejercicio · FE-4: Detalle)
 
 > Implementa [`spec.md`](spec.md) y [`tech.md`](tech.md) sobre lo que ya existe: `ExercisesRepository.watchList` (DATA-6), `ExerciseRow`, `EmptyState`, `Skeleton`, `ButtonLink` (UI-2) y la sesión con alias (FE-1). Tareas en [`tasks.md`](tasks.md). Este plan cubre `FE-2`; FE-3..FE-5 suman su sección cuando arranquen.
 
@@ -93,3 +93,53 @@ El de [`000/plan.md`](../000-fundaciones/plan.md). **Sin dependencias nuevas** (
 | EJE-A11 | `NewExercise.test`: navega a `/exercises/{id}`; también sin señal (`synced` pendiente); doble clic → un ejercicio; segundo envío tras crear → nada |
 | REG-A1..A3 | `EntryFields.test`: campos por modo, `inputMode`, placeholders, `onChange` |
 | Deudas FE-1 | `advanceOnEnter.test` + `Login.test`/`Register.test` (Enter en email no envía y enfoca la contraseña); `Recover.test` (foco en «Revisá tu correo») |
+
+---
+
+## FE-4 — Detalle, calculadora e historial (`/exercises/:id`)
+
+**Objetivo:** abrir un ejercicio, tocar un porcentaje y ver el peso; elegir otra marca del historial como base; registrar una marca nueva. Specs 003 (EJE-A18..A21), 004 (REG-A9, A10) y 005 (CAL-A1..A10). Sin dependencias nuevas.
+
+### Decisiones
+
+1. **`useExercise(uid, id): { detail: ExerciseDetail | null | undefined; error }`.** Mismo patrón que `useExercises`: estado atado a `uid` + `id`, `undefined` hasta el primer snapshot, `null` = no existe (EJE-A20), un error no borra lo que había.
+2. **`useRounding(): [RoundOption, (r) => void]`** lee y escribe `bv-round` con `readPref`/`writePref` y `parseRoundOption` (CAL-A5). Valor inválido o sin almacenamiento → 2,5.
+3. **`Calculator`** (`src/ui/Calculator.tsx`): estado local `pct` (80) y `custom` (''), redondeo de `useRounding`, todo derivado con `calculate()` (DOM-5). Compone `LoadDial`, `PercentGrid`, `Field` «Porcentaje personalizado» (sufijo `%`, «Ej: 72,5», `inputMode="decimal"`) y `Segmented` «Redondeo (kg)». Sin red ni I/O (CAL-A10). Sección con nombre accesible «Carga calculada».
+4. **Base de la calculadora:** `baseId` local; `base = entries.find(baseId) ?? entries[0]`, así una base borrada vuelve sola a la vigente. Badge «Vigente» si `base` es `entries[0]`, si no «Histórico» (CAL-A2, A8).
+5. **Base común sin RM** (un registro cargado en modo gimnástico y el ejercicio pasado a común, EJE-A16): la card muestra «— kg» y la calculadora no se muestra. Calcular sobre 0 kg mostraría «0 kg», que es falso.
+6. **Registrar nueva marca (REG-A10):** botón `secondary` a ancho completo («Registrar nuevo RM» / «Registrar nueva marca») que despliega una `Card` con `EntryFields` (fecha = hoy) y Cancelar / Guardar. Guardar usa `useAction` (doble toque → un registro), y el id devuelto pasa a ser la base; el formulario se cierra y se resetea. No espera `synced`.
+7. **`entryFormToInput(gimnastico, values): EntryInputData`** reemplaza a `buildEntryPayload`: texto → input con `NaN` para lo ilegible o el RM obligatorio vacío, así el repositorio informa **todos** los errores en una pasada (como `exerciseFormToInput`, que pasa a usarla). Se corrige 004 tech §1. Errores sin prefijo (`rmKg`, `reps`, `date`, `comment`).
+8. **`EntryFields` suma `lastHint?: 'next' | 'go'`** (deuda de FE-3): en el detalle el comentario es el último campo y Enter guarda.
+9. **Borrar desde el detalle (EJE-A18, parte del detalle):** el tacho abre `ConfirmDialog` («¿Eliminar «{nombre}»?» / «Se borra el ejercicio con todo su historial. No se puede deshacer.» / «Eliminar»); al confirmar, `remove` y vuelta a `/` sin esperar `synced`. FE-5 suma el borrado desde editar.
+10. **Técnica (EJE-A21):** las diez WebP de `design-system/assets/Exercises/` se copian a `src/assets/exercises/` y se resuelven con `import.meta.glob` (URL con hash, caché larga). `IconButton` «Ver técnica del ejercicio» solo si `techniqueImageFor(name)` da algo; `Modal` «Técnica · {nombre}» con `<img loading="lazy" alt="Demostración de {nombre}">`.
+11. **Editar** es un link con aspecto de `IconButton` a `/exercises/{id}/edit` (navegación, no acción).
+12. **Estados:** `undefined` → skeletons (título y card de base); `null` → `EmptyState` «No encontramos ese ejercicio» / «Puede que lo hayas eliminado.» / «Ir a mis ejercicios»; error → banner.
+13. **Estilos nuevos en `app.css`**, solo con tokens: fila superior del detalle, card de base (cifra `display-lg` como en `Card/preview.html`), caja de observación (`message-square` sobre `surface` con borde `line`), encabezado del historial.
+
+### Archivos
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `src/domain/entries.ts`, `src/domain/commands.ts` | `entryFormToInput` (sale `buildEntryPayload`) |
+| `src/hooks/useExercise.ts`, `src/hooks/useRounding.ts` | Suscripción al detalle y preferencia de redondeo |
+| `src/ui/Calculator.tsx`, `src/ui/EntryFields.tsx` | Calculadora; `lastHint` |
+| `src/ui/techniqueImages.ts`, `src/assets/exercises/*.webp` | Asset de técnica por clave |
+| `src/pages/ExerciseDetail.tsx` | Pantalla |
+| `src/app/router.tsx`, `src/styles/app.css` | Ruta real y estilos |
+
+### Criterio → test
+
+| Criterio | Test |
+| --- | --- |
+| EJE-A19 | `ExerciseDetail.test`: link «Ejercicios», acciones, título, badge «Gimnástico», observación y «Genera dolor» |
+| EJE-A20 | `ExerciseDetail.test`: `null` → estado vacío literal con link a `/` |
+| EJE-A21 | `techniqueImages.test` + `ExerciseDetail.test`: botón solo con imagen; modal con título y `alt` |
+| EJE-A18 (detalle) | `ExerciseDetail.test`: confirmar borra y vuelve a `/`; cancelar no borra |
+| REG-A9 | `ExerciseDetail.test`: «Historial» + ayuda; vigente con badge; tocar una fila la marca y cambia la base |
+| REG-A10 | `ExerciseDetail.test`: registrar → nueva base, form cerrado y vacío; doble toque → un registro; errores juntos |
+| CAL-A1 | `ExerciseDetail.test`: gimnástico sin calculadora |
+| CAL-A2, A8 | `ExerciseDetail.test`: «RM base»/«Máximo de reps», «Vigente»/«Histórico», valor, fecha, comentario |
+| CAL-A3..A7, A9 | `Calculator.test`: 80 % por defecto; chip; % libre válido e inválido («—» y error); chip vacía el libre; «exacto» solo si difiere; nivel con palabra; 80 % de 72,5 → 57,5 (exacto 58) |
+| CAL-A5 | `useRounding.test` + `Calculator.test`: persiste y se recupera al remontar; inválido → 2,5 |
+| CAL-A10 | Sin I/O: `Calculator` no recibe repositorios |
+| Suscripción | `useExercise.test`: `undefined` → detalle; `null`; error conserva; cambio de id reinicia |

@@ -262,7 +262,8 @@ _(Hecho. Alta con `EntryFields`, todos los errores en una pasada, navega al deta
 **Archivos:** `src/pages/NewExercise.tsx`, `src/ui/EntryFields.tsx`
 **DoD:** EJE-A9–A11 · navega al detalle **sin esperar** `synced` · doble toque crea uno solo.
 
-### `[ ] FE-4` · Detalle + calculadora + historial (specs 003, 004, 005)
+### `[x] FE-4` · Detalle + calculadora + historial (specs 003, 004, 005)
+_(Hecho. Detalle con base elegible desde el historial, calculadora con redondeo recordado (80 % de 72,5 → 57,5, exacto 58), técnica en modal, borrar con confirmación y registrar marca nueva que pasa a ser la base, con o sin señal. 895 tests en verde (+42), 20 mutaciones atrapadas tras sumar 2 tests y borrar una guarda muerta. Verificado contra emuladores a 320 y 360 px, claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/pages/ExerciseDetail.tsx`, `src/hooks/{useExercise,useRounding}.ts`
 **DoD:** EJE-A19–A21 · REG-A9–A10 · CAL-A1–A10 · redondeo persistido en `localStorage` · tocar historial cambia la base · gimnástico sin calculadora · ejercicio inexistente → estado vacío.
 

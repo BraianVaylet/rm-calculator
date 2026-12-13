@@ -14,6 +14,34 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `FE-4` — Detalle del ejercicio: calculadora e historial
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La pantalla donde vive el producto: abrís el ejercicio, tocás un porcentaje y ves el peso. Se elige otra marca del historial como base, se registra una marca nueva, se ve la técnica y se borra el ejercicio. Todo funciona sin señal.
+
+**Decisiones:**
+- **Base sin RM en un ejercicio común → «— kg» y sin calculadora.** Pasa con un registro cargado en modo gimnástico y el ejercicio pasado a común (EJE-A16). Calcular sobre 0 kg mostraría «0 kg», que es falso. Al revés también: un común pasado a gimnástico conserva su RM, pero la calculadora no se muestra (CAL-A1).
+- **La base es estado local con caída a la vigente.** `entries.find(baseId) ?? entries[0]`: si la base elegida se borra, vuelve sola a la vigente. No va en la URL: es una consulta de momento, no un lugar al que se vuelve.
+- **La marca recién registrada pasa a ser la base aunque tenga fecha vieja** (REG-A10 lo pide así). La card dice «Histórico», que es la verdad.
+- **`entryFormToInput` reemplaza a `buildEntryPayload`, `parseRm` y `parseReps`.** Es el mismo criterio de FE-3 (`NaN` para lo ilegible): todos los errores en una pasada y el repositorio como único validador. **Se corrigió `specs/004-registros/tech.md` §1**, que describía el parseo viejo.
+- **`useKeyedSubscription`**: `useExercises` y `useExercise` comparten el estado atado a su clave (uid, o uid + id), así nunca se ve un cuadro de otra cuenta u otro ejercicio.
+- **Tras borrar no se muestra «No encontramos».** El snapshot `null` llega antes de navegar a la Home; la pantalla lo ignora mientras sale.
+- **Las imágenes de técnica se copian a `src/assets/exercises/`** y se sirven con hash (`import.meta.glob`), con `width`/`height` 900×491 para que el modal no salte.
+- **BackLink de 44 px.** El bundle lo dejaba en ~20 px de alto; `app.css` le da el mínimo táctil (regla 9). Corrige también «Nuevo ejercicio».
+- **Enter en la fecha guarda.** La fecha no lleva «Siguiente»: Enter ahí envía, y el comentario queda opcional. Es el camino corto con una mano; en el celular el selector de fecha no tiene Enter.
+
+**Desvíos:** se sacó una guarda «ya guardado» del formulario de registro que no protegía nada. Al terminar, `busy` vuelve a `null` en el mismo render que cierra el formulario, y mientras tanto el botón en carga no envía; la mutación lo mostró y se probó a mano que el segundo toque nunca llega al submit. EJE-A18 queda hecho desde el detalle; el borrado desde editar es de FE-5.
+
+**Tests:** 895 en verde (+42). Se vieron fallar primero: `entryFormToInput`, `lastHint`, `useExercise` (6), `useRounding` (3), `Calculator` (12), `techniqueImageUrl` (8), la ruta real; el detalle se escribió antes que la pantalla. 20 mutaciones: 17 atrapadas de entrada; dos sobrevivientes sumaron su test (común pasado a gimnástico; «No encontramos» entre el borrado y la navegación) y la tercera llevó a borrar la guarda muerta. Verificado contra emuladores: 360 px oscuro y 320 px claro y oscuro, sin overflow horizontal; cambiar la base recalcula (57,5, exacto 58); modal de técnica; registro **sin red** con teclado real que cierra al instante y sincroniza al volver (77,5 kg en el emulador); gimnástico sin calculadora con error y foco en la fecha; borrar vuelve a la Home y el id borrado muestra el estado vacío.
+
+**Deuda:**
+- Escribir un % personalizado actualiza el disco pero el lector de pantalla no lo anuncia (los chips sí dicen su peso). Un `aria-live` por tecla sería ruidoso: diseñarlo en `REL-1`.
+- Los skeletons del detalle tampoco se anuncian (igual que en la Home): `REL-1`.
+- Sigue sin aviso al salir con cambios sin guardar (decisión de producto, sin tarea).
+
+---
+
 ## 2026-12-12 · `FE-3` — Alta de ejercicio con su primera marca
 
 **Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.

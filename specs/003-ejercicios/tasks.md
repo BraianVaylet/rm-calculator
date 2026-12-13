@@ -1,4 +1,4 @@
-# Tareas 003 — Ejercicios (FE-2: Home · FE-3: Nuevo ejercicio)
+# Tareas 003 — Ejercicios (FE-2: Home · FE-3: Nuevo ejercicio · FE-4: Detalle)
 
 > Pares test → implementación del [`plan.md`](plan.md). Cada tarea: escribir el test, **verlo fallar**, implementar, verlo pasar. Gate al final: `pnpm lint && pnpm typecheck && pnpm test`.
 
@@ -88,3 +88,47 @@
 - [ ] Tests EJE-A9..A11 del plan (incluye sin señal y doble envío) y la ruta real en `router.test`.
 - [ ] Verlos fallar; implementar; verlos pasar.
 - [ ] Navegador contra emuladores: 320 y 360 px, claro y oscuro; crear común y gimnástico; errores; teclado.
+
+---
+
+## FE-4 — Detalle, calculadora e historial
+
+### Foco de revisión
+
+1. **Base histórica borrada** (desde otro dispositivo) → la base vuelve a la vigente sin romper (T11).
+2. **Base común sin RM** → sin calculadora con 0 kg (T11).
+3. **Doble toque en Guardar del registro** → un solo registro (T11).
+4. **% personalizado `0`, `-5`, `201`, `abc`** → error y «—», sin `NaN` en pantalla (T10).
+5. **Redondeo guardado inválido** (`bv-round = 'x'`) → 2,5 (T9).
+
+### T8 · `entryFormToInput` y `lastHint`
+
+**Archivos:** `src/domain/entries.ts` (+ test), `src/domain/commands.ts`, `src/ui/EntryFields.tsx` (+ test), `specs/004-registros/tech.md`
+**Produce:** `entryFormToInput(gimnastico: boolean, values: EntryFormValues): EntryInputData`.
+
+- [ ] Tests contra `prepareEntry`: RM vacío en común → `rmKg` «Ingresá un número mayor a 0» junto con `date` inválida; reps vacías en gimnástico → `null`; reps `2,5` → entero; coma decimal.
+- [ ] Verlos fallar; implementar; `exerciseFormToInput` la usa; borrar `buildEntryPayload` y sus tests; verlos pasar.
+- [ ] `EntryFields` con `lastHint="go"` → el comentario lleva `enterkeyhint="go"`.
+
+### T9 · `useExercise` y `useRounding`
+
+**Archivos:** `src/hooks/useExercise.ts`, `src/hooks/useRounding.ts` (+ tests)
+
+- [ ] Tests de T1 adaptados al detalle (incluye `null`) y de `useRounding` (default, persistencia, inválido).
+- [ ] Verlos fallar; implementar; verlos pasar.
+
+### T10 · `Calculator`
+
+**Archivos:** `src/ui/Calculator.tsx` (+ test)
+**Produce:** `Calculator({ rmKg: number })`.
+
+- [ ] Tests CAL-A3..A7, A9 y CAL-A5 al remontar.
+- [ ] Verlos fallar; implementar; verlos pasar.
+
+### T11 · Pantalla, técnica y ruta
+
+**Archivos:** `src/pages/ExerciseDetail.tsx` (+ test), `src/ui/techniqueImages.ts` (+ test), `src/assets/exercises/`, `src/app/router.tsx`, `src/styles/app.css`
+
+- [ ] Tests EJE-A18..A21, REG-A9, A10, CAL-A1, A2, A8 y la ruta real.
+- [ ] Verlos fallar; implementar; verlos pasar.
+- [ ] Navegador: 320 y 360 px, claro y oscuro; común, gimnástico, técnica, borrar, registrar sin red.

@@ -12,7 +12,7 @@ import { Alert } from '../ui/Alert';
 import { advanceOnEnter } from '../ui/advanceOnEnter';
 import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
-import { type EntryErrors, EntryFields } from '../ui/EntryFields';
+import { EntryFields, entryErrorsFrom } from '../ui/EntryFields';
 import { Check, Field } from '../ui/Field';
 
 /** `/exercises/new` — alta con su primera marca (EJE-A9..A11). */
@@ -20,16 +20,6 @@ export function NewExercise() {
   const { user } = useSession();
   // RequireAuth no deja llegar sin sesión; el chequeo es para el tipo.
   return user ? <NewExerciseScreen user={user} /> : null;
-}
-
-/** Errores del primer registro: el repositorio los manda con prefijo `entry.` (DATA-6). */
-function entryErrors(fields: Record<string, string>): EntryErrors {
-  const errors: EntryErrors = {};
-  for (const key of ['rmKg', 'reps', 'date', 'comment'] as const) {
-    const message = fields[`entry.${key}`];
-    if (message) errors[key] = message;
-  }
-  return errors;
 }
 
 function NewExerciseScreen({ user }: { user: SessionUser }) {
@@ -48,7 +38,7 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
     dolor: false,
     entry: { rm: '', reps: '', date: todayLocal(), comment: '' },
   }));
-  const errors = useMemo(() => entryErrors(action.fields), [action.fields]);
+  const errors = useMemo(() => entryErrorsFrom(action.fields, 'entry.'), [action.fields]);
 
   const set = (patch: Partial<NewExerciseForm>) => setForm((prev) => ({ ...prev, ...patch }));
   const setEntry = (patch: Partial<EntryFormValues>) =>

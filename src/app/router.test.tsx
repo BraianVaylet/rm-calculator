@@ -116,6 +116,16 @@ describe('alta de ejercicio (FE-3)', () => {
   });
 });
 
+describe('detalle de ejercicio (FE-4)', () => {
+  it('/exercises/:id monta la pantalla real', async () => {
+    renderAt('/exercises/no-existe', new FakeAuthService(makeUser()));
+    expect(
+      await screen.findByRole('heading', { name: 'No encontramos ese ejercicio' }),
+    ).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
 describe('404 (FUN-A6)', () => {
   it.each([null, makeUser()])('con texto literal y salida al inicio (sesión: %o)', (user) => {
     renderAt('/no/existe', new FakeAuthService(user));
