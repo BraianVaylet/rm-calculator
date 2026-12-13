@@ -97,8 +97,8 @@ _(Hecho. Proyecto `rm-calculator-bv` en plan **Spark** (sin facturación: no hay
 **Referencia:** `specs/001-identidad/tech.md` §7, constitución Art. IV.5.
 **DoD:** checklist completo anotado en la bitácora (sin valores secretos) · `firebase projects:list` muestra el proyecto.
 
-### `[~] INF-4` · CI/CD en GitHub Actions · P1
-_(En curso. CI en cada PR y en `main`: gate con emuladores, build y tamaño del bundle, y E2E. Dependabot con cooldown de 14 días. Job de deploy por Workload Identity Federation (en `ci.yml` desde SEC-1), salteado hasta que `INF-3` 👤 cargue `FIREBASE_PROJECT_ID`. Falta el primer deploy de `main`. Ver BITACORA.md y `specs/000-fundaciones/inf-4.md`.)_
+### `[x] INF-4` · CI/CD en GitHub Actions · P1
+_(Hecho. CI en cada PR y en `main`: gate con emuladores, build y tamaño del bundle, y E2E. Dependabot con cooldown de 14 días. Deploy por Workload Identity Federation (job de `ci.yml` desde SEC-1), solo `refs/heads/main` de este repo y environment `production`. Primer deploy de `main` (run 49153678355): reglas, índices y hosting en `rm-calculator-bv`, con 4 roles en la cuenta de servicio. Ver BITACORA.md y `specs/000-fundaciones/inf-4.md`.)_
 **Archivos:** `.github/workflows/ci.yml`, `.github/dependabot.yml`
 **Cómo:** en cada PR → lint + typecheck + `pnpm test` con emuladores (Java 21 para el emulador de Firestore) + tamaño de bundle en el resumen. En `main` → `firebase deploy --only firestore:rules,firestore:indexes,hosting` con credencial de servicio como secreto (preferir Workload Identity Federation).
 **Referencia:** `specs/000-fundaciones/tech.md` §10.
@@ -290,6 +290,11 @@ _(Hecho. vite-plugin-pwa 2.0.0 con autoUpdate, `skipWaiting`/`clientsClaim` expl
 **Archivos:** `vite.config.ts` (vite-plugin-pwa, justificar dep), `src/lib/pwaInstall.ts`, `src/ui/InstallButton.tsx`, `public/icons/*`
 **DoD:** OFF-A8 · APA-A7–A11 · `registerType: 'autoUpdate'` (APA-A11) · `navigateFallbackDenylist` incluye `/__/auth/` · diálogo de iOS con los pasos literales · Lighthouse PWA verde.
 
+### `[ ] FE-9` · Reautenticación con Google por redirect en la PWA instalada (spec 002)
+**Objetivo:** borrar la cuenta con Google desde la app instalada. Hoy la reautenticación es solo por popup y en standalone falla con el error genérico (deuda de FE-6 y FE-8).
+**Cómo:** `reauthenticateWithRedirect` en standalone, como el login; al volver, retomar la baja donde quedó.
+**DoD:** borrar la cuenta con Google en la PWA instalada (Android e iOS) · test del retorno del redirect.
+
 ---
 
 # Fase 5 — Calidad y lanzamiento · P1
@@ -306,11 +311,12 @@ _(Hecho. `docs/TRAZABILIDAD.md` generado con `pnpm trace`: 107 criterios: 104 co
 **DoD:** cada criterio `XXX-An` apunta a su test o está declarado manual (`000 tech` §11).
 
 ### `[~] SEC-1` · Auditoría de seguridad
-_(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni medios; Aikido SAST con un solo hallazgo real, el disparador `workflow_run` del deploy, corregido (deploy como job de `ci.yml` y `workflows.repo.test.ts`, 3 mutaciones detectadas); dependencias: ninguna de las señaladas llega al bundle. Reglas revisadas a mano contra R1–R5 (121 tests). Falta, con `INF-3` 👤: revisión de reglas con el MCP `firebase` contra el proyecto real, App Check en enforcement y la condición de atributos de WIF (alertas de presupuesto: no aplican en Spark). Ver BITACORA.md.)_
+_(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni medios; Aikido SAST con un solo hallazgo real, el disparador `workflow_run` del deploy, corregido (deploy como job de `ci.yml` y `workflows.repo.test.ts`, 3 mutaciones detectadas); dependencias: ninguna de las señaladas llega al bundle. Reglas revisadas a mano contra R1–R5 (121 tests). Contra producción: las reglas publicadas son las del repo (MCP `firebase`) y sin credenciales todo devuelve `PERMISSION_DENIED`, collection group incluido. Los scripts de emuladores fijan `--project demo-rm-calculator`. Condición de WIF verificada (`repository`, `repository_id` y `refs/heads/main`). Falta solo App Check en enforcement, tras una semana de métricas. Alertas de presupuesto: no aplican en Spark. Ver BITACORA.md.)_
 **Cómo:** `/security-review` sobre toda la rama · `aikido:scan` del código generado · revisión de reglas con el MCP `firebase` · App Check en enforcement · alertas de presupuesto confirmadas _(no aplican en Spark; ver INF-3)_.
 **DoD:** sin hallazgos altos abiertos · resultado en la bitácora.
 
-### `[ ] REL-1` · Primer deploy a producción
+### `[~] REL-1` · Primer deploy a producción
+_(En curso. Deploy desde CI hecho; `/__/auth/*`, cabeceras y caché verificados en producción. Lighthouse móvil: accesibilidad 100, buenas prácticas 73, SEO 82. Lighthouse encontró la CSP bloqueando el iframe de Auth: `authDomain` corregido a `web.app`. También meta description, `robots.txt` y presupuesto del bundle (360 kB gzip). Falta 👤: URI de redirección OAuth, login y app instalada en Android e iOS, `audit-website` (CLI `squirrel`). Ver `specs/000-fundaciones/rel-1.md` y BITACORA.md.)_
 **DoD:** `firebase deploy` desde CI · login real con Google en Android e iOS (instalada y en navegador) · `audit-website` y Lighthouse contra la URL pública · resultados en la bitácora.
 
 ---

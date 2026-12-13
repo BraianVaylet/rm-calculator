@@ -14,6 +14,79 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `REL-1` — Verificación de producción (parte automática)
+
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares y la URI de OAuth 👤.
+
+Producción revisada con curl, Lighthouse (chrome-devtools) y una carga con throttling. Resultados y checklist en `specs/000-fundaciones/rel-1.md`.
+
+**Hallazgos:**
+- **La CSP bloqueaba el iframe de Auth** (`frame-src`). `authDomain` era `rm-calculator-bv.firebaseapp.com`: lo cargué de `apps:sdkconfig` en INF-3 sin mirar que `inf-5.md` pedía el dominio de la app. Corregido en la variable de repo a `rm-calculator-bv.web.app`. Así, `frame-src 'self'` alcanza y el redirect de Google no depende de almacenamiento de terceros. **Antes del próximo deploy** hay que agregar `https://rm-calculator-bv.web.app/__/auth/handler` al cliente OAuth web 👤; si no, el login con Google falla.
+- **`robots.txt` era `index.html`**, por el rewrite de la SPA. Ahora es un archivo estático en `public/`.
+- Faltaba `meta description`: sale de `BRAND.tagline`.
+
+**Decisiones:**
+- **Presupuesto del bundle: 360 kB gzip** (medido: 341). `bundle-size.mjs` falla en CI si se pasa; verificado bajando el tope a 300 kB, y el script sale con 1.
+- **Sin code splitting.** Un chunk diferido que falte offline es peor que la carga inicial. FCP en frío con Slow 4G y CPU 4×: 3,3 s; con service worker, LCP 0,9 s.
+- **Source maps públicos**, como se aceptó en SEC-1.
+- **`vite.config.ts` sin avisos del loader nativo:** imports con `.ts` y JSON con `with { type: 'json' }`.
+
+**Tests:** 1010, 3 nuevos (`brandHtml.test.ts`), los dos de meta description y `robots.txt` vistos fallar primero.
+
+**Deuda:**
+- `FE-9` (nueva): reautenticación con Google por redirect en la PWA instalada. Venía de FE-6, que pedía sumarla antes de REL-1.
+- `audit-website` necesita la CLI `squirrel`. No la instalo sin pedido: es un binario externo.
+- Lighthouse de las pantallas con sesión: necesita una cuenta de prueba en producción 👤.
+
+---
+
+## 2026-12-13 · `SEC-1` — Revisión contra producción
+
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Falta el enforcement de App Check.
+
+Reglas y acceso anónimo revisados contra `rm-calculator-bv`, en solo lectura.
+
+**Resultado:**
+- **Reglas publicadas = repo.** Las leí con el MCP `firebase`: R1–R5 con 8 `allow` y ninguna regla sobre `{path=**}`. El deploy las publicó desde `firestore.rules` del commit mergeado, sin diferencias con `main`.
+- **Acceso sin credenciales, por la API REST de Firestore:** `users/x`, `users/x/exercises`, `users` y `runQuery` sobre el collection group `entries` devuelven `PERMISSION_DENIED`.
+
+**Hallazgo y corrección:**
+- **Los scripts de emuladores no fijaban el proyecto.** Para leer las reglas, el MCP tuvo que cambiar el proyecto activo de la CLI a `rm-calculator-bv`. En ese lapso, `pnpm test`, `pnpm test:e2e` o `pnpm emulators` habrían levantado los emuladores con el id real. No llega a tocar producción, porque el cliente fuerza `demo-rm-calculator` y no conecta. Pero contradice el Art. V y deja la protección en un solo lugar.
+  - Ahora los tres scripts y el paso de Hosting en CI pasan `--project demo-rm-calculator`.
+  - Un test nuevo en `config.test.ts` lo exige; se vio fallar antes de la corrección.
+- `firebase use --clear` devolvió el proyecto activo a `demo-rm-calculator`. El MCP no acepta `default` como alias para volver.
+
+**Tests:** 1007, uno nuevo.
+
+**Deuda:**
+- ~~Condición de WIF~~: verificada por el autor en Cloud Shell. Es `repository == 'BraianVaylet/rm-calculator' && repository_id == '1493965399' && ref == 'refs/heads/main'`.
+- App Check en enforcement (Firestore y luego Authentication) después de una semana de uso. Antes, en la consola de App Check, mirar las solicitudes «verificadas» contra «no verificadas» y las evaluaciones del mes contra el cupo de 10.000.
+
+---
+
+## 2026-12-13 · `INF-4` — Primer deploy a producción
+
+**Autor:** el autor (Cloud Shell y consola); Claude Opus 5.5 cargó el environment y las variables con `gh`, mergeó con confirmación explícita y verificó · **Estado:** completado.
+
+El PR #3 mergeado a `main` corrió gate, E2E y deploy en verde (run 49153678355). Subieron las reglas, compiladas y publicadas en `cloud.firestore`, los índices y 36 archivos de Hosting.
+
+**Verificación en producción** (`rm-calculator-bv.web.app`):
+- Las cabeceras de INF-5 están tal cual: CSP, COOP `same-origin-allow-popups`, HSTS, `nosniff` y `no-cache` en el HTML.
+- Sin violaciones de CSP en consola. Carga reCAPTCHA Enterprise con la clave del sitio, así que App Check se inicializa.
+- Service worker registrado y controlando la página en Chromium (Playwright). En el navegador integrado de la app de escritorio falla con «unknown error when fetching the script», aunque `/sw.js` responde 200: es una limitación de ese navegador, no del deploy.
+- El bundle se armó con la config real. Quedan referencias a `127.0.0.1` y `demo-rm-calculator` en código muerto de la rama de emuladores, que no se ejecuta.
+
+**Decisiones:**
+- **Cuenta de servicio con 4 roles**: `firebasehosting.admin`, `firebaserules.admin`, `datastore.indexAdmin` y `serviceusage.serviceUsageConsumer`. Alcanzaron para el deploy; no hizo falta `firebase.admin` ni `editor`.
+- **Merge sin esperar el CI del PR #3.** Solo cambiaba docs y `.firebaserc`, y el job `deploy` depende del gate y la E2E que corren en `main`. Si algo fallaba, no se desplegaba.
+
+**Deuda:**
+- Enforcement de App Check en Firestore y Auth, después de ver las métricas de evaluaciones del uso real: `SEC-1`.
+- Revisión de las reglas publicadas con el MCP `firebase`: el MCP tiene como proyecto activo `demo-rm-calculator`, hay que apuntarlo a `prod` en solo lectura. `SEC-1`.
+- Aviso del build: `vite.config.ts` importa `./src/build/hostingHeaders` sin extensión. Es cosmético; va en `REL-1`.
+
+---
+
 ## 2026-12-13 · `INF-3` — Proyecto Firebase real
 
 **Autor:** el autor en la consola; Claude Opus 5.5 guió y verificó en solo lectura · **Estado:** completado. Falta el enforcement de App Check (`SEC-1`) y el pool de WIF (`INF-4` T4).

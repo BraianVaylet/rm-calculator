@@ -1,5 +1,5 @@
 import type { VitePWAOptions } from 'vite-plugin-pwa';
-import { BRAND } from '../domain/brand';
+import { BRAND } from '../domain/brand.ts';
 
 // Config de vite-plugin-pwa (006 tech §4, 007 tech §5). Vive acá y no en
 // vite.config.ts para poder probarla: decisiones en specs/007-apariencia-instalable/plan.md.

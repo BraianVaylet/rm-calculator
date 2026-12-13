@@ -1,17 +1,17 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import firebaseJson from './firebase.json';
-import { globalHeaders, type HostingConfig, withEmulatorOrigins } from './src/build/hostingHeaders';
-import { pwaOptions } from './src/build/pwaOptions';
-import { BRAND } from './src/domain/brand';
+import firebaseJson from './firebase.json' with { type: 'json' };
+import { brandHtml } from './src/build/brandHtml.ts';
+import {
+  globalHeaders,
+  type HostingConfig,
+  withEmulatorOrigins,
+} from './src/build/hostingHeaders.ts';
+import { pwaOptions } from './src/build/pwaOptions.ts';
 
-/** `%BRAND_NAME%` en index.html sale de brand.ts: renombrar (DEC-2) es un solo cambio. */
 function brandName(): Plugin {
-  return {
-    name: 'brand-name',
-    transformIndexHtml: (html) => html.replaceAll('%BRAND_NAME%', BRAND.name),
-  };
+  return { name: 'brand-name', transformIndexHtml: brandHtml };
 }
 
 export default defineConfig({
