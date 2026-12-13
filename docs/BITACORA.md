@@ -16,7 +16,7 @@ Formato: entradas nuevas **arriba**.
 
 ## 2026-12-13 · `REL-1` — Verificación de producción (parte automática)
 
-**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares y la URI de OAuth 👤.
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares 👤. Fix desplegado en el PR #4 (run 49155735647): Lighthouse 100 · 77 · 100 y el iframe de Auth carga desde `web.app`.
 
 Producción revisada con curl, Lighthouse (chrome-devtools) y una carga con throttling. Resultados y checklist en `specs/000-fundaciones/rel-1.md`.
 

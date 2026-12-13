@@ -316,7 +316,7 @@ _(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni med
 **DoD:** sin hallazgos altos abiertos · resultado en la bitácora.
 
 ### `[~] REL-1` · Primer deploy a producción
-_(En curso. Deploy desde CI hecho; `/__/auth/*`, cabeceras y caché verificados en producción. Lighthouse móvil: accesibilidad 100, buenas prácticas 73, SEO 82. Lighthouse encontró la CSP bloqueando el iframe de Auth: `authDomain` corregido a `web.app`. También meta description, `robots.txt` y presupuesto del bundle (360 kB gzip). Falta 👤: URI de redirección OAuth, login y app instalada en Android e iOS, `audit-website` (CLI `squirrel`). Ver `specs/000-fundaciones/rel-1.md` y BITACORA.md.)_
+_(En curso. Deploy desde CI hecho; `/__/auth/*`, cabeceras y caché verificados en producción. Lighthouse móvil tras el fix: accesibilidad 100, buenas prácticas 77, SEO 100. Lighthouse encontró la CSP bloqueando el iframe de Auth: `authDomain` corregido a `web.app` y desplegado. También meta description, `robots.txt` y presupuesto del bundle (360 kB gzip). Falta 👤: login y app instalada en Android e iOS, `audit-website` (CLI `squirrel`), Lighthouse con sesión. Ver `specs/000-fundaciones/rel-1.md` y BITACORA.md.)_
 **DoD:** `firebase deploy` desde CI · login real con Google en Android e iOS (instalada y en navegador) · `audit-website` y Lighthouse contra la URL pública · resultados en la bitácora.
 
 ---
