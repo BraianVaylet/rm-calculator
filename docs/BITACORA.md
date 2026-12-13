@@ -14,6 +14,29 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `INF-4` — Primer deploy a producción
+
+**Autor:** el autor (Cloud Shell y consola); Claude Opus 5.5 cargó el environment y las variables con `gh`, mergeó con confirmación explícita y verificó · **Estado:** completado.
+
+El PR #3 mergeado a `main` corrió gate, E2E y deploy en verde (run 49153678355). Subieron las reglas, compiladas y publicadas en `cloud.firestore`, los índices y 36 archivos de Hosting.
+
+**Verificación en producción** (`rm-calculator-bv.web.app`):
+- Las cabeceras de INF-5 están tal cual: CSP, COOP `same-origin-allow-popups`, HSTS, `nosniff` y `no-cache` en el HTML.
+- Sin violaciones de CSP en consola. Carga reCAPTCHA Enterprise con la clave del sitio, así que App Check se inicializa.
+- Service worker registrado y controlando la página en Chromium (Playwright). En el navegador integrado de la app de escritorio falla con «unknown error when fetching the script», aunque `/sw.js` responde 200: es una limitación de ese navegador, no del deploy.
+- El bundle se armó con la config real. Quedan referencias a `127.0.0.1` y `demo-rm-calculator` en código muerto de la rama de emuladores, que no se ejecuta.
+
+**Decisiones:**
+- **Cuenta de servicio con 4 roles**: `firebasehosting.admin`, `firebaserules.admin`, `datastore.indexAdmin` y `serviceusage.serviceUsageConsumer`. Alcanzaron para el deploy; no hizo falta `firebase.admin` ni `editor`.
+- **Merge sin esperar el CI del PR #3.** Solo cambiaba docs y `.firebaserc`, y el job `deploy` depende del gate y la E2E que corren en `main`. Si algo fallaba, no se desplegaba.
+
+**Deuda:**
+- Enforcement de App Check en Firestore y Auth, después de ver las métricas de evaluaciones del uso real: `SEC-1`.
+- Revisión de las reglas publicadas con el MCP `firebase`: el MCP tiene como proyecto activo `demo-rm-calculator`, hay que apuntarlo a `prod` en solo lectura. `SEC-1`.
+- Aviso del build: `vite.config.ts` importa `./src/build/hostingHeaders` sin extensión. Es cosmético; va en `REL-1`.
+
+---
+
 ## 2026-12-13 · `INF-3` — Proyecto Firebase real
 
 **Autor:** el autor en la consola; Claude Opus 5.5 guió y verificó en solo lectura · **Estado:** completado. Falta el enforcement de App Check (`SEC-1`) y el pool de WIF (`INF-4` T4).
