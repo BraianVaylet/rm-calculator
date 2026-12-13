@@ -26,7 +26,8 @@ export const MAX_BATCH_OPS = 500;
 /** `db` se lee en cada operación: cambia tras el logout (ver FirebaseServices). */
 export type AccountRepositoryDeps = { readonly db: Firestore };
 
-const SCHEMA_VERSION = 1;
+// v2 (DATA-8): ejercicios con `source` y catálogo del profe (009 tech, R3').
+const SCHEMA_VERSION = 2;
 
 // Objeto y no el esquema suelto: así el error de campo sale como `alias`.
 const seedInputSchema = z.object({ alias: aliasSchema });
@@ -64,6 +65,7 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
           for (const seed of defaultSeed(today)) {
             const exercise = doc(exercisesRef(uid));
             tx.set(exercise, {
+              source: 'own',
               name: seed.name,
               gimnastico: false,
               observacion: null,

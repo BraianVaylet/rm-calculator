@@ -48,10 +48,12 @@ describe('AccountRepository sobre Firestore', () => {
     expect(await account.getProfile(uid)).toEqual({ alias: 'Atleta' });
 
     const user = await getDoc(doc(services.db, 'users', uid));
-    expect(user.data()).toMatchObject({ alias: 'Atleta', schemaVersion: 1 });
+    expect(user.data()).toMatchObject({ alias: 'Atleta', schemaVersion: 2 });
 
     const exercises = await exercisesOf(uid);
     expect(exercises.docs.map((d) => d.data().name).sort()).toEqual([...DEFAULT_EXERCISES].sort());
+    // Hasta DATA-11 la precarga sigue en la cuenta del atleta, como ejercicios propios (R4').
+    expect(new Set(exercises.docs.map((d) => d.data().source))).toEqual(new Set(['own']));
     for (const exercise of exercises.docs) {
       expect(exercise.data()).toMatchObject({
         gimnastico: false,

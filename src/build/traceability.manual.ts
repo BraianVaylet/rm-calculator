@@ -51,8 +51,6 @@ export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
   'CAT-A14': 'FE-12',
   'CAT-A15': 'FE-12',
   'CAT-A16': 'FE-12',
-  'CAT-A17': 'DATA-8',
-  'CAT-A18': 'DATA-8',
   'EST-A1': 'FE-14',
   'EST-A2': 'FE-14',
   'EST-A3': 'FE-14',

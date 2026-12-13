@@ -8,12 +8,19 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import firebaserc from '../../.firebaserc?raw';
 import rules from '../../firestore.rules?raw';
 
-// Entorno compartido de los tests de reglas (DATA-3). Cada test arranca con la
-// base vacía y una dueña `alice` con perfil, un ejercicio `ex1` y un registro `en1`.
+// Entorno compartido de los tests de reglas (DATA-3, DATA-8). Cada test arranca con la
+// base vacía y una dueña `alice` con perfil, un ejercicio propio `ex1` y un registro `en1`;
+// la admin `carla` (admins/carla) y un ítem del catálogo `back-sq`.
 
 export const projectId: string = JSON.parse(firebaserc).projects.default;
 export const OWNER = 'alice';
 export const OTHER = 'bob';
+export const ADMIN = 'carla';
+
+export const ADMIN_DOC_PATH = `admins/${ADMIN}`;
+export const CATALOG_PATH = 'catalog';
+export const CATALOG_ID = 'back-sq';
+export const CATALOG_ITEM_PATH = `${CATALOG_PATH}/${CATALOG_ID}`;
 
 export const USER_PATH = `users/${OWNER}`;
 export const EXERCISES_PATH = `users/${OWNER}/exercises`;
@@ -24,15 +31,35 @@ export const ENTRY_PATH = `${ENTRIES_PATH}/en1`;
 export const validUser = () => ({
   alias: 'Atleta',
   createdAt: serverTimestamp(),
-  schemaVersion: 1,
+  schemaVersion: 2,
 });
 
-export const validExercise = () => ({
+/** Ejercicio propio (R4'): la forma de la v1 más `source`. */
+export const validOwnExercise = () => ({
+  source: 'own',
   name: 'Clean',
   gimnastico: false,
   observacion: null,
   dolor: false,
   current: { rmKg: 100, reps: null, date: '2026-06-10' },
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+});
+
+/** Vínculo a un ejercicio del catálogo (R4'): mismo id que `catalog/{id}`, sin datos propios. */
+export const validCatalogLink = () => ({
+  source: 'catalog',
+  current: { rmKg: 100, reps: null, date: '2026-06-10' },
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+});
+
+/** Ejercicio del catálogo (R7). */
+export const validCatalogItem = () => ({
+  name: 'Back SQ',
+  gimnastico: false,
+  observacion: null,
+  deleted: false,
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
 });
@@ -56,8 +83,10 @@ export function setupRulesEnv() {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = modular(ctx);
       await setDoc(doc(db, USER_PATH), validUser());
-      await setDoc(doc(db, EXERCISE_PATH), validExercise());
+      await setDoc(doc(db, EXERCISE_PATH), validOwnExercise());
       await setDoc(doc(db, ENTRY_PATH), validEntry());
+      await setDoc(doc(db, ADMIN_DOC_PATH), {});
+      await setDoc(doc(db, CATALOG_ITEM_PATH), validCatalogItem());
     });
   });
   afterAll(async () => {
@@ -82,6 +111,11 @@ export function dbAs(actor: Actor): Firestore {
 // instancia que aceptan las funciones modulares (doc, getDoc, setDoc…).
 function modular(ctx: RulesTestContext): Firestore {
   return ctx.firestore() as unknown as Firestore;
+}
+
+/** Contexto autenticado como `uid`, o anónimo con `null` (catálogo y admins). */
+export function dbFor(uid: string | null): Firestore {
+  return modular(uid ? env.authenticatedContext(uid) : env.unauthenticatedContext());
 }
 
 /** Prepara datos sin pasar por las reglas. */

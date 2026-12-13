@@ -173,6 +173,8 @@ export function createExercisesRepository(
       clock.remember(entryRef.id, now);
       const batch = writeBatch(services.db);
       batch.set(ref, {
+        // R4': todo lo que crea el atleta es propio (los vínculos llegan en DATA-10).
+        source: 'own',
         ...exercise,
         current: { rmKg: entry.rmKg, reps: entry.reps, date: entry.date },
         createdAt: serverTimestamp(),

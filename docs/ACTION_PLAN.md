@@ -410,7 +410,8 @@ _(Hecho. Buscador `type="search"` con «Borrar búsqueda» de 44 px, estado sin 
 
 ## Bloque D — Catálogo del profe (cadena)
 
-### `[ ] DATA-8` · Modelo y Security Rules del catálogo ⭐
+### `[x] DATA-8` · Modelo y Security Rules del catálogo ⭐
+_(Hecho. R6 `admins`, R7 `catalog`, R4' propio/vínculo con `exists()` solo al crear el vínculo, R3' `schemaVersion: 2`. Tests nuevos `admins`, `catalog` y vínculo en `exercises` (CAT-A17, A18). El adaptador ya escribe `source: 'own'` y `schemaVersion: 2` para que el gate siga verde. 6 mutaciones de reglas detectadas. Gate 1074 tests. Ver BITACORA.md.)_
 **Archivos:** `firestore.rules`, `tests/rules/*.test.ts`, `src/domain/limits.ts`, `src/domain/models.ts`
 **Modelo (detalle en 009 tech):**
 - `admins/{uid}`: solo `get` del propio uid; escritura negada siempre.

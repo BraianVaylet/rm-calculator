@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `DATA-8` — Reglas del catálogo del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Las Security Rules ya conocen al admin (`admins/{uid}`), el catálogo (`catalog/{id}`) y los dos tipos de ejercicio del atleta: propio (`source: 'own'`) y vínculo al catálogo (`source: 'catalog'`, mismo id, solo `current` y fechas). El perfil nuevo lleva `schemaVersion: 2`.
+
+**Decisiones:**
+- **El adaptador cambia ya, no en DATA-10.** Con R4' y R3', lo que escribía la app (sin `source`, `schemaVersion: 1`) quedaba rechazado y los tests de integración se rompían. Para mantener el gate, alta y precarga escriben ahora `source: 'own'` y `schemaVersion: 2`. La precarga sigue en la cuenta del atleta hasta `DATA-11`.
+- **`exists()` solo en dos lugares:** la creación de un vínculo y las escrituras del catálogo (`isAdmin()`). Las lecturas de la Home no pagan lecturas extra.
+- **`update` permite vínculo → propio (Conservar) y niega propio → vínculo.** El destino propio se valida con la forma completa del propio, así que «Conservar» tiene que mandar nombre, modo, observación y dolor en la misma escritura.
+- **Un solo `validName` para propios y catálogo.** Sigue con 60 literal, porque las reglas no importan `limits.ts`. Los tests sí importan `LIMITS`, así que si un número cambia de un solo lado, el gate falla.
+- **Sin campo de autor en el catálogo.** Hay un solo rol con escritura (009 tech §4).
+
+**Desvíos:** el plan nombraba `src/domain/limits.ts` y `models.ts`, pero no hizo falta tocarlos: los límites del catálogo son los mismos del ejercicio, y los modelos nuevos llegan con los puertos (`DATA-9`).
+
+**Tests:** 40 de reglas nuevos o actualizados (1074 en verde). 28 fallaron primero contra las reglas viejas. Se probaron 6 mutaciones y todas se detectaron: sacar `exists()` del vínculo, permitir `delete` en el catálogo, `isAdmin()` siempre verdadero, permitir propio → vínculo, permitir alta con `deleted: true` y dejar `admins` legible para cualquiera. El test de integración de la precarga ahora verifica `schemaVersion: 2` y `source: 'own'`.
+
+**Deuda:**
+- Los datos de producción de la v1 no tienen `source` y no pasarían R4' al modificarse. Se resuelve con el borrado de `REL-2`, que es del autor.
+
+---
+
 ## 2026-12-13 · `FE-11` — Buscar y ordenar en la Home
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.

@@ -65,8 +65,9 @@ describe('users/{uid}: forma del alta', () => {
     await assertFails(create({ ...validUser(), createdAt: Timestamp.fromMillis(0) }));
   });
 
-  it('schemaVersion tiene que ser 1', async () => {
-    await assertFails(create({ ...validUser(), schemaVersion: 2 }));
+  it("schemaVersion tiene que ser 2 (R3', v2)", async () => {
+    await assertFails(create({ ...validUser(), schemaVersion: 1 }));
+    await assertFails(create({ ...validUser(), schemaVersion: 3 }));
   });
 
   it.each([
