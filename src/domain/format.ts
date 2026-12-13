@@ -1,0 +1,28 @@
+// Localización de 000 FUN-A7 y design-system/README.md: coma decimal,
+// hasta 2 decimales, fechas dd/mm/aaaa y "hoy" en fecha local.
+
+const numberFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+
+/** Acepta coma o punto decimal. Vacío o no numérico → `null`. */
+export function parseDecimal(input: string): number | null {
+  const text = input.trim();
+  if (text === '') return null;
+  const value = Number(text.replace(',', '.'));
+  return Number.isFinite(value) ? value : null;
+}
+
+export function formatNumber(value: number): string {
+  return numberFormat.format(value);
+}
+
+/** `YYYY-MM-DD` → `dd/mm/aaaa`, por texto: nunca pasa por `Date` ni por zonas horarias. */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/** Fecha local del dispositivo como `YYYY-MM-DD`. Nunca derivada de UTC. */
+export function todayLocal(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

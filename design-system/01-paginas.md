@@ -57,7 +57,7 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios».
 2. `Alert` si falló la carga.
-3. Mientras `items === null`: tres `Skeleton` de 76px.
+3. Mientras `items === undefined`: tres `Skeleton` de 81px, el alto de `ExerciseRow` con fecha.
 4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio».
 5. Con datos: lista de `ExerciseRow` separadas `space-2.5`, cada una con nombre, flags (`zap` dolor en `danger`, `message-square` observación en `ink-dim`), fecha de la marca y el valor en `font-mono` (kg o reps).
 6. CTA flotante al pie: `ButtonLink` `primary` `lg` a ancho completo sobre un degradado desde `base`, respetando `env(safe-area-inset-bottom)`.

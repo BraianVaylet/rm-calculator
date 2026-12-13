@@ -1,0 +1,31 @@
+import { createContext, type ReactNode, useContext } from 'react';
+import type { PendingTracker } from './pendingTracker';
+import type { AccountRepository, AuthService, ExercisesRepository } from './ports';
+
+// Inyección de implementaciones: reales en la app, fakes en tests (000 tech §1).
+export type Repositories = {
+  auth: AuthService;
+  account: AccountRepository;
+  /** Los ejercicios son del usuario con sesión: la UI pide el repositorio con su uid. */
+  exercises: (uid: string) => ExercisesRepository;
+  /** Escrituras sin confirmar de toda la app (006 tech §3). */
+  pending: PendingTracker;
+};
+
+const RepositoriesContext = createContext<Repositories | null>(null);
+
+export function RepositoriesProvider({
+  value,
+  children,
+}: {
+  value: Repositories;
+  children: ReactNode;
+}) {
+  return <RepositoriesContext value={value}>{children}</RepositoriesContext>;
+}
+
+export function useRepositories(): Repositories {
+  const value = useContext(RepositoriesContext);
+  if (!value) throw new Error('useRepositories necesita un RepositoriesProvider arriba');
+  return value;
+}

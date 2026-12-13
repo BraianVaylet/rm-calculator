@@ -1,0 +1,33 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// TEST-1 (specs/000-fundaciones/test-1.md). Contra el build de producción servido por
+// `vite preview`, con los emuladores que levanta `pnpm test:e2e`.
+const BASE_URL = 'http://127.0.0.1:4173';
+
+export default defineConfig({
+  testDir: 'e2e',
+  // Un emulador compartido; cada test usa su propio usuario.
+  workers: 2,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: BASE_URL,
+    trace: 'retain-on-failure',
+    // El service worker es parte de lo que se prueba (OFF-A8).
+    serviceWorkers: 'allow',
+  },
+  projects: [
+    { name: 'pixel-7', use: { ...devices['Pixel 7'] } },
+    // Viewport y táctil de iPhone sobre Chromium: WebKit en Windows no es Safari (decisión 5).
+    { name: 'iphone', use: { ...devices['iPhone 15'], browserName: 'chromium' } },
+  ],
+  webServer: {
+    command: 'pnpm build && pnpm preview',
+    url: BASE_URL,
+    // Nunca reusar un preview levantado a mano: podría no apuntar a los emuladores.
+    reuseExistingServer: false,
+    timeout: 180_000,
+    env: { VITE_USE_EMULATORS: 'true' },
+  },
+});

@@ -1,0 +1,189 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { AppLayout } from '../app/AppLayout';
+import { ThemeProvider } from '../app/theme';
+import { RepositoriesProvider } from '../data/RepositoriesContext';
+import { BRAND } from '../domain/brand';
+import { AppError } from '../domain/errors';
+import { installPrompt } from '../lib/pwaInstall';
+import { fakeRepositories } from '../test/fakes';
+import { AppHeader } from './AppHeader';
+import { AuthLayout } from './AuthLayout';
+import { ButtonLink } from './ButtonLink';
+import { FullScreenSpinner } from './Spinner';
+
+function inRouter(element: ReactNode, path = '/') {
+  const router = createMemoryRouter([{ path: '*', element }], { initialEntries: [path] });
+  return render(
+    <ThemeProvider>
+      <RouterProvider router={router} />
+    </ThemeProvider>,
+  );
+}
+
+describe('ButtonLink', () => {
+  it('es un link con el aspecto de Button', () => {
+    inRouter(
+      <ButtonLink to="/" variant="secondary">
+        Ir al inicio
+      </ButtonLink>,
+    );
+    const link = screen.getByRole('link', { name: 'Ir al inicio' });
+    expect(link).toHaveAttribute('href', '/');
+    expect(link).toHaveClass('bv-button');
+    expect(link).toHaveAttribute('data-variant', 'secondary');
+  });
+});
+
+describe('FullScreenSpinner', () => {
+  it('anuncia que está cargando (FUN-A3)', () => {
+    render(<FullScreenSpinner />);
+    expect(screen.getByRole('status', { name: 'Cargando' })).toBeInTheDocument();
+  });
+});
+
+describe('AuthLayout', () => {
+  it('logo grande, título, subtítulo, contenido y pie, sin header', () => {
+    inRouter(
+      <AuthLayout title="Iniciá sesión" subtitle={BRAND.tagline} footer={<a href="/x">Creá una</a>}>
+        <form aria-label="Entrar" />
+      </AuthLayout>,
+    );
+    expect(screen.getByRole('img', { name: BRAND.name })).toHaveClass('bv-logo--lg');
+    expect(screen.getByRole('heading', { level: 1, name: 'Iniciá sesión' })).toHaveClass(
+      'bv-auth__title',
+    );
+    expect(screen.getByText(BRAND.tagline)).toHaveClass('bv-auth__subtitle');
+    expect(screen.getByRole('form', { name: 'Entrar' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Creá una' }).closest('.bv-auth__footer'),
+    ).not.toBeNull();
+    expect(screen.queryByRole('banner')).toBeNull();
+  });
+});
+
+describe('AppHeader', () => {
+  it('marca que lleva al inicio y acciones en orden: instalar · color · tema · cuenta (FUN-A2)', () => {
+    inRouter(<AppHeader install={<button type="button">Instalar app</button>} />);
+    const header = screen.getByRole('banner');
+    const brand = within(header).getByRole('link', { name: BRAND.name });
+    expect(brand).toHaveAttribute('href', '/');
+    expect(brand).toHaveClass('bv-header__brand');
+
+    const actions = header.querySelector('.bv-header__actions');
+    const names = [...(actions?.querySelectorAll('button, a') ?? [])].map(
+      (el) => el.getAttribute('aria-label') ?? el.textContent,
+    );
+    expect(names).toEqual([
+      'Instalar app',
+      'Cambiar color de la app',
+      'Usar tema oscuro',
+      'Tu cuenta',
+    ]);
+    expect(within(header).getByRole('link', { name: 'Tu cuenta' })).toHaveAttribute(
+      'href',
+      '/cuenta',
+    );
+  });
+
+  it('sin botón de instalar, arranca por el color', () => {
+    inRouter(<AppHeader />);
+    const actions = screen.getByRole('banner').querySelector('.bv-header__actions');
+    expect(actions?.firstElementChild?.querySelector('button')).toHaveAccessibleName(
+      'Cambiar color de la app',
+    );
+  });
+});
+
+function renderLayout() {
+  const { repositories } = fakeRepositories();
+  const router = createMemoryRouter(
+    [{ element: <AppLayout />, children: [{ path: '/', element: <h1>Tus ejercicios</h1> }] }],
+    { initialEntries: ['/'] },
+  );
+  render(
+    <RepositoriesProvider value={repositories}>
+      <ThemeProvider>
+        <RouterProvider router={router} />
+      </ThemeProvider>
+    </RepositoriesProvider>,
+  );
+  return repositories.pending;
+}
+
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const SYNC_MESSAGE = 'No pudimos guardar un cambio. Revisá los datos y probá de nuevo.';
+
+describe('AppLayout', () => {
+  it('header arriba y la página en la columna principal', () => {
+    renderLayout();
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('bv-main');
+    expect(within(main).getByRole('heading', { name: 'Tus ejercicios' })).toBeInTheDocument();
+  });
+
+  it('el header muestra «Instalar app» primero cuando el navegador ofrece instalar (APA-A7)', () => {
+    renderLayout();
+    const header = screen.getByRole('banner');
+    expect(within(header).queryByRole('button', { name: 'Instalar app' })).toBeNull();
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {},
+      userChoice: new Promise(() => {}),
+    });
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    const actions = within(header).getAllByRole('button');
+    expect(actions[0]).toHaveAccessibleName('Instalar app');
+    act(() => installPrompt.clear());
+  });
+
+  it('aviso de pendientes arriba de la página hasta que se sincroniza la última (OFF-A4)', async () => {
+    const pending = renderLayout();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    const first = deferred();
+    const second = deferred();
+    act(() => {
+      pending.track(first.promise);
+      pending.track(second.promise);
+    });
+    expect(status).toHaveTextContent('Cambios sin sincronizar');
+    const heading = screen.getByRole('heading', { name: 'Tus ejercicios' });
+    expect(status.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await act(async () => first.resolve());
+    expect(status).toHaveTextContent('Cambios sin sincronizar');
+    await act(async () => second.resolve());
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it('un rechazo muestra el banner; «Entendido» lo cierra y otro rechazo lo vuelve a mostrar (OFF-A5)', async () => {
+    const pending = renderLayout();
+    const first = deferred();
+    act(() => pending.track(first.promise));
+    await act(async () => first.reject(new AppError('SYNC_FAILED')));
+    expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    const second = deferred();
+    act(() => pending.track(second.promise));
+    await act(async () => second.reject(new Error('cualquier cosa')));
+    expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
+  });
+});

@@ -55,7 +55,7 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 - **UI en español rioplatense con voseo**; textos literales de las specs (no parafrasear). Números `78,25`, fechas `dd/mm/aaaa`, "hoy" = fecha local.
 - Código y nombres técnicos en inglés como en las specs (`ExercisesRepository`, `rmKg`); comentarios, tests (`describe`/`it`) y commits en español.
 - Biome para lint y formato.
-- Dependencia nueva = justificación en el `plan.md` que la introduce (Art. III).
+- Dependencia nueva = justificación en el `plan.md` que la introduce (Art. III). Versión exacta (sin `^`) y con **al menos dos semanas publicada**: lo impone `minimumReleaseAge` en `pnpm-workspace.yaml`. Si pnpm rechaza una versión, se elige una anterior; nunca se agrega una excepción.
 
 ---
 
@@ -67,9 +67,10 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 | `pnpm emulators` | Auth :9099, Firestore :8080, Hosting :5000, UI :4000 |
 | `pnpm test` | Toda la suite con emuladores (**gate**) |
 | `pnpm test:unit` | Dominio y componentes, sin emuladores |
+| `pnpm test:e2e` | Playwright contra build + preview y emuladores (fuera del gate; antes de mergear) |
 | `pnpm typecheck` / `pnpm lint` | Gate |
 
-_(Se crean en `INF-1`/`INF-2`; hasta entonces no existen.)_
+_(Desde `INF-2`, `pnpm test` envuelve Vitest en `firebase emulators:exec` y corre los proyectos `unit` y `emulator`; `pnpm test:emulator` corre solo el segundo, con los emuladores ya levantados. Los emuladores necesitan **Java 21** en el PATH.)_
 
 ---
 

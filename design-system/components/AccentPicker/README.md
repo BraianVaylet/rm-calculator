@@ -11,4 +11,5 @@ Vive en el header (detrás del ícono `palette`) y persiste en el dispositivo. L
 ## Reglas
 - Las cinco opciones son neón de alta saturación: sólo sirven como **relleno**. La derivación oscurece el acento hasta 4.5:1 para texto (`accent-ink`) y elige siempre tinta oscura para `on-accent`.
 - El tilde del seleccionado no alcanza solo: el borde `ink` de 2px es lo que lo marca en cualquier acento.
+- Cada pastilla mide `size-control-md` (44px), el mínimo táctil. No la achiques (revisado 2026-12-12, ver bitácora de rm-calculator).
 - Cinco, no seis: no agregues un acento sin pasarlo por la verificación de contraste de `accent-ink` en los dos temas.

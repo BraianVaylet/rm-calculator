@@ -89,6 +89,7 @@ Set propio en línea, sin librería externa: `viewBox 24`, `fill: none`, `stroke
 - Tamaños: 14px junto a texto chico, 16–18px en botones, 20px en icon buttons, 36px en `EmptyState`.
 - Un ícono nunca va solo si transporta información: lleva `aria-label` o texto al lado.
 - `barbell` es el ícono de dominio y `zap` significa dolor. Si hace falta uno nuevo, copiá el path de Lucide: comparte exactamente este estilo.
+- **Única excepción: la «G» de Google** en «Continuar con Google» (`src/ui/GoogleButton.tsx`). Va con sus cuatro colores oficiales en hex, sin `currentColor` y a 20px, porque las pautas de marca de Google no permiten recolorearla. Es decorativa (`aria-hidden`): el nombre lo da el texto del botón. Ningún otro ícono ni color de la app puede usar hex (bitácora 2026-12-12, FE-1).
 
 ## Movimiento
 
@@ -109,7 +110,7 @@ Medido con WCAG 2 sobre los valores de este archivo, en los dos temas:
 | `ink-dim` sobre las tres | ≥ 4,9 | ≥ 4,5 | 4,5 |
 | `line-control` sobre las tres | ≥ 3,1 | ≥ 3,1 | 3,0 |
 | `focus` sobre `base` | 19,8 | 19,0 | 3,0 |
-| `accent-ink` sobre `base` (los 5 acentos) | ≥ 4,5 | ≥ 5,9 | 4,5 |
+| `accent-ink` sobre `base`, `surface` y `raised` (los 5 acentos) | ≥ 4,5 | ≥ 4,5 | 4,5 |
 | `on-accent` sobre `accent` (los 5 acentos) | ≥ 4,9 | ≥ 4,9 | 4,5 |
 | `load-N-ink` sobre `surface` y sobre `load-N-soft` | ≥ 4,5 | ≥ 4,5 | 4,5 |
 | `on-load` sobre `load-1`…`load-4` | ≥ 6,5 | ≥ 6,5 | 4,5 |

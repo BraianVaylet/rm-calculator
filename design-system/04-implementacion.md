@@ -106,7 +106,7 @@ export const ACCENTS = [
 
 `applyAccent` escribe cinco propiedades en el `<html>`: `--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft` y `--on-accent`, con la derivación de la sección **Acento**. Dos diferencias con la implementación actual:
 
-- `accent-ink` se busca **iterando** hacia negro (claro) o hacia blanco (oscuro) hasta cruzar 4,5:1 contra `raised` / `surface`, en lugar de un `mix` fijo de 0,30/0,35. Con neones, un mix fijo no alcanza: el verde necesita bajar casi la mitad.
+- `accent-ink` se busca **iterando** hacia negro (claro) o hacia blanco (oscuro) hasta cruzar 4,5:1 contra `raised` en los dos temas (el peor fondo), en lugar de un `mix` fijo de 0,30/0,35. Con neones, un mix fijo no alcanza: el verde necesita bajar casi la mitad.
 - `on-accent` queda en `#0a0a0a` para los cinco; la rama que elegía blanco ya no se usa, pero conviene dejar el cálculo para cuando entre un acento nuevo.
 
 Si se sigue usando `@medano-ui/react`, mantené también la escritura de `--medano-accent-*` apuntando a los mismos valores; si se retira, borrá ese bloque junto con los tres `@import` de medano.

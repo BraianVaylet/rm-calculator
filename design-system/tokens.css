@@ -13,7 +13,7 @@
   --overlay: #0a0a0a99; /* Velo detrás de modal y confirm dialog. */
   --accent: #00d8ff; /* Acento activo, SOLO como relleno o trazo grueso: botón primario, chip de % activo, borde de fila seleccionada, platos del logo. Nunca como texto. Lo sobrescribe en runtime el acento elegido. */
   --accent-strong: #00b5d6; /* Hover/active del relleno de acento. */
-  --accent-ink: #007a90; /* El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre base, surface y raised (5.0:1 y 4.6:1 en claro; 12.0:1 y 11.2:1 en oscuro). */
+  --accent-ink: #007b91; /* El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre raised, el peor fondo de cada tema (4.95:1 sobre base y 4.50:1 sobre raised en claro; 12.0:1 y 10.1:1 en oscuro). */
   --accent-soft: #00d8ff29; /* Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Con texto ink da 17.8:1 en claro y 11.6:1 en oscuro. */
   --on-accent: #0a0a0a; /* Texto e íconos sobre accent. Siempre tinta oscura: los cinco acentos son claros (4.95:1 el peor, el rojo). */
   --accent-cyan: #00d8ff; /* Opción 1 del selector de acento — cian. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */

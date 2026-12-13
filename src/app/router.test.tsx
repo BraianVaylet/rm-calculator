@@ -1,0 +1,192 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { RepositoriesProvider } from '../data/RepositoriesContext';
+import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
+import { safeRedirect } from './guards';
+import { routes } from './router';
+import { SessionProvider } from './session';
+import { ThemeProvider } from './theme';
+
+function renderAt(path: string, auth: FakeAuthService) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <RepositoriesProvider value={fakeRepositories(auth).repositories}>
+      <SessionProvider>
+        <ThemeProvider>
+          <RouterProvider router={router} />
+        </ThemeProvider>
+      </SessionProvider>
+    </RepositoriesProvider>,
+  );
+  return router;
+}
+
+const at = (router: ReturnType<typeof renderAt>) =>
+  router.state.location.pathname + router.state.location.search;
+
+describe('mientras se resuelve la sesión (FUN-A3)', () => {
+  it.each(['/', '/exercises/abc', '/login', '/cuenta'])(
+    '%s muestra solo el spinner de pantalla completa',
+    (path) => {
+      const router = renderAt(path, new FakeAuthService());
+      expect(screen.getByRole('status', { name: 'Cargando' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.queryByRole('banner')).toBeNull();
+      expect(at(router)).toBe(path);
+    },
+  );
+});
+
+describe('rutas privadas sin sesión (FUN-A4)', () => {
+  it.each(['/', '/exercises/new', '/exercises/abc', '/exercises/abc/edit', '/cuenta'])(
+    '%s redirige a /login',
+    (path) => {
+      const router = renderAt(path, new FakeAuthService(null));
+      expect(at(router)).toBe('/login');
+    },
+  );
+
+  it('tras iniciar sesión vuelve al destino recordado, con su query', async () => {
+    const auth = new FakeAuthService();
+    const router = renderAt('/exercises/abc?tab=historial', auth);
+    act(() => auth.emit(null));
+    expect(at(router)).toBe('/login');
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(at(router)).toBe('/exercises/abc?tab=historial'));
+    expect(await screen.findByRole('banner')).toBeInTheDocument();
+  });
+
+  it('sin destino recordado, tras iniciar sesión va a /', async () => {
+    const auth = new FakeAuthService(null);
+    const router = renderAt('/login', auth);
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(at(router)).toBe('/'));
+  });
+
+  it('cerrar sesión estando adentro lleva a /login', () => {
+    const auth = new FakeAuthService(makeUser());
+    const router = renderAt('/cuenta', auth);
+    act(() => auth.emit(null));
+    expect(at(router)).toBe('/login');
+  });
+});
+
+describe('rutas de auth con sesión (FUN-A5)', () => {
+  it.each(['/login', '/register', '/recover'])('%s redirige a /', async (path) => {
+    const router = renderAt(path, new FakeAuthService(makeUser()));
+    await waitFor(() => expect(at(router)).toBe('/'));
+  });
+
+  it('con sesión, una ruta privada muestra el header de la app (FUN-A2)', async () => {
+    renderAt('/', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveClass('bv-main');
+  });
+});
+
+describe('pantallas de identidad (FE-1)', () => {
+  it.each([
+    ['/login', 'Iniciá sesión'],
+    ['/register', 'Creá tu cuenta'],
+    ['/recover', 'Recuperá tu contraseña'],
+  ])('%s monta la pantalla real', async (path, title) => {
+    renderAt(path, new FakeAuthService(null));
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+
+  it('con sesión, / saluda con el alias (IDN-A19)', async () => {
+    renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })));
+    expect(await screen.findByText('Hola, Ana Pérez')).toBeVisible();
+  });
+
+  it('con sesión, / monta la Home real con la cuenta precargada (FE-2)', async () => {
+    renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })));
+    expect(await screen.findByRole('link', { name: /Back SQ/ })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
+describe('alta de ejercicio (FE-3)', () => {
+  it('/exercises/new monta la pantalla real', async () => {
+    renderAt('/exercises/new', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('button', { name: 'Guardar ejercicio' })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
+describe('detalle de ejercicio (FE-4)', () => {
+  it('/exercises/:id monta la pantalla real', async () => {
+    renderAt('/exercises/no-existe', new FakeAuthService(makeUser()));
+    expect(
+      await screen.findByRole('heading', { name: 'No encontramos ese ejercicio' }),
+    ).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
+describe('editar ejercicio (FE-5)', () => {
+  it('/exercises/:id/edit monta la pantalla real', async () => {
+    renderAt('/exercises/no-existe/edit', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('link', { name: 'Volver al ejercicio' })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
+describe('tu cuenta (FE-6)', () => {
+  it('/cuenta monta la pantalla real', async () => {
+    renderAt('/cuenta', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
+describe('404 (FUN-A6)', () => {
+  it.each([null, makeUser()])('con texto literal y salida al inicio (sesión: %o)', (user) => {
+    renderAt('/no/existe', new FakeAuthService(user));
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Esta página no existe' })).toBeVisible();
+    expect(
+      screen.getByText('Capaz el link está mal escrito o la página se movió.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir al inicio' })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('sesión', () => {
+  it('se suscribe una sola vez y se desuscribe al desmontar', () => {
+    const auth = new FakeAuthService(makeUser());
+    const router = createMemoryRouter(routes, { initialEntries: ['/'] });
+    const { unmount } = render(
+      <RepositoriesProvider value={fakeRepositories(auth).repositories}>
+        <SessionProvider>
+          <ThemeProvider>
+            <RouterProvider router={router} />
+          </ThemeProvider>
+        </SessionProvider>
+      </RepositoriesProvider>,
+    );
+    expect(auth.listenerCount).toBe(1);
+    unmount();
+    expect(auth.listenerCount).toBe(0);
+  });
+});
+
+describe('safeRedirect', () => {
+  it.each([
+    [{ from: '/exercises/abc' }, '/exercises/abc'],
+    [{ from: '/cuenta?x=1#y' }, '/cuenta?x=1#y'],
+    [null, '/'],
+    [undefined, '/'],
+    [{}, '/'],
+    [{ from: 42 }, '/'],
+    [{ from: 'https://evil.example' }, '/'],
+    [{ from: '//evil.example' }, '/'],
+    [{ from: '/\\evil.example' }, '/'],
+    [{ from: '/login' }, '/'],
+    [{ from: '/register' }, '/'],
+  ])('%o → %s', (state, expected) => {
+    expect(safeRedirect(state)).toBe(expected);
+  });
+});

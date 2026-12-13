@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import dsBundle from '../../design-system/components/bundle.css?raw';
+import dsTokens from '../../design-system/tokens.css?raw';
+import { deriveAccent, type Theme } from '../domain/accent';
+import app from './app.css?raw';
+import bundle from './bundle.css?raw';
+import tokens from './tokens.css?raw';
+
+/** Variables declaradas en el bloque del tema (`:root, [data-theme="light"]` o `[data-theme="dark"]`). */
+function themeBlock(source: string, theme: Theme): Record<string, string> {
+  const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
+  const selector = theme === 'light' ? ':root, [data-theme="light"]' : '[data-theme="dark"]';
+  const start = css.indexOf(`${selector} {`);
+  const body = css.slice(start, css.indexOf('}', start));
+  return Object.fromEntries(
+    [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]?.trim()]),
+  );
+}
+
+describe('copias del design system', () => {
+  it('los CSS llegan con contenido a los tests (guarda contra comparar vacío con vacío)', () => {
+    for (const css of [dsTokens, dsBundle, tokens, bundle])
+      expect(css.length).toBeGreaterThan(1000);
+  });
+
+  it('src/styles/tokens.css es idéntica a design-system/tokens.css (pnpm sync:ds)', () => {
+    expect(tokens).toBe(dsTokens);
+  });
+
+  it('src/styles/bundle.css es idéntica a design-system/components/bundle.css (pnpm sync:ds)', () => {
+    expect(bundle).toBe(dsBundle);
+  });
+});
+
+describe('tokens.css', () => {
+  it.each(['light', 'dark'] as const)(
+    'el acento por defecto en %s coincide con deriveAccent (lo que pinta el primer paint sin preferencia)',
+    (theme) => {
+      const vars = themeBlock(tokens, theme);
+      const derived = deriveAccent('cyan', theme);
+      expect({
+        accent: vars['--accent'],
+        strong: vars['--accent-strong'],
+        ink: vars['--accent-ink'],
+        soft: vars['--accent-soft'],
+        on: vars['--on-accent'],
+      }).toEqual({
+        accent: derived.accent,
+        strong: derived.accentStrong,
+        ink: derived.accentInk,
+        soft: derived.accentSoft,
+        on: derived.onAccent,
+      });
+    },
+  );
+});
+
+describe('bundle.css', () => {
+  it('el mensaje del campo no suma margen al gap de .bv-field (revisión UI-2)', () => {
+    for (const cls of ['error', 'help']) {
+      const rule = bundle.match(new RegExp(`\\.bv-field__${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+      expect(rule).toMatch(/margin:\s*0/);
+    }
+  });
+
+  it('el spinner dentro de un botón hereda su color, on-accent en el primario (revisión UI-2)', () => {
+    expect(bundle).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
+  });
+
+  it('la pastilla del selector de acento llega al mínimo táctil (decisión UI-3)', () => {
+    const rule = bundle.match(/\.bv-swatch\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/width:\s*var\(--size-control-md\)/);
+    expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
+  });
+
+  it('la opción de Segmented llega al mínimo táctil (decisión UI-2)', () => {
+    const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
+  });
+
+  it('el arco del dial anima 500 ms y no se mueve con movimiento reducido (CAL-A7)', () => {
+    expect(bundle).toMatch(/\.bv-dial__arc\s*\{[^}]*transition:\s*stroke-dashoffset \.5s/);
+    const reduced =
+      bundle.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(reduced).toMatch(/\.bv-dial__arc\s*\{\s*transition:\s*none;?\s*\}/);
+  });
+
+  it('no tiene colores crudos: todo valor de color es un token (Art. II)', () => {
+    const withoutComments = bundle.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(withoutComments.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();
+  });
+});
+
+describe('app.css (adaptaciones propias)', () => {
+  const css = app.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('trae contenido y no tiene colores crudos ni funciones de color', () => {
+    expect(app.length).toBeGreaterThan(200);
+    expect(css.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();
+    expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla|oklch)\(/i);
+  });
+
+  it('no pisa el display del <dialog> cerrado', () => {
+    // Un display sin [open] mostraría el diálogo cerrado.
+    expect(css).not.toMatch(/\.bv-dialog\s*\{[^}]*display\s*:/);
+  });
+
+  it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {
+    expect(css).not.toMatch(/(^|[\s,}])(html|body)\s*\{[^}]*overflow/);
+    expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);
+  });
+
+  it('el panel de acento se ancla a las acciones del header, no al botón', () => {
+    expect(css).toMatch(/\.bv-header__actions\s*\{[^}]*position:\s*relative/);
+    expect(css).not.toMatch(/\.bv-accent-anchor\s*\{/);
+  });
+
+  it('no repite reglas que ya viven en bundle.css', () => {
+    expect(css).not.toMatch(/\.bv-field__(error|help)/);
+    expect(css).not.toMatch(/\.bv-spinner/);
+  });
+});

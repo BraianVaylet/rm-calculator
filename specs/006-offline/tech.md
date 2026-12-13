@@ -28,6 +28,7 @@ PendingTracker
   count() → n
   subscribe(cb(n)) → unsubscribe
   onError(cb(AppError)) → unsubscribe   // al rechazar: AppError recibido o SYNC_FAILED
+  reset()                  // conteo a 0; lo anterior que resuelva o rechace después no cuenta ni avisa (FE-6)
 ```
 
 - Cada `WriteResult.synced` de los repositorios se registra en un único tracker de la app.
@@ -36,13 +37,13 @@ PendingTracker
 ## 4. App shell offline
 
 - Service worker que precachea el build (js, css, html, svg, png, webp, woff2) y responde navegación con `index.html`, **excluyendo** rutas de callback de identidad y de API.
-- Fuente del logo: cache-first con expiración larga (1 año, máx. 20 entradas).
+- Fuentes: van en el precache (son del propio origen); sin caché de runtime (FE-8, 007 plan §4).
 - Actualización automática: la versión nueva se activa sola en cuanto está lista (sin prompt).
 - Los datos del usuario **no** se cachean en el service worker: los maneja la capa de datos (§1).
 
 ## 5. Limpieza
 
-Al cerrar sesión o eliminar la cuenta: cerrar la instancia local de datos y borrar la persistencia local (spec 002 tech §1).
+Al cerrar sesión o eliminar la cuenta: cerrar la instancia local de datos y borrar la persistencia local (spec 002 tech §1), y `reset()` del tracker: las escrituras de la instancia cerrada pueden no resolver nunca y no deben contar para la cuenta siguiente.
 
 ## 6. Tests requeridos
 

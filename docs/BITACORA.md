@@ -14,6 +14,814 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `SEC-1` — Auditoría de seguridad de la rama (parte de código)
+
+**Autor:** Claude Opus 5.5 (auditoría y corrección; la revisión de la rama la hizo un subagente con contexto limpio) · **Estado:** en curso: falta lo que depende de `INF-3` 👤.
+
+Revisión de seguridad de toda la rama, escaneo de Aikido (SAST, secretos y dependencias) y un hallazgo corregido.
+
+**Resultado:**
+- **`/security-review` de la rama: sin hallazgos altos ni medios.** Revisado: reglas R1–R5 (dueño, campos exactos, límites, `request.time`, `createdAt` inmutable, sin consultas entre usuarios), rutas de Firestore, anti-enumeración en login y recuperación, borrado de cuenta y limpieza local, `safeRedirect`, `theme-init.js`, ausencia de sumideros XSS, CSP y cabeceras, denylist `/__/` del service worker, workflows y archivos de config.
+- **Aikido SAST: un hallazgo real, corregido.** El deploy se disparaba con `workflow_run`. Estaba acotado (solo push del mismo repo), pero ahora es un job de `ci.yml` con `needs: [gate, e2e]`, solo en push a `main`. Los otros dos avisos (lectura de archivos en `scripts/bundle-size.mjs` y `scripts/traceability.mjs`) son falsos positivos: scripts locales que leen carpetas propias. El escaneo de IaC no corrió (Checkov no está instalado en el MCP).
+- **Aikido dependencias: 22 avisos, ninguno en el bundle.** `@grpc/grpc-js` y `websocket-driver` entran por las builds de Node del SDK de Firebase (Firestore del navegador usa WebChannel; Realtime Database no se importa); verificado buscando en `dist/assets`. El resto (`cross-spawn`, `undici`, `uuid`, `nanoid`…) es de `firebase-tools`, Vite o Vitest. Las actualiza Dependabot.
+
+**Decisiones:**
+- **Deploy dentro de `ci.yml` en vez de `workflow_run`.** Se va el disparador y la confusión con forks que tengan una rama `main`. Costo: un PR puede editar `ci.yml`, mientras que `workflow_run` siempre usaba la versión de `main`. Por eso la barrera real pasa a ser la condición de atributos del proveedor de WIF (`repository` y `ref == refs/heads/main`; los claims los firma GitHub) más el environment `production` limitado a `main`. Queda como requisito de `INF-4` T4 (`inf-4.md` decisión 4).
+- **Riesgos aceptados.** El registro dice «ese email ya tiene cuenta» (`EMAIL_TAKEN`): es inherente al alta y la spec lo pide; la protección contra enumeración de `INF-3` cubre el resto. Los source maps se publican: el repo es público, no exponen nada nuevo. `style-src 'unsafe-inline'` ya estaba decidido en `000 tech §8`.
+
+**Tests:** `src/build/workflows.repo.test.ts` (4): sin `pull_request_target` ni `workflow_run`, sin `secrets.*`, deploy después del gate y la E2E solo en push a `main`, `id-token: write` solo en el job de deploy. Visto fallar con el `deploy.yml` viejo; 3 mutaciones detectadas (quitar la E2E de `needs`, quitar la condición de `main`, `id-token` a nivel de workflow).
+
+**Deuda:**
+- Con `INF-3` 👤: revisar las reglas desplegadas con el MCP `firebase`, App Check en enforcement en Firestore y Auth, alertas de presupuesto confirmadas, protección contra enumeración activada, condición de atributos de WIF. Ahí se cierra `SEC-1`.
+- Reautenticación con Google para borrar la cuenta: solo por popup, falla en la PWA instalada (sin tarea; no es de seguridad, es de uso).
+
+---
+
+## 2026-12-13 · `TEST-2` — Cada criterio apunta a su test o a su verificación manual
+
+**Autor:** Claude Opus 5.5 (implementación) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Matriz criterio → test generada desde las specs y los tests, y un test del gate que no deja criterios huérfanos.
+
+**Decisiones:**
+- **El test cita el id; no hay tabla a mano.** Una tabla en cada `plan.md` se desincroniza al primer cambio. Los ids se leen de las specs y de los títulos o comentarios de los tests; listas y rangos (`IDN-A9 y A10`, `EJE-A3..A5`) se expanden.
+- **Lo manual se declara en código** (`traceability.manual.ts`, con qué y cuándo), así el gate lo ve. Criterios solo manuales: FUN-A9 (teclado y foco), IDN-A16 y APA-A3.
+- **`docs/TRAZABILIDAD.md` se genera** con `pnpm trace`. El gate no compara el archivo con lo generado: lo que se hace cumplir es la cobertura, no el documento.
+- **El autotest del parser queda fuera del escaneo.** Sus ejemplos usan ids reales y tapaban `FUN-A1`, que no tenía ningún test que lo citara.
+
+**Tests:** 9 nuevos (5 del parser, vistos fallar sobre stubs; 4 de repo). El test de repo se vio fallar quitando una declaración manual y una etiqueta. Había 17 huecos: 16 eran tests que ya cubrían el criterio sin nombrarlo; el de OFF-A6 en registro no existía y se agregó (pasó de entrada, queda como regresión). Gate: 1002 tests.
+
+**Deuda:**
+- `docs/TRAZABILIDAD.md` puede quedar viejo si no se corre `pnpm trace`; si molesta, un check en CI que lo regenere y compare.
+- Las verificaciones manuales (FUN-A8, FUN-A9, IDN-A16, OFF-A9, APA-A3, APA-A10) quedan para cada pantalla y `REL-1`.
+
+---
+
+## 2026-12-13 · `INF-5` — Hosting endurecido
+
+**Autor:** Claude Opus 5.5 (plan, tests y verificación) · **Estado:** completado en la rama `chore/fundaciones`. Queda una verificación en producción (`REL-1`).
+
+`firebase.json` ahora sirve:
+- una CSP estricta con los orígenes que el SDK usa de verdad;
+- las cabeceras de seguridad;
+- una caché por tipo de archivo.
+
+La E2E corre bajo esa misma CSP y falla ante cualquier violación.
+
+**Decisiones:**
+- **Los orígenes se leyeron del SDK instalado**, no de la memoria: `@firebase/auth` carga `apis.google.com/js/api.js` y usa `identitytoolkit` y `securetoken`. App Check usa `content-firebaseappcheck` y reCAPTCHA Enterprise. Enmienda `tech §8`, que pedía `script-src 'self'` a secas: con eso no andan ni Google ni App Check.
+- **URLs exactas para lo que encontró la E2E**, no dominios enteros:
+  - `https://www.google.com/images/cleardot.gif`: sin red, el WebChannel de Firestore prueba la conectividad cargando esa imagen. Pasaría igual en producción;
+  - `https://apis.google.com/js/gen_204`: el ping de uso del script de Google que carga Auth.
+- **`frame-src 'self'` para el iframe de Auth**: exige que `authDomain` sea el mismo dominio que sirve la app. Ya era la decisión para el redirect de Google (`INF-3`); ahora también la impone la CSP.
+- **`Cross-Origin-Opener-Policy: same-origin-allow-popups`**: `same-origin` cortaría el canal con el popup de Google.
+- **Caché: `no-cache` por defecto y excepciones después.** Las rutas reescritas a `index.html` matchean por su path original: sin el default se quedarían con la caché de una hora de Hosting. Para la misma cabecera gana la regla posterior: se verificó en el emulador, y un test fija el orden.
+- **`vite preview` sirve las cabeceras de `firebase.json`**, con los emuladores sumados a `connect-src` y `frame-src`. Así toda la E2E corre bajo la CSP de producción.
+- **`/__/` queda en el rewrite `**`.** Hosting reserva ese espacio y lo atiende antes que los `rewrites`. Excluirlo con un `regex` pediría lookahead, que RE2 no tiene. El emulador no implementa `/__/auth`.
+
+**Desvíos:**
+- El DoD pedía probar el login con Google «en el emulador de Hosting». Se probó con `vite preview` sirviendo las mismas cabeceras, porque en Windows el emulador de Hosting no aplica `headers`: `glob-slasher` convierte `**` en `\**` y ningún `source` matchea. Las cabeceras se chequean en CI, que corre en Linux, con `check-hosting.mjs` contra el emulador. En local se verificó parcheando ese módulo solo para la prueba.
+- `/__/auth/handler` reservado no se puede verificar fuera de producción.
+
+**Tests:** 992 en verde (+15). `hostingHeaders.test` se vio fallar primero con stubs y después por el contenido de `firebase.json`. La E2E pasa de 6 a 8: se sumó el login con Google por el popup del emulador de Auth. Con la guarda de CSP, la E2E falló por tres causas reales:
+- el iframe del emulador de Auth;
+- `cleardot.gif`;
+- `gen_204`.
+
+`check-hosting.mjs` atrapó el orden de reglas invertido.
+
+**Deuda:**
+- En producción (`REL-1`):
+  - que `/__/auth/handler` lo atienda Hosting;
+  - que Google por redirect ande en la PWA instalada bajo la CSP;
+  - que App Check con reCAPTCHA no reporte violaciones (en local App Check está apagado).
+- `style-src 'unsafe-inline'` sigue, como pide la spec. Sacarlo requiere revisar los estilos inline de React.
+
+---
+
+## 2026-12-13 · `INF-4` — CI en GitHub Actions (deploy pendiente de INF-3)
+
+**Autor:** Claude Opus 5.5 (plan, workflows y verificación) · **Estado:** en curso. CI en verde en el PR #1 (gate y E2E); el deploy espera a `INF-3` 👤.
+
+Cada PR y cada push a `main` corren el gate con emuladores, el build con el tamaño del bundle y la E2E. Dependabot actualiza npm y Actions. El deploy de `main` quedó escrito y apagado.
+
+**Decisiones:**
+- **Actions fijadas por SHA**, con el tag en un comentario y al menos dos semanas publicadas, la misma regla que las dependencias. Dependabot las mantiene con el mismo cooldown de 14 días.
+- **Deploy por Workload Identity Federation, sin clave JSON.** Corre por `workflow_run` después de un CI verde en `main`, en el environment `production`. Solo arranca si el run vino de un push a este repo: el filtro `branches: [main]` también matchea un PR de un fork con una rama `main`.
+- **La config del cliente y los ids de WIF son variables de repo, no secretos.** La config pública va al bundle igual, y los ids no dan acceso sin la confianza del lado de GCP. El repo no tiene ningún secreto.
+- **El build de CI apunta a los emuladores** (`VITE_USE_EMULATORS=true`): los PR nunca ven la config real.
+- **El tamaño del bundle se informa sin umbral.** Primera medición: un chunk de 1120 kB (335 kB gzip), casi todo Firebase. El presupuesto y el code splitting se deciden en `REL-1`.
+
+**Desvíos:** el DoD pide «deploy de `main` publicado», pero sin proyecto real (`INF-3` 👤) no hay a dónde deployar. La tarea queda `[~]`.
+
+**Tests:** sin tests unitarios nuevos: son workflows y un script de medición. El script se probó en local contra el build y el YAML se validó con un parser. En el PR #1 el primer run falló por formato: Biome también formatea YAML y nadie corrió `pnpm lint` después de escribir los workflows. Arreglado eso, el gate (1:28) y la E2E (1:15) quedaron en verde.
+
+**Deuda:**
+- 👤 Al cerrar `INF-3`:
+  - crear el pool y el proveedor de WIF, limitado a este repo y a `refs/heads/main`;
+  - crear la cuenta de servicio con los roles de deploy de Firebase;
+  - crear el environment `production` (con revisor, si se quiere);
+  - cargar las variables que lista `deploy.yml`.
+
+  El primer deploy cierra `INF-4`.
+- Proteger `main` en GitHub, exigiendo los checks «Lint, tipos y tests» y «E2E» antes de mergear (👤, configuración del repo).
+
+---
+
+## 2026-12-13 · `TEST-1` — E2E del camino crítico
+
+**Autor:** Claude Opus 5.5 (plan, tests y verificación) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Playwright prueba en un navegador real, contra el build de producción y los emuladores, el criterio de éxito de 000:
+- registro → 11 ejercicios → carga del 85 % en dos toques desde la Home;
+- sin scroll horizontal a 320 y 360 px;
+- modo avión: alta sin red → sincroniza al volver → la app abre sin red con los datos.
+
+**Decisiones:**
+- **Contra `vite build` + `vite preview`**, no contra `vite dev`: así entran el service worker y el precache. El build lleva `VITE_USE_EMULATORS=true` y el `webServer` nunca reusa un preview levantado a mano.
+- **`pnpm test:e2e` queda fuera del gate**: necesita bajar Chromium y hacer un build completo. Se corre antes de mergear y en `REL-1`.
+- **Los dos proyectos en Chromium**: Pixel 7, y el viewport y táctil del iPhone 15. WebKit en Windows no es Safari; la instalación en iPhone sigue siendo manual.
+- **Lo que llegó al servidor se lee con la REST del emulador** (dueño), no por la app. Así «sincronizó» no depende de la caché local.
+- **`navigateFallback` explícito y comentado**: vite-plugin-pwa ya pone `index.html` por defecto, y borrarlo de la config no cambia nada.
+
+**Desvíos:** ninguno respecto del DoD.
+
+**Tests:** 6 E2E (3 por proyecto), dos corridas limpias seguidas. Pasaron al primer intento, así que se vieron fallar con mutaciones en la app. Las 5 quedaron atrapadas:
+- la precarga crea 10 ejercicios;
+- el cálculo del porcentaje está mal;
+- el guardado espera al servidor: sobrevivió al principio, porque el snapshot local cambia el dial igual. Se sumó afirmar que el formulario se cierra;
+- el aviso de pendientes no aparece;
+- `navigateFallback: null`: sobrevivió borrando la línea, por el default del plugin.
+
+Gate: 977 tests.
+
+**Deuda:**
+- Sin CI en GitHub (`000 tech §10`): ni el gate ni la E2E corren en el PR. Lo resuelve `INF-4`.
+- La reautenticación con Google en la PWA instalada sigue sin tarea (ver `FE-8`).
+
+---
+
+## 2026-12-13 · `FE-8` — App instalable y que abre sin red
+
+**Autor:** Claude Opus 5.5 (plan, implementación y verificación) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La app se instala (manifest, íconos, service worker con precache) y abre sin conexión. Botón «Instalar app» en el header: prompt nativo donde existe, pasos de iOS en iPhone/iPad, oculto si ya corre instalada.
+
+**Decisiones:**
+- **`skipWaiting` y `clientsClaim` explícitos.** Con `injectRegister: 'script-defer'` el plugin no los activa (solo con `'auto'`): la versión nueva esperaba a que se cerraran todas las pestañas y rompía APA-A11. Sin recarga forzada: se ve en la próxima navegación.
+- **Colores del manifest `#ffffff`**, el `base` claro de `design-system/`, no el `#F7F8F3` de la spec (gana `design-system/`). Enmienda en `007 spec` APA-A10 y `tech §5`.
+- **Íconos PNG rasterizados una vez y versionados**, sin dependencia de build para rasterizar. Maskable: fondo oscuro de marca a sangre y logo al 80 %. Se regeneran cuando cierre `DEC-2`. Enmienda en `007 tech §4`.
+- **Sin caché de runtime de fuentes**: son del propio origen y entran al precache. Enmienda en `006 tech §4`.
+- **Sin caché de runtime en general**: Cache Storage solo tiene assets estáticos, nunca datos del usuario; el logout no tiene nada que limpiar ahí.
+- **`isStandaloneDisplay` pasa a `src/lib/pwaInstall.ts`** y tolera la falta de `matchMedia` (jsdom y webviews viejos). La comparten el botón y el adaptador de Auth.
+- **El store del prompt se crea al importar el módulo**, antes de montar React: `beforeinstallprompt` llega una sola vez y puede adelantarse al botón.
+- **El build de verificación usa `VITE_USE_EMULATORS=true`.** Sin esa variable un build apunta al proyecto real.
+
+**Desvíos:** el DoD pedía «Lighthouse PWA verde», pero Lighthouse 12 eliminó esa categoría. Se verificaron a mano los criterios de instalabilidad: manifest con nombre, íconos 192/512 y maskable, `start_url`, `display: standalone`, y SW con handler de fetch que controla la página.
+
+**Tests:** 977 en verde (+19). Se vieron fallar primero `pwaInstall` (12), `InstallButton` (5), `pwaOptions` (4) y el cableado en `AppLayout` (1). 18 mutaciones; sobrevivió una (frontera `maxTouchPoints > 1`), que sumó el caso Mac con un punto táctil. Verificado con `vite preview` y emuladores:
+- el SW queda activo y controla desde la primera carga, con 26 entradas en el precache;
+- sin servidor, un link directo a `/cuenta` abre la app;
+- una navegación a `/__/auth/handler` va a la red y no al shell;
+- un `sw.js` nuevo se activa sin quedar en espera, con la página abierta y sin recargarla;
+- con un `beforeinstallprompt` simulado aparece el botón, el clic llama al prompt y el evento queda consumido;
+- el modal de iOS sale con los pasos literales, a 360 px oscuro y 320 px claro, sin overflow.
+
+**Deuda:**
+- La reautenticación con Google para borrar la cuenta sigue siendo solo por popup (deuda de `FE-6`, que apuntaba acá): en la PWA instalada falla con el error genérico. No entró en FE-8. Queda sin tarea; hay que sumarla al plan antes de `REL-1`.
+- El prompt real de Chrome y la instalación en un iPhone no se pudieron probar en el panel. Quedan para la verificación manual de `REL-1`.
+- Nombre y logo siguen siendo provisorios (`DEC-2`). Al cambiar se toca `BRAND` y se regeneran los íconos.
+
+---
+
+## 2026-12-13 · `FE-7` — Estado de sincronización
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Arriba del contenido de toda pantalla con sesión: «Cambios sin sincronizar» con un punto pulsante mientras haya escrituras sin confirmar, y el banner de rechazo con «Entendido».
+
+**Decisiones:**
+- **Los dos en `AppLayout`**, arriba del `<Outlet />`: ninguna pantalla tiene que acordarse. El rechazo va primero porque pide acción.
+- **La región `role="status"` está siempre montada** y vacía sin pendientes: un live region que se monta con el texto adentro no siempre se anuncia. Vacía no ocupa lugar.
+- **El punto usa `--accent` como relleno** (OFF-A4 lo pide; regla 7 lo permite como relleno), `aria-hidden`, y queda quieto con `prefers-reduced-motion`.
+- **«Entendido» en tamaño `md`**, no `sm`: el `sm` mide 36 px, debajo del mínimo táctil.
+- **El banner no mueve el foco**: `role="alert"` ya lo anuncia y robar el foco en medio de otra carga desorienta.
+
+**Desvíos:** no hay diseño de estos dos elementos en `design-system/`; se compusieron con `Alert`, `Button` y tokens.
+
+**Tests:** 958 en verde (+7). Se vieron fallar primero: `SyncStatus` (2), `SyncErrorBanner` (2) y `AppLayout` (2); el de «no roba el foco» es guarda de regresión. 13 mutaciones, todas atrapadas. Verificado contra emuladores: escritura sin red → aviso arriba del contenido (360 px claro y 320 px oscuro, sin overflow, punto latiendo); al volver la red el aviso se va. Rechazo real: renombrar sin red un ejercicio borrado desde «otro dispositivo» (REST del emulador) → al reconectar aparece el banner con el texto literal, el aviso se va y «Entendido» (44 px) lo cierra. Reduced-motion verificado por la regla cargada; el panel del navegador no emula la preferencia.
+
+**Deuda:**
+- El banner dice qué pasó pero no qué cambio fue: el tracker no guarda a qué ejercicio o registro correspondía la escritura. Sin tarea (la spec no lo pide).
+
+---
+
+## 2026-12-13 · `FE-6` — Tu cuenta: cerrar sesión y eliminar cuenta
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD, verificación en navegador y revisión de seguridad) · **Estado:** completado en la rama `chore/fundaciones`; falta verificar a mano la baja con Google en un navegador con popups.
+
+Pantalla «Tu cuenta»: alias y email, cerrar sesión (con confirmación si hay cambios sin sincronizar) y eliminar la cuenta con reautenticación.
+
+**Decisiones:**
+- **`AuthUser.provider` (`'google' | 'password'`)**, derivado de `providerData`; con los dos vinculados gana Google. La pantalla tiene que saber qué reautenticación pedir. Se descartó «probar Google y si falla pedir contraseña»: le abriría un popup de Google a quien entró con email. Cambia `000 tech §2`.
+- **Con email, el modal de contraseña aparece siempre**, no solo ante `requires-recent-login`: tech §2 reautentica antes de borrar para que nunca queden los datos borrados y la identidad viva.
+- **Errores con el modal abierto, dentro del modal**: contraseña mala en el campo (vacío y con foco para reintentar), el resto en un `Alert` interno; el banner de la pantalla queda inerte detrás del `<dialog>`. `REAUTH_REQUIRED` después de reautenticar reabre el modal con email y va al banner con Google, sin bucle de popups.
+- **Sin señal, ni se intenta** (`navigator.onLine` falso → mensaje `NETWORK`).
+- **`PendingTracker.reset()`** como «reset equivalente» de tech §1.4, llamado por la raíz de composición tras cada `clearLocalData`. Las escrituras de la instancia de Firestore terminada pueden no resolver nunca: sin esto la cuenta siguiente vería «Cambios sin sincronizar» y la baja bloqueada sin motivo. Sin recarga completa: offline y sin service worker (FE-8) mostraría la página de error del navegador. Cambia `006 tech §3 y §5`.
+- **Layout compuesto**, porque `01-paginas.md` no tiene esta pantalla: identidad en card (alias `title-lg`, email en `ink-muted`), «Cerrar sesión» secundario a lo ancho y zona de peligro como en «Editar ejercicio».
+- **La contraseña no queda en memoria** al cerrar el modal (revisión de seguridad).
+
+**Desvíos:** la skill `/security-review` no corre sin `origin/HEAD`; la revisión se hizo a mano sobre el diff. Sin hallazgos explotables; una mejora de higiene aplicada (la contraseña de arriba).
+
+**Tests:** 951 en verde (+28). Se vieron fallar primero: `provider` (4), `reset` (2), la composición (1), la pantalla (19), la ruta real y la limpieza de la contraseña. 24 mutaciones: 22 atrapadas de entrada; de las dos sobrevivientes, una era código muerto (se borró) y la otra sumó el test de dos envíos en el mismo tick. Verificado contra emuladores: 360 px oscuro y 320 px claro, sin overflow y botones de 44 px; con una escritura pendiente real el botón de baja queda bloqueado con el texto de espera; logout sin red pide confirmación, vuelve al login, borra la IndexedDB de Firestore y la sesión de Auth, y atrás no muestra datos; al volver a entrar la baja está habilitada (el tracker quedó en 0); contraseña mala en el emulador → error en el campo; la buena borra perfil, ejercicios y la cuenta de Auth.
+
+**Deuda:**
+- La reautenticación con Google es solo por popup: en la PWA instalada o con popups bloqueados falla con el error genérico. Resolver con redirect y retomar la baja al volver (`FE-8`).
+- Si la señal se corta entre la reautenticación y el borrado, `deleteAllData` puede quedar esperando (lee de la caché y el lote no confirma). Aceptado; sin tarea.
+- Tras cerrar sesión, el próximo login vuelve a `/cuenta` (o a la última ruta) por el `from` de la guarda. Menor; sin tarea.
+- El error de contraseña mala dice «Email o contraseña incorrectos.» también en el modal, donde no hay email: es el mensaje único del catálogo (anti-enumeración).
+
+---
+
+## 2026-12-12 · `FE-5` — Editar ejercicio
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Pantalla «Editar ejercicio»: nombre, modo, observación y dolor; historial editable en el lugar con agregar y borrar; zona de peligro para eliminar el ejercicio. Todo anda sin señal.
+
+**Decisiones:**
+- **Textos de la spec sobre los de `01-paginas.md`:** «Guardar observación» y «Agregar RM» / «Agregar marca». La card conserva el título del design system, «Observación y dolor», aunque también tiene la casilla «Ejercicio gimnástico» (EJE-A14).
+- **EJE-A15 por montaje:** cada formulario toma sus valores al montarse con el primer snapshot; los siguientes no lo tocan. Sin comparar valores ni marcar campos «sucios».
+- **«✓ Guardado» dentro del botón**, en un `aria-live` para que se anuncie con el foco ahí. El timer se reinicia si se guarda otra vez y se limpia al salir.
+- **La precarga del RM no usa `formatNumber`:** 1000 se mostraría «1.000» y volvería como 1. `entryToFormValues` escribe la coma a mano.
+- **Un formulario de registro abierto a la vez.** Al cerrar, el foco vuelve al lápiz o a «Agregar»; tras borrar, al título del historial.
+- **Tacho del único registro tocable:** `aria-disabled` y atenuado, pero avisa con el mensaje de `LAST_ENTRY` sin llamar al repositorio (REG-A14).
+- **`EntryForm`, `useRemoveExercise`, `RemoveExerciseDialog` y `ExerciseNotFound` compartidos** con el detalle: la confirmación, la salida a la Home y el «no mostrar No encontramos al borrar» son uno solo.
+- **Botones de guardar a ancho completo** en las cards, por el uso con una mano. Cifra y unidad con espacio duro en el historial.
+
+**Desvíos:** se corrigió `specs/004-registros/tech.md` §5, que todavía pedía tests de `parseRm`/`parseReps` (salieron en FE-4).
+
+**Tests:** 923 en verde (+28). Se vieron fallar primero: `entryToFormValues` (2), `useSavedFlash` (3), la pantalla (20) y la ruta real. 16 mutaciones: 14 atrapadas de entrada; las dos sobrevivientes sumaron su test (el aviso del único registro se va al abrir un formulario; «No encontramos» no aparece al borrar desde editar). Verificado contra emuladores: 360 px claro y 320 px oscuro, sin overflow horizontal; editar el registro de 1000 kg precarga «1000» y guarda 95,5 **sin red**; renombrar sin red muestra «✓ Guardado» 2 s y vuelve; ambos sincronizan al volver la señal; único registro con aviso y sin diálogo; borrar registro con valor y fecha, foco al título; eliminar vuelve a la Home.
+
+**Deuda:**
+- Sigue sin aviso al salir con cambios sin guardar (decisión de producto, sin tarea).
+- El aviso de `LAST_ENTRY` queda hasta abrir un formulario o salir; no se descarta solo.
+
+---
+
+## 2026-12-12 · `FE-4` — Detalle del ejercicio: calculadora e historial
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La pantalla donde vive el producto: abrís el ejercicio, tocás un porcentaje y ves el peso. Se elige otra marca del historial como base, se registra una marca nueva, se ve la técnica y se borra el ejercicio. Todo funciona sin señal.
+
+**Decisiones:**
+- **Base sin RM en un ejercicio común → «— kg» y sin calculadora.** Pasa con un registro cargado en modo gimnástico y el ejercicio pasado a común (EJE-A16). Calcular sobre 0 kg mostraría «0 kg», que es falso. Al revés también: un común pasado a gimnástico conserva su RM, pero la calculadora no se muestra (CAL-A1).
+- **La base es estado local con caída a la vigente.** `entries.find(baseId) ?? entries[0]`: si la base elegida se borra, vuelve sola a la vigente. No va en la URL: es una consulta de momento, no un lugar al que se vuelve.
+- **La marca recién registrada pasa a ser la base aunque tenga fecha vieja** (REG-A10 lo pide así). La card dice «Histórico», que es la verdad.
+- **`entryFormToInput` reemplaza a `buildEntryPayload`, `parseRm` y `parseReps`.** Es el mismo criterio de FE-3 (`NaN` para lo ilegible): todos los errores en una pasada y el repositorio como único validador. **Se corrigió `specs/004-registros/tech.md` §1**, que describía el parseo viejo.
+- **`useKeyedSubscription`**: `useExercises` y `useExercise` comparten el estado atado a su clave (uid, o uid + id), así nunca se ve un cuadro de otra cuenta u otro ejercicio.
+- **Tras borrar no se muestra «No encontramos».** El snapshot `null` llega antes de navegar a la Home; la pantalla lo ignora mientras sale.
+- **Las imágenes de técnica se copian a `src/assets/exercises/`** y se sirven con hash (`import.meta.glob`), con `width`/`height` 900×491 para que el modal no salte.
+- **BackLink de 44 px.** El bundle lo dejaba en ~20 px de alto; `app.css` le da el mínimo táctil (regla 9). Corrige también «Nuevo ejercicio».
+- **Enter en la fecha guarda.** La fecha no lleva «Siguiente»: Enter ahí envía, y el comentario queda opcional. Es el camino corto con una mano; en el celular el selector de fecha no tiene Enter.
+
+**Desvíos:** se sacó una guarda «ya guardado» del formulario de registro que no protegía nada. Al terminar, `busy` vuelve a `null` en el mismo render que cierra el formulario, y mientras tanto el botón en carga no envía; la mutación lo mostró y se probó a mano que el segundo toque nunca llega al submit. EJE-A18 queda hecho desde el detalle; el borrado desde editar es de FE-5.
+
+**Tests:** 895 en verde (+42). Se vieron fallar primero: `entryFormToInput`, `lastHint`, `useExercise` (6), `useRounding` (3), `Calculator` (12), `techniqueImageUrl` (8), la ruta real; el detalle se escribió antes que la pantalla. 20 mutaciones: 17 atrapadas de entrada; dos sobrevivientes sumaron su test (común pasado a gimnástico; «No encontramos» entre el borrado y la navegación) y la tercera llevó a borrar la guarda muerta. Verificado contra emuladores: 360 px oscuro y 320 px claro y oscuro, sin overflow horizontal; cambiar la base recalcula (57,5, exacto 58); modal de técnica; registro **sin red** con teclado real que cierra al instante y sincroniza al volver (77,5 kg en el emulador); gimnástico sin calculadora con error y foco en la fecha; borrar vuelve a la Home y el id borrado muestra el estado vacío.
+
+**Deuda:**
+- Escribir un % personalizado actualiza el disco pero el lector de pantalla no lo anuncia (los chips sí dicen su peso). Un `aria-live` por tecla sería ruidoso: diseñarlo en `REL-1`.
+- Los skeletons del detalle tampoco se anuncian (igual que en la Home): `REL-1`.
+- Sigue sin aviso al salir con cambios sin guardar (decisión de producto, sin tarea).
+
+---
+
+## 2026-12-12 · `FE-3` — Alta de ejercicio con su primera marca
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Pantalla «Nuevo ejercicio»: nombre, modo gimnástico, campos del registro (`EntryFields`, reutilizable en FE-4), observación y dolor. Guarda y aterriza en el detalle al instante, con o sin señal. Cierra también las tres deudas de formularios de FE-1.
+
+**Decisiones:**
+- **El repositorio es el validador.** `create` ya corre `prepareCreate`; la pantalla solo traduce el texto (`exerciseFormToInput`) y muestra los `VALIDATION` que vuelven, con su prefijo `entry.`.
+- **Todos los errores en una sola pasada.** El RM vacío en modo común y el número ilegible viajan como `NaN`, que el esquema rechaza con el mensaje del campo. Con `null`, el «RM obligatorio» de `buildEntry` solo aparecía después de corregir el nombre.
+- **Bloqueo después de crear.** La navegación de React Router es una transición: un toque que cae entre el `create` y el cambio de pantalla creaba un segundo ejercicio. La pantalla queda bloqueada hasta desmontarse, además del ref de envío único.
+- **`useAction<K>` genérico.** `useAuthAction` pasa a ser un alias; el alta usa el mismo envío único.
+- **Enter con «Siguiente» pasa al próximo campo de texto** (`advanceOnEnter`), salteando casillas y botones como el teclado nativo. Aplica al alta, Login y Registro.
+- **«Revisá tu correo» recibe el foco** (`AuthLayout focusTitle`). El divisor de auth usa `var(--text-caption)`.
+- **Casilla sin borde de 44 px** («Genera dolor»). El bundle la dejaba en 41 px, el alto del texto; `app.css` le da el mínimo táctil (regla 9).
+
+**Desvíos:** ninguno respecto de la spec. El placeholder «Ej: 100» queda sin «…» porque es literal de REG-A1.
+
+**Tests:** 853 en verde (+30). Se vieron fallar primero: `exerciseFormToInput` (8), `EntryFields` (5), `advanceOnEnter` (2), `NewExercise` (11) y los de Login, Registro y Recover. El de Registro pasaba por casualidad (el foco al primer error caía justo en el campo siguiente) y se endureció exigiendo que no quede ningún campo marcado. 13 mutaciones atrapadas; la única que sobrevivió (el alta sin `advanceOnEnter`) sumó su test, y ese test mostró que «Siguiente» caía en la casilla. Verificado contra emuladores: 360 px claro y 320 px oscuro, errores juntos con foco al nombre, Enter con teclado real (nombre → RM → fecha), alta **sin red** que navega en 59 ms y sincroniza al volver (92,5 kg en el emulador). También se cerró la deuda de FE-2: una fila tapada por el CTA sube al enfocarla.
+
+**Deuda:**
+- No avisa al salir con cambios sin guardar. Es decisión de producto y no hay tarea: anotarla si se quiere.
+- `EntryFields` fija `enterKeyHint="next"` en el comentario. En FE-4, si es el último campo, necesita `go`/`done`: agregar la prop ahí.
+
+---
+
+## 2026-12-12 · `FE-2` — Home: la lista de ejercicios
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La Home real reemplaza la provisoria: saludo con el alias, lista en orden, skeletons, banner de error, estado vacío y CTA flotante «Nuevo ejercicio».
+
+**Decisiones:**
+- **`useExercises(uid)` ata el estado al uid.** Al cambiar de cuenta sin desmontar vuelve a `undefined` en el mismo render: nunca se ve un cuadro con los ejercicios de la cuenta anterior, ni su error.
+- **Un error no borra la lista.** El banner va arriba y la lista que ya estaba sigue. Si el error llega antes de cualquier dato, solo se ve el banner, sin skeletons que laten para siempre. El texto sale del catálogo de errores.
+- **CTA `fixed`, no `sticky`.** `.bv-cta-bar` del bundle es `sticky`: con dos ejercicios quedaba a mitad de pantalla, y EJE-A8 pide «fijo abajo». `app.css` suma `bv-cta-bar--fixed`: al pie de la columna, `safe-area`, `shadow-pop`, y el degradado no captura toques, así no le roba la última fila. `scroll-padding-bottom` evita que tape una fila enfocada con Tab.
+- **El CTA solo aparece con datos.** Con la lista vacía, la salida es el botón del `EmptyState`: nunca hay dos «Nuevo ejercicio».
+- **Lista semántica** (`<ul>`/`<li>`): el lector anuncia cuántos ejercicios hay.
+
+**Desvíos:**
+- **Skeletons de 81 px, no 76.** La fila del design-system mide 81 (1 + 16 + 25,5 + 19,5 + 16 + 1). Con 76 la lista saltaba 15 px al llegar los datos, y `Skeleton` pide el alto exacto de lo que reemplaza. Se corrigieron tech §6 de la spec 003 y `design-system/01-paginas.md`.
+- **Sin pedir aprobación del plan.** FE-2 era chico y sin decisiones de producto abiertas: se escribió `specs/003-ejercicios/plan.md` y `tasks.md` y se siguió.
+
+**Tests:** 823 en verde (+15). `useExercises` (5) y `Home` (9) se vieron fallar primero; el test del cambio de uid falló contra la primera implementación, que mostraba la lista vieja. 8 mutaciones atrapadas: el filtro por uid en el retorno y en la actualización, skeletons con error, sin CTA, CTA duplicado en el vacío, sin banner, dos skeletons y saludo sin alias. Verificado contra emuladores: 360 px claro y 320 px oscuro con 11 ejercicios, con 2 (CTA al pie) y vacío, sin overflow horizontal, botones de 44 y 48 px, última fila tocable con el scroll al fondo.
+
+**Deuda:**
+- Los skeletons no le dicen nada al lector de pantalla (falta una clase de texto solo para lectores en el bundle). Lo marcaría la auditoría de `REL-1` (Lighthouse y `audit-website`); se resuelve agregando esa clase cuando se sincronice el design-system.
+- `scroll-padding-bottom` no se verificó con teclado en el navegador. Se verifica con la pasada de `web-design-guidelines` de FE-3.
+
+---
+
+## 2026-12-12 · `FE-1` — Pantallas de login, registro y recuperación
+
+**Autor:** Claude Opus 5.5 (implementación inline + verificación en navegador) y un revisor Opus nuevo (revisión final de toda la rama) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Login, registro y recuperación con Google arriba, divisor y formulario; la sesión muestra «Hola, {alias}» y procesa la vuelta del redirect de Google.
+
+**Decisiones:**
+- **El puerto `AuthService` suma `completeGoogleRedirect()`.** Sin esto el error de un redirect se perdía y nadie precargaba la cuenta (deuda de DATA-4).
+- **Todo acceso exitoso precarga la cuenta** (idempotente), no solo el primero. Y si la precarga falló (señal mala), **la sesión la completa sola** la próxima vez que lee el perfil y confirma que no existe, con el alias tipeado si lo hay. Además el registro guarda el alias como `displayName` en Auth, de respaldo. Salió de la revisión final: antes, una precarga fallida dejaba la cuenta vacía y el alias tipeado perdido para siempre.
+- **El perfil se lee del caché primero** y se refresca en segundo plano. `getDoc` va al servidor y con señal mala tarda ~10 s en caer al caché: el arranque en el box quedaba en el spinner.
+- **Tope de 1,5 s para el perfil** (primer acceso, sin caché): pasado eso se entra con el alias provisorio y se corrige cuando llega.
+- **La «G» de Google va a color**, única excepción a la regla 6 (solo tokens). Documentado en `design-system/README.md`; las pautas de Google no permiten recolorearla.
+- **El divisor «o con tu email» es un `<p>`** y no `role="separator"`: los hijos de un separator son presentacionales y el lector no lo leería.
+- **Foco al primer campo con error** al enviar, y links sueltos de auth a 44 px (medían 15–16 px).
+- **Vite en `127.0.0.1` y no `localhost`.** Con `localhost` el iframe del emulador de Auth es de otro sitio, el navegador le particiona el almacenamiento y el resultado del redirect de Google nunca llega (verificado: sin `signInWithIdp` al volver). `localhost:5173` ya no abre la app.
+
+**Desvíos:**
+- 001 tech §2 pedía esperar el perfil antes de entrar; se espera como máximo 1,5 s (requisito duro: señal mala).
+- 001 tech §3–§4 precargaba solo en el primer acceso; ahora en todos y con autocompletado desde la sesión.
+- El esquema de recuperación se llama `resetSchema` (como en tech), no `recoverSchema` (plan).
+- Texto «Olvidé mi contraseña» de la spec; el preview del design-system dice «¿Olvidaste tu contraseña?».
+
+**Tests:** 808 en verde (+79). Todos se vieron fallar antes de implementar. En el navegador apareció un bug que ningún test cubría: bajo StrictMode la primera llamada a `completeGoogleRedirect` consumía el resultado y una guarda de desmontaje lo descartaba. Test de StrictMode RED→GREEN. Mutaciones: 24 de 24 atrapadas. Dos sobrevivieron primero (bandera anti-bucle y `rememberAlias`, que el fake ocultaba porque ponía `displayName` antes de `onChange`); se sumaron tests. Navegador contra emuladores a 320 y 360 px, claro y oscuro: registro con precarga de 11 ejercicios, credenciales malas, email repetido con links, Google por redirect y recuperación sin enumeración.
+
+**Deuda:**
+- **Producción: redirect de Google con `authDomain` ≠ dominio de hosting** pierde el resultado por la misma partición de almacenamiento (y es el flujo de la PWA instalada). Usar el dominio de hosting como `authDomain` → `INF-3`.
+- `refresh(user)` tardío puede revivir una sesión ya cerrada (latente hasta que haya logout) → `FE-6`.
+- Enter en un campo no final envía el formulario; debería pasar al siguiente. Es el patrón de todos los formularios → `FE-3` (primer formulario de la app).
+- Al pasar a «Revisá tu correo» el foco queda en el body → `FE-3`, junto con el anterior.
+- `13px` literal en el divisor; usar `--text-caption` → `FE-3`.
+- Sin toggle «Mostrar contraseña» (lo sugiere la guía de autofill, la spec no lo pide) → decisión de producto, sin tarea.
+
+---
+
+## 2026-12-12 · Revisión de seguridad de la fase de datos (DATA-1..7)
+
+**Autor:** Claude Opus 5.5 (revisión manual; el comando `/security-review` pide `origin/HEAD` y el repo no lo tiene) · **Estado:** sin vulnerabilidades encontradas. Alcance: `firestore.rules`, `src/data/**`, configuración, `index.html`, `public/theme-init.js`, `.env.example`, `.gitignore`, contra `main`.
+
+**Qué se revisó y quedó bien:**
+- **Reglas:** dueño por `request.auth.uid` en las tres colecciones, campos exactos, tipos y límites, `request.time`, `createdAt` inmutable, sin `{path=**}`. Un id de ejercicio con `/` no puede salir de `users/{uid}`: la ruta arranca fija en el uid de la sesión y las reglas lo comprueban.
+- **Auth:** login con mensaje único para email inexistente y clave mala; reset que no revela si el email existe; errores de Firebase siempre como `AppError`.
+- **Secretos:** ninguno en el repo; `.env*`, `service-account*.json` y `*-firebase-adminsdk-*.json` ignorados. La config `VITE_FIREBASE_*` es pública por diseño.
+- **Script anti-parpadeo:** solo acepta valores de una lista cerrada; nada de `innerHTML` ni `eval`.
+- **Logout con dos pestañas abiertas** (probado en el navegador contra emuladores): la caché de Firestore en IndexedDB se borra igual, la otra pestaña queda sin sesión en `/login` y no la recrea.
+
+**Observaciones (no son vulnerabilidades):**
+- **El registro revela si un email ya tiene cuenta** (`EMAIL_TAKEN`, `USE_ORIGINAL_METHOD`). Lo pide la spec 001 y es propio del alta; el login y el reset no lo revelan.
+- **Sin límite de cantidad de documentos por usuario.** Una cuenta puede escribir muchos registros propios (costo, no acceso). Lo mitigan App Check y la alerta de presupuesto de `INF-3`.
+- **Redirect de Google y `authDomain`:** los navegadores que bloquean almacenamiento de terceros pueden romper `signInWithRedirect` si `authDomain` no es el mismo sitio que la app. Confirmar con la guía de Firebase al configurar `INF-3` (p. ej. usar como `authDomain` el dominio de Hosting).
+- **Mapas de fuente en producción** (`build.sourcemap: true`): exponen el código del cliente, que igual es público. Decidir en `REL-*`.
+
+---
+
+## 2026-12-12 · `DATA-7` — Contador de cambios sin sincronizar
+
+**Autor:** Claude Opus 5.5 (tracker, decorador, hook y tests) · **Estado:** completado en la rama `chore/fundaciones`. Con esto cierra la fase de datos (DATA-1..7).
+
+Un único contador de escrituras sin confirmar para toda la app, listo para el aviso «Cambios sin sincronizar», el banner de rechazo, la confirmación de logout y el bloqueo de eliminar cuenta.
+
+**Decisiones:**
+- **El registro lo hace un decorador (`trackWrites`), no las pantallas.** Envuelve el repositorio de ejercicios en la raíz de composición; ninguna pantalla puede olvidarse de llamar a `track`. Lo que falla antes de escribir (validación, `LAST_ENTRY`) no se registra.
+- **El tracker vive en `Repositories.pending`.** Uno por app, inyectado como los puertos; los fakes usan el mismo decorador, así los tests de pantalla ven el mismo comportamiento.
+- **`usePendingWrites` devuelve `{ count, error, dismissError }`.** La spec nombraba el hook sin forma; `error` + `dismissError` cubren el banner con «Entendido» (OFF-A5). `count` usa `useSyncExternalStore`.
+- **Un rechazo que no es `AppError` se avisa como `SYNC_FAILED`**, por si algún adaptador futuro deja pasar un error crudo.
+
+**Tests:** 6 unit del tracker (tabla de 006 tech §6), 3 del decorador sobre el backend en memoria (las 7 escrituras sin red suman 7 y vuelven a 0; validación no registra; lecturas intactas), 2 del hook y 1 de integración con `createFirebaseRepositories`: sin red `count() === 2` y `pending`, con red `count() === 0`, y una segunda app de Firebase (otro «dispositivo») lee el dato sincronizado. Los unit se vieron fallar primero; la integración, escrita después, se validó con mutaciones: 8, todas detectadas.
+
+**Deuda:**
+- Aviso OFF-A4 y banner OFF-A5 en pantalla (con rol de estado): `FE-*`.
+- Confirmación de logout con pendientes y bloqueo de eliminar cuenta (spec 002): `FE-6`.
+- `/security-review` de toda la fase (auth, reglas, datos) antes de mergear a `main`.
+
+---
+
+## 2026-12-12 · `DATA-6` — Ejercicios y registros sobre Firestore, sin red
+
+**Autor:** Claude Opus 5.5 (repositorio, conversores, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.
+
+`ExercisesRepository` ya escribe y observa Firestore y cumple el mismo contrato que el fake en memoria. La app usa los tres adaptadores reales; el provisorio `pending.ts` se borró.
+
+**Decisiones:**
+- **Ninguna escritura espera al servidor.** Cada operación arma un lote, llama a `commit()` sin esperarlo y devuelve `value`; `synced` es esa confirmación y, si el servidor la rechaza, falla con `SYNC_FAILED`. Un `catch` vacío en `synced` evita el aviso de promesa rechazada sin manejar; quien lo espere recibe el rechazo igual.
+- **Las lecturas previas (modo y registros) usan `getDoc`/`getDocs`**, que sin red responden desde la caché. Nada de transacciones fuera de la precarga.
+- **`serverTimestamps: 'estimate'` descartado.** El SDK redondea la estimación al segundo, así que un registro recién cargado (pendiente) quedaba debajo de uno confirmado del mismo segundo. Apareció como un test del contrato que fallaba de a ratos. En su lugar, `pendingClock`: el `createdAt` pendiente es la hora con que esta app lo escribió (o la primera vez que lo ve, si viene de antes de una recarga). Fija entre emisiones, con milisegundos, y se olvida al confirmarse.
+- **El orden de los registros se calcula en el cliente** (`sortEntries`). Ordenar en la consulta por fecha y `createdAt` pediría un índice compuesto, sin ganancia para pocas decenas de registros.
+- **`watchDetail` combina dos observadores** (ejercicio y registros) y recién emite cuando tiene los dos; `pending` es el OR de ambos.
+- **En `remove`, el ejercicio va en el último lote.** Con menos de 500 registros es un solo lote atómico; si se corta, el ejercicio sigue visible y se puede reintentar.
+- **El contrato compara el `createdAt` confirmado** en «updateEntry conserva el createdAt». Mientras el alta está pendiente, el valor local no es el del servidor; comparar uno contra otro no prueba lo que dice el test. Cambio en `src/test/contracts/dataContract.ts`, no en la spec.
+
+**Tests:** el contrato de DATA-1 (19 casos) contra los emuladores con las reglas reales, más 3 de integración propios (sin huérfanos tras `remove`, rechazo del servidor → `SYNC_FAILED`, errores como `AppError`) y 2 sin red con `disableNetwork` (alta y registro sin señal, `pending`, `synced` recién al volver, `createdAt` fijo mientras está pendiente). Unit: 4 de conversores, 4 del reloj de pendientes, 2 del tamaño de lote de `remove`. Todos se vieron fallar primero. 14 mutaciones detectadas. Las que sobrevivieron en el camino (tamaño de lote, `estimate`, la rama de reserva del reloj) llevaron a los tests unit y al test de `createdAt` fijo.
+
+**Deuda:**
+- Un `remove` sin red borra los registros que haya en la caché. Si el detalle nunca se abrió en ese dispositivo, pueden quedar registros huérfanos en el servidor (invisibles, pero ocupan). Por eso borrar se ofrece desde el detalle, que mantiene los registros en caché (`FE-4`). Una limpieza de huérfanos quedaría para el backlog.
+- Dos dispositivos cargando registros del mismo ejercicio sin red: gana el último en llegar (004 tech §2), y `current` puede no reflejar el registro más nuevo hasta la próxima edición. Aceptado por spec.
+- Registrar cada `synced` en el rastreador de pendientes: `DATA-7`.
+- `/security-review` antes de mergear a `main`.
+
+---
+
+## 2026-12-12 · `DATA-5` — Cuenta sobre Firestore: precarga y borrado
+
+**Autor:** Claude Opus 5.5 (repositorio, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.
+
+`AccountRepository` ya escribe en Firestore: precarga de la cuenta nueva, lectura del perfil y borrado de todos los datos. La app lo usa; ejercicios sigue provisorio hasta DATA-6.
+
+**Decisiones:**
+- **`deleteAllData` no borra la identidad.** El DoD decía «luego `user.delete()` con `REAUTH_REQUIRED`», pero eso ya es `AuthService.deleteAccount` (DATA-4) y 002 tech §2 lo orquesta en la pantalla: reautenticar → borrar datos → borrar identidad. Así cada puerto hace una cosa.
+- **Se borra hijos → padres** (registros, ejercicios, perfil). Si se corta a mitad no quedan registros colgando de un ejercicio borrado, y reintentar termina el trabajo.
+- **Lotes de ≤ 500 aunque Firestore ya no lo exija.** El límite de 500 escrituras por lote se levantó en la plataforma y el emulador acepta más; se mantiene por spec y para no depender de eso. Como el emulador no lo deja ver, el tamaño y el orden se prueban con Firestore simulado.
+- **Errores de Firestore → `AppError`**: `unavailable`/`deadline-exceeded` son `NETWORK`; el resto (reglas incluidas) es `ERROR`.
+- **El alias se valida antes de la transacción** y el error sale en `fields.alias`.
+
+**Tests:** 7 de integración contra el emulador con las reglas reales: precarga completa, dos llamadas en paralelo → una sola precarga, alias inválido sin escrituras, borrado de 521 registros, otra persona intacta, error mapeado. Más 3 unit del borrado (tamaño de lote y orden) y 8 del mapeo. La integración y el mapeo se vieron fallar primero. 6 mutaciones: el primer intento dejó vivas dos (tamaño de lote y orden, invisibles en el emulador); con los tests unit, las 6 detectadas. En el navegador, con caché persistente multi-pestaña: precarga 454 ms, «ya existe» 55 ms.
+
+**Desvíos:** el contrato de datos (`runDataContract`) no corre todavía contra Firebase: sus casos de cuenta verifican con `watchList`, que llega en DATA-6. Hasta entonces la integración lee Firestore directo.
+
+**Deuda:**
+- Dos precargas en paralelo tardan ~4,7 s (la segunda transacción choca, 409, y reintenta con espera). Correcto, pero lento: la guarda contra el doble toque de `useAuthAction` (FE-1) evita ese caso.
+- Correr el contrato completo contra Firebase: `DATA-6`.
+- `/security-review` antes de mergear a `main`.
+
+---
+
+## 2026-12-12 · `DATA-4` — Login sobre Firebase Auth
+
+**Autor:** Claude Opus 5.5 (servicio, mapeo de errores, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main`.
+
+El puerto `AuthService` ya habla con Firebase Auth: email y contraseña, Google, recuperación, reautenticación, cierre de sesión y baja. `main.tsx` usa el servicio real; cuenta y ejercicios siguen provisorios hasta DATA-5/6.
+
+**Decisiones:**
+- **Cancelar Google devuelve `null`, no `CANCELLED`.** Lo dice el puerto y el DoD; 001 tech §4 hablaba de `CANCELLED` que «la UI ignora». Mismo efecto, menos casos en la UI. En la reautenticación (que no devuelve nada) sí sale `CANCELLED`.
+- **«Usuario no encontrado» y «contraseña mala» se mapean al mismo `BAD_CREDENTIALS`**, también los códigos viejos (`auth/wrong-password`, `auth/user-not-found`) que el emulador sigue usando cuando la protección contra enumeración está apagada.
+- **`auth/weak-password` y `auth/invalid-email` son `VALIDATION` con error de campo**, con los mismos textos de los esquemas Zod (`VALIDATION_MESSAGES` ahora se exporta).
+- **El logout borra los datos locales aunque falle el cierre remoto** (`finally`). La baja, en cambio, borra lo local solo si la cuenta se borró: con `REAUTH_REQUIRED` la persona sigue adentro.
+- **`db` es un getter en `FirebaseServices`.** `clearLocalData()` hace `terminate` + `clearIndexedDbPersistence` y crea una instancia nueva para el próximo login sin recargar. Consecuencia para DATA-5/6: los adaptadores leen `services.db` en cada operación, nunca lo guardan.
+- **La detección de «app instalada» vive en la raíz de composición** (`display-mode: standalone` o `navigator.standalone` de iOS) y se inyecta; el servicio no toca `window`.
+- **El alias no se guarda en Auth** (`updateProfile`): va al perfil de Firestore con `ensureSeeded`, que orquesta la sesión (FE-1).
+
+**Tests:** 42 unit (tabla de códigos → `AppError`; flujos de Google con `firebase/auth` simulado: popup, redirect en standalone, popup bloqueado, tres códigos de cancelación; orden logout → borrado) y 8 de integración contra el emulador (verificación y reset vía el endpoint `oobCodes`, mismo mensaje para clave mala y email inexistente, `onChange`, reautenticación, baja, instancia de Firestore nueva tras el logout). Los unit se vieron fallar primero por el módulo inexistente; la integración se escribió junto con `clearLocalData`, así que se validó con mutaciones: 9, todas detectadas. En el navegador: registro real contra el emulador, email de verificación emitido, y tras el logout desaparece `firestore/[DEFAULT]/demo-rm-calculator/main` de IndexedDB.
+
+**Deuda:**
+- Errores del resultado del redirect de Google (p. ej. `USE_ORIGINAL_METHOD` al volver): nadie llama `getRedirectResult` todavía. Lo resuelve el contexto de sesión en `FE-1`.
+- `ensureSeeded` tras registro y primer login con Google: orquestación en `FE-1`, repositorio en `DATA-5`.
+- Activar «una cuenta por email» y la protección contra enumeración en el proyecto real, y plantillas de email en español: consola de Firebase, `INF-3` 👤.
+- `/security-review` antes de mergear a `main`.
+
+---
+
+## 2026-12-12 · `DATA-3` — Security Rules de Firestore
+
+**Autor:** Claude Opus 5.5 (reglas, tests y mutaciones) · **Estado:** completado en la rama `chore/fundaciones`; falta `/security-review` antes de mergear a `main` (CLAUDE.md).
+
+Reemplaza el deny-all de INF-2 por R1–R5: cada usuario lee y escribe solo lo suyo, con forma, tipos y límites verificados en el servidor.
+
+**Decisiones:**
+- **La fecha se valida completa en las reglas.** Regex de formato más días por mes y años bisiestos (regla del siglo incluida) calculados en la regla. 004 tech §3 preveía caer a rangos 01–12/01–31 si no se podía; no hizo falta.
+- **Una sola función de forma por documento para alta y modificación.** La modificación valida el documento resultante completo y agrega «`createdAt` igual al anterior». Así no se pueden agregar ni borrar campos (`deleteField`) al editar.
+- **Toda modificación de ejercicio lleva `updatedAt = request.time`.** Una escritura que no lo toca se rechaza. Los adaptadores (DATA-6) tienen que incluir `serverTimestamp()` en cada update, también en el lote de `addEntry`.
+- **El perfil no se puede listar ni editar**: `get` y `delete` de la dueña, `create` con forma exacta. Editar el alias queda fuera de alcance (R3).
+- **Sin reglas sobre `{path=**}`**: las consultas collection group quedan negadas por defecto (R2), con test.
+- **Los límites están literales en las reglas** (Rules no importa módulos) y los tests los leen de `src/domain/limits.ts`. Si un límite cambia en un solo lado, el gate falla.
+- **Un `setDoc` sobre un documento existente es una modificación**, y la regla de `createdAt` inmutable lo rechaza. Los adaptadores crean con id nuevo; nunca «crean» encima.
+
+**Desvíos:**
+- **El test de integración de DATA-2 leía el perfil propio esperando `permission-denied`**, que solo valía con deny-all. Ahora lee el perfil de otro usuario.
+
+**Tests:** 121 de reglas (más 1 de entorno). Matriz dueña / otro usuario / anónimo × get / list / create / update / delete para users, exercises y entries. Tablas de límites con máximo que pasa y máximo + 1 que falla. Campos extra y faltantes, tipos, `request.time`, `createdAt` inmutable, 15 fechas (bisiestos, 31 de abril, mes 13, formatos cortos) y collection group. Contra el deny-all fallaron primero los 34 casos que esperan éxito. 14 mutaciones de las reglas, todas detectadas: cualquier usuario como dueño, `createdAt` mutable en ejercicio y registro, sin días por mes, bisiesto sin regla del siglo, solo `hasOnly`, perfil editable, collection group abierto, rmKg 0, nombre de espacios, alias sin patrón, `updatedAt` libre, reps con decimales y comentario sin tope.
+
+**Deuda:**
+- `/security-review` antes de mergear a `main`.
+- Desplegar las reglas al proyecto real → INF-3 / REL (requiere pedido explícito).
+
+
+## 2026-12-12 · `DATA-2` — Inicialización de Firebase
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en el navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La app ya sabe inicializar Firebase: contra los emuladores en desarrollo y tests, contra el proyecto real con App Check en producción, con la caché offline persistente de la spec 006.
+
+**Decisiones:**
+- **Con emuladores, el proyecto es siempre `demo-rm-calculator`**, aunque `.env.local` traiga el id real. Así un `.env.local` de producción con `VITE_USE_EMULATORS=true` no puede mezclar entornos (Art. V).
+- **Sin `VITE_USE_EMULATORS`, decide el modo de Vite:** emuladores en dev y tests, producción en el build. Un clon nuevo arranca sin crear `.env.local`. Un valor que no sea `true`/`false` falla en lugar de adivinar.
+- **En producción la clave de App Check es obligatoria**, igual que las cinco variables del SDK. El error nombra todas las que faltan y apunta a `.env.example`.
+- **Configuración pura separada de la inicialización.** `parseFirebaseEnv` se testea sin SDK; `initFirebase` recibe su resultado. `getFirebase()` lee `import.meta.env` una sola vez.
+- **Puertos de los emuladores en `config.ts` con test de paridad contra `firebase.json`.** Si alguien cambia un puerto en un solo lugar, falla el gate.
+- **Caché `memory` solo para los tests en Node.** La app usa `persistentLocalCache` con `persistentMultipleTabManager`.
+
+**Desvíos:**
+- **`main.tsx` todavía no inicializa Firebase.** Sin adaptadores no hay quién use los servicios, y cargarlos sumaría el SDK al bundle sin función. El «la app arranca contra emuladores» del DoD se verificó con un enganche temporal (no commiteado). El enganche real llega con DATA-4, junto con el primer adaptador.
+
+**Tests:** 10 nuevos. 8 de configuración (paridad con `.firebaserc` y `firebase.json`, default por modo, emuladores ignoran el proyecto real, opciones de producción, variables faltantes nombradas, valor inválido) y 2 de integración contra emuladores (proyecto demo; alta en el emulador de Auth y `permission-denied` de las reglas locales). Se vieron fallar primero. Mutaciones: quitar `connectFirestoreEmulator` o `connectAuthEmulator` hace fallar la integración.
+
+**Verificación en el navegador:** con los emuladores levantados, alta de usuario y lectura negada; IndexedDB `firestore/[DEFAULT]/demo-rm-calculator/main` creada; dos pestañas usando la caché a la vez sin error; todo el tráfico a 127.0.0.1.
+
+**Deuda:**
+- Enganchar `getFirebase()` en `main.tsx` cuando exista el primer adaptador → DATA-4.
+- El impacto del SDK en el bundle se mide cuando entre al bundle → INF-4 / REL.
+
+
+## 2026-12-12 · `INF-2` — Emuladores de Firebase y tests contra ellos
+
+**Autor:** Claude Opus 5.5 (configuración y tests); el autor instaló Java 21 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Firebase corre local con el proyecto `demo-rm-calculator`, reglas deny-all, y `pnpm test` corre la suite entera dentro de los emuladores.
+
+**Decisiones:**
+- **Java 21 LTS (Temurin).** Es el mínimo de los emuladores y la versión que nombra su documentación. Queda primero en el PATH del sistema, por delante del Java 8 que sigue instalado.
+- **Scripts de instalación de terceros denegados** (`allowBuilds` en `pnpm-workspace.yaml`): `@firebase/util` (autoinit de App Hosting, no se usa), `protobufjs` (chequeo de versiones) y `re2` (binding nativo opcional). Los emuladores y los tests andan sin ellos. pnpm 11 exige decidirlo explícitamente.
+- **`@firebase/rules-unit-testing` entra en INF-2, no en DATA-3.** El DoD de INF-2 pide un test de reglas.
+- **Proyecto `emulator` sin paralelismo entre archivos.** Todos comparten un emulador; `clearFirestore` antes de cada test.
+- **El test de reglas también verifica que el proyecto sea `demo-`.** Si alguien cambia `.firebaserc` a un proyecto real, el gate falla (Art. V).
+- **Reglas y `.firebaserc` se importan con `?raw`.** El proyecto no tiene `@types/node` y no hace falta sumarlo para leer dos archivos.
+
+**Desvíos:**
+- **Versiones más viejas que las del plan:** firebase-tools 15.37.0 (no 15.39.0) y firebase 13.4.0 (no 13.5.0). Las del plan tenían menos de dos semanas; `minimumReleaseAge` las rechaza. Actualizado `specs/000-fundaciones/plan.md`.
+- **Corrección a la entrada de DATA-1:** la deuda del adaptador de ejercicios es de DATA-6 y la de la precarga de DATA-5. Decía DATA-4, que es AuthService.
+
+**Tests:** 4 nuevos en el proyecto `emulator`: proyecto `demo-`, lectura anónima negada, lectura y escritura del dueño negadas. 487 en total. Se vio fallar el de lectura del dueño con una regla que la permite.
+
+**Deuda:**
+- La app de Claude heredó el PATH viejo: hasta reiniciarla, su shell y la config `emulators` de `.claude/launch.json` encuentran Java 8. En una terminal nueva anda.
+- Cabeceras de hosting (CSP, caché, `no-cache` de `theme-init.js`) → INF-3.
+- Reglas reales R1–R5 → DATA-3.
+
+
+## 2026-12-12 · `DATA-1` — Contratos de datos, fake en memoria y test de contrato
+
+**Autor:** Claude Opus 5.5 (diseño, implementación y tests) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Quedan definidos los puertos de cuenta y ejercicios, un backend en memoria que los cumple y un test de contrato que va a correr igual contra los adaptadores de Firebase.
+
+**Decisiones:**
+- **Las escrituras devuelven `Promise<WriteResult>`, no `WriteResult` directo.** `addEntry` y compañía leen el ejercicio antes de escribir (004 tech §2). La promesa resuelve cuando la escritura quedó aplicada en el dispositivo, también sin señal (de la caché). La espera del servidor es `synced`. Errores de validación y `LAST_ENTRY` rechazan la promesa externa, antes de escribir.
+- **`exercises` se inyecta como fábrica por uid** (`exercises(uid)`). El puerto no recibe uid en cada método (000 §2); el repositorio se arma para el usuario con sesión.
+- **La validación de las escrituras vive en el dominio** (`prepareCreate`, `prepareEntry`, `prepareName`, `prepareMeta`). El fake y el adaptador real normalizan y validan con el mismo código. Sin esto, el fake podría aceptar lo que Firestore rechaza.
+- **Errores del primer registro con prefijo `entry.`** en `create` (`entry.rmKg`, `entry.date`), vengan de Zod o de `buildEntry`. En `addEntry`/`updateEntry` van sin prefijo. El formulario de alta tiene que mapearlos así (FE-3).
+- **El fake simula la red** (`setOnline`). Sin señal aplica la escritura, emite `pending: true` y deja `synced` esperando; al volver la señal confirma y re-emite. `ensureSeeded` y `deleteAllData` rechazan con `NETWORK` sin señal.
+- **`createExerciseSchema` agregado al dominio.** 003 tech §4 lo nombra y no existía.
+- **`pendingAuth` pasa a `pending.ts` con los tres repositorios provisorios.** La sesión nunca se abre, así que los de datos no se usan.
+
+**Desvíos:**
+- **`updateMeta` exige los tres campos.** 003 tech §4 describe defaults para campos omitidos (gimnástico omitido mantiene el actual). `exerciseMetaSchema` (DOM) ya los pedía obligatorios, y EJE-A14 guarda los tres juntos siempre. Se mantiene el esquema; si aparece un caso de actualización parcial, se agrega ahí.
+
+**Tests:** 33 nuevos (483 en total). El contrato tiene 19 casos. Cuenta: perfil vacío, precarga de 11 con 20 kg de hoy, idempotencia también en paralelo, borrado total. Ejercicios: alta, orden por nombre con acentos, validaciones sin escritura, modo gimnástico, renombrar, meta sin tocar registros, `current` en alta/edición/borrado de registros, desempate por `createdAt`, `LAST_ENTRY`, borrado, detalle inexistente, confirmación vista por un observador ya suscripto. Más 7 casos propios del fake (sin señal, pendiente por ejercicio, aislamiento por usuario, copias defensivas) y 7 de dominio (`createExerciseSchema` y `commands`). Mutaciones del fake: `createdAt` perdido al editar, sin `LAST_ENTRY`, `updateMeta` tocando `current`, lista sin ordenar, precarga no idempotente, `synced` que nunca confirma, `addEntry` sin recalcular, sin prefijo `entry.`, y confirmación sin re-emitir. Esa última sobrevivió al principio: los tests se suscribían de nuevo después de confirmar. Se reforzó el contrato suscribiendo antes de escribir.
+
+**Deuda:**
+- El adaptador de Firestore tiene que escuchar con `includeMetadataChanges: true`; si no, no pasa el caso del observador suscripto → DATA-6.
+- `ensureSeeded` en paralelo con Firestore: el contrato exige exactamente un `created` → transacción en DATA-5.
+- El fake no simula un rechazo del servidor (`synced` → `SYNC_FAILED` y reversión local). Se agrega si lo necesita el indicador de pendientes → DATA-6/FE-7.
+
+
+## 2026-12-12 · `UI-4` — Componentes de dominio: filas, grilla de porcentajes y disco de carga
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación visual) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Las cinco piezas que usan las pantallas de Home, detalle y calculadora: fila de ejercicio, fila de historial, grilla de presets, disco de carga y escala de cinco pasos. Todavía no las monta ninguna página (FE-2 y FE-4).
+
+**Decisiones:**
+- **El modo del ejercicio decide qué valor se muestra, en las dos filas.** Un gimnástico con RM en kg muestra «Sin marca» o «— reps»; nunca cae al otro valor. Es EJE-A16 llevado a la vista. Se descartó «mostrar lo que haya», que mezclaría kg y reps en la misma lista.
+- **Los componentes no calculan.** PercentGrid recibe los `chips` de `calculate` y LoadDial recibe el exacto solo cuando hay que mostrarlo (`showExact`). La regla de 0,004 kg vive en un solo lugar, el dominio.
+- **`Icon` acepta `label`.** Los flags de dolor y observación son la única información de su tipo en la fila, así que son imagen con nombre («Genera dolor», «Tiene observación») en lugar de decorativos.
+- **`loadLabel(level)` en el dominio.** LoadScale recibe un nivel, no un porcentaje (README del componente). La palabra sale de la misma tabla que `loadLevel`, no de una copia.
+- **El chip del dial dice «Nivel N · carga palabra»** en minúscula, como el preview del design-system. El `aria-label` del disco sigue el preview («85 % de 165 kg: 140 kg, carga nivel 3»). Sin resultado dice «sin resultado».
+
+**Desvíos:**
+- **«85 % de 165 kg» con espacio antes del %.** CAL-A6 escribe «{pct}% de {RM} kg» y el design-system, que es canónico en lo visual, escribe «85 %» en el dial y en la grilla. Se sigue al design-system, que además es la norma del español. Si se prefiere sin espacio, cambian los dos previews y estos componentes juntos.
+- **Reglas propias en `app.css`** para lo que `bundle.css` no define: color de los flags, «Sin RM» en caption `ink-dim`, comentario del historial truncado a una línea (lo pide el README y el bundle no lo hacía) y el bloque que centra el chip bajo el disco.
+
+**Tests:** 42 nuevos (450 en total). Cubren el link de toda la fila, «Sin RM»/«Sin marca», fechas y cifras es-AR, aria-pressed, badge «Vigente», «— reps», presets 65–95 con su peso y tick, aria-label del disco, arco a 0/85/100/150 %, nivel 5 por encima de 100 %, CAL-A9 (57,5 con exacto 58; 56,25 sin ruido binario), escala encendida hasta el nivel, y que bundle.css apague la transición del arco con movimiento reducido. Todos se vieron fallar primero. Mutaciones detectadas: sacar el tope de 100 %, invertir el arco, elegir el valor por dato en vez de por modo (en las dos filas) y borrar la regla de movimiento reducido.
+
+**Verificación visual:** a 320 y 360 px, claro y oscuro, con un showcase temporal que no se commitea. Sin desborde horizontal, celdas de porcentaje de 54 px, filas de 60–81 px, sin errores de consola. Elegir 95 % y otro registro del historial recalcula disco, chip y escala.
+
+**Deuda:**
+- La fila de ejercicio desborda dentro de un `display: grid` con pista `auto` (el nombre `nowrap` ensancha la pista). La lista de la Home tiene que ser columna flex o `minmax(0, 1fr)` → FE-2.
+- Las pantallas que montan estos componentes → FE-2 (Home) y FE-4 (detalle y calculadora).
+
+
+## 2026-12-12 · Decisión — Pastillas del selector de acento a 44 px
+
+**Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
+
+`.bv-swatch` pasa de 32 px a `size-control-md` (44 px), el mínimo táctil, igual que la opción de Segmented. Cambio en `design-system/components/bundle.css` y regla nueva en el README de AccentPicker; copia resincronizada, con test que exige el token.
+
+**Consecuencia:** el panel «Color de la app» pasa a ~286 px. Anclado al botón de paleta se salía por la izquierda a 320–360 px, así que ahora se ancla al grupo de acciones del header (`.bv-header__actions` con `position: relative` en `app.css`) y queda alineado al borde derecho de la columna.
+
+**Verificado:** a 320 px el panel va de 18 a 304 px, sin scroll horizontal, y las cinco pastillas miden 44 px.
+
+---
+
+## 2026-12-12 · `UI-3` — Shells, router y guardas
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Router con el mapa de pantallas de la spec 000, guardas de sesión, `SessionProvider`, `ThemeProvider` (spec 007 §3), header con selector de acento, alternador de tema y acceso a «Tu cuenta», `AuthLayout`, `ButtonLink` y la 404. Las pantallas todavía son provisorias («Pantalla en construcción (FE-n)»).
+
+**Decisiones:**
+- **Se adelanta parte de `DATA-1`:** el puerto `AuthService` (firmas exactas de 000 tech §2), `FakeAuthService` y `RepositoriesContext` con `auth`, porque el DoD pide tests con el fake. El resto de los puertos sigue en `DATA-1`.
+- **`pendingAuth` provisorio en `main.tsx`:** un `AuthService` sin backend, siempre sin sesión, para que la app arranque hasta `DATA-3`. No tiene cuentas ni guarda nada; sus métodos rechazan con `AppError` `ERROR`.
+- **El destino recordado se valida** (`safeRedirect`): solo rutas internas; se rechazan URLs absolutas, `//host` y `/\host` (open redirect) y volver a `/login`, `/register` o `/recover` (bucle). Se conserva query y hash.
+- **La vuelta tras el login la hace la guarda de invitado**, no la pantalla: al cambiar la sesión, `RequireGuest` navega al destino. `FE-1` no tiene que acordarse.
+- **El tema y el acento se guardan solo cuando la persona los cambia.** La spec 007 §3 persiste en un efecto, lo que fijaría la preferencia del sistema en la primera visita y dejaría de seguirla; APA-A1 pide recordar «la elección».
+- **AccentPicker: conflicto spec ↔ design system.** La spec pide un menú de filas con nombre y check; el design system (canónico en lo visual) pide la grilla de pastillas. Va el panel «Color de la app» con la grilla, cada pastilla con su nombre como etiqueta accesible y `aria-pressed`. Es un panel con posición absoluta dentro del header, con cierre al elegir, con Escape (el foco vuelve al botón) y con mousedown afuera. No usa `popover` + anchor positioning: anchor positioning no tiene soporte en Firefox y habría que sumar polyfills. Siguiendo la guía de modern-web-guidance, **sin `aria-haspopup`** (la spec lo pedía): promete un `role="menu"` con navegación por flechas que no existe. Grupo nativo con `<fieldset>` + `<legend>`.
+- **Etiquetas con el texto literal de la spec** («Cambiar color de la app», «Usar tema oscuro/claro»), no las del preview del design system.
+- **Ícono `user` agregado al set** (`design-system/assets/Icons/user.svg`, de Feather, como permite su README) para el acceso a «Tu cuenta» que pide la spec 002 CTA-A1. El README del set pasa a 18 íconos.
+- **Una sola suscripción a `AuthService`** para toda la app (test: se suscribe una vez y se desuscribe al desmontar).
+
+**Tests:** 406 en total (55 nuevos). Mutaciones detectadas: destino sin recordar, `//` permitido, auth como destino, guarda sin estado de carga, acento sin re-derivar al cambiar tema, clic adentro del selector que lo cierra.
+
+**Verificado en el navegador integrado (360 px):** `/exercises/abc` sin sesión → `/login` con `from` recordado; 404 con su texto; con sesión simulada: `/login` → `/`, panel de acento dentro del viewport con foco en la opción actual, elegir/Escape/afuera cierran y el foco vuelve, el cambio de tema re-deriva el acento (magenta claro `#cc00b4`) y sobrevive la recarga, «Tu cuenta» lleva a `/cuenta`. Sin errores de consola.
+
+**Bundle:** 104,3 KB gz de JS (antes 68,6). React Router pesa más que los ~15 KB que estimó el plan de 000; queda para revisar con code splitting en `REL`.
+
+**Deuda:**
+- ~~Pastillas del selector de acento de 32 px~~ → subidas a 44 px (entrada siguiente arriba).
+- Páginas provisorias → `FE-1`..`FE-6`.
+- `pendingAuth` → reemplazar por el adaptador de Firebase en `DATA-3`.
+- Botón de instalar del header (slot `install`) → `FE-8`.
+- Peso del router → `REL`.
+
+---
+
+## 2026-12-12 · Decisión — Arreglos de Field y Spinner al design system
+
+**Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
+
+Los dos huecos de `bundle.css` detectados en `UI-2` pasan de `src/styles/app.css` al original en `design-system/components/bundle.css`:
+- `.bv-field__error` y `.bv-field__help` con `margin: 0`: el espacio con el control lo da el `gap` de `.bv-field` (6 px), no el margen del `<p>`.
+- `.bv-button .bv-spinner { color: inherit; }`: dentro de un botón el spinner toma su color (`on-accent` en el primario), como ya decía el README de Spinner.
+
+**Tests:** los de `bundle.css` exigen las dos reglas en la copia (y la igualdad de copias, en el original); uno nuevo prohíbe que `app.css` las repita. `app.css` queda solo con la capa del `<dialog>`.
+
+**Sin verificación visual nueva:** las reglas son las mismas que se vieron en el navegador en `UI-2`; solo cambiaron de archivo.
+
+---
+
+## 2026-12-12 · Decisión — Segmented a 44 px
+
+**Autor:** Braian (decisión) · Claude Opus 5.5 (cambio) · **Estado:** aplicado en la rama `chore/fundaciones`.
+
+La opción de `Segmented` pasa de 32 px a `size-control-md` (44 px), el mínimo táctil de la regla 9 de `CLAUDE.md`: es el selector de redondeo de la calculadora y se toca con una mano entre series. La pista queda en 50 px.
+
+**Cambios:** `design-system/components/bundle.css` (`.bv-segmented label`) y la regla nueva en `design-system/components/Segmented/README.md`; copia resincronizada con `pnpm sync:ds`. Un test en `src/styles/styles.test.ts` exige el token en la copia, y el de igualdad de copias obliga a que el original diga lo mismo.
+
+**Verificado:** en el navegador integrado a 360 px, las cuatro opciones miden 44 px.
+
+**Sin cambio:** IconButton y Button `sm` (36 px) siguen como los fija su README. Los dos arreglos de `app.css` se subieron después (entrada siguiente arriba).
+
+---
+
+## 2026-12-12 · `UI-2` — Componentes base
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Button, IconButton, Spinner, Field y Check, Card, Alert, Badge, Skeleton, EmptyState, BackLink, Segmented, Modal, ConfirmDialog, Icons y Logo, todos sobre las clases de `bundle.css`. Los que tienen comportamiento se escribieron test primero; las guardas críticas se probaron con mutaciones.
+
+**Decisiones:**
+- **Modal sobre `<dialog>` nativo con `showModal()`** (guía `dialog` de modern-web-guidance): el navegador pone la página inerte, atrapa el foco, maneja Escape y devuelve el foco al disparador; sin `role`, `aria-modal` ni trampa de foco a mano. El `<dialog>` es una capa transparente a pantalla completa que envuelve el `.bv-modal` de `bundle.css`, así el velo y la hoja (abajo en teléfono, centrada desde 640 px) salen del design system sin tocarlo, y el toque en el velo cierra también en Safari, que no soporta `closedby`. Un arrastre que empieza en el panel y termina en el velo no cierra.
+- **Sin bloqueo de scroll en `html`/`body`.** La guía lo prohíbe (salto de layout, rompe `sticky`); se contiene con `overscroll-behavior` en el diálogo y su `::backdrop`. Es mejora progresiva: en Safari el scroll sobre el velo todavía puede mover la página de atrás, aunque esté inerte.
+- **El modal es controlado por el padre** (`open` / `onClose`): Escape, el velo y «Cerrar» piden cierre, el padre decide. Con `dismissible={false}` (un ConfirmDialog en carga) se ignoran los tres.
+- **La acción segura recibe el foco con `data-autofocus`**: React no escribe el atributo `autofocus` en el DOM, así que `showModal()` enfocaba «Cerrar». Visto en el navegador: el foco cae en «Cancelar».
+- **Button en carga queda `aria-disabled`, no `disabled`**: sigue enfocable y anuncia su etiqueta («Guardando…»). El componente frena el clic además del CSS, porque `pointer-events: none` no detiene el teclado ni el Enter de un campo, que dispara un clic sintético en el submit. La mutación que quita ese `preventDefault` hace fallar el test del formulario.
+- **Field con render-prop** (`{(control) => <input {...control} />}`) en vez de `cloneElement`: se ve qué recibe el control y sirve igual para input, textarea y select. Con error, la ayuda desaparece y el error describe al control.
+- **Íconos inline con test de paridad** contra `design-system/assets/Icons/*.svg`: un ícono que se desvía del set falla.
+- **`src/styles/app.css` para adaptaciones propias**: solo tokens, con test que prohíbe hex y funciones de color.
+
+**Desvíos (huecos de `bundle.css`, corregidos en `app.css`, pendientes de subir a `design-system/`):**
+- `.bv-field__error` y `.bv-field__help` son `<p>` sin `margin: 0`: el mensaje quedaba a 19 px del control en vez de los 6 px del `gap` de `.bv-field`. El preview del design system tiene el mismo hueco.
+- `.bv-spinner` fija `color: var(--ink-muted)`, pero su README pide heredar el color del padre (`on-accent` dentro de un primario). Dentro de un botón ahora hereda.
+
+**Para decidir (👤):** la opción de **Segmented mide 32 px** de alto (38 con la pista), por debajo del mínimo táctil de 44 px de la regla 9 de `CLAUDE.md`. Es el selector de redondeo de la calculadora, que se usa con una mano entre series. IconButton (36 px) y Button `sm` (36 px) también quedan abajo, pero sus README lo fijan a propósito. No se tocó el design system sin decisión.
+
+**Tests:** 351 en total (72 de componentes). jsdom no implementa `showModal`: shim mínimo en `src/test/dialog.ts`; el foco atrapado, Escape, la devolución del foco y el velo se verificaron en el navegador integrado. Mutaciones detectadas: submit en carga, nombres compartidos entre dos Segmented, velo sin la guarda de arrastre, `dismissible` ignorado, foco inicial, coordenada de un ícono.
+
+**Deuda:**
+- ~~Subir los dos arreglos de `app.css` al design system~~ → hecho, ver «Arreglos de Field y Spinner al design system».
+- ~~Altura de Segmented~~ → resuelta (44 px), ver entrada siguiente.
+- `ButtonLink` (un `<a>` con las clases de Button) → `UI-3`, cuando haya router.
+
+---
+
+## 2026-12-12 · `UI-1` — Tokens, fuentes y anti-parpadeo
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+La app ya pinta con el design system: `tokens.css` y `bundle.css` copiados desde `design-system/`, Archivo e IBM Plex Mono servidas desde el propio origen, y `public/theme-init.js` aplicando tema, `theme-color` y acento guardados antes del primer pintado.
+
+**Decisiones:**
+- **Se actualizó `design-system/` con los `accent-ink` de `DOM-8`** (aprobado por el autor): `tokens.css`, `tokens.json`, la tabla y la regla de `02-acento.md` («contra `raised` en los dos temas»), `04-implementacion.md` y la fila de accesibilidad del README. Un test compara la tabla del markdown con `deriveAccent`, así que la documentación no puede volver a desviarse del runtime.
+- **Copias con `pnpm sync:ds`, nunca a mano.** Un test exige que `src/styles/tokens.css` y `bundle.css` sean idénticos a su original, que el acento por defecto de los bloques claro y oscuro sea `deriveAccent('cyan', tema)` y que `bundle.css` no tenga hex crudos. Se probó editando la copia a mano: el test falla.
+- **Fuentes con Fontsource** (`@fontsource/archivo` y `@fontsource/ibm-plex-mono` 5.3.0, solo el subset latin de los pesos que usa el design system) en vez de bajar woff2 sueltos a `public/fonts/`: versionadas, con hash en el nombre y cacheables. Siguen siendo self-hosted (CSP `'self'`, offline).
+- **`theme-init.js` duplica la matemática del acento a propósito**: corre antes del bundle, no puede importar `accent.ts`. La paridad la cuida `src/app/themeInit.test.ts`, que ejecuta el script en jsdom para los 5 acentos × 2 temas. Mutaciones probadas y detectadas: pasos de `accent-ink` cambiados y almacenamiento vacío tratado como «sin preferencia».
+- **Sin `localStorage` disponible, claro y cian**, aunque el sistema esté en oscuro: si no se puede leer la preferencia guardada, no se adivina. Un acento guardado inválido (`orange`, `CYAN`, vacío) también cae en cian.
+- **Claves de la spec 007 corregidas** en DEC-3 (`cyan|green|magenta|red|lime`): se usan esas, en inglés, como los ids de `ACCENTS`.
+
+**Desvíos:**
+- **Vitest entregaba los `.css?raw` vacíos** (no procesa CSS por defecto), y los tests de paridad de estilos pasaban comparando vacío con vacío. Se activó `css.include` en `vitest.config.ts` y se agregó una guarda de largo mínimo en cada test que lee archivos crudos.
+- **El DoD pedía verificar sin FOUC con throttling en `chrome-devtools`.** Se verificó en el navegador integrado, sin throttling: tras recargar con oscuro + rojo guardados, `theme-init.js` se pide antes que `main.tsx`, y `data-theme`, las variables y `theme-color` ya están aplicados. Al ser un script clásico síncrono en `<head>`, frena el parseo antes del `<body>`, así que la red lenta no cambia el orden. La prueba con throttling queda para `REL-1`, contra el build servido.
+
+**Tests:** 276 en total (18 nuevos de `theme-init.js`, más los de estilos y la tabla del design system). Build: 68,6 KB gz de JS, 4,7 KB gz de CSS, 5 woff2.
+
+**Deuda:**
+- Servir `theme-init.js` con `Cache-Control: no-cache` en `firebase.json` → `INF-3`.
+- Recarga con throttling y Lighthouse contra el build → `REL-1`.
+- En `pnpm dev` el CSS lo inyecta JS (no así en el build); no afecta el tema porque lo pone `theme-init.js`, pero puede verse un instante sin estilos en desarrollo.
+
+---
+
+## 2026-12-12 · `DOM-1` a `DOM-8` — Dominio puro
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, un commit por tarea.
+
+Toda la lógica sin I/O que necesitan las pantallas y la capa de datos: límites y esquemas, errores, formato, alias, ejercicios, registros, calculadora, nivel de carga y acento. 250 tests de dominio, cada uno visto fallar antes de existir el código, y al menos una mutación por módulo con lógica no trivial.
+
+**Decisiones:**
+- **`accent-ink` sigue la regla escrita del design system, no los hex de su tabla.** La tabla de `design-system/02-acento.md` no sale de su propia regla («oscurecer hacia negro hasta 4,5:1»): verde (`#00810d`) y magenta (`#ca00b1`) no se alcanzan con ninguna mezcla hacia negro, y cian y rojo quedan uno o dos puntos más oscuros de lo necesario. Se implementó la regla con pasos de 1 %. `accent` y `accent-strong` sí coinciden exacto con la tabla, y `on-accent` es `#0a0a0a` en los cinco.
+- **`accent-ink` se mide contra `raised` también en oscuro.** El design system lo mide contra `surface` en oscuro, y con eso el rojo queda en **4,29:1 sobre `raised`**, por debajo de AA, aunque `tokens.css` dice que llega a 4,5 «sobre base, surface y raised». Medido contra el peor fondo, el rojo oscuro pasa de `#ff1a1a` a `#ff2f2f`; los otros cuatro no cambian. Valores resultantes (claro / oscuro): cian `#007b91` / `#1adcff`, verde `#00820c` / `#1aff2f`, magenta `#cc00b4` / `#ff1ae4`, rojo `#e00000` / `#ff2f2f`, lima `#627800` / `#d5ff1a`.
+- **Mensajes de validación de cuenta** («Entre 2 y 40 caracteres», «Ingresá un email válido», «Entre 8 y 128 caracteres», «Ingresá tu contraseña»): las specs no los fijan. El login no revela reglas de longitud; solo pide que haya contraseña.
+- **`Infinity` y `NaN` como kg dan «Ingresá un número mayor a 0»**, no «Valor fuera de rango»: Zod 4 los trata como no-número y no son algo que la persona tipee.
+- **`registerSchema` muestra todos los errores juntos sin configuración extra:** en Zod 4 el `refine` del objeto corre aunque fallen longitudes de otros campos. Se había agregado `when`, la mutación mostró que sobraba y se sacó.
+- **Guarda de prototipo en `techniqueImageFor`** (`Object.hasOwn`): sin ella, un ejercicio llamado «constructor» encontraba algo. Misma lección que `SH-2` de bv-bahia-archers-league.
+- **`vi.stubEnv('TZ')` en vez de `@types/node`** para probar la fecha local: una dependencia menos.
+- **`buildEntryPayload` lanza `AppError` `VALIDATION`** en vez de devolver un resultado: la UI ya maneja errores de campo así para todo lo demás.
+- **Modelos en `src/domain/models.ts`** (`Exercise`, `RmEntry`, `Current`, `ExerciseListItem`); `createdAt` de un registro en milisegundos.
+
+**Desvíos:** `design-system/02-acento.md` y el comentario de `--accent-ink` en `tokens.css` quedan desactualizados respecto de los valores de runtime; se corrigen en `UI-1`, cuando se copia `tokens.css` a `src/styles/` y se escribe el test de paridad con `theme-init.js`.
+
+**Tests:** 251 en total (250 de dominio + el de la app). Mutaciones probadas y detectadas: `todayLocal` con UTC, `normalize` y corte de sustitutos en el alias, `hasOwn` en imágenes, desempate por `createdAt`, resultado con % inválido.
+
+**Deuda:**
+- Actualizar la tabla de `design-system/02-acento.md` y `tokens.css` con los `accent-ink` nuevos → `UI-1`.
+- `pnpm test` sigue sin emuladores → `INF-2` (Java 21).
+
+---
+
+## 2026-12-12 · `INF-1` — Repositorio, dependencias y gate
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+Proyecto Vite + React + TypeScript en un solo paquete, con Biome, Vitest y Testing Library. El gate corre en verde con un primer test de la app, que se vio fallar antes de existir el código. `pnpm dev` levanta en :5173 desde el `launch.json`.
+
+**Decisiones:**
+- **Ninguna dependencia con menos de dos semanas publicada**, la regla de bv-bahia-archers-league, ahora **impuesta por pnpm** con `minimumReleaseAge: 20160` y `minimumReleaseAgeStrict`. pnpm 11 había agregado sola una excepción para Biome 2.6.11, que salió hoy: se borró la excepción y se bajaron cinco paquetes a la última versión de antes del 2026-11-28 (React Router 8.5.3, Vite 8.4.0, plugin-react 6.3.0, jsdom 31.0.1, user-event 14.6.13; Biome 2.6.9). El lockfile se regeneró de cero porque también había transitivas nuevas (`whatwg-url`).
+- **TypeScript 7 (el compilador nativo).** Es la `latest` estable desde julio, el lenguaje es el mismo y el typecheck es mucho más rápido. Ninguna herramienta del proyecto usa la API de TS en JS (Vite y Vitest transpilan con su propio motor), así que no hay riesgo de compatibilidad. Si apareciera uno, la vuelta atrás es la 5.9.
+- **La regla de capas la hace cumplir Biome**, no solo la revisión: `noRestrictedImports` prohíbe `firebase`, `firebase/*` y `@firebase/*` fuera de `src/data/firebase/` y de `tests/`. Se probó con un archivo de muestra en `src/ui/`.
+- **Biome no formatea markdown.** En la 2.6 alinea las tablas y reescribía `CLAUDE.md` y la documentación; se excluyó `**/*.md`.
+- **`.gitattributes` con `eol=lf`**, para cortar los avisos de CRLF y que el repo sea igual en Windows y en CI.
+- **`src/domain/brand.ts`** junta nombre y frase de la marca: `DEC-2` se resuelve cambiando un solo archivo (más el `<title>` de `index.html`).
+
+**Desvíos:** el plan decía Node 22 y se usa 24, la versión instalada, que ya es LTS.
+
+**Tests:** 1 (el título de la app). Bundle inicial: 68,6 KB gz, casi todo React.
+
+**Deuda:**
+- `pnpm test` todavía no corre contra emuladores: `INF-2` lo envuelve con `firebase emulators:exec` y suma el proyecto `emulator`. Bloqueado por Java 21 (la máquina tiene Java 1.8).
+- El `<title>` de `index.html` repite el nombre de la marca. Lo unifica `FE-8` al generar el manifest.
+
+---
+
+## 2026-12-12 · `DEC-3` — Enmienda v2: Firebase y el design system nuevo pasan a la constitución
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`. Solo documentación.
+
+Las decisiones de `DEC-1` quedan escritas donde mandan: la constitución y las specs afectadas.
+
+**Decisiones:**
+- **Se enmienda en el lugar, marcando `(enmienda v2)`**, en vez de reescribir criterios en silencio. Los IDs (`CAL-A7`, `APA-A4`) no cambian, así la trazabilidad criterio → test sigue igual.
+- **`specs/design-system.md` no se borra:** queda como histórico, con la lista de secciones que siguen vigentes porque `design-system/` no las cubre (ritmo de espaciado, mecánica anti-parpadeo, patrones de interacción, localización).
+- **CAL-A7 cambia de tres etiquetas a cinco niveles** («Carga liviana / media / pesada» con cortes 70/90 pasa a Liviana / Moderada / Media / Pesada / Máxima con cortes 60/75/85/94), con chip de número + palabra obligatorio.
+- **`accent-ink` se suma a las variables que aplica el script anti-parpadeo** (eran 4, ahora 5).
+
+**Deuda:**
+- La clave `bv-accent` guarda ahora ids `cyan|green|magenta|red|lime`. No hay usuarios previos, así que no hace falta migrar valores viejos (`orange`, …); si aparece uno, se cae al default. Lo cubre el test de `UI-1`.
+
+---
+
 ## 2026-12-12 · `DEC-1` — Arranque: plan de acción, decisiones de fundaciones y configuración de Claude Code
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado. Sin código de producción todavía.

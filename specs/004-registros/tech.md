@@ -23,14 +23,13 @@ LAST_ENTRY_MESSAGE = 'Es el único registro del ejercicio. Si querés sacarlo, e
 ### Parseo de formularios
 
 ```
-parseRm(s)   = Number(s.trim().replace(',', '.')) si finito y > 0, si no null
-parseReps(s) = Number(s.trim()) si entero y > 0, si no null
-
-buildEntryPayload(gimnastico, values{rm, reps, date, comment}):
-  base = { date, comment: comment.trim() || undefined }
-  gimnastico: reps vacío → base; inválido → error { reps: 'Ingresá un número entero mayor a 0' }
-  común: rm inválido → error { rmKg: 'Ingresá un número mayor a 0' }
+entryFormToInput(gimnastico, values{rm, reps, date, comment}) → EntryInputData:
+  n(s) = s.trim() == '' ? null : Number(s.trim().replace(',', '.'))   // ilegible → NaN
+  gimnastico: { rmKg: null, reps: n(reps), date, comment }             // reps vacías → null
+  común:      { rmKg: n(rm) ?? NaN, reps: null, date, comment }        // RM vacío → NaN
 ```
+
+El `NaN` lo rechaza el esquema con el mensaje del campo («Ingresá un número mayor a 0» / «Ingresá un número entero mayor a 0»), así un envío informa **todos** los errores juntos (RM y fecha, por ejemplo). Reemplaza a `parseRm`/`parseReps`/`buildEntryPayload`, que cortaban en el primer error (003 plan FE-4, decisión 7).
 
 Esquema `entryInputSchema`: `rmKg` y `reps` opcionales/nullable (la obligatoriedad la decide `buildEntry` según el modo); límites de 000 §4.
 
@@ -71,4 +70,4 @@ Entry: campos exactamente `{rmKg, reps, date, comment, createdAt}`; `rmKg` null 
 | REG-A9, A10 | Componente | Tocar registro cambia base; guardar nuevo lo selecciona |
 | REG-A13 | Componente | Texto de confirmación con valor y fecha |
 | REG-A14 | Unit + integración + componente | `canRemoveEntry(1)` false / `(2)` true; `removeEntry` del único rechaza `LAST_ENTRY` sin borrar; UI muestra el mensaje |
-| Parseo | Unit | `parseRm('72,5')` → 72.5; `parseReps('2.5')` → null |
+| Parseo | Unit | `entryFormToInput`: `'72,5'` → 72.5; RM vacío → error junto con la fecha; reps `'2.5'` → error de entero. `entryToFormValues`: 1000 → `'1000'` (sin separador de miles) |

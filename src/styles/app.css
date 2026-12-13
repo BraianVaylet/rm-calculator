@@ -1,0 +1,495 @@
+/*
+ * Adaptaciones propias sobre el design system. Solo var(--token): nunca hex ni
+ * funciones de color. Lo visual vive en bundle.css (copia, no se edita a mano).
+ */
+
+/*
+ * <dialog> nativo (src/ui/Modal.tsx): capa transparente a pantalla completa que
+ * envuelve al .bv-modal de bundle.css (velo + hoja). Se anulan los estilos de
+ * agente de usuario y se contiene el scroll sin tocar html ni body.
+ * Sin `display`: el <dialog> cerrado lo oculta el navegador.
+ */
+.bv-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.bv-dialog::backdrop {
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/*
+ * Panel del selector de acento (src/ui/AccentPicker.tsx). Se ancla al grupo de
+ * acciones del header y no al botón de paleta: con pastillas de 44 px el panel
+ * mide ~286 px y, alineado al botón, se saldría por la izquierda a 320-360 px.
+ * Borde y no sombra: la sombra es solo del modal y el CTA.
+ */
+.bv-header__actions {
+  position: relative;
+}
+
+.bv-accent-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 1;
+  padding: var(--space-4);
+  border: var(--size-hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.bv-accent-menu__group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bv-accent-menu__title {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+/* Spinner de pantalla completa mientras se resuelve la sesión (FUN-A3). */
+.bv-fullscreen {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+/* No encontrada (design-system/01-paginas.md): columna centrada, 404 en accent-ink. */
+.bv-notfound {
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.bv-notfound__code,
+.bv-notfound__title,
+.bv-notfound__text {
+  margin: 0;
+}
+
+.bv-notfound__code {
+  color: var(--accent-ink);
+}
+
+.bv-notfound__text {
+  color: var(--ink-muted);
+}
+
+/* ExerciseRow (UI-4): flags y el estado sin marca, que bundle.css no define. */
+.bv-row__flag {
+  flex: 0 0 auto;
+  color: var(--ink-dim);
+}
+.bv-row__flag[data-tone="danger"] {
+  color: var(--danger);
+}
+.bv-row__empty {
+  flex: 0 0 auto;
+  font: var(--text-caption);
+  color: var(--ink-dim);
+}
+
+/* HistoryRow (UI-4): el comentario trunca a una línea (README del componente). */
+.bv-hrow__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+.bv-hrow__comment {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bv-hrow__value {
+  flex: 0 0 auto;
+}
+
+/* LoadDial (UI-4): el chip de nivel va centrado debajo del disco (CAL-A7). */
+.bv-dial-block {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}
+
+/*
+ * Pantallas de identidad (FE-1). El formulario replica el espaciado del
+ * preview de design-system/components/AuthLayout; la «G» de Google mide lo
+ * mismo que el spinner que la reemplaza en carga, así el botón no salta.
+ */
+.bv-auth__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.bv-auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bv-auth__aside {
+  margin: 0;
+  text-align: center;
+}
+
+.bv-auth__aside .bv-link {
+  color: var(--ink-muted);
+}
+
+/* Links sueltos de las pantallas de auth: área táctil de 44 px sin cambiar el texto. */
+.bv-auth__aside .bv-link,
+.bv-auth__footer .bv-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control-md);
+}
+
+.bv-google-g {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.bv-auth__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.bv-auth__divider::before,
+.bv-auth__divider::after {
+  content: "";
+  flex: 1;
+  border-top: var(--size-hairline) solid var(--line);
+}
+
+/* Saludo de la Home (IDN-A19), arriba del h1. */
+.bv-greeting {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+}
+
+/* Lista de ejercicios de la Home: <ul> semántica sin la sangría del navegador. */
+.bv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * CTA flotante de la Home (EJE-A8, 003 plan decisión 6): fijo al pie de la
+ * columna aunque la lista sea corta. El degradado no captura toques, así no
+ * le roba la última fila; el main ya reserva space-28 para que no la tape.
+ */
+.bv-cta-bar--fixed {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  max-width: var(--size-container);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.bv-cta-bar--fixed > * {
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+}
+
+/* Con el CTA fijo en pantalla, el foco por teclado nunca queda debajo de él. */
+:root:has(.bv-cta-bar--fixed) {
+  scroll-padding-bottom: calc(var(--space-28) + env(safe-area-inset-bottom));
+}
+
+/* Casilla sin borde («Genera dolor»): toda la fila es el blanco táctil, y mide
+   al menos el mínimo de 44 px (regla 9); el bundle la deja en el alto del texto. */
+.bv-check:not(.bv-check--boxed) {
+  min-height: var(--size-control-md);
+  align-items: center;
+}
+
+/* BackLink: el bundle lo deja en el alto del texto (~20 px). Regla 9: 44 px. */
+.bv-back {
+  min-height: var(--size-control-md);
+}
+
+/* ─────────────── Detalle de ejercicio (FE-4, 01-paginas.md) ─────────────── */
+
+/* Fila superior: volver a la izquierda, acciones a la derecha. */
+.bv-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bv-detail-top__actions {
+  display: flex;
+  gap: var(--space-0\.5);
+}
+
+/* El título y el badge «Gimnástico» comparten línea; un nombre largo baja el badge. */
+.bv-detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bv-detail-title > h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Card de base (CAL-A2, como Card/preview.html). */
+.bv-base__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bv-base__label {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.bv-base__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1\.5);
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+}
+
+.bv-base__unit {
+  color: var(--ink-muted);
+}
+
+.bv-base__date {
+  margin-left: var(--space-1\.5);
+  font: var(--text-num);
+  color: var(--ink-dim);
+}
+
+.bv-base__comment {
+  margin: var(--space-1\.5) 0 0;
+  font: var(--text-label);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Observación (EJE-A19): mensaje sobre surface, sin el tono de un error. */
+.bv-note {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3\.5);
+  border: var(--size-hairline) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.bv-note svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.bv-note p {
+  margin: 0;
+  font: var(--text-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Encabezado del historial: título y ayuda juntos. */
+.bv-section-head > * {
+  margin: 0;
+}
+
+.bv-section-head > .caption {
+  color: var(--ink-muted);
+}
+
+/* Cancelar / Guardar del formulario de registro, mitad y mitad. */
+.bv-form-actions {
+  display: flex;
+  gap: var(--space-2\.5);
+}
+
+/* Imagen de técnica en el modal (assets/Exercises/README.md). */
+.bv-technique {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+/* ─────────────── Editar ejercicio (FE-5, 01-paginas.md) ─────────────── */
+
+/* «✓ Guardado»: ícono y texto en línea dentro del botón. */
+.bv-save-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1\.5);
+}
+
+.bv-save-label svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Texto de la zona de peligro (Card/preview.html). */
+.bv-card__text {
+  margin: var(--space-1\.5) 0 var(--space-4);
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+/* Registro del historial editable: datos a la izquierda, acciones a la derecha. */
+.bv-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline-end: var(--space-2);
+}
+
+.bv-entry__main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-0\.5);
+}
+
+.bv-entry__date {
+  font: var(--text-num);
+  color: var(--ink-muted);
+}
+
+.bv-entry__value {
+  font: var(--text-num-lg);
+  color: var(--ink);
+}
+
+.bv-entry__comment {
+  overflow: hidden;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bv-entry__actions {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+/* Tacho del único registro (REG-A14): atenuado pero tocable, porque avisa. */
+.bv-icon-button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* FE-6 · Tu cuenta: card de identidad (002 plan, decisión 9). */
+.bv-identity__alias {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bv-identity__email {
+  margin: var(--space-1) 0 0;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* FE-7 · Estado de sincronización (006 plan, decisiones 2–4). La región vacía no ocupa lugar. */
+.bv-sync {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.bv-sync__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  animation: bv-sync-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes bv-sync-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-sync__dot {
+    animation: none;
+  }
+}
+
+.bv-main > .bv-alert {
+  margin-bottom: var(--space-4);
+}
+
+.bv-sync-error__text {
+  margin: 0 0 var(--space-3);
+}
+
+/* FE-8 · Instalación (007 plan, decisiones 6 y 8). */
+/* Instalada en iOS la barra de estado es translúcida: el header no queda debajo. */
+.bv-header {
+  padding-top: env(safe-area-inset-top);
+}
+
+.bv-install-steps {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.bv-install-steps li + li {
+  margin-top: var(--space-2);
+}

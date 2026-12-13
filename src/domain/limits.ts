@@ -1,0 +1,28 @@
+// Fuente única de límites (000 tech §4). La usan los esquemas del cliente
+// y las tablas de tests de firestore.rules (máximo pasa, máximo + 1 falla).
+export const LIMITS = {
+  alias: { min: 2, max: 40 },
+  password: { min: 8, max: 128 },
+  exerciseName: { min: 1, max: 60 },
+  comment: { max: 300 },
+  observacion: { max: 500 },
+  rmKg: { max: 1000 },
+  reps: { min: 1, max: 1000 },
+  customPct: { max: 200 },
+} as const;
+
+/** Letras (con o sin acento), números, espacio, punto, guion y guion bajo. */
+export const ALIAS_PATTERN = /^[\p{L}\p{N} ._-]+$/u;
+
+export const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** `YYYY-MM-DD` con formato exacto y fecha que existe en el calendario. */
+export function isExistingIsoDate(value: string): boolean {
+  if (!ISO_DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  // Date.UTC normaliza desbordes (31 de abril → 1 de mayo): si vuelve distinto, no existe.
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}

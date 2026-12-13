@@ -1,0 +1,53 @@
+import type { VitePWAOptions } from 'vite-plugin-pwa';
+import { BRAND } from '../domain/brand';
+
+// Config de vite-plugin-pwa (006 tech §4, 007 tech §5). Vive acá y no en
+// vite.config.ts para poder probarla: decisiones en specs/007-apariencia-instalable/plan.md.
+
+/** Fondo del tema claro (`base` de design-system/tokens.css), no el `#F7F8F3` viejo (plan §2). */
+const BASE_LIGHT = '#ffffff';
+
+export const pwaOptions: Partial<VitePWAOptions> = {
+  registerType: 'autoUpdate',
+  // Registro como script aparte: la app no importa nada del service worker.
+  injectRegister: 'script-defer',
+  // Los íconos ya entran por `globPatterns`; sin esto quedan dos veces en el precache.
+  includeManifestIcons: false,
+  manifest: {
+    name: BRAND.name,
+    short_name: BRAND.name,
+    description: BRAND.tagline,
+    lang: 'es',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: BASE_LIGHT,
+    theme_color: BASE_LIGHT,
+    icons: [
+      { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      {
+        src: '/icons/icon-maskable-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+    ],
+  },
+  workbox: {
+    globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+    // APA-A11. El plugin los activa por su cuenta solo con `injectRegister: 'auto'`; con
+    // 'script-defer' hay que pedirlos, o la versión nueva espera a que se cierren
+    // todas las pestañas. Sin recarga forzada: se ve en la próxima apertura.
+    skipWaiting: true,
+    clientsClaim: true,
+    cleanupOutdatedCaches: true,
+    // El plugin ya pone `index.html` por defecto; se explicita para que el denylist de abajo
+    // tenga a qué aplicar y no dependa de un default.
+    navigateFallback: '/index.html',
+    // Los callbacks de Firebase Auth (/__/auth/handler, /__/auth/iframe) llegan al servidor.
+    navigateFallbackDenylist: [/^\/__\//],
+  },
+};

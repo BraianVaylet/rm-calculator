@@ -1,0 +1,231 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useSession } from '../app/session';
+import type { ExerciseDetail } from '../data/ports';
+import { useRepositories } from '../data/RepositoriesContext';
+import { formatDate, formatNumber, todayLocal } from '../domain/format';
+import type { RmEntry } from '../domain/models';
+import { useExercise } from '../hooks/useExercise';
+import { useRemoveExercise } from '../hooks/useRemoveExercise';
+import { Alert } from '../ui/Alert';
+import { BackLink } from '../ui/BackLink';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
+import { Calculator } from '../ui/Calculator';
+import { EntryForm, emptyEntryValues } from '../ui/EntryForm';
+import { ExerciseNotFound } from '../ui/ExerciseNotFound';
+import { HistoryRow } from '../ui/HistoryRow';
+import { IconButton } from '../ui/IconButton';
+import { Icon } from '../ui/Icons';
+import { Modal } from '../ui/Modal';
+import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
+import { Skeleton } from '../ui/Skeleton';
+import { techniqueImageUrl } from '../ui/techniqueImages';
+
+/** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A21, REG-A9, A10, spec 005). */
+export function ExerciseDetailPage() {
+  const { user } = useSession();
+  const { id } = useParams();
+  // `key`: otro ejercicio arranca con su base, formulario y diálogos de cero.
+  return user && id ? <DetailScreen key={id} uid={user.uid} id={id} /> : null;
+}
+
+function DetailScreen({ uid, id }: { uid: string; id: string }) {
+  const { detail, error } = useExercise(uid, id);
+  const removal = useRemoveExercise(uid, id);
+  const banner = error ?? removal.error;
+
+  return (
+    <div className="bv-stack">
+      {detail ? (
+        <DetailContent
+          uid={uid}
+          detail={detail}
+          banner={banner?.message ?? null}
+          onAskRemove={removal.ask}
+        />
+      ) : (
+        <>
+          <BackLink to="/">Ejercicios</BackLink>
+          {banner && <Alert announce>{banner.message}</Alert>}
+          {detail === undefined && !banner && <LoadingDetail />}
+          {detail === null && !removal.leaving && <ExerciseNotFound />}
+        </>
+      )}
+      {detail && <RemoveExerciseDialog name={detail.name} dialog={removal.dialog} />}
+    </div>
+  );
+}
+
+/** Título y card de base: lo primero que se ve (003 tech §6). */
+function LoadingDetail() {
+  return (
+    <div className="bv-stack" aria-busy="true">
+      <Skeleton height={30} width="60%" />
+      <Skeleton height={112} radius="lg" />
+    </div>
+  );
+}
+
+type DetailContentProps = {
+  uid: string;
+  detail: ExerciseDetail;
+  banner: string | null;
+  onAskRemove: () => void;
+};
+
+function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps) {
+  const { exercises } = useRepositories();
+  const { id, name, gimnastico, observacion, dolor, entries } = detail;
+  const [baseId, setBaseId] = useState<string | null>(null);
+  const [showTechnique, setShowTechnique] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const registerButton = useRef<HTMLButtonElement>(null);
+  const reopened = useRef(false);
+  const historyId = useId();
+  // Una base borrada (o todavía sin elegir) vuelve sola a la vigente (CAL-A8).
+  const base = entries.find((entry) => entry.id === baseId) ?? entries[0];
+  const imageUrl = techniqueImageUrl(name);
+
+  // Al cerrar el formulario, el foco vuelve al botón que lo abrió.
+  useEffect(() => {
+    if (!registering && reopened.current) registerButton.current?.focus();
+  }, [registering]);
+
+  function closeForm(savedId?: string) {
+    if (savedId) setBaseId(savedId);
+    reopened.current = true;
+    setRegistering(false);
+  }
+
+  const registerLabel = gimnastico ? 'Registrar nueva marca' : 'Registrar nuevo RM';
+
+  return (
+    <>
+      <div className="bv-detail-top">
+        <BackLink to="/">Ejercicios</BackLink>
+        <div className="bv-detail-top__actions">
+          {imageUrl && (
+            <IconButton label="Ver técnica del ejercicio" onClick={() => setShowTechnique(true)}>
+              <Icon name="image" />
+            </IconButton>
+          )}
+          <Link
+            to={`/exercises/${encodeURIComponent(id)}/edit`}
+            className="bv-icon-button"
+            aria-label="Editar ejercicio"
+          >
+            <Icon name="pencil" />
+          </Link>
+          <IconButton label="Eliminar ejercicio" tone="danger" onClick={onAskRemove}>
+            <Icon name="trash" />
+          </IconButton>
+        </div>
+      </div>
+
+      <div className="bv-detail-title">
+        <h1 className="title-xl">{name}</h1>
+        {gimnastico && <Badge tone="accent">Gimnástico</Badge>}
+      </div>
+
+      {banner && <Alert announce>{banner}</Alert>}
+
+      <BaseCard base={base} gimnastico={gimnastico} current={base === entries[0]} />
+
+      {observacion && (
+        <div className="bv-note">
+          <Icon name="message-square" />
+          <p>{observacion}</p>
+        </div>
+      )}
+      {dolor && <Alert icon="zap">Genera dolor</Alert>}
+
+      {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
+      {!gimnastico && base?.rmKg != null && <Calculator rmKg={base.rmKg} />}
+
+      <section className="bv-stack bv-stack--tight" aria-labelledby={historyId}>
+        <div className="bv-section-head">
+          <h2 className="title-md" id={historyId}>
+            Historial
+          </h2>
+          <p className="caption">Tocá uno para usarlo de base</p>
+        </div>
+        <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={historyId}>
+          {entries.map((entry, index) => (
+            <li key={entry.id}>
+              <HistoryRow
+                entry={entry}
+                gimnastico={gimnastico}
+                current={index === 0}
+                selected={entry === base}
+                onSelect={(picked) => setBaseId(picked.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {registering ? (
+        <EntryForm
+          title={registerLabel}
+          gimnastico={gimnastico}
+          initial={emptyEntryValues(todayLocal())}
+          save={async (input) => {
+            // Resuelve con el id local sin esperar al servidor (spec 006).
+            const { value: entryId } = await exercises(uid).addEntry(id, input);
+            closeForm(entryId);
+          }}
+          onCancel={() => closeForm()}
+        />
+      ) : (
+        <Button ref={registerButton} full onClick={() => setRegistering(true)}>
+          {registerLabel}
+        </Button>
+      )}
+
+      {imageUrl && (
+        <Modal
+          open={showTechnique}
+          title={`Técnica · ${name}`}
+          onClose={() => setShowTechnique(false)}
+        >
+          <img
+            className="bv-technique"
+            src={imageUrl}
+            alt={`Demostración de ${name}`}
+            // Las diez miden 900×491: el modal reserva el alto antes de que llegue.
+            width={900}
+            height={491}
+            loading="lazy"
+            decoding="async"
+          />
+        </Modal>
+      )}
+    </>
+  );
+}
+
+type BaseCardProps = { base: RmEntry | undefined; gimnastico: boolean; current: boolean };
+
+/** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
+function BaseCard({ base, gimnastico, current }: BaseCardProps) {
+  const labelId = useId();
+  // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
+  const value = gimnastico ? base?.reps : base?.rmKg;
+  return (
+    <section className="bv-card" aria-labelledby={labelId}>
+      <div className="bv-base__head">
+        <h2 className="bv-base__label" id={labelId}>
+          {gimnastico ? 'Máximo de reps' : 'RM base'}
+        </h2>
+        {current ? <Badge tone="accent">Vigente</Badge> : <Badge>Histórico</Badge>}
+      </div>
+      <p className="bv-base__value">
+        <span className="display-lg bv-num">{value == null ? '—' : formatNumber(value)}</span>
+        <span className="bv-base__unit">{gimnastico ? 'reps' : 'kg'}</span>
+        {base && <span className="bv-base__date bv-num">{formatDate(base.date)}</span>}
+      </p>
+      {base?.comment && <p className="bv-base__comment">{base.comment}</p>}
+    </section>
+  );
+}

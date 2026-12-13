@@ -8,7 +8,7 @@ Todo el contenido vive en una columna centrada de **28 rem (448 px) de ancho má
 
 ## Artículo II — Tokens semánticos, siempre
 
-Nunca colores crudos en componentes. Solo tokens semánticos (`base`, `surface`, `ink-muted`, `accent`, …) definidos una única vez. `design-system.md` es el documento canónico y manda sobre cualquier preferencia puntual.
+Nunca colores crudos en componentes. Solo tokens semánticos (`base`, `surface`, `ink-muted`, `accent`, `accent-ink`, `load-1`…`load-5`, …) definidos una única vez. **`design-system/` (raíz del repo) es el documento canónico** y manda sobre cualquier preferencia puntual. La escala de carga `load-1..5` es la única paleta de datos y vive en los tokens, no calculada en runtime.
 
 ## Artículo III — Dependencias mínimas y justificadas
 
@@ -29,7 +29,7 @@ Nunca colores crudos en componentes. Solo tokens semánticos (`base`, `surface`,
 
 ## Artículo V — Plataforma acotada
 
-- Una sola plataforma de backend (identidad + datos + hosting) elegida en el plan de fundaciones. Sumar otro servicio externo requiere enmienda.
+- Una sola plataforma de backend (identidad + datos + hosting): **Firebase** (Authentication, Cloud Firestore accedido desde el cliente bajo Security Rules, Hosting). Sin Cloud Functions. Sumar otro servicio externo requiere enmienda.
 - Desarrollo y tests corren contra **emuladores o instancias locales**, nunca contra el entorno real. Producción y desarrollo están separados.
 - Los cambios de forma de los datos son retrocompatibles o vienen con una migración versionada y testeada.
 
@@ -57,3 +57,4 @@ Interfaz en español rioplatense (voseo), tono cercano, directo y motivador. Nú
 ## Historial de enmiendas
 
 - **v1** — Constitución inicial del proyecto nuevo, derivada de bv-cross (Enmienda 1 de bv-cross) y reescrita sin referencias de stack.
+- **v2** (2026-12-12, `DEC-1`/`DEC-3`) — Art. V fija Firebase como plataforma única, sin Cloud Functions. Art. II: `design-system/` reemplaza a `specs/design-system.md` como documento canónico (paleta blanco/negro, 5 acentos neón con cian por defecto, Archivo + IBM Plex Mono, escala de carga `load-1..5`, foco monocromo). Fuentes self-hosted para cumplir la CSP y el uso offline. Ver `docs/BITACORA.md`.

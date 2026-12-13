@@ -1,0 +1,13 @@
+# Regla del autor (heredada de bv-bahia-archers-league): ninguna versión de
+# dependencia con menos de dos semanas publicada. 20160 min = 14 días.
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true
+
+# Scripts de instalación de terceros: denegados salvo necesidad probada (INF-2).
+# @firebase/util genera la config de autoinit de App Hosting (no se usa);
+# protobufjs solo chequea versiones; re2 es un binding nativo opcional de
+# firebase-tools y los emuladores andan sin él.
+allowBuilds:
+  "@firebase/util": false
+  protobufjs: false
+  re2: false
