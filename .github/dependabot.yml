@@ -1,0 +1,22 @@
+# INF-4. Cooldown de 14 días: la misma regla que minimumReleaseAge de pnpm-workspace.yaml.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    # Versiones exactas en package.json (sin ^): el PR cambia la versión fijada.
+    versioning-strategy: increase
+    groups:
+      dev-dependencies:
+        dependency-type: development
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
