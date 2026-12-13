@@ -267,7 +267,8 @@ _(Hecho. Detalle con base elegible desde el historial, calculadora con redondeo 
 **Archivos:** `src/pages/ExerciseDetail.tsx`, `src/hooks/{useExercise,useRounding}.ts`
 **DoD:** EJE-A19–A21 · REG-A9–A10 · CAL-A1–A10 · redondeo persistido en `localStorage` · tocar historial cambia la base · gimnástico sin calculadora · ejercicio inexistente → estado vacío.
 
-### `[ ] FE-5` · Editar ejercicio (specs 003, 004)
+### `[x] FE-5` · Editar ejercicio (specs 003, 004)
+_(Hecho. Nombre y metadatos con «✓ Guardado» 2 s, formularios que no pisan los snapshots remotos, historial editable en el lugar (1000 kg se precarga «1000»), único registro protegido, agregar y eliminar ejercicio; el detalle comparte `EntryForm` y el borrado. 923 tests en verde (+28), 16 mutaciones atrapadas tras sumar 2 tests. Verificado contra emuladores a 320 y 360 px, claro y oscuro, con edición sin red. Ver BITACORA.md.)_
 **Archivos:** `src/pages/EditExercise.tsx`
 **DoD:** EJE-A12–A18 · REG-A11–A15 · "✓ Guardado" 2 s · formularios no pisados por updates remotos (EJE-A15) · único registro no borrable.
 

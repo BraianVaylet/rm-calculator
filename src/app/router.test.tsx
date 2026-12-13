@@ -126,6 +126,14 @@ describe('detalle de ejercicio (FE-4)', () => {
   });
 });
 
+describe('editar ejercicio (FE-5)', () => {
+  it('/exercises/:id/edit monta la pantalla real', async () => {
+    renderAt('/exercises/no-existe/edit', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('link', { name: 'Volver al ejercicio' })).toBeVisible();
+    expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
 describe('404 (FUN-A6)', () => {
   it.each([null, makeUser()])('con texto literal y salida al inicio (sesión: %o)', (user) => {
     renderAt('/no/existe', new FakeAuthService(user));

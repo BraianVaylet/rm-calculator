@@ -143,3 +143,50 @@ El de [`000/plan.md`](../000-fundaciones/plan.md). **Sin dependencias nuevas** (
 | CAL-A5 | `useRounding.test` + `Calculator.test`: persiste y se recupera al remontar; inválido → 2,5 |
 | CAL-A10 | Sin I/O: `Calculator` no recibe repositorios |
 | Suscripción | `useExercise.test`: `undefined` → detalle; `null`; error conserva; cambio de id reinicia |
+
+## FE-5 — Editar ejercicio (`/exercises/:id/edit`)
+
+**Objetivo:** corregir nombre, modo, observación y dolor; editar, borrar y agregar registros; eliminar el ejercicio. Specs 003 (EJE-A12..A18, A20) y 004 (REG-A11..A15). Sin dependencias nuevas.
+
+### Decisiones
+
+1. **Textos de la spec sobre los de `01-paginas.md`:** «Guardar observación» (no «Guardar») y «Agregar RM» / «Agregar marca» (no «Agregar registro»). La card de metadatos conserva el título del design system, «Observación y dolor», y suma la casilla «Ejercicio gimnástico» que pide EJE-A14.
+2. **EJE-A15 por montaje:** los formularios se montan recién con el primer snapshot y toman sus valores en el `useState` inicial; los snapshots siguientes no los tocan. `key={id}` reinicia todo si cambia el ejercicio.
+3. **«✓ Guardado» 2 s** (`specs/design-system.md`): el botón cambia su texto por `check` + «Guardado» durante 2 s (`useSavedFlash`, timer limpiado al desmontar). El texto vive en un `aria-live="polite"` dentro del botón para que se anuncie.
+4. **`EntryForm` compartido** (`src/ui/EntryForm.tsx`): card con título, `EntryFields` (`lastHint="go"`), Cancelar / Guardar, `useAction`, foco al primer campo al montar y errores sin prefijo. Lo usan registrar (detalle), agregar y editar. `save(input)` decide la operación.
+5. **`entryToFormValues(entry)`** precarga la edición: RM con coma y **sin separador de miles** (`formatNumber(1000)` da «1.000», que se guardaría como 1).
+6. **Un formulario de registro abierto a la vez** (`editing: entryId | 'new' | null`). Al cerrar, el foco vuelve al lápiz del registro o al botón «Agregar».
+7. **Único registro (REG-A14):** subtítulo «El único registro no se puede borrar»; el tacho queda con `aria-disabled` y atenuado, y tocarlo muestra un `Alert` con el mensaje de `LAST_ENTRY`. No llama al repositorio.
+8. **Borrar registro (REG-A13):** `ConfirmDialog` «¿Borrar este registro?» / «Se borra el registro de {valor} del {fecha}.» / «Borrar», con el valor según el modo actual («72,5 kg», «12 reps», «— reps»). Tras borrar, el foco va al título del historial.
+9. **Eliminar ejercicio:** `Card` danger «Eliminar ejercicio» con «Se borra «{nombre}» con todo su historial. No se puede deshacer.» y `Button` danger. La confirmación y la salida a `/` (EJE-A18) se extraen del detalle a `useRemoveExercise`, que comparten las dos pantallas.
+10. **Estados** como el detalle: skeletons, `EmptyState` EJE-A20, banner. El link de arriba es «Volver al ejercicio» → `/exercises/{id}`.
+11. **Se corrige 004 tech §5**, que todavía pedía tests de `parseRm`/`parseReps` (salieron en FE-4).
+
+### Archivos
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `src/domain/entries.ts` | `entryToFormValues` |
+| `src/hooks/useSavedFlash.ts`, `src/hooks/useRemoveExercise.ts` | «✓ Guardado» 2 s; borrar y salir |
+| `src/ui/EntryForm.tsx` | Formulario de registro en card |
+| `src/pages/EditExercise.tsx` | Pantalla |
+| `src/pages/ExerciseDetail.tsx` | Usa `EntryForm` y `useRemoveExercise` |
+| `src/app/router.tsx`, `src/styles/app.css` | Ruta real y estilos |
+
+### Criterio → test
+
+| Criterio | Test |
+| --- | --- |
+| EJE-A12 | `EditExercise.test`: link a `/exercises/{id}`, título |
+| EJE-A13 | `EditExercise.test`: renombra; «✓ Guardado» y vuelve a «Guardar nombre» a los 2 s; nombre vacío → error bajo el campo |
+| EJE-A14, A16 | `EditExercise.test`: guarda los tres juntos; observación vacía → `null`; cambiar el modo no toca registros |
+| EJE-A15 | `EditExercise.test`: un snapshot remoto posterior no pisa lo tipeado |
+| EJE-A17, A18 | `EditExercise.test`: zona de peligro con texto literal; confirmar borra y vuelve a `/` |
+| EJE-A20 | `EditExercise.test`: `null` → estado vacío |
+| REG-A11 | `EditExercise.test`: título por modo; acciones con la fecha en el nombre |
+| REG-A12 | `EditExercise.test`: editar precarga (1000 → «1000», 72.5 → «72,5»); guardar actualiza; cancelar no |
+| REG-A13 | `EditExercise.test`: confirmación con valor y fecha; borrar |
+| REG-A14 | `EditExercise.test`: con uno, subtítulo, tacho atenuado y mensaje sin llamar al repositorio |
+| REG-A15 | `EditExercise.test`: «Agregar RM» / «Agregar marca» agrega |
+| `entryToFormValues` | `entries.test` |
+| `useSavedFlash` | `useSavedFlash.test` con timers falsos |

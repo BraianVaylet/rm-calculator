@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { prepareEntry } from './commands';
-import { buildEntry, canRemoveEntry, entryFormToInput, pickCurrent, sortEntries } from './entries';
+import {
+  buildEntry,
+  canRemoveEntry,
+  entryFormToInput,
+  entryToFormValues,
+  pickCurrent,
+  sortEntries,
+} from './entries';
 import { AppError } from './errors';
 import type { RmEntry } from './models';
 
@@ -144,4 +151,37 @@ describe('entryFormToInput (REG-A1, A4)', () => {
       });
     },
   );
+});
+
+describe('entryToFormValues (REG-A12)', () => {
+  it('RM con coma y sin separador de miles; ida y vuelta sin pérdida', () => {
+    for (const rmKg of [72.5, 1000, 0.5, 137.25]) {
+      const values = entryToFormValues({ rmKg, reps: null, date: '2026-12-10', comment: null });
+      expect(values.rm).not.toMatch(/\./);
+      expect(entryFormToInput(false, values).rmKg).toBe(rmKg);
+    }
+    expect(
+      entryToFormValues({ rmKg: 72.5, reps: null, date: '2026-12-10', comment: null }).rm,
+    ).toBe('72,5');
+    expect(
+      entryToFormValues({ rmKg: 1000, reps: null, date: '2026-12-10', comment: null }).rm,
+    ).toBe('1000');
+  });
+
+  it('reps, vacíos, fecha y comentario', () => {
+    expect(entryToFormValues({ rmKg: null, reps: 12, date: '2026-12-10', comment: 'ok' })).toEqual({
+      rm: '',
+      reps: '12',
+      date: '2026-12-10',
+      comment: 'ok',
+    });
+    expect(
+      entryToFormValues({ rmKg: null, reps: null, date: '2026-01-02', comment: null }),
+    ).toEqual({
+      rm: '',
+      reps: '',
+      date: '2026-01-02',
+      comment: '',
+    });
+  });
 });

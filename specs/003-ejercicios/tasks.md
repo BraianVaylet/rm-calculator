@@ -132,3 +132,39 @@
 - [ ] Tests EJE-A18..A21, REG-A9, A10, CAL-A1, A2, A8 y la ruta real.
 - [ ] Verlos fallar; implementar; verlos pasar.
 - [ ] Navegador: 320 y 360 px, claro y oscuro; común, gimnástico, técnica, borrar, registrar sin red.
+
+---
+
+## FE-5 — Editar ejercicio
+
+### Foco de revisión
+
+1. **RM de 1000 kg al editar** → se precarga «1000» y se guarda 1000, no 1 (T12).
+2. **Snapshot de otro dispositivo mientras se edita** → no pisa el nombre ni la observación tipeados (T14).
+3. **Tocar el tacho del único registro** → mensaje, sin llamada al repositorio (T14).
+4. **Salir de la pantalla durante «✓ Guardado»** → el timer se limpia, sin warnings (T13).
+5. **Borrar el ejercicio** → no aparece «No encontramos» antes de volver a la Home (T13, compartido con el detalle).
+
+### T12 · `entryToFormValues`
+
+**Archivos:** `src/domain/entries.ts` (+ test)
+**Produce:** `entryToFormValues(entry: EntryData): EntryFormValues`.
+
+- [ ] Tests: 72.5 → «72,5»; 1000 → «1000»; reps 12 → «12»; `null` → «»; comentario `null` → «».
+- [ ] Verlos fallar; implementar; verlos pasar.
+
+### T13 · `useSavedFlash`, `useRemoveExercise`, `EntryForm`
+
+**Archivos:** `src/hooks/useSavedFlash.ts` (+ test), `src/hooks/useRemoveExercise.ts`, `src/ui/EntryForm.tsx`, `src/pages/ExerciseDetail.tsx`
+**Produce:** `useSavedFlash(): [boolean, () => void]`; `useRemoveExercise(uid, id)`; `EntryForm({ title, gimnastico, initial, save, onCancel })`.
+
+- [ ] `useSavedFlash`: `true` al llamar, `false` a los 2000 ms, se reinicia si se vuelve a llamar, sin timer vivo al desmontar.
+- [ ] Refactor del detalle a `EntryForm` y `useRemoveExercise` con sus tests en verde.
+
+### T14 · Pantalla y ruta
+
+**Archivos:** `src/pages/EditExercise.tsx` (+ test), `src/app/router.tsx` (+ test), `src/styles/app.css`
+
+- [ ] Tests de la tabla del plan y la ruta real.
+- [ ] Verlos fallar; implementar; verlos pasar.
+- [ ] Navegador: 320 y 360 px, claro y oscuro; renombrar, metadatos, editar/borrar/agregar registro sin red, único registro, eliminar.

@@ -70,4 +70,4 @@ Entry: campos exactamente `{rmKg, reps, date, comment, createdAt}`; `rmKg` null 
 | REG-A9, A10 | Componente | Tocar registro cambia base; guardar nuevo lo selecciona |
 | REG-A13 | Componente | Texto de confirmación con valor y fecha |
 | REG-A14 | Unit + integración + componente | `canRemoveEntry(1)` false / `(2)` true; `removeEntry` del único rechaza `LAST_ENTRY` sin borrar; UI muestra el mensaje |
-| Parseo | Unit | `parseRm('72,5')` → 72.5; `parseReps('2.5')` → null |
+| Parseo | Unit | `entryFormToInput`: `'72,5'` → 72.5; RM vacío → error junto con la fecha; reps `'2.5'` → error de entero. `entryToFormValues`: 1000 → `'1000'` (sin separador de miles) |

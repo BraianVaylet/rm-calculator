@@ -58,3 +58,16 @@ export function entryFormToInput(gimnastico: boolean, values: EntryFormValues): 
     comment: values.comment,
   };
 }
+
+/**
+ * Registro guardado → texto del formulario de edición (REG-A12). Sin
+ * `formatNumber`: con separador de miles, 1000 se leería «1.000» y volvería como 1.
+ */
+export function entryToFormValues(entry: EntryData): EntryFormValues {
+  return {
+    rm: entry.rmKg == null ? '' : String(entry.rmKg).replace('.', ','),
+    reps: entry.reps == null ? '' : String(entry.reps),
+    date: entry.date,
+    comment: entry.comment ?? '',
+  };
+}

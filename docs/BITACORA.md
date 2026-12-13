@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-12 · `FE-5` — Editar ejercicio
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Pantalla «Editar ejercicio»: nombre, modo, observación y dolor; historial editable en el lugar con agregar y borrar; zona de peligro para eliminar el ejercicio. Todo anda sin señal.
+
+**Decisiones:**
+- **Textos de la spec sobre los de `01-paginas.md`:** «Guardar observación» y «Agregar RM» / «Agregar marca». La card conserva el título del design system, «Observación y dolor», aunque también tiene la casilla «Ejercicio gimnástico» (EJE-A14).
+- **EJE-A15 por montaje:** cada formulario toma sus valores al montarse con el primer snapshot; los siguientes no lo tocan. Sin comparar valores ni marcar campos «sucios».
+- **«✓ Guardado» dentro del botón**, en un `aria-live` para que se anuncie con el foco ahí. El timer se reinicia si se guarda otra vez y se limpia al salir.
+- **La precarga del RM no usa `formatNumber`:** 1000 se mostraría «1.000» y volvería como 1. `entryToFormValues` escribe la coma a mano.
+- **Un formulario de registro abierto a la vez.** Al cerrar, el foco vuelve al lápiz o a «Agregar»; tras borrar, al título del historial.
+- **Tacho del único registro tocable:** `aria-disabled` y atenuado, pero avisa con el mensaje de `LAST_ENTRY` sin llamar al repositorio (REG-A14).
+- **`EntryForm`, `useRemoveExercise`, `RemoveExerciseDialog` y `ExerciseNotFound` compartidos** con el detalle: la confirmación, la salida a la Home y el «no mostrar No encontramos al borrar» son uno solo.
+- **Botones de guardar a ancho completo** en las cards, por el uso con una mano. Cifra y unidad con espacio duro en el historial.
+
+**Desvíos:** se corrigió `specs/004-registros/tech.md` §5, que todavía pedía tests de `parseRm`/`parseReps` (salieron en FE-4).
+
+**Tests:** 923 en verde (+28). Se vieron fallar primero: `entryToFormValues` (2), `useSavedFlash` (3), la pantalla (20) y la ruta real. 16 mutaciones: 14 atrapadas de entrada; las dos sobrevivientes sumaron su test (el aviso del único registro se va al abrir un formulario; «No encontramos» no aparece al borrar desde editar). Verificado contra emuladores: 360 px claro y 320 px oscuro, sin overflow horizontal; editar el registro de 1000 kg precarga «1000» y guarda 95,5 **sin red**; renombrar sin red muestra «✓ Guardado» 2 s y vuelve; ambos sincronizan al volver la señal; único registro con aviso y sin diálogo; borrar registro con valor y fecha, foco al título; eliminar vuelve a la Home.
+
+**Deuda:**
+- Sigue sin aviso al salir con cambios sin guardar (decisión de producto, sin tarea).
+- El aviso de `LAST_ENTRY` queda hasta abrir un formulario o salir; no se descarta solo.
+
+---
+
 ## 2026-12-12 · `FE-4` — Detalle del ejercicio: calculadora e historial
 
 **Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.

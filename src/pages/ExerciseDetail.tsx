@@ -1,28 +1,24 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
-import { type EntryFormValues, entryFormToInput } from '../domain/entries';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
-import { useAction } from '../hooks/useAction';
 import { useExercise } from '../hooks/useExercise';
-import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
+import { useRemoveExercise } from '../hooks/useRemoveExercise';
 import { Alert } from '../ui/Alert';
-import { advanceOnEnter } from '../ui/advanceOnEnter';
 import { BackLink } from '../ui/BackLink';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
-import { ButtonLink } from '../ui/ButtonLink';
 import { Calculator } from '../ui/Calculator';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { EmptyState } from '../ui/EmptyState';
-import { EntryFields, entryErrorsFrom } from '../ui/EntryFields';
+import { EntryForm, emptyEntryValues } from '../ui/EntryForm';
+import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
 import { Modal } from '../ui/Modal';
+import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { Skeleton } from '../ui/Skeleton';
 import { techniqueImageUrl } from '../ui/techniqueImages';
 
@@ -35,30 +31,9 @@ export function ExerciseDetailPage() {
 }
 
 function DetailScreen({ uid, id }: { uid: string; id: string }) {
-  const { exercises } = useRepositories();
-  const navigate = useNavigate();
   const { detail, error } = useExercise(uid, id);
-  const remove = useAction<'remove'>();
-  const [confirming, setConfirming] = useState(false);
-  // Tras borrar, el snapshot `null` llega antes de navegar: no es «no encontrado».
-  const [leaving, setLeaving] = useState(false);
-
-  function handleRemove() {
-    void remove.run('remove', async () => {
-      setLeaving(true);
-      try {
-        // EJE-A18: vuelve a la Home sin esperar al servidor (spec 006).
-        await exercises(uid).remove(id);
-      } catch (thrown) {
-        setLeaving(false);
-        setConfirming(false);
-        throw thrown;
-      }
-      navigate('/', { replace: true });
-    });
-  }
-
-  const banner = error ?? remove.error;
+  const removal = useRemoveExercise(uid, id);
+  const banner = error ?? removal.error;
 
   return (
     <div className="bv-stack">
@@ -67,34 +42,17 @@ function DetailScreen({ uid, id }: { uid: string; id: string }) {
           uid={uid}
           detail={detail}
           banner={banner?.message ?? null}
-          onAskRemove={() => setConfirming(true)}
+          onAskRemove={removal.ask}
         />
       ) : (
         <>
           <BackLink to="/">Ejercicios</BackLink>
           {banner && <Alert announce>{banner.message}</Alert>}
           {detail === undefined && !banner && <LoadingDetail />}
-          {detail === null && !leaving && (
-            <EmptyState
-              icon="barbell"
-              title="No encontramos ese ejercicio"
-              text="Puede que lo hayas eliminado."
-              action={<ButtonLink to="/">Ir a mis ejercicios</ButtonLink>}
-            />
-          )}
+          {detail === null && !removal.leaving && <ExerciseNotFound />}
         </>
       )}
-      {detail && (
-        <ConfirmDialog
-          open={confirming}
-          title={`¿Eliminar «${detail.name}»?`}
-          message="Se borra el ejercicio con todo su historial. No se puede deshacer."
-          confirmLabel="Eliminar"
-          loading={remove.busy === 'remove'}
-          onConfirm={handleRemove}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
+      {detail && <RemoveExerciseDialog name={detail.name} dialog={removal.dialog} />}
     </div>
   );
 }
@@ -117,6 +75,7 @@ type DetailContentProps = {
 };
 
 function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps) {
+  const { exercises } = useRepositories();
   const { id, name, gimnastico, observacion, dolor, entries } = detail;
   const [baseId, setBaseId] = useState<string | null>(null);
   const [showTechnique, setShowTechnique] = useState(false);
@@ -207,12 +166,15 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       </section>
 
       {registering ? (
-        <NewEntryForm
-          uid={uid}
-          exerciseId={id}
-          gimnastico={gimnastico}
+        <EntryForm
           title={registerLabel}
-          onSaved={closeForm}
+          gimnastico={gimnastico}
+          initial={emptyEntryValues(todayLocal())}
+          save={async (input) => {
+            // Resuelve con el id local sin esperar al servidor (spec 006).
+            const { value: entryId } = await exercises(uid).addEntry(id, input);
+            closeForm(entryId);
+          }}
           onCancel={() => closeForm()}
         />
       ) : (
@@ -264,91 +226,6 @@ function BaseCard({ base, gimnastico, current }: BaseCardProps) {
         {base && <span className="bv-base__date bv-num">{formatDate(base.date)}</span>}
       </p>
       {base?.comment && <p className="bv-base__comment">{base.comment}</p>}
-    </section>
-  );
-}
-
-type NewEntryFormProps = {
-  uid: string;
-  exerciseId: string;
-  gimnastico: boolean;
-  title: string;
-  onSaved: (entryId: string) => void;
-  onCancel: () => void;
-};
-
-/**
- * Registrar una marca (REG-A10). Se monta al abrir y se desmonta al cerrar:
- * cada apertura arranca vacía, con la fecha de hoy.
- */
-function NewEntryForm({
-  uid,
-  exerciseId,
-  gimnastico,
-  title,
-  onSaved,
-  onCancel,
-}: NewEntryFormProps) {
-  const { exercises } = useRepositories();
-  const action = useAction<'save'>();
-  const formRef = useFocusFirstInvalid(action.fields);
-  const titleId = useId();
-  const [values, setValues] = useState<EntryFormValues>(() => ({
-    rm: '',
-    reps: '',
-    date: todayLocal(),
-    comment: '',
-  }));
-  const errors = useMemo(() => entryErrorsFrom(action.fields), [action.fields]);
-
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('input')?.focus();
-  }, [formRef]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // Doble toque: `useAction` es single-flight y el botón en carga no envía.
-    // Al terminar, `busy` vuelve a null en el mismo render que cierra el
-    // formulario: no queda ventana para un segundo registro.
-    void action.run('save', async () => {
-      // Resuelve con el id local sin esperar al servidor (spec 006).
-      const { value: entryId } = await exercises(uid).addEntry(
-        exerciseId,
-        entryFormToInput(gimnastico, values),
-      );
-      onSaved(entryId);
-    });
-  }
-
-  return (
-    <section className="bv-card" aria-labelledby={titleId}>
-      <h2 className="bv-card__title" id={titleId}>
-        {title}
-      </h2>
-      {action.error && <Alert announce>{action.error.message}</Alert>}
-      <form
-        ref={formRef}
-        className="bv-stack bv-stack--form"
-        noValidate
-        onSubmit={handleSubmit}
-        onKeyDown={advanceOnEnter}
-      >
-        <EntryFields
-          gimnastico={gimnastico}
-          values={values}
-          errors={errors}
-          lastHint="go"
-          onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
-        />
-        <div className="bv-form-actions">
-          <Button full onClick={onCancel}>
-            Cancelar
-          </Button>
-          <Button type="submit" variant="primary" full loading={action.busy === 'save'}>
-            Guardar
-          </Button>
-        </div>
-      </form>
     </section>
   );
 }
