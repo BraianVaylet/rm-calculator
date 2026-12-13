@@ -35,7 +35,7 @@ Popover anclado al botón, ancho ~224 px, título "Color de la app", lista de op
 
 ## 5. Instalación (PWA)
 
-- **Manifest:** `name`/`short_name` del producto, `lang: es`, `start_url: /`, `scope: /`, `display: standalone`, `orientation: portrait`, `background_color` y `theme_color` `#F7F8F3`; íconos: SVG `any`, PNG 192 y 512 `any`, PNG 512 `maskable`.
+- **Manifest:** `name`/`short_name` del producto, `lang: es`, `start_url: /`, `scope: /`, `display: standalone`, `orientation: portrait`, `background_color` y `theme_color` `#ffffff` (`base` claro de `design-system/`, FE-8); íconos: SVG `any`, PNG 192 y 512 `any`, PNG 512 `maskable`.
 - `index.html`: `apple-touch-icon` 192, metas `apple-mobile-web-app-capable`, `mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style: black-translucent`, `apple-mobile-web-app-title`, `viewport-fit=cover`.
 - **Captura del prompt:** escuchar `beforeinstallprompt` **a nivel de módulo al arrancar** (se emite una sola vez, antes de montar el botón), `preventDefault()` y guardarlo; `appinstalled` lo limpia. Store mínimo con `get`, `clear`, `subscribe`.
 - **Detección:** standalone = media query `(display-mode: standalone)` o `navigator.standalone`; iOS = user agent iPhone/iPad/iPod.
@@ -44,7 +44,7 @@ Popover anclado al botón, ancho ~224 px, título "Color de la app", lista de op
 
 ## 6. Assets
 
-- Favicon SVG; íconos PNG 192/512/maskable-512 generados desde el logo (script de build).
+- Favicon SVG; íconos PNG 192/512/maskable-512 rasterizados desde `design-system/assets/Brand/icon.svg` y versionados en `public/icons/` (FE-8: sin dependencia de rasterizado; se regeneran con `DEC-2`).
 - Logo SVG inline con la parte de marca en el color de acento y el resto en `currentColor`.
 
 ## 7. Tests requeridos

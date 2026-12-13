@@ -31,7 +31,7 @@ Se usa en gimnasios con luz muy variable y a toda hora: el tema oscuro es necesa
 - **APA-A7** — Si el navegador permite instalar la app, aparece un botón de descarga en el header ("Instalar app") que abre el diálogo nativo de instalación. Tras instalar o descartar, el botón se oculta.
 - **APA-A8** — En iPhone/iPad (sin instalación automática), el botón abre "Instalar en tu iPhone" con los pasos: 1. Tocá **Compartir** en la barra de Safari. 2. Elegí **Agregar a pantalla de inicio**. 3. Confirmá con **Agregar**. Nota: "En iPhone la instalación es manual: no hay un botón automático como en Android."
 - **APA-A9** — Si la app ya corre instalada, el botón no aparece.
-- **APA-A10** — Instalada: nombre "BV Cross" (o el nombre del nuevo producto), ícono propio (incluido ícono adaptable/maskable), orientación vertical, pantalla completa sin barra del navegador, color de fondo y tema `#F7F8F3`.
+- **APA-A10** — Instalada: nombre "BV Cross" (o el nombre del nuevo producto), ícono propio (incluido ícono adaptable/maskable), orientación vertical, pantalla completa sin barra del navegador, color de fondo y tema `#ffffff` (`base` claro de `design-system/`; enmienda FE-8, antes `#F7F8F3`).
 - **APA-A11** — Una versión nueva se aplica sola, sin preguntar.
 
 ## Edge cases

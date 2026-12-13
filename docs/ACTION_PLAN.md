@@ -282,7 +282,8 @@ _(Hecho. `SyncStatus` con `role="status"` siempre montado y punto de acento que 
 **Archivos:** `src/ui/SyncStatus.tsx`, `src/ui/SyncErrorBanner.tsx`
 **DoD:** OFF-A4 (`role="status"`, punto pulsante sin animación con reduced-motion) · OFF-A5 con "Entendido".
 
-### `[ ] FE-8` · PWA instalable y offline (specs 006, 007) · P1
+### `[x] FE-8` · PWA instalable y offline (specs 006, 007) · P1
+_(Hecho. vite-plugin-pwa 2.0.0 con autoUpdate, `skipWaiting`/`clientsClaim` explícitos y denylist `/^\/__\//`; manifest desde `BRAND`; botón «Instalar app» con prompt nativo o pasos de iOS; íconos PNG versionados. 977 tests en verde, 18 mutaciones atrapadas. Verificado con `vite preview` + emuladores: SW activo, recarga sin servidor, actualización sin espera. Lighthouse ya no tiene categoría PWA: instalabilidad verificada a mano. Ver BITACORA.md.)_
 **Archivos:** `vite.config.ts` (vite-plugin-pwa, justificar dep), `src/lib/pwaInstall.ts`, `src/ui/InstallButton.tsx`, `public/icons/*`
 **DoD:** OFF-A8 · APA-A7–A11 · `registerType: 'autoUpdate'` (APA-A11) · `navigateFallbackDenylist` incluye `/__/auth/` · diálogo de iOS con los pasos literales · Lighthouse PWA verde.
 

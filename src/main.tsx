@@ -1,3 +1,5 @@
+// Primero: captura `beforeinstallprompt` antes de montar nada (007 tech §5).
+import './lib/pwaInstall';
 import { createRoot } from 'react-dom/client';
 import './styles/fonts.css';
 import './styles/tokens.css';

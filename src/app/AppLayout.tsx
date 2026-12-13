@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router';
 import { usePendingWrites } from '../hooks/usePendingWrites';
 import { AppHeader } from '../ui/AppHeader';
+import { InstallButton } from '../ui/InstallButton';
 import { SyncErrorBanner } from '../ui/SyncErrorBanner';
 import { SyncStatus } from '../ui/SyncStatus';
 
@@ -11,7 +12,7 @@ export function AppLayout() {
   const { count, error, dismissError } = usePendingWrites();
   return (
     <>
-      <AppHeader />
+      <AppHeader install={<InstallButton />} />
       <main className="bv-main">
         <SyncErrorBanner error={error} onDismiss={dismissError} />
         <SyncStatus count={count} />

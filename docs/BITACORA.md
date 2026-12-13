@@ -14,6 +14,39 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `FE-8` — App instalable y que abre sin red
+
+**Autor:** Claude Opus 5.5 (plan, implementación y verificación) · **Estado:** completado en la rama `chore/fundaciones`.
+
+La app se instala (manifest, íconos, service worker con precache) y abre sin conexión. Botón «Instalar app» en el header: prompt nativo donde existe, pasos de iOS en iPhone/iPad, oculto si ya corre instalada.
+
+**Decisiones:**
+- **`skipWaiting` y `clientsClaim` explícitos.** Con `injectRegister: 'script-defer'` el plugin no los activa (solo con `'auto'`): la versión nueva esperaba a que se cerraran todas las pestañas y rompía APA-A11. Sin recarga forzada: se ve en la próxima navegación.
+- **Colores del manifest `#ffffff`**, el `base` claro de `design-system/`, no el `#F7F8F3` de la spec (gana `design-system/`). Enmienda en `007 spec` APA-A10 y `tech §5`.
+- **Íconos PNG rasterizados una vez y versionados**, sin dependencia de build para rasterizar. Maskable: fondo oscuro de marca a sangre y logo al 80 %. Se regeneran cuando cierre `DEC-2`. Enmienda en `007 tech §4`.
+- **Sin caché de runtime de fuentes**: son del propio origen y entran al precache. Enmienda en `006 tech §4`.
+- **Sin caché de runtime en general**: Cache Storage solo tiene assets estáticos, nunca datos del usuario; el logout no tiene nada que limpiar ahí.
+- **`isStandaloneDisplay` pasa a `src/lib/pwaInstall.ts`** y tolera la falta de `matchMedia` (jsdom y webviews viejos). La comparten el botón y el adaptador de Auth.
+- **El store del prompt se crea al importar el módulo**, antes de montar React: `beforeinstallprompt` llega una sola vez y puede adelantarse al botón.
+- **El build de verificación usa `VITE_USE_EMULATORS=true`.** Sin esa variable un build apunta al proyecto real.
+
+**Desvíos:** el DoD pedía «Lighthouse PWA verde», pero Lighthouse 12 eliminó esa categoría. Se verificaron a mano los criterios de instalabilidad: manifest con nombre, íconos 192/512 y maskable, `start_url`, `display: standalone`, y SW con handler de fetch que controla la página.
+
+**Tests:** 977 en verde (+19). Se vieron fallar primero `pwaInstall` (12), `InstallButton` (5), `pwaOptions` (4) y el cableado en `AppLayout` (1). 18 mutaciones; sobrevivió una (frontera `maxTouchPoints > 1`), que sumó el caso Mac con un punto táctil. Verificado con `vite preview` y emuladores:
+- el SW queda activo y controla desde la primera carga, con 26 entradas en el precache;
+- sin servidor, un link directo a `/cuenta` abre la app;
+- una navegación a `/__/auth/handler` va a la red y no al shell;
+- un `sw.js` nuevo se activa sin quedar en espera, con la página abierta y sin recargarla;
+- con un `beforeinstallprompt` simulado aparece el botón, el clic llama al prompt y el evento queda consumido;
+- el modal de iOS sale con los pasos literales, a 360 px oscuro y 320 px claro, sin overflow.
+
+**Deuda:**
+- La reautenticación con Google para borrar la cuenta sigue siendo solo por popup (deuda de `FE-6`, que apuntaba acá): en la PWA instalada falla con el error genérico. No entró en FE-8. Queda sin tarea; hay que sumarla al plan antes de `REL-1`.
+- El prompt real de Chrome y la instalación en un iPhone no se pudieron probar en el panel. Quedan para la verificación manual de `REL-1`.
+- Nombre y logo siguen siendo provisorios (`DEC-2`). Al cambiar se toca `BRAND` y se regeneran los íconos.
+
+---
+
 ## 2026-12-13 · `FE-7` — Estado de sincronización
 
 **Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.

@@ -1,6 +1,6 @@
 # Plan 006 — Sin conexión (FE-7: estado de sincronización)
 
-> Implementa OFF-A4 y OFF-A5 de [`spec.md`](spec.md) y §3 de [`tech.md`](tech.md) sobre lo que ya existe: el `PendingTracker` y `trackWrites` (DATA-6), `usePendingWrites` (DATA-6) y el shell `AppLayout` (UI-3). Tareas en [`tasks.md`](tasks.md). FE-8 (PWA) suma su sección cuando arranque.
+> Implementa OFF-A4 y OFF-A5 de [`spec.md`](spec.md) y §3 de [`tech.md`](tech.md) sobre lo que ya existe: el `PendingTracker` y `trackWrites` (DATA-6), `usePendingWrites` (DATA-6) y el shell `AppLayout` (UI-3). Tareas en [`tasks.md`](tasks.md). FE-8 (PWA) está en [`007/plan.md`](../007-apariencia-instalable/plan.md).
 
 **Objetivo:** saber de un vistazo si quedan cambios por subir, y enterarse si el servidor rechazó uno.
 

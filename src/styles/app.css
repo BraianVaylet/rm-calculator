@@ -476,3 +476,20 @@
 .bv-sync-error__text {
   margin: 0 0 var(--space-3);
 }
+
+/* FE-8 · Instalación (007 plan, decisiones 6 y 8). */
+/* Instalada en iOS la barra de estado es translúcida: el header no queda debajo. */
+.bv-header {
+  padding-top: env(safe-area-inset-top);
+}
+
+.bv-install-steps {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.bv-install-steps li + li {
+  margin-top: var(--space-2);
+}

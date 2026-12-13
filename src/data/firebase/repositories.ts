@@ -1,3 +1,4 @@
+import { isStandaloneDisplay } from '../../lib/pwaInstall';
 import { createPendingTracker } from '../pendingTracker';
 import type { Repositories } from '../RepositoriesContext';
 import { trackWrites } from '../trackWrites';
@@ -7,12 +8,6 @@ import { createAuthService } from './authService';
 import { createExercisesRepository } from './exercisesRepository';
 
 // Raíz de composición: la app usa los adaptadores de Firebase para los tres puertos.
-
-/** La PWA corre instalada: display-mode standalone, o `navigator.standalone` en iOS. */
-export function isStandaloneDisplay(): boolean {
-  const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return window.matchMedia('(display-mode: standalone)').matches || iosStandalone;
-}
 
 export function createFirebaseRepositories(
   services: FirebaseServices = getFirebase(),

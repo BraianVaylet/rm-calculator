@@ -8,6 +8,7 @@ import { ThemeProvider } from '../app/theme';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { BRAND } from '../domain/brand';
 import { AppError } from '../domain/errors';
+import { installPrompt } from '../lib/pwaInstall';
 import { fakeRepositories } from '../test/fakes';
 import { AppHeader } from './AppHeader';
 import { AuthLayout } from './AuthLayout';
@@ -132,6 +133,22 @@ describe('AppLayout', () => {
     const main = screen.getByRole('main');
     expect(main).toHaveClass('bv-main');
     expect(within(main).getByRole('heading', { name: 'Tus ejercicios' })).toBeInTheDocument();
+  });
+
+  it('el header muestra «Instalar app» primero cuando el navegador ofrece instalar (APA-A7)', () => {
+    renderLayout();
+    const header = screen.getByRole('banner');
+    expect(within(header).queryByRole('button', { name: 'Instalar app' })).toBeNull();
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {},
+      userChoice: new Promise(() => {}),
+    });
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    const actions = within(header).getAllByRole('button');
+    expect(actions[0]).toHaveAccessibleName('Instalar app');
+    act(() => installPrompt.clear());
   });
 
   it('aviso de pendientes arriba de la página hasta que se sincroniza la última (OFF-A4)', async () => {
