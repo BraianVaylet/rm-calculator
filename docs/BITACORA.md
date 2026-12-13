@@ -14,6 +14,37 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `INF-3` — Proyecto Firebase real
+
+**Autor:** el autor en la consola; Claude Opus 5.5 guió y verificó en solo lectura · **Estado:** completado. Falta el enforcement de App Check (`SEC-1`) y el pool de WIF (`INF-4` T4).
+
+Proyecto `rm-calculator-bv` (número 147492511113) creado y configurado. La CLI lo ve en `firebase projects:list`.
+
+**Checklist (sin valores):**
+- Firestore `(default)`: modo nativo, edición Standard, `southamerica-east1`. Se creó en modo producción, que niega todo; las reglas del repo llegan con el deploy.
+- Authentication: Google y correo/contraseña habilitados, una cuenta por correo, plantillas en español.
+- Protección contra enumeración: verificada. `accounts:createAuthUri` con un correo inexistente no devuelve `registered`.
+- Dominios autorizados: solo `rm-calculator-bv.firebaseapp.com` y `rm-calculator-bv.web.app`, sin `localhost`. Verificado con `GET /v1/projects`.
+- Web app `RM Calculator` registrada y vinculada al sitio de Hosting. La config pública está en `.env.local`, que git ignora.
+- App Check: reCAPTCHA Enterprise en **monitoreo**. No se puede verificar por CLI; se confirma en el primer deploy.
+- `.firebaserc`: alias `prod` → `rm-calculator-bv`. `default` sigue siendo `demo-rm-calculator`, así que ningún comando sin `--project` toca producción.
+- GitHub: environment `production` limitado a la rama `main`. Variables de repo: `FIREBASE_PROJECT_ID`, `VITE_FIREBASE_*`, el proveedor de WIF y la cuenta de servicio. Son públicas, no secretos.
+
+**Decisiones:**
+- **Plan Spark en vez de Blaze.** Sin cuenta de facturación no hay cargos posibles. El riesgo pasa de costo a cuota agotada, que es un corte de servicio y no una factura. App Check con reCAPTCHA Enterprise anda en Spark con 4 umbrales fijos. Si se pasa a Blaze, la alerta de presupuesto va antes que nada.
+- **Variables a nivel repo, no de environment.** El `if` del job `deploy` lee `vars.FIREBASE_PROJECT_ID` antes de entrar al environment, y ahí las variables de environment no existen.
+- **La condición de WIF suma `repository_id`** a `repository` y `ref`. Si el repo se borra y otro toma el nombre, el id cambia y el token ya no sirve.
+
+**Desvíos:** constitución Art. IV.5 («alertas de presupuesto»): no aplica en Spark. El objetivo, no tener costos sorpresa, se cumple igual. No se cambia el texto, porque vuelve a aplicar si se pasa a Blaze.
+
+**Deuda:**
+- Pool y proveedor de WIF y cuenta de servicio, por Cloud Shell: `INF-4` T4.
+- `VITE_APP_CHECK_SITE_KEY` como variable de repo. La carga el autor: el valor solo está en su `.env.local`. **Sin ella la app de producción no arranca** (`parseFirebaseEnv` la exige), así que va antes de mergear a `main`.
+- Protección contra borrado de Firestore desactivada: activarla en la consola.
+- App Check en enforcement en Firestore y Auth después de validar las métricas del primer deploy: `SEC-1`.
+
+---
+
 ## 2026-12-13 · `SEC-1` — Auditoría de seguridad de la rama (parte de código)
 
 **Autor:** Claude Opus 5.5 (auditoría y corrección; la revisión de la rama la hizo un subagente con contexto limpio) · **Estado:** en curso: falta lo que depende de `INF-3` 👤.

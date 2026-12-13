@@ -84,10 +84,11 @@ _(Hecho. firebase-tools 15.37.0, firebase 13.4.0 y @firebase/rules-unit-testing 
 **Referencia:** `specs/000-fundaciones/tech.md` §7, §9.
 **DoD:** `pnpm emulators` levanta · un test de reglas prueba que deny-all niega lectura anónima y de dueño · `pnpm test` corre ambos proyectos.
 
-### `[ ] INF-3` 👤 · Proyecto Firebase real
+### `[x] INF-3` 👤 · Proyecto Firebase real
+_(Hecho. Proyecto `rm-calculator-bv` en plan **Spark** (sin facturación: no hay costo posible, la alerta de presupuesto no aplica). Firestore nativo en `southamerica-east1`; Auth con Google y correo/contraseña, protección contra enumeración y dominios autorizados solo de Hosting, verificados contra la API pública; web app registrada; App Check con reCAPTCHA Enterprise en monitoreo. Alias `prod` en `.firebaserc`. Enforcement de App Check queda en `SEC-1`, después del primer deploy. Ver BITACORA.md.)_
 **Objetivo:** entorno de producción configurado. **Lo hace el autor en la consola**; Claude guía paso a paso (MCP `firebase` para verificar).
 **Pasos:**
-1. Crear proyecto (plan Blaze recomendado por App Check + alertas; con alerta de presupuesto **antes** de nada).
+1. Crear proyecto (plan Blaze recomendado por App Check + alertas; con alerta de presupuesto **antes** de nada). _Se eligió Spark: sin cuenta de facturación no hay cargos; si algún día pasa a Blaze, la alerta de presupuesto va antes que nada._
 2. Firestore en modo nativo, región **`southamerica-east1`** (confirmar: es permanente).
 3. Authentication: habilitar **Google** y **Email/Password**; "Una cuenta por dirección de email"; **protección contra enumeración de emails** activada; plantillas de email en español.
 4. Dominios autorizados: solo el de Hosting (+ el custom si hay).
@@ -305,8 +306,8 @@ _(Hecho. `docs/TRAZABILIDAD.md` generado con `pnpm trace`: 107 criterios: 104 co
 **DoD:** cada criterio `XXX-An` apunta a su test o está declarado manual (`000 tech` §11).
 
 ### `[~] SEC-1` · Auditoría de seguridad
-_(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni medios; Aikido SAST con un solo hallazgo real, el disparador `workflow_run` del deploy, corregido (deploy como job de `ci.yml` y `workflows.repo.test.ts`, 3 mutaciones detectadas); dependencias: ninguna de las señaladas llega al bundle. Reglas revisadas a mano contra R1–R5 (121 tests). Falta, con `INF-3` 👤: revisión de reglas con el MCP `firebase` contra el proyecto real, App Check en enforcement, alertas de presupuesto y la condición de atributos de WIF. Ver BITACORA.md.)_
-**Cómo:** `/security-review` sobre toda la rama · `aikido:scan` del código generado · revisión de reglas con el MCP `firebase` · App Check en enforcement · alertas de presupuesto confirmadas.
+_(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni medios; Aikido SAST con un solo hallazgo real, el disparador `workflow_run` del deploy, corregido (deploy como job de `ci.yml` y `workflows.repo.test.ts`, 3 mutaciones detectadas); dependencias: ninguna de las señaladas llega al bundle. Reglas revisadas a mano contra R1–R5 (121 tests). Falta, con `INF-3` 👤: revisión de reglas con el MCP `firebase` contra el proyecto real, App Check en enforcement y la condición de atributos de WIF (alertas de presupuesto: no aplican en Spark). Ver BITACORA.md.)_
+**Cómo:** `/security-review` sobre toda la rama · `aikido:scan` del código generado · revisión de reglas con el MCP `firebase` · App Check en enforcement · alertas de presupuesto confirmadas _(no aplican en Spark; ver INF-3)_.
 **DoD:** sin hallazgos altos abiertos · resultado en la bitácora.
 
 ### `[ ] REL-1` · Primer deploy a producción
