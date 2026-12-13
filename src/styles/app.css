@@ -506,3 +506,49 @@
 .bv-calc-options > .bv-field:last-child {
   flex: 1 1 auto;
 }
+
+/*
+ * FE-11 · Buscador y orden de la Home (EJE-A23..A25). Misma fila con wrap que
+ * la calculadora (UI-5): si el botón de orden no entra junto al campo, baja.
+ */
+.bv-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.bv-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 7.5rem;
+  min-width: 7.5rem;
+}
+
+/* Lugar para el botón de borrar, que ocupa el alto del campo (44 px táctiles). */
+.bv-search__input {
+  padding-inline-end: var(--size-control-md);
+}
+
+/* La X nativa de type="search" duplicaría la propia. */
+.bv-search__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.bv-search__clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+}
+
+.bv-list-tools__sort {
+  flex: 0 1 auto;
+}
+
+/* Opciones del menú «Ordenar por»: filas del historial, con el mismo elegido. */
+.bv-sort-option {
+  min-height: var(--size-control-md);
+  font: inherit;
+  font-weight: 500;
+}

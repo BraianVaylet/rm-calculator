@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { SessionProvider } from '../app/session';
@@ -6,6 +7,7 @@ import type { ExercisesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
 import type { ExerciseListItem } from '../domain/models';
+import { pressEscape } from '../test/dialog';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { Home } from './Home';
 
@@ -169,5 +171,177 @@ describe('Home (EJE-A3..A8)', () => {
     expect(ctas[0]).toHaveAttribute('href', '/exercises/new');
     expect(ctas[0]?.closest('.bv-cta-bar')).not.toBeNull();
     expect(screen.queryByText('Todavía no cargaste ejercicios')).toBeNull();
+  });
+});
+
+/** Nombres de la lista, en orden. */
+function shownNames() {
+  return within(screen.getByRole('list'))
+    .getAllByRole('listitem')
+    .map((li) => li.querySelector('.bv-row__name')?.textContent);
+}
+
+describe('Buscar (EJE-A23, EJE-A25)', () => {
+  it('EJE-A23: filtra al tipear por parte del nombre, sin mayúsculas ni acentos', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: ['Back SQ', 'Front SQ', 'Snatch', 'Traccion'] });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    const search = screen.getByRole('searchbox', { name: 'Buscar ejercicio' });
+    expect(search).toHaveAttribute('placeholder', 'Buscar…');
+
+    await user.type(search, 'sq');
+    expect(shownNames()).toEqual(['Back SQ', 'Front SQ']);
+
+    await user.clear(search);
+    await user.type(search, 'TRACCIÓN');
+    expect(shownNames()).toEqual(['Traccion']);
+  });
+
+  it('EJE-A23: el botón de limpiar vacía la búsqueda y devuelve el foco al campo', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: ['Back SQ', 'Snatch'] });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    const search = screen.getByRole('searchbox', { name: 'Buscar ejercicio' });
+    expect(screen.queryByRole('button', { name: 'Borrar búsqueda' })).toBeNull();
+
+    await user.type(search, 'sna');
+    await user.click(screen.getByRole('button', { name: 'Borrar búsqueda' }));
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(shownNames()).toEqual(['Back SQ', 'Snatch']);
+  });
+
+  it('EJE-A23: la búsqueda no se recuerda al volver a la Home', async () => {
+    const user = userEvent.setup();
+    const { unmount } = await renderHome({ names: ['Back SQ', 'Snatch'] });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar ejercicio' }), 'sna');
+    unmount();
+
+    await renderHome({ names: ['Back SQ', 'Snatch'] });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    expect(screen.getByRole('searchbox', { name: 'Buscar ejercicio' })).toHaveValue('');
+  });
+
+  it('EJE-A25: sin coincidencias, mensaje con la búsqueda, «Limpiar búsqueda» y el CTA visible', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: ['Back SQ'] });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    const search = screen.getByRole('searchbox', { name: 'Buscar ejercicio' });
+
+    await user.type(search, 'muscle');
+    expect(screen.getByText('No hay ejercicios que coincidan con «muscle».')).toBeVisible();
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Nuevo ejercicio' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
+    expect(search).toHaveValue('');
+    expect(shownNames()).toEqual(['Back SQ']);
+  });
+
+  it('sin ejercicios no hay buscador: manda el estado vacío (EJE-A7)', async () => {
+    await renderHome();
+    await screen.findByRole('heading', { name: 'Todavía no cargaste ejercicios' });
+    expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+});
+
+function sortDialog() {
+  const el = document.querySelector('dialog');
+  if (!el) throw new Error('sin <dialog>');
+  return el;
+}
+
+describe('Ordenar (EJE-A24)', () => {
+  const NAMES: [string, number][] = [
+    ['Snatch', 60],
+    ['Back SQ', 120],
+    ['Clean', 80],
+  ];
+
+  it('EJE-A24: por defecto ordena por nombre y el botón lo dice', async () => {
+    await renderHome({ names: NAMES });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    expect(screen.getByRole('button', { name: 'Ordenar: Nombre' })).toBeVisible();
+    expect(shownNames()).toEqual(['Back SQ', 'Clean', 'Snatch']);
+  });
+
+  it('EJE-A24: el menú «Ordenar por» ofrece los tres criterios y se cierra al elegir', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: NAMES });
+    await screen.findByRole('link', { name: /Back SQ/ });
+
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    const menu = screen.getByRole('dialog', { name: 'Ordenar por' });
+    const options = within(menu)
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('aria-pressed'));
+    expect(options.map((b) => b.textContent)).toEqual(['Nombre', 'Carga', 'Última actualización']);
+    expect(within(menu).getByRole('button', { name: 'Nombre' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(within(menu).getByRole('button', { name: 'Carga' }));
+    // La devolución del foco al botón es del <dialog> nativo: se verifica en el navegador.
+    expect(sortDialog().open).toBe(false);
+    expect(screen.getByRole('button', { name: 'Ordenar: Carga' })).toBeVisible();
+    expect(shownNames()).toEqual(['Back SQ', 'Clean', 'Snatch']);
+  });
+
+  it('EJE-A24: por carga, de más a menos kg', async () => {
+    const user = userEvent.setup();
+    await renderHome({
+      names: [
+        ['Snatch', 60],
+        ['Air SQ', 40],
+        ['Clean', 80],
+      ],
+    });
+    await screen.findByRole('link', { name: /Snatch/ });
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Carga' }));
+    expect(shownNames()).toEqual(['Clean', 'Snatch', 'Air SQ']);
+  });
+
+  it('EJE-A24: Escape cierra el menú sin cambiar el orden', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: NAMES });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    act(() => pressEscape(sortDialog()));
+    expect(sortDialog().open).toBe(false);
+    expect(screen.getByRole('button', { name: 'Ordenar: Nombre' })).toBeVisible();
+  });
+
+  it('EJE-A24: la elección se recuerda en el dispositivo', async () => {
+    const user = userEvent.setup();
+    const { unmount } = await renderHome({ names: NAMES });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Última actualización' }));
+    expect(localStorage.getItem('bv-sort')).toBe('updated');
+    unmount();
+
+    await renderHome({ names: NAMES });
+    expect(
+      await screen.findByRole('button', { name: 'Ordenar: Última actualización' }),
+    ).toBeVisible();
+  });
+
+  it('EJE-A24: el orden se aplica sobre lo filtrado', async () => {
+    const user = userEvent.setup();
+    await renderHome({
+      names: [
+        ['Back SQ', 120],
+        ['Front SQ', 140],
+        ['Snatch', 60],
+      ],
+    });
+    await screen.findByRole('link', { name: /Back SQ/ });
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Carga' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar ejercicio' }), 'sq');
+    expect(shownNames()).toEqual(['Front SQ', 'Back SQ']);
   });
 });

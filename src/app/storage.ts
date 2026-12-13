@@ -1,7 +1,7 @@
 // Preferencias del dispositivo (spec 007 tech §1). Todo acceso va en try/catch:
 // sin almacenamiento (modo privado estricto, cuota) se sigue en memoria.
 
-export type PrefKey = 'bv-theme' | 'bv-accent' | 'bv-round';
+export type PrefKey = 'bv-theme' | 'bv-accent' | 'bv-round' | 'bv-sort';
 
 export function readPref(key: PrefKey): string | null {
   try {

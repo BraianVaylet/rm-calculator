@@ -14,6 +14,27 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `FE-11` — Buscar y ordenar en la Home
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+La Home tiene un buscador que filtra al tipear y un botón «Ordenar: {criterio}». El botón abre «Ordenar por» con Nombre, Carga y Última actualización, y la elección se recuerda.
+
+**Decisiones:**
+- **El menú es el `Modal` del design system, no un popover de menú.** La guía de menús (modern-web-guidance `menu`) pide `focusgroup` y `commandfor`, que todavía no tienen soporte amplio y exigen fallbacks de teclado. El `<dialog>` ya está probado, cierra con Escape y con un toque afuera, devuelve el foco y en el teléfono abre como hoja inferior, al alcance del pulgar. Cumple EJE-A24 sin código nuevo de foco.
+- **Las opciones reusan `.bv-hrow`.** La elegida tiene borde de acento y fondo `accent-soft`, igual que el historial y los % (UI-6). Son botones con `aria-pressed`, no radios: con radios las flechas cambiarían el orden y cerrarían la hoja al navegar.
+- **El estado sin coincidencias reusa `.bv-empty`**, sin ícono.
+- **El botón dentro del campo se llama «Borrar búsqueda».** «Limpiar búsqueda» queda para el estado vacío, como dice la spec, así un lector de pantalla no oye dos controles con el mismo nombre.
+- **Sin ícono de lupa.** No está en el set del design system, y sumarlo sería un cambio del canónico. La X nativa de `type="search"` se oculta para que no aparezca junto a la propia.
+- **Sin buscador cuando no hay ejercicios.** Ahí manda el estado vacío de EJE-A7.
+- **Fila con wrap, igual que UI-5.** El campo no baja de 7,5rem y el botón no crece. A 320 px, «Ordenar: Nombre» entra junto al campo (126 + 154 px). «Ordenar: Última actualización» baja a otra línea con su ancho propio.
+
+**Corrección de paso:** la tabla de preferencias de 007 tech §1 todavía decía `bv-round` = `exact | 1.25 | 2.5 | 5`, algo que DOM-9 tendría que haber actualizado. Ahora dice `exact | approx` y suma `bv-sort`.
+
+**Tests:** 11 de componente nuevos (1034 en verde). Los 10 de búsqueda y orden fallaron primero porque no había campo ni botón. El de «sin ejercicios no hay buscador» es una guarda. Escape y la devolución del foco son del `<dialog>` nativo, que jsdom simula a medias: se probaron con `pressEscape` en el test y con el teclado real en el navegador. También se verificó a 320 y 360 px, en claro y oscuro: botón de borrar de 44×44, opciones de 49 px de alto, sin scroll horizontal.
+
+---
+
 ## 2026-12-13 · `DOM-10` — Buscar y ordenar la lista, en el dominio
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.

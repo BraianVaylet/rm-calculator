@@ -402,7 +402,8 @@ _(Hecho. `filterByQuery`, `sortExercises`, `SORT_OPTIONS`/`DEFAULT_SORT`/`parseS
 **Cómo:** `filterByQuery(items, q)` sin mayúsculas ni acentos, por subcadena del nombre. `sortExercises(items, 'name' | 'load' | 'updated')`: nombre con la colación `es` actual · carga = RM en kg descendente, después gimnásticos por reps, al final sin marca · actualización = fecha del registro vigente descendente, sin marca al final. Desempate siempre por nombre. Preferencia en `localStorage` (`bv-sort`), parseada con fallback a `name`.
 **DoD:** tablas de casos para cada orden y desempate · «sq» encuentra «Back SQ» y «Front SQ» · «tracción» encuentra «Traccion».
 
-### `[ ] FE-11` · Buscador y botón de orden en la Home
+### `[x] FE-11` · Buscador y botón de orden en la Home
+_(Hecho. Buscador `type="search"` con «Borrar búsqueda» de 44 px, estado sin coincidencias con «Limpiar búsqueda», botón «Ordenar: {criterio}» que abre el `Modal` «Ordenar por» (hoja inferior) con las tres opciones; `useSort` sobre `bv-sort`. EJE-A23..A25 con test y fuera de pendientes. Verificado a 320/360 px, claro y oscuro, Escape y foco devuelto en el navegador. Gate 1034 tests. Ver BITACORA.md.)_
 **Archivos:** `src/pages/Home.tsx`, `src/hooks/useSort.ts` (o generalizar `useRounding`)
 **Cómo:** `input type="search"` con label visible o `aria-label` «Buscar ejercicio», filtra al tipear; botón «Ordenar: Nombre» que abre un menú con las 3 opciones (skill `modern-web-guidance` para el patrón: popover o `Modal`). Estado vacío de búsqueda con texto de la spec 003. El orden se recuerda; la búsqueda no.
 **DoD:** criterios nuevos de la spec 003 con test · 44 px táctiles · verificado a 320/360 px en claro y oscuro.

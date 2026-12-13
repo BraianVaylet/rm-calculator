@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | `bv-theme` | `light` \| `dark` | `prefers-color-scheme` |
 | `bv-accent` _(enmienda v2)_ | `cyan` \| `green` \| `magenta` \| `red` \| `lime` | `cyan` |
-| `bv-round` (spec 005) | `exact` \| `1.25` \| `2.5` \| `5` | `2.5` |
+| `bv-round` (spec 005, v2) | `exact` \| `approx` (los valores de la v1 se leen como `approx`) | `approx` |
+| `bv-sort` (spec 003, v2) | `name` \| `load` \| `updated` | `name` |
 
 Todo acceso al almacenamiento va en try/catch: si falla, se usan defaults sin romper.
 

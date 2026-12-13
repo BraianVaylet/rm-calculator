@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 37 pendientes de implementar.
+143 criterios, 6 con una parte manual, 34 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -84,9 +84,9 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A18 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A19 | `src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A20 | `src/hooks/useExercise.test.tsx`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
-| EJE-A23 | _pendiente: FE-11_ |  |
-| EJE-A24 | _pendiente: FE-11_ |  |
-| EJE-A25 | _pendiente: FE-11_ |  |
+| EJE-A23 | `src/pages/Home.test.tsx` |  |
+| EJE-A24 | `src/pages/Home.test.tsx` |  |
+| EJE-A25 | `src/pages/Home.test.tsx` |  |
 | EJE-A22 | `tests/rules/exercises.test.ts` |  |
 
 ## Spec 004 — Registros: historial de marcas y marca vigente
