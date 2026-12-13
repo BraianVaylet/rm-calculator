@@ -277,7 +277,8 @@ _(Hecho. Pantalla «Tu cuenta» con logout (confirmación con pendientes) y baja
 **Archivos:** `src/pages/Account.tsx`
 **DoD:** CTA-A1–A10 · logout con pendientes pide confirmación · eliminar bloqueado con pendientes · reauth Google o contraseña · al volver atrás no se ven datos.
 
-### `[ ] FE-7` · Estado de sincronización (spec 006)
+### `[x] FE-7` · Estado de sincronización (spec 006)
+_(Hecho. `SyncStatus` con `role="status"` siempre montado y punto de acento que se aquieta con reduced-motion; `SyncErrorBanner` con «Entendido»; ambos en `AppLayout`. 958 tests (+7), 13 mutaciones atrapadas, verificado contra emuladores con un rechazo real del servidor. Ver BITACORA.md.)_
 **Archivos:** `src/ui/SyncStatus.tsx`, `src/ui/SyncErrorBanner.tsx`
 **DoD:** OFF-A4 (`role="status"`, punto pulsante sin animación con reduced-motion) · OFF-A5 con "Entendido".
 

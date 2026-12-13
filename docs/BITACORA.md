@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `FE-7` — Estado de sincronización
+
+**Autor:** Claude Opus 5.5 (plan, implementación con TDD y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Arriba del contenido de toda pantalla con sesión: «Cambios sin sincronizar» con un punto pulsante mientras haya escrituras sin confirmar, y el banner de rechazo con «Entendido».
+
+**Decisiones:**
+- **Los dos en `AppLayout`**, arriba del `<Outlet />`: ninguna pantalla tiene que acordarse. El rechazo va primero porque pide acción.
+- **La región `role="status"` está siempre montada** y vacía sin pendientes: un live region que se monta con el texto adentro no siempre se anuncia. Vacía no ocupa lugar.
+- **El punto usa `--accent` como relleno** (OFF-A4 lo pide; regla 7 lo permite como relleno), `aria-hidden`, y queda quieto con `prefers-reduced-motion`.
+- **«Entendido» en tamaño `md`**, no `sm`: el `sm` mide 36 px, debajo del mínimo táctil.
+- **El banner no mueve el foco**: `role="alert"` ya lo anuncia y robar el foco en medio de otra carga desorienta.
+
+**Desvíos:** no hay diseño de estos dos elementos en `design-system/`; se compusieron con `Alert`, `Button` y tokens.
+
+**Tests:** 958 en verde (+7). Se vieron fallar primero: `SyncStatus` (2), `SyncErrorBanner` (2) y `AppLayout` (2); el de «no roba el foco» es guarda de regresión. 13 mutaciones, todas atrapadas. Verificado contra emuladores: escritura sin red → aviso arriba del contenido (360 px claro y 320 px oscuro, sin overflow, punto latiendo); al volver la red el aviso se va. Rechazo real: renombrar sin red un ejercicio borrado desde «otro dispositivo» (REST del emulador) → al reconectar aparece el banner con el texto literal, el aviso se va y «Entendido» (44 px) lo cierra. Reduced-motion verificado por la regla cargada; el panel del navegador no emula la preferencia.
+
+**Deuda:**
+- El banner dice qué pasó pero no qué cambio fue: el tracker no guarda a qué ejercicio o registro correspondía la escritura. Sin tarea (la spec no lo pide).
+
+---
+
 ## 2026-12-13 · `FE-6` — Tu cuenta: cerrar sesión y eliminar cuenta
 
 **Autor:** Claude Opus 5.5 (plan, implementación con TDD, verificación en navegador y revisión de seguridad) · **Estado:** completado en la rama `chore/fundaciones`; falta verificar a mano la baja con Google en un navegador con popups.

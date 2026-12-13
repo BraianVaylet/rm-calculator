@@ -1,10 +1,14 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { AppLayout } from '../app/AppLayout';
 import { ThemeProvider } from '../app/theme';
+import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { BRAND } from '../domain/brand';
+import { AppError } from '../domain/errors';
+import { fakeRepositories } from '../test/fakes';
 import { AppHeader } from './AppHeader';
 import { AuthLayout } from './AuthLayout';
 import { ButtonLink } from './ButtonLink';
@@ -93,20 +97,76 @@ describe('AppHeader', () => {
   });
 });
 
-describe('AppLayout', () => {
-  it('header arriba y la página en la columna principal', () => {
-    const router = createMemoryRouter(
-      [{ element: <AppLayout />, children: [{ path: '/', element: <h1>Tus ejercicios</h1> }] }],
-      { initialEntries: ['/'] },
-    );
-    render(
+function renderLayout() {
+  const { repositories } = fakeRepositories();
+  const router = createMemoryRouter(
+    [{ element: <AppLayout />, children: [{ path: '/', element: <h1>Tus ejercicios</h1> }] }],
+    { initialEntries: ['/'] },
+  );
+  render(
+    <RepositoriesProvider value={repositories}>
       <ThemeProvider>
         <RouterProvider router={router} />
-      </ThemeProvider>,
-    );
+      </ThemeProvider>
+    </RepositoriesProvider>,
+  );
+  return repositories.pending;
+}
+
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const SYNC_MESSAGE = 'No pudimos guardar un cambio. Revisá los datos y probá de nuevo.';
+
+describe('AppLayout', () => {
+  it('header arriba y la página en la columna principal', () => {
+    renderLayout();
     expect(screen.getByRole('banner')).toBeInTheDocument();
     const main = screen.getByRole('main');
     expect(main).toHaveClass('bv-main');
     expect(within(main).getByRole('heading', { name: 'Tus ejercicios' })).toBeInTheDocument();
+  });
+
+  it('aviso de pendientes arriba de la página hasta que se sincroniza la última (OFF-A4)', async () => {
+    const pending = renderLayout();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    const first = deferred();
+    const second = deferred();
+    act(() => {
+      pending.track(first.promise);
+      pending.track(second.promise);
+    });
+    expect(status).toHaveTextContent('Cambios sin sincronizar');
+    const heading = screen.getByRole('heading', { name: 'Tus ejercicios' });
+    expect(status.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await act(async () => first.resolve());
+    expect(status).toHaveTextContent('Cambios sin sincronizar');
+    await act(async () => second.resolve());
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it('un rechazo muestra el banner; «Entendido» lo cierra y otro rechazo lo vuelve a mostrar (OFF-A5)', async () => {
+    const pending = renderLayout();
+    const first = deferred();
+    act(() => pending.track(first.promise));
+    await act(async () => first.reject(new AppError('SYNC_FAILED')));
+    expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    const second = deferred();
+    act(() => pending.track(second.promise));
+    await act(async () => second.reject(new Error('cualquier cosa')));
+    expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
   });
 });

@@ -432,3 +432,47 @@
   color: var(--ink-muted);
   overflow-wrap: anywhere;
 }
+
+/* FE-7 · Estado de sincronización (006 plan, decisiones 2–4). La región vacía no ocupa lugar. */
+.bv-sync {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.bv-sync__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  animation: bv-sync-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes bv-sync-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-sync__dot {
+    animation: none;
+  }
+}
+
+.bv-main > .bv-alert {
+  margin-bottom: var(--space-4);
+}
+
+.bv-sync-error__text {
+  margin: 0 0 var(--space-3);
+}
