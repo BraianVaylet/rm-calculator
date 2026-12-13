@@ -44,6 +44,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     skipWaiting: true,
     clientsClaim: true,
     cleanupOutdatedCaches: true,
+    // El plugin ya pone `index.html` por defecto; se explicita para que el denylist de abajo
+    // tenga a qué aplicar y no dependa de un default.
     navigateFallback: '/index.html',
     // Los callbacks de Firebase Auth (/__/auth/handler, /__/auth/iframe) llegan al servidor.
     navigateFallbackDenylist: [/^\/__\//],

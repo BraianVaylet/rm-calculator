@@ -14,6 +14,39 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `TEST-1` — E2E del camino crítico
+
+**Autor:** Claude Opus 5.5 (plan, tests y verificación) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Playwright prueba en un navegador real, contra el build de producción y los emuladores, el criterio de éxito de 000:
+- registro → 11 ejercicios → carga del 85 % en dos toques desde la Home;
+- sin scroll horizontal a 320 y 360 px;
+- modo avión: alta sin red → sincroniza al volver → la app abre sin red con los datos.
+
+**Decisiones:**
+- **Contra `vite build` + `vite preview`**, no contra `vite dev`: así entran el service worker y el precache. El build lleva `VITE_USE_EMULATORS=true` y el `webServer` nunca reusa un preview levantado a mano.
+- **`pnpm test:e2e` queda fuera del gate**: necesita bajar Chromium y hacer un build completo. Se corre antes de mergear y en `REL-1`.
+- **Los dos proyectos en Chromium**: Pixel 7, y el viewport y táctil del iPhone 15. WebKit en Windows no es Safari; la instalación en iPhone sigue siendo manual.
+- **Lo que llegó al servidor se lee con la REST del emulador** (dueño), no por la app. Así «sincronizó» no depende de la caché local.
+- **`navigateFallback` explícito y comentado**: vite-plugin-pwa ya pone `index.html` por defecto, y borrarlo de la config no cambia nada.
+
+**Desvíos:** ninguno respecto del DoD.
+
+**Tests:** 6 E2E (3 por proyecto), dos corridas limpias seguidas. Pasaron al primer intento, así que se vieron fallar con mutaciones en la app. Las 5 quedaron atrapadas:
+- la precarga crea 10 ejercicios;
+- el cálculo del porcentaje está mal;
+- el guardado espera al servidor: sobrevivió al principio, porque el snapshot local cambia el dial igual. Se sumó afirmar que el formulario se cierra;
+- el aviso de pendientes no aparece;
+- `navigateFallback: null`: sobrevivió borrando la línea, por el default del plugin.
+
+Gate: 977 tests.
+
+**Deuda:**
+- Sin CI en GitHub (`000 tech §10`): ni el gate ni la E2E corren en el PR. Lo resuelve `INF-4`.
+- La reautenticación con Google en la PWA instalada sigue sin tarea (ver `FE-8`).
+
+---
+
 ## 2026-12-13 · `FE-8` — App instalable y que abre sin red
 
 **Autor:** Claude Opus 5.5 (plan, implementación y verificación) · **Estado:** completado en la rama `chore/fundaciones`.

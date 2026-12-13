@@ -291,7 +291,8 @@ _(Hecho. vite-plugin-pwa 2.0.0 con autoUpdate, `skipWaiting`/`clientsClaim` expl
 
 # Fase 5 — Calidad y lanzamiento · P1
 
-### `[ ] TEST-1` · E2E del camino crítico
+### `[x] TEST-1` · E2E del camino crítico
+_(Hecho. Playwright 1.65.1 contra el build de producción + emuladores (`pnpm test:e2e`, fuera del gate), proyectos Pixel 7 e iPhone sobre Chromium: 6 tests. Precarga de 11, 85 % en 2 toques, FUN-A1 a 320/360 px, registro sin red → aviso → sincroniza → recarga sin red. 5 mutaciones atrapadas. Plan en `specs/000-fundaciones/test-1.md`. Ver BITACORA.md.)_
 **Archivos:** `playwright.config.ts`, `e2e/*.spec.ts`
 **Cómo:** Playwright contra `vite preview` + emuladores, viewport Pixel 7 e iPhone. Login con email (Google se prueba manual).
 **DoD:** registro → Home con 11 ejercicios → detalle → tocar 85 % en **≤ 3 toques** desde la Home (criterio de éxito de spec 000) · modo avión: crear registro offline y ver que sincroniza al volver.

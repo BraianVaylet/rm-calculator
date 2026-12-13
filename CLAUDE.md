@@ -67,6 +67,7 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 | `pnpm emulators` | Auth :9099, Firestore :8080, Hosting :5000, UI :4000 |
 | `pnpm test` | Toda la suite con emuladores (**gate**) |
 | `pnpm test:unit` | Dominio y componentes, sin emuladores |
+| `pnpm test:e2e` | Playwright contra build + preview y emuladores (fuera del gate; antes de mergear) |
 | `pnpm typecheck` / `pnpm lint` | Gate |
 
 _(Desde `INF-2`, `pnpm test` envuelve Vitest en `firebase emulators:exec` y corre los proyectos `unit` y `emulator`; `pnpm test:emulator` corre solo el segundo, con los emuladores ya levantados. Los emuladores necesitan **Java 21** en el PATH.)_
