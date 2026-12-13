@@ -22,5 +22,5 @@
 
 - [x] T1 · `ci.yml` y `bundle-size.mjs`; probar el script en local.
 - [x] T2 · `deploy.yml` apagado sin `FIREBASE_PROJECT_ID`; `dependabot.yml`.
-- [ ] T3 · Push al PR #1: los dos jobs en verde.
+- [x] T3 · Push al PR #1: los dos jobs en verde.
 - [ ] T4 · 👤 Al cerrar `INF-3`: crear el pool y proveedor de WIF y la cuenta de servicio con roles de deploy, y cargar las variables. El primer deploy de `main` cierra el DoD.

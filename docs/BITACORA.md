@@ -14,9 +14,51 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `INF-5` — Hosting endurecido
+
+**Autor:** Claude Opus 5.5 (plan, tests y verificación) · **Estado:** completado en la rama `chore/fundaciones`. Queda una verificación en producción (`REL-1`).
+
+`firebase.json` ahora sirve:
+- una CSP estricta con los orígenes que el SDK usa de verdad;
+- las cabeceras de seguridad;
+- una caché por tipo de archivo.
+
+La E2E corre bajo esa misma CSP y falla ante cualquier violación.
+
+**Decisiones:**
+- **Los orígenes se leyeron del SDK instalado**, no de la memoria: `@firebase/auth` carga `apis.google.com/js/api.js` y usa `identitytoolkit` y `securetoken`. App Check usa `content-firebaseappcheck` y reCAPTCHA Enterprise. Enmienda `tech §8`, que pedía `script-src 'self'` a secas: con eso no andan ni Google ni App Check.
+- **URLs exactas para lo que encontró la E2E**, no dominios enteros:
+  - `https://www.google.com/images/cleardot.gif`: sin red, el WebChannel de Firestore prueba la conectividad cargando esa imagen. Pasaría igual en producción;
+  - `https://apis.google.com/js/gen_204`: el ping de uso del script de Google que carga Auth.
+- **`frame-src 'self'` para el iframe de Auth**: exige que `authDomain` sea el mismo dominio que sirve la app. Ya era la decisión para el redirect de Google (`INF-3`); ahora también la impone la CSP.
+- **`Cross-Origin-Opener-Policy: same-origin-allow-popups`**: `same-origin` cortaría el canal con el popup de Google.
+- **Caché: `no-cache` por defecto y excepciones después.** Las rutas reescritas a `index.html` matchean por su path original: sin el default se quedarían con la caché de una hora de Hosting. Para la misma cabecera gana la regla posterior: se verificó en el emulador, y un test fija el orden.
+- **`vite preview` sirve las cabeceras de `firebase.json`**, con los emuladores sumados a `connect-src` y `frame-src`. Así toda la E2E corre bajo la CSP de producción.
+- **`/__/` queda en el rewrite `**`.** Hosting reserva ese espacio y lo atiende antes que los `rewrites`. Excluirlo con un `regex` pediría lookahead, que RE2 no tiene. El emulador no implementa `/__/auth`.
+
+**Desvíos:**
+- El DoD pedía probar el login con Google «en el emulador de Hosting». Se probó con `vite preview` sirviendo las mismas cabeceras, porque en Windows el emulador de Hosting no aplica `headers`: `glob-slasher` convierte `**` en `\**` y ningún `source` matchea. Las cabeceras se chequean en CI, que corre en Linux, con `check-hosting.mjs` contra el emulador. En local se verificó parcheando ese módulo solo para la prueba.
+- `/__/auth/handler` reservado no se puede verificar fuera de producción.
+
+**Tests:** 992 en verde (+15). `hostingHeaders.test` se vio fallar primero con stubs y después por el contenido de `firebase.json`. La E2E pasa de 6 a 8: se sumó el login con Google por el popup del emulador de Auth. Con la guarda de CSP, la E2E falló por tres causas reales:
+- el iframe del emulador de Auth;
+- `cleardot.gif`;
+- `gen_204`.
+
+`check-hosting.mjs` atrapó el orden de reglas invertido.
+
+**Deuda:**
+- En producción (`REL-1`):
+  - que `/__/auth/handler` lo atienda Hosting;
+  - que Google por redirect ande en la PWA instalada bajo la CSP;
+  - que App Check con reCAPTCHA no reporte violaciones (en local App Check está apagado).
+- `style-src 'unsafe-inline'` sigue, como pide la spec. Sacarlo requiere revisar los estilos inline de React.
+
+---
+
 ## 2026-12-13 · `INF-4` — CI en GitHub Actions (deploy pendiente de INF-3)
 
-**Autor:** Claude Opus 5.5 (plan, workflows y verificación) · **Estado:** en curso. El primer run de CI en el PR #1 estaba corriendo al escribir esta entrada; el deploy espera a `INF-3` 👤.
+**Autor:** Claude Opus 5.5 (plan, workflows y verificación) · **Estado:** en curso. CI en verde en el PR #1 (gate y E2E); el deploy espera a `INF-3` 👤.
 
 Cada PR y cada push a `main` corren el gate con emuladores, el build con el tamaño del bundle y la E2E. Dependabot actualiza npm y Actions. El deploy de `main` quedó escrito y apagado.
 
@@ -29,7 +71,7 @@ Cada PR y cada push a `main` corren el gate con emuladores, el build con el tama
 
 **Desvíos:** el DoD pide «deploy de `main` publicado», pero sin proyecto real (`INF-3` 👤) no hay a dónde deployar. La tarea queda `[~]`.
 
-**Tests:** sin tests unitarios nuevos: son workflows y un script de medición. El script se probó en local contra el build y el YAML se validó con un parser. La prueba de verdad es el run del PR #1, todavía en curso al escribir esto.
+**Tests:** sin tests unitarios nuevos: son workflows y un script de medición. El script se probó en local contra el build y el YAML se validó con un parser. En el PR #1 el primer run falló por formato: Biome también formatea YAML y nadie corrió `pnpm lint` después de escribir los workflows. Arreglado eso, el gate (1:28) y la E2E (1:15) quedaron en verde.
 
 **Deuda:**
 - 👤 Al cerrar `INF-3`:

@@ -161,8 +161,8 @@ Sin entornos de preview que usen datos de producción.
 ## 8. Hosting y cabeceras HTTP
 
 - SPA: toda ruta desconocida sirve `index.html`.
-- **CSP** estricta: `default-src 'self'`; `script-src 'self'`; `style-src 'self' 'unsafe-inline'`; `img-src 'self' data:`; `connect-src 'self'` + solo los orígenes de la plataforma de identidad/datos/anti-abuso; `font-src 'self'` + origen de la fuente del logo; `frame-ancestors 'none'`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`.
-- Cabeceras de seguridad estándar (nosniff, referrer-policy, etc.).
+- **CSP** estricta: `default-src 'self'`; `script-src 'self'` + los scripts que la plataforma de identidad y la de anti-abuso cargan por su cuenta; `style-src 'self' 'unsafe-inline'`; `img-src 'self' data:` + la imagen con la que el canal de datos prueba la conectividad; `connect-src 'self'` + solo los orígenes de la plataforma de identidad/datos/anti-abuso; `frame-src 'self'` + los del anti-abuso (el iframe de identidad vive en el mismo dominio); `font-src 'self'`; `frame-ancestors 'none'`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`. Orígenes exactos y por qué: `inf-5.md` (enmienda INF-5).
+- Cabeceras de seguridad estándar (nosniff, referrer-policy, `X-Frame-Options`, `Permissions-Policy`) y `Cross-Origin-Opener-Policy: same-origin-allow-popups` (el popup de identidad necesita el canal con la ventana que lo abrió).
 - Caché:
   - Assets con hash de contenido → `public, max-age=31536000, immutable`.
   - `index.html`, service worker, manifest, script de tema → `no-cache`.

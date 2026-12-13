@@ -46,6 +46,9 @@ jobs:
         env:
           VITE_USE_EMULATORS: "true"
       - run: node scripts/bundle-size.mjs
+      # INF-5: las cabeceras de firebase.json servidas por el emulador de Hosting. En Windows
+      # el emulador no aplica `headers` (glob-slasher convierte `**` en `\**`): acá es Linux.
+      - run: pnpm exec firebase emulators:exec --only hosting "node scripts/check-hosting.mjs"
 
   e2e:
     name: E2E (Playwright)

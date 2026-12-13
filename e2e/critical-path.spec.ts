@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { exerciseRows, expectNoHorizontalScroll, registerNewUser, tapCounter } from './helpers';
 
 test('registro, Home con los 11 ejercicios y la carga del 85 % en ≤ 3 toques', async ({ page }) => {

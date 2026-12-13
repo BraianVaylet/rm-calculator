@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { countEntriesWithComment, exerciseRows, registerNewUser } from './helpers';
 
 test('modo avión: el registro se ve al instante, sincroniza al volver y la app abre sin red', async ({

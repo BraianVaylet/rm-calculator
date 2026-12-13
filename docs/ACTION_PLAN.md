@@ -103,7 +103,8 @@ _(En curso. CI en cada PR y en `main`: gate con emuladores, build y tamaño del 
 **Referencia:** `specs/000-fundaciones/tech.md` §10.
 **DoD:** PR de prueba en verde · deploy de `main` publicado · ningún secreto en el repo.
 
-### `[ ] INF-5` · Hosting endurecido · P1
+### `[x] INF-5` · Hosting endurecido · P1
+_(Hecho. CSP con los orígenes reales del SDK y URLs exactas; cabeceras de seguridad; caché `no-cache` por defecto, assets immutable e íconos a un día. Test unitario de `firebase.json` (15), `check-hosting.mjs` en CI contra el emulador de Hosting, y la E2E bajo la CSP de producción, con login con Google por popup: 8 tests sin violaciones. `/__/auth` reservado: se verifica en `REL-1`. Ver BITACORA.md y `specs/000-fundaciones/inf-5.md`.)_
 **Archivos:** `firebase.json` (`hosting.headers`, `rewrites`)
 **Contenido:** SPA rewrite a `index.html`; CSP estricta de `000 tech §8` con `connect-src` limitado a los orígenes de Firebase Auth/Firestore/App Check y `font-src 'self'` (fuentes self-hosted); `frame-ancestors 'none'`; nosniff; referrer-policy; caché por tipo de archivo. Excluir `/__/auth/**` del rewrite y del service worker.
 **DoD:** test que parsea `firebase.json` y verifica cada cabecera · login con Google funciona bajo la CSP en el emulador de hosting.
