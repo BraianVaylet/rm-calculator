@@ -16,7 +16,7 @@ Formato: entradas nuevas **arriba**.
 
 ## 2026-12-13 · `SEC-1` — Revisión contra producción
 
-**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan la condición de WIF 👤 y el enforcement de App Check.
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Falta el enforcement de App Check.
 
 Reglas y acceso anónimo revisados contra `rm-calculator-bv`, en solo lectura.
 
@@ -33,7 +33,7 @@ Reglas y acceso anónimo revisados contra `rm-calculator-bv`, en solo lectura.
 **Tests:** 1007, uno nuevo.
 
 **Deuda:**
-- Leer la condición del proveedor de WIF, que necesita `gcloud` en Cloud Shell 👤. Tiene que incluir `repository`, `repository_id` y `refs/heads/main`.
+- ~~Condición de WIF~~: verificada por el autor en Cloud Shell. Es `repository == 'BraianVaylet/rm-calculator' && repository_id == '1493965399' && ref == 'refs/heads/main'`.
 - App Check en enforcement (Firestore y luego Authentication) después de una semana de uso. Antes, en la consola de App Check, mirar las solicitudes «verificadas» contra «no verificadas» y las evaluaciones del mes contra el cupo de 10.000.
 
 ---
