@@ -17,12 +17,10 @@ import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
-import { Modal } from '../ui/Modal';
 import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { Skeleton } from '../ui/Skeleton';
-import { techniqueImageUrl } from '../ui/techniqueImages';
 
-/** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A21, REG-A9, A10, spec 005). */
+/** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
 export function ExerciseDetailPage() {
   const { user } = useSession();
   const { id } = useParams();
@@ -78,14 +76,12 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   const { exercises } = useRepositories();
   const { id, name, gimnastico, observacion, dolor, entries } = detail;
   const [baseId, setBaseId] = useState<string | null>(null);
-  const [showTechnique, setShowTechnique] = useState(false);
   const [registering, setRegistering] = useState(false);
   const registerButton = useRef<HTMLButtonElement>(null);
   const reopened = useRef(false);
   const historyId = useId();
   // Una base borrada (o todavía sin elegir) vuelve sola a la vigente (CAL-A8).
   const base = entries.find((entry) => entry.id === baseId) ?? entries[0];
-  const imageUrl = techniqueImageUrl(name);
 
   // Al cerrar el formulario, el foco vuelve al botón que lo abrió.
   useEffect(() => {
@@ -105,11 +101,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       <div className="bv-detail-top">
         <BackLink to="/">Ejercicios</BackLink>
         <div className="bv-detail-top__actions">
-          {imageUrl && (
-            <IconButton label="Ver técnica del ejercicio" onClick={() => setShowTechnique(true)}>
-              <Icon name="image" />
-            </IconButton>
-          )}
           <Link
             to={`/exercises/${encodeURIComponent(id)}/edit`}
             className="bv-icon-button"
@@ -181,25 +172,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
         <Button ref={registerButton} full onClick={() => setRegistering(true)}>
           {registerLabel}
         </Button>
-      )}
-
-      {imageUrl && (
-        <Modal
-          open={showTechnique}
-          title={`Técnica · ${name}`}
-          onClose={() => setShowTechnique(false)}
-        >
-          <img
-            className="bv-technique"
-            src={imageUrl}
-            alt={`Demostración de ${name}`}
-            // Las diez miden 900×491: el modal reserva el alto antes de que llegue.
-            width={900}
-            height={491}
-            loading="lazy"
-            decoding="async"
-          />
-        </Modal>
       )}
     </>
   );

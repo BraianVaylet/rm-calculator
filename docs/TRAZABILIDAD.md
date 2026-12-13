@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-144 criterios, 6 con una parte manual, 37 pendientes de implementar.
+143 criterios, 6 con una parte manual, 37 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -84,7 +84,6 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A18 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A19 | `src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A20 | `src/hooks/useExercise.test.tsx`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
-| EJE-A21 | `src/domain/exercises.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/techniqueImages.test.ts` |  |
 | EJE-A23 | _pendiente: FE-11_ |  |
 | EJE-A24 | _pendiente: FE-11_ |  |
 | EJE-A25 | _pendiente: FE-11_ |  |
@@ -117,7 +116,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | --- | --- | --- |
 | CAL-A1 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAL-A2 | `src/pages/ExerciseDetail.test.tsx` |  |
-| CAL-A3 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx` |  |
+| CAL-A3 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx`<br>`src/ui/PercentGrid.test.tsx` |  |
 | CAL-A4 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx` |  |
 | CAL-A5 | `src/domain/calculator.test.ts`<br>`src/hooks/useRounding.test.tsx`<br>`src/ui/Calculator.test.tsx` |  |
 | CAL-A6 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/Calculator.test.tsx` |  |

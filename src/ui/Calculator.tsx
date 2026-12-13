@@ -9,9 +9,7 @@ import { Segmented } from './Segmented';
 
 const ROUND_CHOICES: readonly { value: RoundOption; label: string }[] = [
   { value: 'exact', label: 'Exacto' },
-  { value: '1.25', label: '1,25' },
-  { value: '2.5', label: '2,5' },
-  { value: '5', label: '5' },
+  { value: 'approx', label: 'Aproximado' },
 ];
 
 /**
@@ -39,7 +37,8 @@ export function Calculator({ rmKg }: { rmKg: number }) {
       />
       <PercentGrid chips={state.chips} onSelect={selectPreset} />
       <Card>
-        <div className="bv-stack">
+        {/* UI-5: % personalizado y redondeo en una fila; si no entran, el redondeo baja. */}
+        <div className="bv-calc-options">
           <Field label="Porcentaje personalizado" suffix="%" error={state.customError}>
             {(control) => (
               <input
@@ -56,10 +55,10 @@ export function Calculator({ rmKg }: { rmKg: number }) {
           </Field>
           <div className="bv-field">
             <span className="bv-field__label" aria-hidden="true">
-              Redondeo (kg)
+              Redondeo
             </span>
             <Segmented
-              label="Redondeo (kg)"
+              label="Redondeo"
               options={ROUND_CHOICES}
               value={round}
               onChange={setRound}

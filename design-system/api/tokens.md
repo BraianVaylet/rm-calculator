@@ -239,6 +239,6 @@ Medidas de layout y de controles. Alturas fijas para que los controles alineen e
 | `--size-control-sm` | 36px | Alto de botón sm e icon button. |
 | `--size-control-md` | 44px | Alto de input, select y botón md. Mínimo táctil. |
 | `--size-control-lg` | 48px | Alto de botón lg (submit de formulario, CTA). |
-| `--size-dial` | 240px | Lado del dial de carga. |
+| `--size-dial` | 200px | Lado del dial de carga. |
 | `--size-hairline` | 1px | Grosor de todo borde. |
 | `--size-arc` | 10px | Grosor del arco del dial y de la barra de escala. |

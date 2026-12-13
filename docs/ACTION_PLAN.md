@@ -366,32 +366,38 @@ _(Hecho. Specs 008 (sale del backlog), 009 y 010 con `spec`/`tech`, y `plan`/`ta
 
 ## Bloque B — Calculadora y detalle (cambios chicos)
 
-### `[ ] DOM-9` · Redondeo Exacto / Aproximado
+### `[x] DOM-9` · Redondeo Exacto / Aproximado
+_(Hecho. `ROUND_OPTIONS` = Exacto / Aproximado (paso 0,5), Aproximado por defecto; `bv-round` de la v1 pasa a Aproximado. La calculadora ya muestra las dos opciones (la ubicación es de UI-5). Casos del autor y empate 19,25 → 19,5 con test. Gate 1019 tests; 4 mutaciones detectadas y una equivalente que llevó a borrar una guarda muerta. Ver BITACORA.md.)_
 **Archivos:** `src/domain/calculator.ts` + test
 **Cómo:** `ROUND_OPTIONS = ['exact', 'approx']`, `approx` = paso 0,5. `parseRoundOption` mapea las preferencias viejas de `bv-round` (`'1.25'`, `'2.5'`, `'5'`) a `approx`; por defecto `approx`. `showExact` sigue igual (muestra el exacto cuando difiere).
 **DoD:** casos literales 19,2 → 19 · 21,5 → 21,5 · 15,8 → 16 · 19,25 → 19,5 · `56,25000000000001` → `56,25` en exacto · preferencias viejas migradas · CAL-A9 reescrito en la spec 005.
 
-### `[ ] UI-5` · Selector de redondeo junto al % personalizado
+### `[x] UI-5` · Selector de redondeo junto al % personalizado
+_(Hecho. Fila con `flex-wrap`: medido en el navegador, a 320, 360 y 390 px el selector baja y ocupa el ancho; a 412 px (Pixel 7) entra junto al campo, alineado abajo. El campo no baja de 7,5rem. Sin scroll horizontal; claro y oscuro. Gate 1019 tests. Ver BITACORA.md.)_
 **Archivos:** `src/ui/Calculator.tsx`, `src/styles/app.css`
 **Cómo:** `Segmented` de dos opciones («Exacto» · «Aproximado») en la misma fila que el campo de % personalizado, que se angosta. Si a 320 px no entra con 44 px de alto táctil, la fila hace `wrap` y el selector baja: decide la verificación, no el gusto.
 **DoD:** verificado a 320 y 360 px, claro y oscuro, sin desborde horizontal · tests de componente actualizados.
 
-### `[ ] UI-6` · Botones de porcentaje: sin marca de nivel y seleccionado como el historial
+### `[x] UI-6` · Botones de porcentaje: sin marca de nivel y seleccionado como el historial
+_(Hecho. Sin `.bv-pct__tick` en el design system, la copia y el componente; activo = borde `accent` + fondo `accent-soft`, texto `ink` y kg `ink-muted`. Test de contraste ≥ 4,5:1 en 5 acentos × 2 temas (10 casos) contra los tokens canónicos. Verificado a 320 y 360 px en claro y oscuro. Gate 1030 tests. Ver BITACORA.md.)_
 **Archivos:** `design-system/components/bundle.css`, `design-system/components/PercentGrid/README.md`, `src/ui/PercentGrid.tsx` (+ `pnpm sync:ds`)
 **Cómo:** se quita `.bv-pct__tick` (la línea de color de abajo se mezclaba con el acento; el nivel sigue en el dial y en `LoadScale`). Seleccionado igual que `.bv-hrow[aria-pressed="true"]`: `border-color: var(--accent)` y `background: var(--accent-soft)`, texto en `ink` y kg en `ink-muted` (nunca acento como texto).
 **DoD:** contraste ≥ 4,5:1 del texto sobre `accent-soft` en los 5 acentos × 2 temas (test con `DOM-8`) · entrada en la bitácora (cambio del design system).
 
-### `[ ] UI-7` · Dial de 200 px
+### `[x] UI-7` · Dial de 200 px
+_(Hecho. `--size-dial` 240 → 200 px en `design-system/tokens.css` y su copia; README, api y 005 tech §4 actualizados. El skeleton del detalle no tiene dial: sin cambio. Peor caso «200 % de 999,75 kg» / «1999,5» entra en el disco a 320 px, claro y oscuro. Gate 1031 tests. Ver BITACORA.md.)_
 **Archivos:** `design-system/components/bundle.css`, `design-system/components/LoadDial/README.md`, skeleton del detalle
 **DoD:** 240 → 200 px en el design system y la copia sincronizada · cifra central legible a 320 px · entrada en la bitácora.
 
-### `[ ] FE-10` · Quitar las imágenes de técnica
+### `[x] FE-10` · Quitar las imágenes de técnica
+_(Hecho. Sin botón, modal, mapa `techniqueImageFor` ni `techniqueImages.ts`; las diez WebP de `src/assets/exercises/` borradas y `webp` fuera del precache. Precache 26 → 16 entradas, 1315,18 → 1252,76 KiB (−62,4 KiB). EJE-A21 retirado de la spec, del tech y de `docs/TRAZABILIDAD.md` (143 criterios). Gate 1005 tests. Ver BITACORA.md.)_
 **Archivos:** `src/ui/techniqueImages.ts` (+ test), `src/pages/ExerciseDetail.tsx`, assets de imágenes, `src/build/pwaOptions.ts` (`webp` del precache si ya no queda ninguno)
 **DoD:** sin modal ni botón de técnica · assets borrados y bundle/precache más chicos (anotar cuánto) · EJE-A21 retirado de la spec y de `docs/TRAZABILIDAD.md` · gate en verde.
 
 ## Bloque C — Home: buscar y ordenar
 
-### `[ ] DOM-10` · Filtro y orden de la lista
+### `[x] DOM-10` · Filtro y orden de la lista
+_(Hecho. `filterByQuery`, `sortExercises`, `SORT_OPTIONS`/`DEFAULT_SORT`/`parseSortOption` en `src/domain/exercises.ts`. Carga y actualización usan la marca que muestra la fila (reps si es gimnástico, kg si no). 18 tests nuevos; 5 mutaciones detectadas. EJE-A23/A24 siguen pendientes de FE-11. Gate 1023 tests. Ver BITACORA.md.)_
 **Archivos:** `src/domain/exercises.ts` + test
 **Cómo:** `filterByQuery(items, q)` sin mayúsculas ni acentos, por subcadena del nombre. `sortExercises(items, 'name' | 'load' | 'updated')`: nombre con la colación `es` actual · carga = RM en kg descendente, después gimnásticos por reps, al final sin marca · actualización = fecha del registro vigente descendente, sin marca al final. Desempate siempre por nombre. Preferencia en `localStorage` (`bv-sort`), parseada con fallback a `name`.
 **DoD:** tablas de casos para cada orden y desempate · «sq» encuentra «Back SQ» y «Front SQ» · «tracción» encuentra «Traccion».

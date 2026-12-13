@@ -14,7 +14,7 @@ Los cinco rellenos son los valores exactos de la especificación y son **idénti
 
 ## Tres formas, tres usos
 
-- **Relleno** (`load-N`): arco del `LoadDial`, pasos de `LoadScale`, tick del `PercentGrid`, llave numerada de la leyenda, punto de un chip sólido. Sobre un relleno, el texto va en `on-load` — salvo el nivel 5, el único que pide `on-load-5` (blanco).
+- **Relleno** (`load-N`): arco del `LoadDial`, pasos de `LoadScale` (el tick del `PercentGrid` se retiró en la v2, `UI-6`), llave numerada de la leyenda, punto de un chip sólido. Sobre un relleno, el texto va en `on-load` — salvo el nivel 5, el único que pide `on-load-5` (blanco).
 - **Texto** (`load-N-ink`): etiqueta del nivel, cifra del nivel, ícono. Está derivado hasta 4,5:1 sobre `base`, `surface`, `raised` y sobre su propio tinte, así que se puede usar en cualquiera de los cuatro fondos.
 - **Tinte** (`load-N-soft`): fondo del chip de nivel, siempre con `load-N-ink` encima.
 

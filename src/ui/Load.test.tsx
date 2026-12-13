@@ -35,17 +35,17 @@ describe('LoadDial', () => {
   });
 
   it('con los datos de calculate cumple los resultados de referencia de CAL-A9', () => {
-    const s = calculate({ rmKg: 72.5, pct: 80, custom: '', round: '2.5' });
+    const s = calculate({ rmKg: 24, pct: 80, custom: '', round: 'approx' });
     render(
       <LoadDial
         pct={s.activePct}
-        rmKg={72.5}
+        rmKg={24}
         result={s.result}
         exact={s.showExact ? s.exact : null}
       />,
     );
-    expect(screen.getByText('57,5')).toBeInTheDocument();
-    expect(screen.getByText('exacto: 58 kg')).toBeInTheDocument();
+    expect(screen.getByText('19')).toBeInTheDocument();
+    expect(screen.getByText('exacto: 19,2 kg')).toBeInTheDocument();
   });
 
   it('nunca muestra ruido binario: 56.25000000000001 → 56,25', () => {

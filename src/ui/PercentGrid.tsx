@@ -1,6 +1,5 @@
 import type { CalculatorState } from '../domain/calculator';
 import { formatNumber } from '../domain/format';
-import { loadLevel } from '../domain/load';
 
 type PercentGridProps = {
   /** Tal cual los devuelve `calculate`: pesos ya redondeados y el activo marcado. */
@@ -8,7 +7,7 @@ type PercentGridProps = {
   onSelect: (pct: number) => void;
 };
 
-/** Los seis presets de CAL-A3 en 3×2. El tick es orientación; la etiqueta de nivel está en el dial. */
+/** Los seis presets de CAL-A3 en 3×2. Sin marca de nivel (v2): el nivel está en el dial. */
 export function PercentGrid({ chips, onSelect }: PercentGridProps) {
   return (
     <div className="bv-pct-grid">
@@ -22,11 +21,6 @@ export function PercentGrid({ chips, onSelect }: PercentGridProps) {
         >
           <span className="bv-pct__pct">{formatNumber(chip.pct)} %</span>
           <span className="bv-pct__kg">{formatNumber(chip.weight)} kg</span>
-          <span
-            className="bv-pct__tick"
-            data-level={loadLevel(chip.pct).level}
-            aria-hidden="true"
-          />
         </button>
       ))}
     </div>

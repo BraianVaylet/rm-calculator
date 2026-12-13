@@ -10,8 +10,8 @@ test('registro, Home con los 11 ejercicios y la carga del 85 % en ≤ 3 toques',
   await expect(page.getByRole('heading', { level: 1, name: 'Back SQ' })).toBeVisible();
   await taps.tap(page.getByRole('button', { name: /^85 %/ }));
 
-  // Precarga: RM de 20 kg. 85 % = 17 kg, redondeado a 2,5 por defecto.
-  await expect(page.getByRole('img', { name: /^85 % de 20 kg: 17,5 kg/ })).toBeVisible();
+  // Precarga: RM de 20 kg. 85 % = 17 kg, ya múltiplo de 0,5 (Aproximado por defecto).
+  await expect(page.getByRole('img', { name: /^85 % de 20 kg: 17 kg/ })).toBeVisible();
   expect(taps.count).toBeLessThanOrEqual(3);
 });
 

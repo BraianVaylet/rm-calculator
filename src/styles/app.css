@@ -345,14 +345,6 @@
   gap: var(--space-2\.5);
 }
 
-/* Imagen de técnica en el modal (assets/Exercises/README.md). */
-.bv-technique {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--radius-md);
-}
-
 /* ─────────────── Editar ejercicio (FE-5, 01-paginas.md) ─────────────── */
 
 /* «✓ Guardado»: ícono y texto en línea dentro del botón. */
@@ -492,4 +484,25 @@
 
 .bv-install-steps li + li {
   margin-top: var(--space-2);
+}
+
+/* UI-5 · % personalizado y redondeo en la misma fila si entran (005 CAL-A5). El campo no
+   baja de 7,5rem: menos pisa el placeholder «Ej: 72,5» con el sufijo «%». Medido: a 320,
+   360 y 390 px el redondeo baja y ocupa el ancho; en la fila, los controles se alinean
+   abajo (el rótulo largo del campo ocupa dos líneas). */
+.bv-calc-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.bv-calc-options > .bv-field:first-child {
+  flex: 1 1 7.5rem;
+  min-width: 7.5rem;
+}
+
+/* Base = su contenido; si baja a otra línea, crece y ocupa el ancho. */
+.bv-calc-options > .bv-field:last-child {
+  flex: 1 1 auto;
 }

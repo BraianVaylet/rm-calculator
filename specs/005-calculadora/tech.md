@@ -28,7 +28,7 @@ step = round == 'exact' ? null : 0.5
 rmKg = base.rmKg ?? 0
 exact  = percentWeight(rmKg, activePct)
 result = roundTo(exact, step)
-showExact = step != null && |result - exact| > 0.004
+showExact = |result - exact| > 0.004          // en Exacto, result == exact
 chip p activo ⇔ custom == '' && pct == p
 peso del chip p = roundTo(percentWeight(rmKg, p), step)
 ```
@@ -54,7 +54,7 @@ label(pct) = pct < 70 ? 'Liviana' : pct < 90 ? 'Media' : 'Pesada'   // UI: "Carg
 
 ## 4. Disco (geometría de referencia)
 
-SVG de 240 × 240 (mostrado a 240 px):
+SVG de 240 × 240, mostrado a 200 px (`--size-dial`, enmienda v2): la geometría queda en unidades del `viewBox` y escala.
 
 - Fondo interior: círculo r = 110, relleno `surface`.
 - Guía: círculo r = 100, trazo `line` de 1 px.

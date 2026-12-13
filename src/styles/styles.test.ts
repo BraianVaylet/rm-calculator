@@ -33,6 +33,11 @@ describe('copias del design system', () => {
 });
 
 describe('tokens.css', () => {
+  it('el dial de carga mide 200 px (UI-7, enmienda v2 de 005)', () => {
+    // Va en el `:root` de medidas, no en un bloque de tema.
+    expect(dsTokens.match(/--size-dial:\s*([^;]+);/)?.[1]).toBe('200px');
+  });
+
   it.each(['light', 'dark'] as const)(
     'el acento por defecto en %s coincide con deriveAccent (lo que pinta el primer paint sin preferencia)',
     (theme) => {

@@ -1,6 +1,6 @@
 # LoadDial
 
-El resultado del cálculo: un disco de 240px cuyo arco crece con el porcentaje del RM y toma el color del nivel de carga (1 verde → 5 rojo).
+El resultado del cálculo: un disco de 200px cuyo arco crece con el porcentaje del RM y toma el color del nivel de carga (1 verde → 5 rojo).
 
 Es la pieza central de «Detalle de ejercicio» y el único lugar donde la escala de carga ocupa área grande. Reemplaza al número suelto: el arco da la magnitud de un vistazo y el centro da la cifra exacta para poner en la barra.
 

@@ -37,7 +37,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     ],
   },
   workbox: {
-    globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+    globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
     // APA-A11. El plugin los activa por su cuenta solo con `injectRegister: 'auto'`; con
     // 'script-defer' hay que pedirlos, o la versión nueva espera a que se cierren
     // todas las pestañas. Sin recarga forzada: se ve en la próxima apertura.

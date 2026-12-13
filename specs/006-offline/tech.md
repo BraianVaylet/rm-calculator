@@ -36,7 +36,7 @@ PendingTracker
 
 ## 4. App shell offline
 
-- Service worker que precachea el build (js, css, html, svg, png, webp, woff2) y responde navegación con `index.html`, **excluyendo** rutas de callback de identidad y de API.
+- Service worker que precachea el build (js, css, html, svg, png, woff2; sin webp desde `FE-10`) y responde navegación con `index.html`, **excluyendo** rutas de callback de identidad y de API.
 - Fuentes: van en el precache (son del propio origen); sin caché de runtime (FE-8, 007 plan §4).
 - ~~Actualización automática~~ _(enmienda v2, `FE-17`)_: la versión nueva queda esperando hasta que el usuario toca «Actualizar» en el aviso de APA-A11 (`007 tech` §5.1). Nunca se recarga sola.
 - Los datos del usuario **no** se cachean en el service worker: los maneja la capa de datos (§1).

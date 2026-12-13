@@ -14,6 +14,109 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `DOM-10` — Buscar y ordenar la lista, en el dominio
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Funciones puras para la Home: buscar por parte del nombre y ordenar por nombre, carga o última actualización. La preferencia de orden se lee con fallback a nombre. La UI llega en `FE-11`.
+
+**Decisiones:**
+- **Se ordena por la marca que muestra la fila.** Un gimnástico se ordena por reps aunque tenga kg de antes, y uno común por kg. Es la misma regla de `ExerciseRow`: el orden coincide con lo que se ve. La spec no cubría el caso de un ejercicio que cambió de modo (el modo solo cambia la vista).
+- **La ñ cuenta como n en la búsqueda.** `normalize('NFD')` quita la virgulilla, así que «nandu» encuentra «Ñandú». Se acepta: es lo que se espera de «sin acentos», y en nombres de ejercicios no genera ambigüedad.
+- **Los tests de dominio no citan EJE-A23/A24.** Siguen pendientes de `FE-11` en `PENDING_CRITERIA`, y el gate de trazabilidad rechaza un pendiente que ya se cita. Se cierran con los tests de componente, que son los que prueban el criterio entero (campo, menú, preferencia recordada).
+
+**Tests:** 18 nuevos (1023 en verde). Todos fallaron primero porque las funciones no existían. Se probaron 5 mutaciones y todas se detectaron: sacar el grupo kg/reps, invertir la fecha, mandar los «sin marca» adelante, no partir del orden por nombre e ignorar el modo gimnástico. La primera mutación sobrevivía con los datos iniciales: se agregó un ejercicio de 15 kg contra uno de 20 reps para detectarla.
+
+---
+
+## 2026-12-13 · `FE-10` — Sin imágenes de técnica
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El detalle ya no muestra «Ver técnica del ejercicio». Se fueron el modal, el mapa de nombres a imágenes y las diez WebP.
+
+**Decisiones:**
+- **EJE-A21 queda tachado en la spec, no borrado.** El número no se reusa. La línea ya no tiene el formato `**EJE-An**`, así que el gate de trazabilidad no la cuenta.
+- **`webp` sale del precache.** No quedó ninguna imagen de ese tipo. Si vuelve alguna, hay que volver a sumarla al patrón (006 tech §4).
+- **El ícono `image` y `Modal` se quedan.** `image` es parte del set del design system, y `Icons.test` compara el set contra los SVG de referencia. `Modal` lo siguen usando la confirmación, la cuenta y la instalación.
+- **Las WebP del design system (`design-system/assets/Exercises/`) no se tocan.** Son material del canónico, no del bundle. En `01-paginas.md` el modal de técnica quedó marcado como retirado.
+
+**Números:** el precache baja de 26 a 16 entradas y de 1315,18 a 1252,76 KiB (−62,4 KiB). El JS principal baja de 1147,53 a 1145,96 kB.
+
+**Tests:** 1005 en verde. Antes eran 1031: se fueron los del mapa de imágenes y los del modal de técnica. Hay uno nuevo: un ejercicio que tenía imagen en la v1 (Back SQ) ya no ofrece botón ni imagen. Falló primero, cuando el botón todavía estaba. El test del precache también cambió: ahora el patrón va sin `webp`. Se revisó en el navegador: en el detalle solo quedan Editar y Eliminar.
+
+---
+
+## 2026-12-13 · `UI-7` — Dial de 200 px
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El disco de carga pasa de 240 a 200 px. Así entra más grilla de porcentajes en la primera pantalla.
+
+**Decisiones:**
+- **Cambia un token, no la geometría.** Solo cambia `--size-dial`. El SVG sigue con `viewBox` de 240, así que radios y arco escalan solos. Las letras del centro no cambian de tamaño: la cifra sigue en 48 px.
+- **El skeleton queda igual.** El del detalle muestra título y card de base, no el dial, así que no había nada que achicar. El plan lo nombraba de más.
+
+**Cambio del design system:** `tokens.css` (`--size-dial: 200px`), README y api de `LoadDial`, y api de tokens. Además, 005 tech §4 dice ahora «mostrado a 200 px». Se corrió `pnpm sync:ds`.
+
+**Tests:** 1031 en verde (+1). El test del token falló primero, con 240 px, y pasó con 200 px. La verificación de legibilidad fue en el navegador a 320 px con el peor texto posible: «200 % de 999,75 kg», «1999,5» y «exacto: 1999,25 kg» entran enteros dentro del disco, en claro y oscuro.
+
+---
+
+## 2026-12-13 · `UI-6` — Botones de porcentaje sin marca de nivel
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Las celdas de porcentaje ya no llevan la línea de color de abajo. La celda elegida se ve como el registro elegido del historial: borde de acento y fondo `accent-soft`.
+
+**Decisiones:**
+- **El nivel queda solo en el dial y en `LoadScale`.** La línea de abajo usaba la escala `load-*` junto a la celda con relleno de acento, y se mezclaban. Sin la línea, la celda tampoco necesita `position: relative` ni `overflow: hidden`.
+- **El texto de la celda activa no cambia de color.** Antes el relleno de acento obligaba a pasar el texto a `on-accent`. Ahora queda en `ink` y los kg en `ink-muted`, igual que en `.bv-hrow`.
+- **El contraste se prueba contra los tokens canónicos.** El test lee `design-system/tokens.css` y mezcla el fondo del tema con el acento al alfa de `accent-soft`, para los 5 acentos y los 2 temas. Así, si alguien sube el alfa, el test falla.
+
+**Desvíos:** `design-system/api/components/PercentGrid.md` dice «@generated, no editar», pero se editó a mano para que coincida con el README. Lo genera el tipo Design System al guardar, fuera del repo. Cuando se vuelva a guardar desde ahí, va a salir del README, que ya está actualizado.
+
+**Cambio del design system:** `bundle.css`, el README y el preview de `PercentGrid`. También se marcaron como retiradas (v2) las menciones a la marca de nivel en `01-paginas.md` y `03-carga.md`. Después se corrió `pnpm sync:ds`.
+
+**Tests:** 1030 en verde (+11). Fallaron primero, por la razón correcta: «sin marca de nivel» (la marca existía) y «regla del bundle» (el relleno era de acento). Los 10 de contraste pasaron de entrada: son una guarda. Se verificó en el navegador a 320 y 360 px, en claro y oscuro. Las celdas miden 91×54 a 320 px y no hay scroll horizontal.
+
+---
+
+## 2026-12-13 · `UI-5` — Redondeo junto al porcentaje personalizado
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El % personalizado y el redondeo comparten una fila cuando entran. Cuando no, el redondeo baja y ocupa todo el ancho.
+
+**Decisiones:**
+- **En celulares chicos no conviene la misma fila, y lo decide la medición.** Con «Exacto» y «Aproximado» literales, el selector mide unos 200 px. A 360 px entraba solo con un input de 83 px: el placeholder «Ej: 72,5» se pisaba con el «%» y el rótulo ocupaba dos líneas. Por eso el campo tiene un mínimo de 7,5rem. Medido: a 320, 360 y 390 px el selector baja; a 412 px (Pixel 7) y con la columna de 448 entran juntos.
+- **Alineados abajo cuando comparten fila.** «Porcentaje personalizado» ocupa dos líneas y el input quedaba más bajo que el selector. Con un error visible bajo el campo, el selector se alinea con el error: se acepta porque es un estado de paso.
+- **Sin test de componente.** Es solo layout y jsdom no mide anchos. La prueba fue la medición en el navegador a 320, 360, 390 y 412 px, en claro y oscuro.
+
+**Observación** (no es de esta tarea): si los emuladores se reinician con una sesión cacheada, la app sigue «con sesión» y Firestore queda offline con `auth/invalid-refresh-token`. Solo pasa en desarrollo. Habría que ver si en producción pasa algo parecido cuando se revoca un token (`SEC-2`).
+
+**Tests:** 1019 en verde, sin tests nuevos (ver arriba).
+
+---
+
+## 2026-12-13 · `DOM-9` — Redondeo Exacto / Aproximado
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit. Falta la verificación visual, que va con `UI-5`.
+
+El redondeo pasa a tener dos opciones: Exacto y Aproximado (al 0,5 kg más cercano). Aproximado es la opción por defecto. Una preferencia guardada por la v1 (1,25 / 2,5 / 5) se lee como Aproximado.
+
+**Decisiones:**
+- **Los rótulos del selector se cambiaron acá y no en `UI-5`.** Sin eso no compila. `UI-5` solo mueve el control junto al % personalizado. La etiqueta pasa de «Redondeo (kg)» a «Redondeo».
+- **Se borró la guarda `step != null` de `showExact`.** Una mutación que la sacaba sobrevivió porque era equivalente: en Exacto, el resultado y el exacto son el mismo número. Se actualizó `005 tech` §2.
+
+**Desvíos:** varios tests de la v1 daban por hecho el paso 2,5. Por ejemplo, 80 % de 80 kg daba 65 y ahora da 64; 80 % de 72,5 daba 57,5 y ahora da 58. Se corrigieron al comportamiento nuevo. La E2E del camino crítico pasa de esperar 17,5 a 17 kg: 85 % de 20 kg = 17, que ya es múltiplo de 0,5.
+
+**Tests:** 1019 en verde (+6). Las constantes y los tests de `Calculator` y `useRounding` fallaron primero. Los casos CAL-A9 no se vieron en rojo, porque los dejó en verde el mismo cambio de las constantes. Los cubren las mutaciones, todas detectadas: paso 1, paso 2,5, `floor` en vez de `round` y Exacto por defecto.
+
+**Deuda:** verificación en el navegador a 320 y 360 px → `UI-5`.
+
+---
+
 ## 2026-12-13 · `DEC-5` — Specs y enmiendas de la v2
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.

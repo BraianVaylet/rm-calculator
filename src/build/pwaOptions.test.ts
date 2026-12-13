@@ -22,8 +22,8 @@ describe('pwaOptions', () => {
     expect(denied('/cuenta')).toBe(false);
   });
 
-  it('precachea el build: js, css, html, svg, png, webp y woff2 (006 tech §4)', () => {
-    expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,webp,woff2}']);
+  it('precachea el build: js, css, html, svg, png y woff2; sin webp desde FE-10 (006 tech §4)', () => {
+    expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,woff2}']);
   });
 
   // APA-A10 (lo que se ve instalada en un dispositivo es manual).

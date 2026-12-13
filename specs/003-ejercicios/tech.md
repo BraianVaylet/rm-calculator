@@ -119,7 +119,6 @@ Tabla estática nombre normalizado (`trim().toLowerCase()`) → asset:
 | EJE-A16 | Integración | Cambiar modo no toca registros |
 | EJE-A18 | Integración | `remove` con 501 registros → no queda ninguno |
 | EJE-A20 | Componente | `watchDetail` → `null` muestra EmptyState |
-| EJE-A21 | Unit | Mapa de imágenes, case-insensitive, Front SQ = Clean, desconocido → null _(se retira en FE-10)_ |
 | EJE-A23 | Unit + componente | `filterByQuery` con mayúsculas y acentos; limpiar |
 | EJE-A24 | Unit + componente | Tablas de `sortExercises` (empates, gimnásticos, sin marca); preferencia recordada; menú con Escape y click afuera |
 | EJE-A25 | Componente | Texto con la búsqueda y botón que limpia |

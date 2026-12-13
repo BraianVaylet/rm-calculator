@@ -89,7 +89,7 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
     expect(card.getByText('con cinturón')).toBeInTheDocument();
     // CAL-A1, A6: en comunes, la calculadora arranca sobre la base.
     expect(calculator()).toBeInTheDocument();
-    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 57,5 kg, carga nivel 3');
+    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 58 kg, carga nivel 3');
   });
 
   it('muestra la observación y la caja de dolor', async () => {
@@ -197,23 +197,12 @@ describe('Ejercicio inexistente (EJE-A20)', () => {
   });
 });
 
-describe('Técnica (EJE-A21)', () => {
-  it('con imagen: el botón abre el modal con título y alt', async () => {
-    const { user } = await setup((repo) => create(repo, common({ name: 'Back SQ' })));
+describe('Sin imágenes de técnica (v2, FE-10)', () => {
+  it('un ejercicio que tenía imagen en la v1 ya no ofrece botón ni imagen', async () => {
+    await setup((repo) => create(repo, common({ name: 'Back SQ' })));
     await title('Back SQ');
-    await user.click(screen.getByRole('button', { name: 'Ver técnica del ejercicio' }));
-    const modal = screen.getByRole('dialog', { name: 'Técnica · Back SQ' });
-    const img = within(modal).getByRole('img', { name: 'Demostración de Back SQ' });
-    expect(img).toHaveAttribute('src', expect.stringMatching(/back-sq\.webp/));
-    expect(img).toHaveAttribute('loading', 'lazy');
-    await user.click(within(modal).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('sin imagen no ofrece el botón', async () => {
-    await setup((repo) => create(repo));
-    await title('Clean & Jerk');
     expect(screen.queryByRole('button', { name: 'Ver técnica del ejercicio' })).toBeNull();
+    expect(screen.queryByRole('img', { name: /Demostración/ })).toBeNull();
   });
 });
 
@@ -317,7 +306,7 @@ describe('Registrar nueva marca (REG-A10)', () => {
 
     expect(screen.queryByRole('textbox', { name: 'RM (kg)' })).not.toBeInTheDocument();
     expect(await within(baseCard()).findByText('80')).toBeInTheDocument();
-    expect(dial()).toHaveAccessibleName('80 % de 80 kg: 65 kg, carga nivel 3');
+    expect(dial()).toHaveAccessibleName('80 % de 80 kg: 64 kg, carga nivel 3');
     expect((await detail(repo, id))?.entries).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Registrar nuevo RM' }));

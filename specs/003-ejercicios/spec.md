@@ -1,6 +1,6 @@
 # Spec 003 — Ejercicios: lista, alta, edición, borrado y precarga
 
-> **Estado:** lista para planificar. **Enmienda v2** (`DEC-5`, 2026-12-13): la precarga pasa al catálogo del profe (spec 009), se suman buscador y orden en la Home (EJE-A23–A25) y se retiran las imágenes de técnica (EJE-A21, en `FE-10`).
+> **Estado:** lista para planificar. **Enmienda v2** (`DEC-5`, 2026-12-13): la precarga pasa al catálogo del profe (spec 009), se suman buscador y orden en la Home (EJE-A23–A25) y se retiran las imágenes de técnica (EJE-A21, retirado en `FE-10`).
 
 ## Por qué
 
@@ -66,7 +66,7 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 ### Imagen de técnica
 
-- **EJE-A21** _(se retira en `FE-10`, junto con su test)_ — Los ejercicios cuyo nombre coincide (sin distinguir mayúsculas ni espacios en los extremos) con uno precargado muestran el botón "Ver técnica del ejercicio", que abre un modal "Técnica · {nombre}" con la imagen. Front SQ y Clean comparten imagen. Ejercicios sin imagen no muestran el botón.
+- ~~EJE-A21~~ _(retirado en la v2, `FE-10`)_ — Las imágenes de técnica ya no existen: ningún ejercicio ofrece «Ver técnica del ejercicio».
 
 ### Buscar y ordenar (Home) — enmienda v2
 
