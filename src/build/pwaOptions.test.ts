@@ -39,13 +39,13 @@ describe('pwaOptions', () => {
       background_color: '#ffffff',
       theme_color: '#ffffff',
     });
-    expect(manifest && manifest.icons?.map((icon) => [icon.src, icon.sizes, icon.purpose])).toEqual(
-      [
-        ['/icons/icon.svg', 'any', 'any'],
-        ['/icons/icon-192.png', '192x192', 'any'],
-        ['/icons/icon-512.png', '512x512', 'any'],
-        ['/icons/icon-maskable-512.png', '512x512', 'maskable'],
-      ],
-    );
+    // `manifest` es `false | ManifestOptions`: `?.` no descarta el `false`.
+    if (!manifest) throw new Error('sin manifest');
+    expect(manifest.icons?.map((icon) => [icon.src, icon.sizes, icon.purpose])).toEqual([
+      ['/icons/icon.svg', 'any', 'any'],
+      ['/icons/icon-192.png', '192x192', 'any'],
+      ['/icons/icon-512.png', '512x512', 'any'],
+      ['/icons/icon-maskable-512.png', '512x512', 'maskable'],
+    ]);
   });
 });

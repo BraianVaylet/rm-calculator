@@ -44,7 +44,7 @@ jobs:
       # Build contra los emuladores: CI nunca ve la config del proyecto real.
       - run: pnpm build
         env:
-          VITE_USE_EMULATORS: 'true'
+          VITE_USE_EMULATORS: "true"
       - run: node scripts/bundle-size.mjs
 
   e2e:
