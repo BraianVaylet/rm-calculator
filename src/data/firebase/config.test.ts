@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import firebaserc from '../../../.firebaserc?raw';
 import firebaseJson from '../../../firebase.json';
+import packageJson from '../../../package.json';
 import { DEMO_PROJECT_ID, EMULATORS, parseFirebaseEnv } from './config';
 
 const PROD = {
@@ -17,6 +18,18 @@ describe('parseFirebaseEnv', () => {
   it('el proyecto de emuladores es el mismo que el de .firebaserc', () => {
     expect(JSON.parse(firebaserc).projects.default).toBe(DEMO_PROJECT_ID);
     expect(DEMO_PROJECT_ID).toMatch(/^demo-/);
+  });
+
+  // SEC-1: con `firebase use prod` activo, un emulador sin --project levantaría
+  // con el id real. Cada script que arranca emuladores fija el demo.
+  it('los scripts que levantan emuladores fijan el proyecto demo', () => {
+    const scripts = Object.entries(packageJson.scripts).filter(([, cmd]) =>
+      cmd.includes('firebase emulators'),
+    );
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const [name, cmd] of scripts) {
+      expect(cmd, name).toContain(`--project ${DEMO_PROJECT_ID}`);
+    }
   });
 
   it('los puertos de los emuladores son los de firebase.json', () => {

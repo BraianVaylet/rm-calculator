@@ -14,6 +14,30 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-13 · `SEC-1` — Revisión contra producción
+
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan la condición de WIF 👤 y el enforcement de App Check.
+
+Reglas y acceso anónimo revisados contra `rm-calculator-bv`, en solo lectura.
+
+**Resultado:**
+- **Reglas publicadas = repo.** Las leí con el MCP `firebase`: R1–R5 con 8 `allow` y ninguna regla sobre `{path=**}`. El deploy las publicó desde `firestore.rules` del commit mergeado, sin diferencias con `main`.
+- **Acceso sin credenciales, por la API REST de Firestore:** `users/x`, `users/x/exercises`, `users` y `runQuery` sobre el collection group `entries` devuelven `PERMISSION_DENIED`.
+
+**Hallazgo y corrección:**
+- **Los scripts de emuladores no fijaban el proyecto.** Para leer las reglas, el MCP tuvo que cambiar el proyecto activo de la CLI a `rm-calculator-bv`. En ese lapso, `pnpm test`, `pnpm test:e2e` o `pnpm emulators` habrían levantado los emuladores con el id real. No llega a tocar producción, porque el cliente fuerza `demo-rm-calculator` y no conecta. Pero contradice el Art. V y deja la protección en un solo lugar.
+  - Ahora los tres scripts y el paso de Hosting en CI pasan `--project demo-rm-calculator`.
+  - Un test nuevo en `config.test.ts` lo exige; se vio fallar antes de la corrección.
+- `firebase use --clear` devolvió el proyecto activo a `demo-rm-calculator`. El MCP no acepta `default` como alias para volver.
+
+**Tests:** 1007, uno nuevo.
+
+**Deuda:**
+- Leer la condición del proveedor de WIF, que necesita `gcloud` en Cloud Shell 👤. Tiene que incluir `repository`, `repository_id` y `refs/heads/main`.
+- App Check en enforcement (Firestore y luego Authentication) después de una semana de uso. Antes, en la consola de App Check, mirar las solicitudes «verificadas» contra «no verificadas» y las evaluaciones del mes contra el cupo de 10.000.
+
+---
+
 ## 2026-12-13 · `INF-4` — Primer deploy a producción
 
 **Autor:** el autor (Cloud Shell y consola); Claude Opus 5.5 cargó el environment y las variables con `gh`, mergeó con confirmación explícita y verificó · **Estado:** completado.
