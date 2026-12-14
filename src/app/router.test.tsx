@@ -8,10 +8,16 @@ import { routes } from './router';
 import { SessionProvider } from './session';
 import { ThemeProvider } from './theme';
 
-function renderAt(path: string, auth: FakeAuthService) {
+function renderAt(
+  path: string,
+  auth: FakeAuthService,
+  prepare: (backend: ReturnType<typeof fakeRepositories>['backend']) => void = () => {},
+) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const { repositories, backend } = fakeRepositories(auth);
+  prepare(backend);
   render(
-    <RepositoriesProvider value={fakeRepositories(auth).repositories}>
+    <RepositoriesProvider value={repositories}>
       <SessionProvider>
         <ThemeProvider>
           <RouterProvider router={router} />
@@ -101,8 +107,16 @@ describe('pantallas de identidad (FE-1)', () => {
     expect(await screen.findByText('Hola, Ana Pérez')).toBeVisible();
   });
 
-  it('con sesión, / monta la Home real con la cuenta precargada (FE-2)', async () => {
-    renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })));
+  it('con sesión, / monta la Home real: una cuenta nueva ve el catálogo (FE-2, EJE-A1)', async () => {
+    renderAt('/', new FakeAuthService(makeUser({ displayName: 'Ana Pérez' })), (backend) =>
+      backend.putCatalogItem({
+        id: 'back-sq',
+        name: 'Back SQ',
+        gimnastico: false,
+        observacion: null,
+        deleted: false,
+      }),
+    );
     expect(await screen.findByRole('link', { name: /Back SQ/ })).toBeVisible();
     expect(screen.queryByText(/en construcción/)).toBeNull();
   });

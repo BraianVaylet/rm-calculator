@@ -432,7 +432,8 @@ _(Hecho. `watchList` y `watchDetail` fusionan catálogo + vínculos + propios co
 **Cómo:** `watchList` fusiona catálogo (no borrado) + vínculos del usuario + propios; `ExerciseListItem` suma `source` y `orphaned` (vínculo a un ejercicio del catálogo borrado). `watchDetail` arma nombre/modo/observación desde el catálogo y registros desde el usuario. El primer registro sobre un ejercicio del catálogo crea el vínculo en el mismo lote, sin lectura. `keepOrphan(id)` copia nombre, modo y observación al documento del usuario y lo pasa a `own`. `rename`/`updateMeta` sobre `catalog` → `AppError` nuevo del catálogo de `000 tech §5`.
 **DoD:** contrato extendido en verde contra fake y emulador · offline: registrar sobre un ejercicio del catálogo sin red funciona y sincroniza · editar el nombre en el catálogo se ve en otra sesión de usuario.
 
-### `[ ] DATA-11` · Precarga del usuario sin ejercicios
+### `[x] DATA-11` · Precarga del usuario sin ejercicios
+_(Hecho. `ensureSeeded` crea solo el perfil v2; `defaultSeed` y el RM inicial de 20 kg desaparecen. La sesión suma `isAdmin` (una consulta por login, `false` mientras no llega o sin señal, se corrige al llegar) y, si es el profe, precarga el catálogo (CAT-A2). `deleteAllData` ya borraba los vínculos: ahora hay un test que lo prueba. 1146 tests; 6 mutaciones de la sesión detectadas (una sobrevivió primero y sumó el caso del profe que entra sin señal). Ver BITACORA.md.)_
 **Archivos:** `src/data/firebase/accountRepository.ts`, `src/domain/exercises.ts` + tests
 **Cómo:** `ensureSeeded` crea solo el perfil (`schemaVersion: 2`); `defaultSeed` pasa a alimentar `ensureCatalogSeeded`. `deleteAllData` borra también los vínculos (ya están bajo `users/{uid}`).
 **DoD:** EJE-A1/A2 reescritos en la spec 003 y en sus tests · usuario nuevo ve el catálogo y ningún ejercicio propio.

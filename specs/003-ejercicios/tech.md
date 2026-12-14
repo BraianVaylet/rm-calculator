@@ -110,8 +110,8 @@ Tabla estática nombre normalizado (`trim().toLowerCase()`) → asset:
 
 | Criterio | Nivel | Caso |
 | --- | --- | --- |
-| EJE-A1 | Unit | `defaultSeed('2026-12-08')` → 11 en orden, RM 20, fecha dada, reps null |
-| EJE-A2 | Integración | 1ª → `created`; 2ª → `existing`; dos en paralelo → exactamente 11 |
+| EJE-A1 | Contrato + integración | _(v2)_ Cuenta nueva → perfil con `schemaVersion: 2` y **ningún** ejercicio propio; la lista muestra solo el catálogo |
+| EJE-A2 | Contrato + integración | _(v2)_ 1ª → `created`; 2ª → `existing`; dos en paralelo → un solo perfil, con el alias de la primera |
 | EJE-A4 | Unit + integración | `sortByName` y orden de `watchList` |
 | EJE-A5..A8 | Componente (fakes) | Íconos, textos, "Sin RM"/"Sin marca", skeletons, vacío, CTA |
 | EJE-A10, A11 | Componente + integración | Validaciones; navega con id; doble submit → 1 alta; sin RM en modo común → `VALIDATION`; gimnástico sin reps → ok |

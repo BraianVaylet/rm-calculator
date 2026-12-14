@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AccountRepository, Profile } from '../data/ports';
+import type { AccountRepository, CatalogRepository, Profile } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
+import { DEFAULT_EXERCISES } from '../domain/exercises';
 import { todayLocal } from '../domain/format';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { PROFILE_TIMEOUT_MS, SessionProvider, useAuthFlow, useSession } from './session';
@@ -17,6 +18,7 @@ function Probe() {
     <>
       <p data-testid="status">{session.status}</p>
       <p data-testid="alias">{session.user?.alias ?? ''}</p>
+      <p data-testid="admin">{session.user ? String(session.user.isAdmin) : ''}</p>
       <p data-testid="redirect-error">{flow.redirectError?.code ?? ''}</p>
       <button type="button" onClick={() => void flow.refresh()}>
         refrescar
@@ -34,15 +36,18 @@ function Probe() {
 function setup(
   auth = new FakeAuthService(),
   patch: (account: AccountRepository) => Partial<AccountRepository> = () => ({}),
+  patchCatalog: (catalog: CatalogRepository) => Partial<CatalogRepository> = () => ({}),
 ) {
   const { repositories, backend } = fakeRepositories(auth);
   const account = { ...repositories.account, ...patch(repositories.account) };
+  const catalog = { ...repositories.catalog, ...patchCatalog(repositories.catalog) };
   const spies = {
     ensureSeeded: vi.spyOn(account, 'ensureSeeded'),
     getProfile: vi.spyOn(account, 'getProfile'),
+    seedCatalog: vi.spyOn(catalog, 'ensureSeeded'),
   };
   render(
-    <RepositoriesProvider value={{ ...repositories, account }}>
+    <RepositoriesProvider value={{ ...repositories, account, catalog }}>
       <SessionProvider>
         <Probe />
       </SessionProvider>
@@ -279,5 +284,123 @@ describe('vuelta del redirect de Google (001 tech §4)', () => {
     await waitFor(() => expect(text('status')).toBe('signedOut'));
     await act(async () => {});
     expect(text('redirect-error')).toBe('');
+  });
+});
+
+// 009 tech §2 y tasks T5: la sesión sabe si la cuenta es del profe y, si lo es,
+// completa la precarga del catálogo.
+describe('isAdmin y precarga del catálogo (DATA-11)', () => {
+  const catalogNames = async (backend: ReturnType<typeof setup>['backend']) => {
+    const items = await new Promise<string[]>((resolve) => {
+      const stop = backend.catalog.watch(
+        (list) => {
+          stop();
+          resolve(list.map((i) => i.name));
+        },
+        () => {},
+      );
+    });
+    return items;
+  };
+
+  it('un atleta entra con isAdmin false y no precarga el catálogo', async () => {
+    const { auth, spies } = setup();
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(text('admin')).toBe('false'));
+    await act(async () => {});
+    expect(spies.seedCatalog).not.toHaveBeenCalled();
+  });
+
+  it('la primera vez que entra el profe se cargan los 11 ejercicios base (CAT-A2)', async () => {
+    const auth = new FakeAuthService();
+    const { spies, backend } = setup(auth, (account) => ({
+      isAdmin: async (uid) => uid === 'profe' || account.isAdmin(uid),
+    }));
+    act(() => auth.emit(makeUser({ uid: 'profe' })));
+    await waitFor(() => expect(text('admin')).toBe('true'));
+    await waitFor(() => expect(spies.seedCatalog).toHaveBeenCalledTimes(1));
+    expect((await catalogNames(backend)).sort()).toEqual([...DEFAULT_EXERCISES].sort());
+  });
+
+  it('en el mismo login la precarga del catálogo corre una sola vez, aunque se refresque', async () => {
+    const { auth, spies } = setup(undefined, () => ({ isAdmin: async () => true }));
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(spies.seedCatalog).toHaveBeenCalledTimes(1));
+    act(() => screen.getByRole('button', { name: 'refrescar' }).click());
+    await act(async () => {});
+    await act(async () => {});
+    expect(spies.seedCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('si isAdmin tarda más que el perfil, entra como atleta y se corrige al llegar', async () => {
+    vi.useFakeTimers();
+    const slow = deferred<boolean>();
+    const { auth } = setup(undefined, () => ({
+      getProfile: async () => ({ alias: 'Profe' }),
+      isAdmin: () => slow.promise,
+    }));
+    act(() => auth.emit(makeUser()));
+    await act(async () => vi.advanceTimersByTime(PROFILE_TIMEOUT_MS));
+    expect(text('status')).toBe('signedIn');
+    expect(text('admin')).toBe('false');
+    await act(async () => slow.resolve(true));
+    expect(text('admin')).toBe('true');
+  });
+
+  it('si la precarga del catálogo falla, el profe entra igual', async () => {
+    const { auth, spies } = setup(
+      undefined,
+      () => ({ isAdmin: async () => true }),
+      () => ({
+        ensureSeeded: async () => {
+          throw new AppError('NETWORK');
+        },
+      }),
+    );
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(spies.seedCatalog).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(text('status')).toBe('signedIn');
+    expect(text('admin')).toBe('true');
+  });
+
+  it('isAdmin que rechaza cuenta como atleta', async () => {
+    const { auth, spies } = setup(undefined, () => ({
+      isAdmin: async () => {
+        throw new AppError('NETWORK');
+      },
+    }));
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(text('admin')).toBe('false'));
+    await act(async () => {});
+    expect(spies.seedCatalog).not.toHaveBeenCalled();
+  });
+
+  it('el profe sin señal entra como atleta; al reloguear con señal ve su rol y precarga', async () => {
+    let online = false;
+    const { auth, spies } = setup(undefined, () => ({
+      isAdmin: async () => {
+        if (!online) throw new AppError('NETWORK');
+        return true;
+      },
+    }));
+    act(() => auth.emit(makeUser({ uid: 'profe' })));
+    await waitFor(() => expect(text('admin')).toBe('false'));
+    online = true;
+    act(() => auth.emit(null));
+    act(() => auth.emit(makeUser({ uid: 'profe' })));
+    await waitFor(() => expect(text('admin')).toBe('true'));
+    await waitFor(() => expect(spies.seedCatalog).toHaveBeenCalledTimes(1));
+  });
+
+  it('al cambiar de cuenta se vuelve a preguntar', async () => {
+    const isAdmin = vi.fn(async (uid: string) => uid === 'profe');
+    const { auth } = setup(undefined, () => ({ isAdmin }));
+    act(() => auth.emit(makeUser({ uid: 'profe' })));
+    await waitFor(() => expect(text('admin')).toBe('true'));
+    act(() => auth.emit(null));
+    act(() => auth.emit(makeUser({ uid: 'atleta' })));
+    await waitFor(() => expect(text('admin')).toBe('false'));
+    expect(isAdmin).toHaveBeenCalledWith('atleta');
   });
 });

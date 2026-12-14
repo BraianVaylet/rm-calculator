@@ -14,7 +14,11 @@ import { aliasFromProfile } from '../domain/alias';
 import { type AppError, toAppError } from '../domain/errors';
 import { todayLocal } from '../domain/format';
 
-export type SessionUser = AuthUser & { alias: string };
+/**
+ * `isAdmin` solo decide qué se muestra (009 tech §2): lo que se permite lo deciden
+ * las reglas. Mientras no se sabe, o sin señal, es `false`.
+ */
+export type SessionUser = AuthUser & { alias: string; isAdmin: boolean };
 
 export type Session =
   | { status: 'loading'; user: null }
@@ -45,18 +49,48 @@ const TIMED_OUT = Symbol('timeout');
 /** `read: false` = no se pudo leer (sin red); `profile: null` con `read` = no existe. */
 type ProfileLookup = { read: boolean; profile: Profile | null };
 
-function withAlias(user: AuthUser, profile: Profile | null): SessionUser {
-  return { ...user, alias: profile?.alias ?? aliasFromProfile(user.displayName, user.email) };
+function withAlias(user: AuthUser, profile: Profile | null, isAdmin: boolean): SessionUser {
+  return {
+    ...user,
+    alias: profile?.alias ?? aliasFromProfile(user.displayName, user.email),
+    isAdmin,
+  };
 }
+
+/** Lo que se sabe del rol en este login: se pregunta una vez por uid (009 tech §2). */
+type AdminLookup = { uid: string; known: boolean | null; ready: Promise<boolean> };
 
 // Una sola suscripción a AuthService para toda la app (001 tech §2).
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { auth, account } = useRepositories();
+  const { auth, account, catalog } = useRepositories();
   const [session, setSession] = useState<Session>({ status: 'loading', user: null });
   const [redirectError, setRedirectError] = useState<AppError | null>(null);
   const sequence = useRef(0);
   const currentUser = useRef<AuthUser | null>(null);
   const rememberedAlias = useRef<string | null>(null);
+  const admin = useRef<AdminLookup | null>(null);
+
+  /**
+   * Pregunta el rol una vez por login. Si es el profe, completa la precarga del
+   * catálogo (CAT-A2); si falla (sin señal), se reintenta en el próximo login.
+   */
+  const lookupAdmin = useCallback(
+    (uid: string): AdminLookup => {
+      if (admin.current?.uid === uid) return admin.current;
+      const lookup: AdminLookup = { uid, known: null, ready: Promise.resolve(false) };
+      lookup.ready = account
+        .isAdmin(uid)
+        .catch(() => false)
+        .then((isAdmin) => {
+          lookup.known = isAdmin;
+          if (isAdmin) catalog.ensureSeeded().catch(() => {});
+          return isAdmin;
+        });
+      admin.current = lookup;
+      return lookup;
+    },
+    [account, catalog],
+  );
 
   const resolve = useCallback(
     async (user: AuthUser | null, { heal = true } = {}): Promise<void> => {
@@ -64,9 +98,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const isCurrent = () => id === sequence.current;
       currentUser.current = user;
       if (!user) {
+        admin.current = null;
         setSession({ status: 'signedOut', user: null });
         return;
       }
+      const role = lookupAdmin(user.uid);
+      const isAdmin = () => role.known ?? false;
+      // Si el rol llega después de entrar, la sesión se corrige sin esperar al perfil.
+      void role.ready.then((value) => {
+        if (!value || !isCurrent()) return;
+        setSession((prev) =>
+          prev.status === 'signedIn' && !prev.user.isAdmin
+            ? { status: 'signedIn', user: { ...prev.user, isAdmin: true } }
+            : prev,
+        );
+      });
       const lookup: Promise<ProfileLookup> = account.getProfile(user.uid).then(
         (profile) => ({ read: true, profile }),
         () => ({ read: false, profile: null }),
@@ -78,11 +124,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const first = await Promise.race([lookup, timeout]);
       clearTimeout(timer);
       if (!isCurrent()) return;
-      if (first === TIMED_OUT) setSession({ status: 'signedIn', user: withAlias(user, null) });
+      if (first === TIMED_OUT) {
+        setSession({ status: 'signedIn', user: withAlias(user, null, isAdmin()) });
+      }
       const result = first === TIMED_OUT ? await lookup : first;
       if (!isCurrent()) return;
       if (result.profile || first !== TIMED_OUT) {
-        setSession({ status: 'signedIn', user: withAlias(user, result.profile) });
+        setSession({ status: 'signedIn', user: withAlias(user, result.profile, isAdmin()) });
       }
       // Revisión final FE-1 (I1): la cuenta existe en Auth pero sin perfil (la
       // precarga falló con señal mala). Se completa en segundo plano, una vez por
@@ -95,7 +143,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .catch(() => {});
       }
     },
-    [account],
+    [account, lookupAdmin],
   );
 
   useEffect(() => auth.onChange((user) => void resolve(user)), [auth, resolve]);

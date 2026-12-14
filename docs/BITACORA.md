@@ -14,9 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
-## 2026-12-14 · `DATA-10` — La lista del atleta suma el catálogo del profe
+## 2026-12-14 · `DATA-11` — Cuenta nueva sin ejercicios; el profe precarga el catálogo
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Una cuenta nueva crea solo su perfil y ve el catálogo. La sesión sabe si la cuenta es del profe y, la primera vez que entra, carga los 11 ejercicios base en el catálogo (CAT-A2).
+
+**Decisiones:**
+- **`ensureSeeded(uid, alias, today)` conserva la firma** que fija `009 tech` §2, aunque `today` ya no se usa: cambiarla tocaba cuatro specs sin ganar nada. Queda como `_today`.
+- **`defaultSeed` y `DEFAULT_RM_KG` se borran.** El catálogo se precarga desde `DEFAULT_EXERCISES` (sin marcas); el plan decía que `defaultSeed` «alimentaba» al catálogo, pero sus registros de 20 kg ya no tienen destino.
+- **El rol se pregunta una vez por login y se guarda por uid** (en un ref de la sesión); al salir se olvida. Así un refresh no repite la consulta ni la precarga, y el profe que entró sin señal la completa en el próximo login (`009 tasks` edge 1).
+- **Si `isAdmin` llega tarde, la sesión entra con `false` y se corrige al llegar**, igual que el alias provisorio. No espera al rol para entrar: con señal mala, el profe usa la app como atleta un momento.
+
+**Tests:** contrato: EJE-A1 v2 (perfil sin ejercicios; una cuenta nueva ve el catálogo), EJE-A2 v2 (un solo perfil con dos llamadas en paralelo), `deleteAllData` con propios, vínculos y registros (el catálogo queda). Integración de la cuenta reescrita sin la precarga de 11. Sesión: 8 casos (atleta, profe con CAT-A2 contra el fake, una sola precarga por login, rol lento, precarga que falla, rol que rechaza, cambio de cuenta, profe sin señal que reloguea). Se vieron fallar los 4 del contrato y los 7 de la sesión. Mutaciones de la sesión: 6 detectadas; no olvidar el rol al salir sobrevivió al principio y sumó el caso del relogin.
+
+**Deuda:**
+- Con DATA-11 un profe que entra carga el catálogo y todos lo ven en la Home, pero el detalle de un ejercicio del catálogo sin marcas todavía no está preparado (`FE-12`). No llega a producción hasta `REL-2`.
+
+---
+
+## 2026-12-14 · `DATA-10` — La lista del atleta suma el catálogo del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `1d80910`.
 
 `ExercisesRepository` ya devuelve los ejercicios del catálogo junto con los propios, con `source` y `orphaned`, y sabe registrar marcas en uno del catálogo (creando el vínculo), borrar la última, conservar un huérfano y negarse a renombrar o editar uno del profe. La UI todavía no lo aprovecha (`FE-12`).
 

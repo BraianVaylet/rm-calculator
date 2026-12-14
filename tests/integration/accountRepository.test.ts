@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAccountRepository } from '../../src/data/firebase/accountRepository';
 import { initFirebase } from '../../src/data/firebase/app';
 import { DEMO_PROJECT_ID } from '../../src/data/firebase/config';
-import { DEFAULT_EXERCISES, DEFAULT_RM_KG } from '../../src/domain/exercises';
+import { createExercisesRepository } from '../../src/data/firebase/exercisesRepository';
 
 // DATA-5 contra los emuladores, con las reglas reales. Se verifica leyendo
 // Firestore directo: el contrato completo (con watchList) corre desde DATA-6.
@@ -23,6 +23,19 @@ async function newUser(): Promise<{ uid: string; email: string }> {
   const email = `atleta-${crypto.randomUUID()}@example.com`;
   const { user } = await createUserWithEmailAndPassword(services.auth, email, PASSWORD);
   return { uid: user.uid, email };
+}
+
+/** Un ejercicio propio con su primer registro, por el repositorio (como la app). */
+async function ownExercise(owner: string): Promise<string> {
+  const { value, synced } = await createExercisesRepository(services, owner).create({
+    name: 'Clean',
+    gimnastico: false,
+    observacion: null,
+    dolor: false,
+    entry: { rmKg: 80, date: TODAY },
+  });
+  await synced;
+  return value;
 }
 
 const exercisesOf = (uid: string) => getDocs(collection(services.db, 'users', uid, 'exercises'));
@@ -43,29 +56,12 @@ describe('AccountRepository sobre Firestore', () => {
     expect(await account.getProfile(uid)).toBeNull();
   });
 
-  it('ensureSeeded crea perfil, 11 ejercicios y su primer registro (EJE-A1)', async () => {
+  it('ensureSeeded crea solo el perfil v2, sin ejercicios (EJE-A1)', async () => {
     expect(await account.ensureSeeded(uid, 'Atleta', TODAY)).toBe('created');
     expect(await account.getProfile(uid)).toEqual({ alias: 'Atleta' });
-
     const user = await getDoc(doc(services.db, 'users', uid));
     expect(user.data()).toMatchObject({ alias: 'Atleta', schemaVersion: 2 });
-
-    const exercises = await exercisesOf(uid);
-    expect(exercises.docs.map((d) => d.data().name).sort()).toEqual([...DEFAULT_EXERCISES].sort());
-    // Hasta DATA-11 la precarga sigue en la cuenta del atleta, como ejercicios propios (R4').
-    expect(new Set(exercises.docs.map((d) => d.data().source))).toEqual(new Set(['own']));
-    for (const exercise of exercises.docs) {
-      expect(exercise.data()).toMatchObject({
-        gimnastico: false,
-        observacion: null,
-        dolor: false,
-        current: { rmKg: DEFAULT_RM_KG, reps: null, date: TODAY },
-      });
-      const entries = await entriesOf(uid, exercise.id);
-      expect(entries.docs.map((d) => d.data())).toEqual([
-        expect.objectContaining({ rmKg: DEFAULT_RM_KG, reps: null, date: TODAY, comment: null }),
-      ]);
-    }
+    expect((await exercisesOf(uid)).size).toBe(0);
   });
 
   it('dos llamadas en paralelo precargan una sola vez (EJE-A2)', async () => {
@@ -76,7 +72,7 @@ describe('AccountRepository sobre Firestore', () => {
     expect(results.sort()).toEqual(['created', 'existing']);
     expect(await account.ensureSeeded(uid, 'Otro', TODAY)).toBe('existing');
     expect(await account.getProfile(uid)).toEqual({ alias: 'Atleta' });
-    expect((await exercisesOf(uid)).size).toBe(DEFAULT_EXERCISES.length);
+    expect((await exercisesOf(uid)).size).toBe(0);
   });
 
   it('un alias inválido es VALIDATION y no escribe nada', async () => {
@@ -89,9 +85,8 @@ describe('AccountRepository sobre Firestore', () => {
 
   it('deleteAllData borra todo en más de un lote (> 500 operaciones)', async () => {
     await account.ensureSeeded(uid, 'Atleta', TODAY);
-    const [first] = (await exercisesOf(uid)).docs;
-    if (!first) throw new Error('sin ejercicios');
-    const entries = collection(services.db, 'users', uid, 'exercises', first.id, 'entries');
+    const first = await ownExercise(uid);
+    const entries = collection(services.db, 'users', uid, 'exercises', first, 'entries');
     for (let b = 0; b < 2; b++) {
       const batch = writeBatch(services.db);
       for (let i = 0; i < 260; i++) {
@@ -105,27 +100,29 @@ describe('AccountRepository sobre Firestore', () => {
       }
       await batch.commit();
     }
-    expect((await entriesOf(uid, first.id)).size).toBe(521);
+    expect((await entriesOf(uid, first)).size).toBe(521);
 
     await account.deleteAllData(uid);
 
     expect(await account.getProfile(uid)).toBeNull();
     expect((await exercisesOf(uid)).size).toBe(0);
-    expect((await entriesOf(uid, first.id)).size).toBe(0);
+    expect((await entriesOf(uid, first)).size).toBe(0);
   });
 
   it('deleteAllData no toca los datos de otra persona', async () => {
     const other = await newUser();
     await account.ensureSeeded(other.uid, 'Otra', TODAY);
+    await ownExercise(other.uid);
 
     ({ uid } = await newUser());
     await account.ensureSeeded(uid, 'Atleta', TODAY);
+    await ownExercise(uid);
     await account.deleteAllData(uid);
 
     await signOut(services.auth);
     await signInWithEmailAndPassword(services.auth, other.email, PASSWORD);
     expect(await account.getProfile(other.uid)).toEqual({ alias: 'Otra' });
-    expect((await exercisesOf(other.uid)).size).toBe(DEFAULT_EXERCISES.length);
+    expect((await exercisesOf(other.uid)).size).toBe(1);
   });
 
   it('leer el perfil de otra persona no filtra el error crudo de Firebase', async () => {

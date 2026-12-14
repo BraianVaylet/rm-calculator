@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_EXERCISES,
-  DEFAULT_RM_KG,
   DEFAULT_SORT,
-  defaultSeed,
   filterByQuery,
   mergeExercises,
   parseSortOption,
@@ -33,11 +31,9 @@ function row(name: string, extra: Partial<ExerciseListItem> = {}): ExerciseListI
 
 const names = (items: readonly { name: string }[]) => items.map((i) => i.name);
 
-describe('defaultSeed', () => {
-  it('arma los 11 ejercicios precargados con RM 20 kg en la fecha dada (EJE-A1)', () => {
-    const seed = defaultSeed('2026-12-08');
-
-    expect(seed.map((s) => s.name)).toEqual([
+describe('DEFAULT_EXERCISES (009 tech §3)', () => {
+  it('son los 11 ejercicios base del catálogo, en orden', () => {
+    expect([...DEFAULT_EXERCISES]).toEqual([
       'Back SQ',
       'Front SQ',
       'Snatch',
@@ -50,10 +46,6 @@ describe('defaultSeed', () => {
       'Hip Thrust',
       'Thruster',
     ]);
-    expect(DEFAULT_RM_KG).toBe(20);
-    for (const item of seed) {
-      expect(item.entry).toEqual({ rmKg: 20, reps: null, date: '2026-12-08', comment: null });
-    }
   });
 
   it('expone el catálogo como lista inmutable', () => {

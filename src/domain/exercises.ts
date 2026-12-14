@@ -1,11 +1,4 @@
-import type {
-  CatalogItem,
-  CatalogLink,
-  EntryData,
-  Exercise,
-  ExerciseListItem,
-  IsoDate,
-} from './models';
+import type { CatalogItem, CatalogLink, Exercise, ExerciseListItem, IsoDate } from './models';
 
 // Spec 003 tech §1, §2 y §5.
 
@@ -22,15 +15,6 @@ export const DEFAULT_EXERCISES = Object.freeze([
   'Hip Thrust',
   'Thruster',
 ] as const);
-
-export const DEFAULT_RM_KG = 20;
-
-export function defaultSeed(today: IsoDate): { name: string; entry: EntryData }[] {
-  return DEFAULT_EXERCISES.map((name) => ({
-    name,
-    entry: { rmKg: DEFAULT_RM_KG, reps: null, date: today, comment: null },
-  }));
-}
 
 const byName = new Intl.Collator('es', { sensitivity: 'base' });
 

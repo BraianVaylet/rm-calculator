@@ -12,13 +12,13 @@ import {
 } from 'firebase/firestore';
 import { z } from 'zod';
 import { fromZodError } from '../../domain/errors';
-import { defaultSeed } from '../../domain/exercises';
 import { aliasSchema } from '../../domain/schemas';
 import type { AccountRepository } from '../ports';
 import { mapFirestoreError } from './firestoreErrors';
 
-// AccountRepository sobre Firestore (DATA-5): precarga idempotente (003 tech §3)
-// y borrado en cascada de la cuenta (002 tech §2).
+// AccountRepository sobre Firestore (DATA-5): precarga idempotente del perfil
+// (003 tech §3; desde DATA-11, 009 tech §3: sin ejercicios, los base están en el
+// catálogo) y borrado en cascada de la cuenta (002 tech §2).
 
 /** Máximo de operaciones por lote de Firestore. */
 export const MAX_BATCH_OPS = 500;
@@ -45,7 +45,7 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
   const exercisesRef = (uid: string) => collection(services.db, 'users', uid, 'exercises');
 
   return {
-    async ensureSeeded(uid, alias, today) {
+    async ensureSeeded(uid, alias, _today) {
       const parsed = seedInputSchema.safeParse({ alias });
       if (!parsed.success) throw fromZodError(parsed.error);
 
@@ -62,23 +62,6 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
             createdAt: serverTimestamp(),
             schemaVersion: SCHEMA_VERSION,
           });
-          for (const seed of defaultSeed(today)) {
-            const exercise = doc(exercisesRef(uid));
-            tx.set(exercise, {
-              source: 'own',
-              name: seed.name,
-              gimnastico: false,
-              observacion: null,
-              dolor: false,
-              current: { rmKg: seed.entry.rmKg, reps: seed.entry.reps, date: seed.entry.date },
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-            tx.set(doc(collection(exercise, 'entries')), {
-              ...seed.entry,
-              createdAt: serverTimestamp(),
-            });
-          }
           return 'created' as const;
         }),
       );

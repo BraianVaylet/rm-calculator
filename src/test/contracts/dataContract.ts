@@ -7,7 +7,6 @@ import type {
   SnapshotMeta,
   Unsubscribe,
 } from '../../data/ports';
-import { DEFAULT_EXERCISES, DEFAULT_RM_KG } from '../../domain/exercises';
 import type { CatalogItem, ExerciseListItem } from '../../domain/models';
 
 // Contrato de AccountRepository y ExercisesRepository (000 tech §2, 003 y 004
@@ -120,20 +119,25 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         expect(await ctx.account.getProfile(ctx.uid)).toBeNull();
       });
 
-      it('ensureSeeded crea el perfil y los 11 ejercicios con 20 kg de hoy (EJE-A1)', async () => {
+      it('ensureSeeded crea solo el perfil: ningún ejercicio propio (EJE-A1)', async () => {
         expect(await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY)).toBe('created');
         expect(await ctx.account.getProfile(ctx.uid)).toEqual({ alias: 'Atleta' });
-        const items = await list(ctx.exercises, (i) => i.length === DEFAULT_EXERCISES.length);
-        expect(items.map((i) => i.name).sort()).toEqual([...DEFAULT_EXERCISES].sort());
-        for (const item of items) {
-          expect(item).toMatchObject({
-            gimnastico: false,
-            observacion: null,
-            dolor: false,
-            currentRm: { rmKg: DEFAULT_RM_KG, date: TODAY },
-            currentReps: null,
-          });
-        }
+        expect(await list(ctx.exercises)).toEqual([]);
+      });
+
+      it('una cuenta nueva ve el catálogo del profe y ningún propio (EJE-A1)', async () => {
+        await ctx.putCatalogItem({
+          id: 'back-sq',
+          name: 'Back SQ',
+          gimnastico: false,
+          observacion: null,
+          deleted: false,
+        });
+        await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY);
+        const items = await list(ctx.exercises, (i) => i.length > 0);
+        expect(items.map((i) => [i.id, i.source, i.currentRm])).toEqual([
+          ['back-sq', 'catalog', null],
+        ]);
       });
 
       it('ensureSeeded es idempotente, también con dos llamadas en paralelo (EJE-A2)', async () => {
@@ -144,15 +148,28 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         expect(results.sort()).toEqual(['created', 'existing']);
         expect(await ctx.account.ensureSeeded(ctx.uid, 'Otro', TODAY)).toBe('existing');
         expect(await ctx.account.getProfile(ctx.uid)).toEqual({ alias: 'Atleta' });
-        const items = await list(ctx.exercises, (i) => i.length > 0);
-        expect(items).toHaveLength(DEFAULT_EXERCISES.length);
+        expect(await list(ctx.exercises)).toEqual([]);
       });
 
-      it('deleteAllData borra perfil, ejercicios y registros', async () => {
+      it('deleteAllData borra perfil, propios, vínculos y registros; el catálogo queda', async () => {
+        await ctx.putCatalogItem({
+          id: 'back-sq',
+          name: 'Back SQ',
+          gimnastico: false,
+          observacion: null,
+          deleted: false,
+        });
         await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY);
+        await ctx.exercises.create(backSquat({ name: 'Curl' }));
+        const { synced } = await ctx.exercises.addEntry('back-sq', { rmKg: 100, date: TODAY });
+        await synced;
+        await list(ctx.exercises, (i) => i.length === 2 && i[0]?.currentRm != null);
+
         await ctx.account.deleteAllData(ctx.uid);
         expect(await ctx.account.getProfile(ctx.uid)).toBeNull();
-        expect(await list(ctx.exercises, (i) => i.length === 0)).toEqual([]);
+        const items = await list(ctx.exercises, (i) => i.length === 1 && i[0]?.currentRm === null);
+        expect(items.map((i) => [i.id, i.source])).toEqual([['back-sq', 'catalog']]);
+        expect((await detail(ctx.exercises, 'back-sq', (x) => x != null))?.entries).toEqual([]);
       });
     });
 

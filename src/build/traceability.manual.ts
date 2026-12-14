@@ -36,7 +36,6 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
 // escribir el primer test que nombra uno, se lo saca de acá (lo exige el gate).
 export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
   'CAT-A1': 'FE-13',
-  'CAT-A2': 'DATA-11',
   'CAT-A3': 'FE-13',
   'CAT-A4': 'FE-13',
   'CAT-A5': 'FE-13',

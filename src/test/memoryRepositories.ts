@@ -17,13 +17,7 @@ import {
 } from '../domain/commands';
 import { canRemoveEntry, pickCurrent, sortEntries } from '../domain/entries';
 import { AppError, fromZodError } from '../domain/errors';
-import {
-  DEFAULT_EXERCISES,
-  defaultSeed,
-  mergeExercises,
-  slugify,
-  sortByName,
-} from '../domain/exercises';
+import { DEFAULT_EXERCISES, mergeExercises, slugify, sortByName } from '../domain/exercises';
 import type { CatalogItem, Current, EntryData, ExerciseSource, RmEntry } from '../domain/models';
 import { aliasSchema } from '../domain/schemas';
 
@@ -73,7 +67,8 @@ export class MemoryBackend {
   private lastId = 0;
 
   readonly account: AccountRepository = {
-    ensureSeeded: async (uid, alias, today) => {
+    // 009 tech §3: crea solo el perfil; los ejercicios base están en el catálogo.
+    ensureSeeded: async (uid, alias, _today) => {
       this.requireNetwork();
       const parsed = aliasSchema.safeParse(alias);
       if (!parsed.success) throw fromZodError(parsed.error);
@@ -81,13 +76,6 @@ export class MemoryBackend {
       // Sin await antes de este punto: dos llamadas en paralelo no se intercalan.
       if (user.alias != null) return 'existing';
       user.alias = parsed.data;
-      for (const seed of defaultSeed(today)) {
-        const exercise = this.newExercise(
-          { name: seed.name, gimnastico: false, observacion: null, dolor: false },
-          seed.entry,
-        );
-        user.exercises.set(exercise.id, exercise);
-      }
       this.notify();
       return 'created';
     },

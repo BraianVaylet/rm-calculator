@@ -6,7 +6,6 @@ import { SessionProvider } from '../app/session';
 import type { ExercisesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
-import type { ExerciseListItem } from '../domain/models';
 import { pressEscape } from '../test/dialog';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { Home } from './Home';
@@ -14,8 +13,8 @@ import { Home } from './Home';
 type ListOverride = ExercisesRepository['watchList'];
 
 // Home con sesión iniciada sobre el backend en memoria. Con `profile` la cuenta
-// ya existe (sin perfil, la sesión la siembra con los 11 de EJE-A1) y arranca con
-// `names` como únicos ejercicios. `watchList` se puede reemplazar para congelar
+// ya existe (sin perfil, la sesión la crea; desde DATA-11 sin ejercicios) y arranca
+// con `names` como únicos ejercicios. `watchList` se puede reemplazar para congelar
 // la carga o simular un error.
 async function renderHome({
   displayName = 'Ana Pérez',
@@ -33,16 +32,6 @@ async function renderHome({
   const repo = backend.exercisesFor('ana');
   if (profile) {
     await backend.account.ensureSeeded('ana', 'Anita', '2026-12-01');
-    const seeded = await new Promise<ExerciseListItem[]>((resolve) => {
-      const stop = repo.watchList(
-        (items) => {
-          stop();
-          resolve(items);
-        },
-        () => {},
-      );
-    });
-    for (const { id } of seeded) await repo.remove(id);
   }
   const ids: string[] = [];
   for (const entry of names) {
