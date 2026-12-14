@@ -9,6 +9,7 @@ export const LIMITS = {
   rmKg: { max: 1000 },
   reps: { min: 1, max: 1000 },
   customPct: { max: 200 },
+  estimateReps: { min: 1, max: 20 },
 } as const;
 
 /** Letras (con o sin acento), números, espacio, punto, guion y guion bajo. */

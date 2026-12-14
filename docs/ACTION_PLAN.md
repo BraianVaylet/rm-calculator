@@ -461,7 +461,8 @@ _(Hecho. `/security-review` de `8f26d82^..HEAD` con un revisor nuevo: sin hallaz
 
 ## Bloque E — Detalle: estimación y gráfico
 
-### `[ ] DOM-11` · Estimación de RM
+### `[x] DOM-11` · Estimación de RM
+_(Hecho. `estimateRm`, `estimateState` y `estimateComment` en `src/domain/estimate.ts`, `LIMITS.estimateReps` y `estimateInputSchema` con los textos de EST-A3; 13 tests de dominio, 1196 en el gate, 18 mutaciones detectadas. Ver BITACORA.md.)_
 **Archivos:** `src/domain/estimate.ts`, `src/domain/limits.ts` + tests
 **Cómo:** `estimateRm(kg, reps) = kg / (1.0278 − 0.0278 · reps)`, límites de `DEC-5`, redondeo de presentación a 2 decimales y formato es-AR. Esquema Zod para los dos campos.
 **DoD:** 1 rep → el mismo peso · 100 kg × 5 → 112,51 (100 / 0,8888) · fuera de límites → error con el texto de la spec · nunca divide por ≤ 0.

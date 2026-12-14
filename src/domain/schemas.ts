@@ -20,6 +20,7 @@ export const VALIDATION_MESSAGES = {
   dateMissing: 'Fecha inexistente',
   commentMax: `Máximo ${LIMITS.comment.max} caracteres`,
   observacionMax: `Máximo ${LIMITS.observacion.max} caracteres`,
+  estimateReps: `Ingresá un número entero entre ${LIMITS.estimateReps.min} y ${LIMITS.estimateReps.max}`,
 } as const;
 const MSG = VALIDATION_MESSAGES;
 
@@ -80,6 +81,16 @@ export const repsSchema = z
   .int(MSG.positiveInt)
   .min(LIMITS.reps.min, MSG.positiveInt)
   .max(LIMITS.reps.max, MSG.outOfRange);
+
+/** Estimación de RM (010 tech §1): peso como rmKg, pero con un único texto (EST-A3). */
+export const estimateInputSchema = z.strictObject({
+  kg: z.number(MSG.positive).positive(MSG.positive).max(LIMITS.rmKg.max, MSG.positive),
+  reps: z
+    .number(MSG.estimateReps)
+    .int(MSG.estimateReps)
+    .min(LIMITS.estimateReps.min, MSG.estimateReps)
+    .max(LIMITS.estimateReps.max, MSG.estimateReps),
+});
 
 export const isoDateSchema = z
   .string()

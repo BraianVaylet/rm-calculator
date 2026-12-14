@@ -14,6 +14,27 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `DOM-11` — Estimación de RM en el dominio
+
+**Autor:** Claude Opus 5.5 (implementación y tests) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Brzycki puro con validación de los dos campos, estado listo para la UI (resultado, errores y si se puede guardar) y el comentario de "Guardar como RM".
+
+**Decisiones:**
+- **`estimateRm` valida y tira `AppError` VALIDATION.** Así "nunca divide por ≤ 0" no depende de quien llama. El denominador se arma en diezmilésimos enteros para que 1 rep dé exactamente el peso.
+- **Repeticiones: solo dígitos.** `5.0` y `2,5` dan error aunque valgan un entero: la spec pide entero estricto.
+- **Peso > 1000 usa el mismo texto que ≤ 0** ("Ingresá un número mayor a 0"), como fija EST-A3. No se reusa `rmKgSchema` porque ese dice "Valor fuera de rango".
+- **Vacío no es error.** Solo da `result: null`; el error aparece con un valor inválido (la UI decide mostrarlo al salir del campo).
+
+**Desvíos:** 010 tech nombraba `formatKg`, que no existe; se usa `formatNumber` (es-AR, hasta 2 decimales) y se corrigió el tech.
+
+**Tests:** 13 de dominio, vistos fallar primero en cada ciclo. Citan EST-A2, A3, A5 y A6, que salieron de los pendientes de trazabilidad (quedan 12). 18 mutaciones detectadas; dos sobrevivían al principio (`Math.floor` y una regex laxa) y se agregaron 100 × 2 = 102,86 y `5.0` inválido.
+
+**Deuda:**
+- EST-A2, A3 y A5 ya no figuran como pendientes, pero su parte de UI (placeholders, error al salir del campo, "—", formulario precargado) la cubren los tests de componente de `FE-14`.
+
+---
+
 ## 2026-12-14 · `SEC-2` — Revisión de seguridad del catálogo
 
 **Autor:** Claude Opus 5.5 (coordinación) y un subagente revisor nuevo · **Estado:** completado en la rama `chore/fundaciones`.

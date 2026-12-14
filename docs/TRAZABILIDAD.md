@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 16 pendientes de implementar.
+143 criterios, 6 con una parte manual, 12 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -197,9 +197,9 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | Criterio | Tests | Manual |
 | --- | --- | --- |
 | EST-A1 | _pendiente: FE-14_ |  |
-| EST-A2 | _pendiente: FE-14_ |  |
-| EST-A3 | _pendiente: FE-14_ |  |
+| EST-A2 | `src/domain/estimate.test.ts` |  |
+| EST-A3 | `src/domain/estimate.test.ts` |  |
 | EST-A4 | _pendiente: FE-14_ |  |
-| EST-A5 | _pendiente: FE-14_ |  |
-| EST-A6 | _pendiente: FE-14_ |  |
+| EST-A5 | `src/domain/estimate.test.ts` |  |
+| EST-A6 | `src/domain/estimate.test.ts` |  |
 | EST-A7 | _pendiente: FE-14_ |  |

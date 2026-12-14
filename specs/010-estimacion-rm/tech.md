@@ -15,11 +15,11 @@ estimateState(kgText, repsText) →
     result: number|null,            // redondeado a 2 decimales; null si falta o es inválido
     canSave: boolean }              // result != null && result ≤ LIMITS.rmKg.max
 
-estimateComment(kg, reps) = `Estimado con ${formatKg(kg)} kg × ${reps} reps`   // ≤ 300 siempre
+estimateComment(kg, reps) = `Estimado con ${formatNumber(kg)} kg × ${reps} reps`   // ≤ 300 siempre
 ```
 
 - `parseDecimal` (coma o punto) para el peso; las repeticiones, entero estricto.
-- Redondeo de presentación `Math.round(x * 100) / 100` y `formatKg` es-AR. El valor que se guarda con "Guardar como RM" es el redondeado: es el que ve el atleta.
+- Redondeo de presentación `Math.round(x * 100) / 100` y `formatNumber` es-AR. El valor que se guarda con "Guardar como RM" es el redondeado: es el que ve el atleta.
 - Esquema Zod con los textos de EST-A3, en `src/domain/schemas.ts`.
 
 ## 2. Componente
