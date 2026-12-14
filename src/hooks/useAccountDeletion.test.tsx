@@ -17,7 +17,7 @@ describe('useAccountDeletion', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <RepositoriesProvider value={repositories}>{children}</RepositoriesProvider>
     );
-    const user = { ...makeUser({ uid: 'ana' }), alias: 'Ana', isAdmin: false };
+    const user = { ...makeUser({ uid: 'ana' }), alias: 'Ana', isAdmin: false, roleKnown: true };
     const { result } = renderHook(() => useAccountDeletion(user, false), { wrapper });
     act(() => result.current.confirm());
     act(() => result.current.setPassword('secreto'));
@@ -34,7 +34,7 @@ describe('useAccountDeletion', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <RepositoriesProvider value={repositories}>{children}</RepositoriesProvider>
     );
-    const user = { ...makeUser({ uid: 'ana' }), alias: 'Ana', isAdmin: false };
+    const user = { ...makeUser({ uid: 'ana' }), alias: 'Ana', isAdmin: false, roleKnown: true };
     const { result, rerender } = renderHook(({ blocked }) => useAccountDeletion(user, blocked), {
       wrapper,
       initialProps: { blocked: false },

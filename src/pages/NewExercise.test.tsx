@@ -23,13 +23,15 @@ function LocationProbe() {
  * desmonta al navegar (sin rutas): sirve para tocar «Guardar» otra vez después
  * de crear, como pasaría antes de que React Router cambie de pantalla.
  */
-async function setup({ stay = false }: { stay?: boolean } = {}) {
+async function setup({ stay = false, admin = false }: { stay?: boolean; admin?: boolean } = {}) {
   const { repositories, backend } = fakeRepositories(
     new FakeAuthService(makeUser({ uid: 'ana', displayName: 'Ana' })),
   );
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
+  if (admin) backend.setAdmin('ana');
   const repo = repositories.exercises('ana');
   const createSpy = vi.spyOn(repo, 'create');
+  const catalogSpy = vi.spyOn(repositories.catalog, 'create');
   const value = { ...repositories, exercises: () => repo };
   render(
     <RepositoriesProvider value={value}>
@@ -51,10 +53,13 @@ async function setup({ stay = false }: { stay?: boolean } = {}) {
     </RepositoriesProvider>,
   );
   await screen.findByRole('heading', { level: 1, name: 'Nuevo ejercicio' });
-  return { user: userEvent.setup(), backend, repo, createSpy };
+  // El rol llega después del primer render (sesión, DATA-11).
+  if (admin) await screen.findByText(CATALOG_HINT);
+  return { user: userEvent.setup(), backend, repo, createSpy, catalogSpy };
 }
 
 const save = () => screen.getByRole('button', { name: 'Guardar ejercicio' });
+const CATALOG_HINT = 'Lo ven todos los atletas de la app.';
 
 function detail(repo: ExercisesRepository, id: string) {
   return new Promise<ExerciseDetail | null>((resolve) => {
@@ -199,5 +204,62 @@ describe('Nuevo ejercicio (EJE-A11)', () => {
     );
     await user.click(save());
     expect(createSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Nuevo ejercicio del profe (CAT-A3, A1)', () => {
+  it('CAT-A3: avisa que lo ven todos; sin campos de registro ni «Genera dolor»', async () => {
+    await setup({ admin: true });
+    expect(screen.getByText(CATALOG_HINT)).toBeVisible();
+    expect(screen.getByLabelText('Nombre')).toHaveAttribute('maxlength', '60');
+    expect(screen.getByRole('checkbox', { name: 'Ejercicio gimnástico' })).toBeVisible();
+    expect(screen.getByLabelText('Observación (opcional)')).toHaveAttribute('maxlength', '500');
+    expect(screen.queryByLabelText('RM (kg)')).toBeNull();
+    expect(screen.queryByLabelText('Fecha')).toBeNull();
+    expect(screen.queryByLabelText('Comentario (opcional)')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Genera dolor' })).toBeNull();
+    expect(save()).toBeVisible();
+  });
+
+  it('CAT-A3: guarda en el catálogo y navega al detalle', async () => {
+    const { user, createSpy, catalogSpy } = await setup({ admin: true });
+    await user.type(screen.getByLabelText('Nombre'), ' Muscle-up ');
+    await user.click(screen.getByRole('checkbox', { name: 'Ejercicio gimnástico' }));
+    await user.type(screen.getByLabelText('Observación (opcional)'), 'Kipping permitido');
+    await user.click(save());
+    expect(await screen.findByText(/^Detalle /)).toBeVisible();
+    expect(catalogSpy).toHaveBeenCalledWith({
+      name: ' Muscle-up ',
+      gimnastico: true,
+      observacion: 'Kipping permitido',
+    });
+    expect(createSpy).not.toHaveBeenCalled();
+  });
+
+  it('CAT-A3: sin señal navega igual, sin esperar al servidor', async () => {
+    const { user, backend } = await setup({ admin: true });
+    backend.setOnline(false);
+    await user.type(screen.getByLabelText('Nombre'), 'Muscle-up');
+    await user.click(save());
+    expect(await screen.findByText(/^Detalle /)).toBeVisible();
+    expect(backend.pendingCount).toBe(1);
+  });
+
+  it('CAT-A3: sin nombre muestra el error y no navega', async () => {
+    const { user } = await setup({ admin: true });
+    await user.click(save());
+    expect(await screen.findByText('Ingresá un nombre')).toBeVisible();
+    expect(screen.getByLabelText('Nombre')).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Nuevo ejercicio' })).toBeVisible();
+  });
+
+  it('CAT-A1: un atleta no ve la variante del profe', async () => {
+    const { user, catalogSpy } = await setup();
+    expect(screen.queryByText(CATALOG_HINT)).toBeNull();
+    await user.type(screen.getByLabelText('Nombre'), 'Clean');
+    await user.type(screen.getByLabelText('RM (kg)'), '80');
+    await user.click(save());
+    await screen.findByText(/^Detalle /);
+    expect(catalogSpy).not.toHaveBeenCalled();
   });
 });

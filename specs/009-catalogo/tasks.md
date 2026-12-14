@@ -66,7 +66,7 @@
 ### T5 · Sesión con `isAdmin` y precarga del catálogo — `DATA-11`
 
 **Archivos:** `src/app/session.tsx` (+ test)
-**Produce:** `SessionUser = AuthUser & { alias: string; isAdmin: boolean }`.
+**Produce:** `SessionUser = AuthUser & { alias: string; isAdmin: boolean; roleKnown: boolean }` (`roleKnown` desde `FE-13`).
 
 - [ ] Tests: atleta → `isAdmin: false` y `catalog.ensureSeeded` no se llama; admin → `true` y se llama una vez; `isAdmin` que tarda más que `PROFILE_TIMEOUT_MS` → entra con `false`; `ensureSeeded` que falla no bloquea la entrada.
 - [ ] Ver fallar; implementar; ver pasar.

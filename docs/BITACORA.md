@@ -14,9 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `FE-13` — Las pantallas del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El profe crea ejercicios en el catálogo, los renombra, cambia modo y observación, y los borra para todos desde el detalle o desde editar. Sus marcas las registra como cualquier atleta.
+
+**Decisiones:**
+- **«Nuevo ejercicio» del profe es otra pantalla dentro de la misma ruta**, con campos compartidos (nombre, gimnástico, observación) extraídos; elegirla es `isAdmin`. El repositorio recorta y valida, como en el alta propia.
+- **Editar del profe reusa las cards con el guardado inyectado**: nombre y metadatos van a `catalog.update`; la card de metadatos se titula «Observación» porque no tiene «Genera dolor». No muestra el historial: sus marcas se manejan desde el detalle, como las de cualquier atleta en uno del catálogo (`FE-12`).
+- **La zona de peligro y la confirmación del profe usan el mismo texto de CAT-A5**; el título suma «para todos».
+- **Un huérfano del profe se trata como el de cualquiera**: aviso, Conservar/Eliminar y sin editar. Ya no está en el catálogo, así que no hay nada que editar para todos.
+- **La sesión suma `roleKnown`.** En el navegador, el profe que entraba directo a `/exercises/:id/edit` rebotaba al detalle: el rol llegaba después que el ejercicio y la página decidía con el `false` provisorio. Ahora `/edit` de uno del catálogo muestra el esqueleto hasta saber el rol. Un rol que falla cuenta como sabido (atleta), así que sin señal no queda esperando. Se descartó que `isAdmin` fuera `boolean | null`: cambiaba todas las pantallas que solo quieren el `false` provisorio.
+
+**Tests:** alta del profe (variante, guardado en el catálogo, sin señal, error de nombre) y CAT-A1 (el atleta no la ve); editar del profe (nombre, metadatos sin dolor, sin historial, borrar para todos, entrada directa por URL esperando el rol, huérfano propio → detalle); detalle del profe (editar y borrar para todos, marcas propias, huérfano); sesión (`roleKnown` falso hasta saber, verdadero aunque falle). Se vieron fallar todos antes de implementar. Mutaciones: 14 detectadas; dejar de chequear `roleKnown` al corregir la sesión es equivalente (`isAdmin` provisorio nunca es `true` sin rol sabido).
+
+**Verificación:** profe y atleta en dos orígenes contra emuladores: alta de Muscle-up gimnástico con observación, el atleta lo ve; renombrar desde `/edit` entrando por URL llega en vivo al atleta; borrar desde la zona de peligro lo saca de las dos listas; el atleta en `/exercises/new` ve el alta propia y en `/edit` de uno del catálogo termina en el detalle. 320 y 360 px, claro y oscuro.
+
+**Deuda:**
+- `/exercises/new` no espera el rol: el profe que recarga justo ahí ve un instante el alta de atleta y cambia al llegar el rol (si tipeó algo, se pierde). No se bloquea porque sin señal el rol puede tardar y el atleta no tiene que esperar. En el navegador pasó una vez con una recarga inmediata después del login. Revisar en `SEC-2`/`TEST-3` si molesta.
+
+---
+
 ## 2026-12-14 · `FE-12` — El atleta usa los ejercicios del profe
 
-**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `1b49b55`.
 
 La Home y el detalle muestran los ejercicios del catálogo como propios del atleta, salvo que no se editan ni se eliminan. Uno sin marcas invita a registrar el RM; uno que el profe borró avisa y deja conservarlo o eliminarlo.
 

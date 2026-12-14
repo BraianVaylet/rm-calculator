@@ -1,8 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Navigate, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SessionProvider } from '../app/session';
+import { SessionProvider, useSession } from '../app/session';
 import type { CreateExerciseInput, ExerciseDetail, ExercisesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
@@ -20,20 +20,35 @@ const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInp
 
 async function setup(
   prepare: (repo: ExercisesRepository, backend: MemoryBackend) => Promise<string>,
-  { fakeTimers = false }: { fakeTimers?: boolean } = {},
+  {
+    fakeTimers = false,
+    admin = false,
+    direct = false,
+  }: { fakeTimers?: boolean; admin?: boolean; direct?: boolean } = {},
 ) {
   const { repositories, backend } = fakeRepositories(
     new FakeAuthService(makeUser({ uid: 'ana', displayName: 'Ana' })),
   );
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
   const repo = repositories.exercises('ana');
+  if (admin) backend.setAdmin('ana');
+  if (direct) {
+    // El rol llega después que el ejercicio, como con señal mala.
+    const isAdmin = backend.account.isAdmin;
+    vi.spyOn(repositories.account, 'isAdmin').mockImplementation(
+      (uid) => new Promise((resolve) => setTimeout(() => resolve(isAdmin(uid)), 50)),
+    );
+  }
   const id = await prepare(repo, backend);
+  const editPath = `/exercises/${encodeURIComponent(id)}/edit`;
   const value = { ...repositories, exercises: () => repo };
   render(
     <RepositoriesProvider value={value}>
       <SessionProvider>
-        <MemoryRouter initialEntries={[`/exercises/${encodeURIComponent(id)}/edit`]}>
+        <MemoryRouter initialEntries={[admin && !direct ? '/start' : editPath]}>
           <Routes>
+            {/* El rol llega después del primer render: el profe entra cuando ya se sabe. */}
+            <Route path="/start" element={<WhenAdmin to={editPath} />} />
             <Route path="/" element={<h1>Home</h1>} />
             <Route path="/exercises/:id" element={<h1>Detalle</h1>} />
             <Route path="/exercises/:id/edit" element={<EditExercisePage />} />
@@ -45,7 +60,12 @@ async function setup(
   const user = fakeTimers
     ? userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     : userEvent.setup();
-  return { user, repo, id };
+  return { user, repo, id, backend };
+}
+
+function WhenAdmin({ to }: { to: string }) {
+  const { user } = useSession();
+  return user?.isAdmin ? <Navigate to={to} replace /> : null;
 }
 
 const create = async (repo: ExercisesRepository, input: CreateExerciseInput = common()) =>
@@ -412,6 +432,92 @@ describe('Ejercicio del catálogo (CAT-A11)', () => {
       backend.putCatalogItem({ ...snatch, deleted: true });
       return 'snatch';
     });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Detalle' })).toBeInTheDocument();
+  });
+});
+
+describe('El profe edita el catálogo (CAT-A4, A5)', () => {
+  // Id distinto de los 11 precargados: la precarga del profe no lo pisa.
+  const snatch = { id: 'cat-snatch', name: 'Snatch', gimnastico: false, observacion: null };
+  const catalogItem = async (_repo: ExercisesRepository, backend: MemoryBackend) => {
+    backend.putCatalogItem({ ...snatch, deleted: false });
+    return 'cat-snatch';
+  };
+  const editTitle = () => screen.findByRole('heading', { level: 1, name: 'Editar ejercicio' });
+
+  it('CAT-A4: renombra en el catálogo', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await editTitle();
+    const name = screen.getByLabelText('Nombre');
+    expect(name).toHaveValue('Snatch');
+    await user.clear(name);
+    await user.type(name, 'Power snatch');
+    await user.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(await screen.findByText('Guardado')).toBeInTheDocument();
+    expect(await detail(repo, 'cat-snatch')).toMatchObject({
+      name: 'Power snatch',
+      source: 'catalog',
+    });
+  });
+
+  it('CAT-A4: modo y observación sin «Genera dolor», guardados en el catálogo', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await editTitle();
+    expect(screen.queryByRole('checkbox', { name: 'Genera dolor' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: 'Ejercicio gimnástico' }));
+    await user.type(screen.getByLabelText('Observación'), 'Agarre en gancho');
+    await user.click(screen.getByRole('button', { name: 'Guardar observación' }));
+    expect(await screen.findByText('Guardado')).toBeInTheDocument();
+    expect(await detail(repo, 'cat-snatch')).toMatchObject({
+      gimnastico: true,
+      observacion: 'Agarre en gancho',
+    });
+  });
+
+  it('las marcas del profe no se editan acá: viven en el detalle', async () => {
+    await setup(catalogItem, { admin: true });
+    await editTitle();
+    expect(screen.queryByRole('heading', { name: /^Historial/ })).toBeNull();
+  });
+
+  it('CAT-A5: la zona de peligro explica y la confirmación borra para todos', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await editTitle();
+    const zone = screen.getByRole('region', { name: 'Eliminar ejercicio' });
+    expect(zone).toHaveTextContent(
+      'Deja de aparecer para todos los atletas. Quien tenga marcas cargadas va a poder conservarlas.',
+    );
+    await user.click(within(zone).getByRole('button', { name: 'Eliminar ejercicio' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Eliminar «Snatch» para todos?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Deja de aparecer para todos los atletas. Quien tenga marcas cargadas va a poder conservarlas.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
+    expect(await detail(repo, 'cat-snatch')).toBeNull();
+  });
+
+  it('el profe que entra directo por URL espera su rol y no termina en el detalle', async () => {
+    await setup(catalogItem, { admin: true, direct: true });
+    expect(await editTitle()).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Detalle' })).toBeNull();
+  });
+
+  it('un huérfano del propio profe no se edita: lleva al detalle', async () => {
+    await setup(
+      async (repo, backend) => {
+        backend.putCatalogItem({ ...snatch, deleted: false });
+        await repo.addEntry('cat-snatch', {
+          rmKg: 60,
+          reps: null,
+          date: '2026-12-01',
+          comment: null,
+        });
+        backend.putCatalogItem({ ...snatch, deleted: true });
+        return 'cat-snatch';
+      },
+      { admin: true },
+    );
     expect(await screen.findByRole('heading', { level: 1, name: 'Detalle' })).toBeInTheDocument();
   });
 });

@@ -13,9 +13,12 @@ export type RemoveExercise = {
   dialog: { open: boolean; loading: boolean; onConfirm: () => void; onCancel: () => void };
 };
 
-/** Eliminar el ejercicio desde el detalle o desde editar (EJE-A18). */
-export function useRemoveExercise(uid: string, id: string): RemoveExercise {
-  const { exercises } = useRepositories();
+/**
+ * Eliminar el ejercicio desde el detalle o desde editar (EJE-A18). Con `catalog`,
+ * el profe lo borra del catálogo para todos (CAT-A5).
+ */
+export function useRemoveExercise(uid: string, id: string, catalogItem = false): RemoveExercise {
+  const { exercises, catalog } = useRepositories();
   const navigate = useNavigate();
   const action = useAction<'remove'>();
   const [open, setOpen] = useState(false);
@@ -26,7 +29,7 @@ export function useRemoveExercise(uid: string, id: string): RemoveExercise {
       setLeaving(true);
       try {
         // Vuelve a la Home sin esperar al servidor (spec 006).
-        await exercises(uid).remove(id);
+        await (catalogItem ? catalog.remove(id) : exercises(uid).remove(id));
       } catch (thrown) {
         setLeaving(false);
         setOpen(false);

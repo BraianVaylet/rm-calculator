@@ -35,11 +35,6 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
 // implementó. Valen solo mientras la tarea siga abierta y ningún test los cite: al
 // escribir el primer test que nombra uno, se lo saca de acá (lo exige el gate).
 export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
-  'CAT-A1': 'FE-13',
-  'CAT-A3': 'FE-13',
-  'CAT-A4': 'FE-13',
-  'CAT-A5': 'FE-13',
-  'CAT-A6': 'FE-13',
   'EST-A1': 'FE-14',
   'EST-A2': 'FE-14',
   'EST-A3': 'FE-14',

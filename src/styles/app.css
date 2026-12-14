@@ -264,6 +264,14 @@
   overflow-wrap: anywhere;
 }
 
+/* Aclaración bajo el título de una pantalla (CAT-A3). */
+.bv-page-hint {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
 /* CAT-A8: uno del catálogo todavía sin marcas del atleta. */
 .bv-detail-empty {
   margin: 0;

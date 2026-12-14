@@ -444,7 +444,8 @@ _(Hecho. Home con catálogo y propios, «Eliminado por el profe» en la fila, de
 **Cómo:** la Home muestra catálogo + propios juntos, con búsqueda y orden. En un ejercicio del catálogo no hay «Editar ejercicio» ni «Eliminar ejercicio»: solo registrar, editar y borrar registros propios. Huérfano: aviso en la fila y en el detalle con **Conservar** y **Eliminar** (este con `ConfirmDialog`), textos literales de la spec 009.
 **DoD:** criterios `CAT-An` de usuario con test · verificado con dos sesiones contra emuladores (admin edita → el usuario ve el cambio; admin borra → el que no tenía datos deja de verlo, el que tenía ve el aviso) · 320/360 px, claro y oscuro.
 
-### `[ ] FE-13` · Pantallas del admin
+### `[x] FE-13` · Pantallas del admin
+_(Hecho. «Nuevo ejercicio» del profe crea en el catálogo; editar sin «Genera dolor» y borrar para todos desde el detalle o desde editar; el profe registra sus marcas como cualquiera. La sesión suma `roleKnown` para que `/edit` no rebote al profe que entra por URL. 16 tests nuevos, 1183 en total; 14 mutaciones detectadas y 1 equivalente. Verificado con profe y atleta contra emuladores a 320/360 px, claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/pages/{NewExercise,EditExercise}.tsx`, guardas/sesión (`isAdmin`)
 **Cómo:** con `isAdmin`, «Nuevo ejercicio» crea en el catálogo (nombre, modo, observación; sin RM obligatorio). Editar y borrar ejercicios del catálogo; el borrado explica en la confirmación que quien tenga datos podrá conservarlos. El admin registra sus propias marcas como cualquier usuario.
 **DoD:** criterios `CAT-An` de admin con test · un usuario común que entra a la URL de edición de un ejercicio del catálogo ve el detalle, no el formulario · verificado contra emuladores.

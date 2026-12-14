@@ -25,12 +25,14 @@ const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInp
  */
 async function setup(
   prepare: (repo: ExercisesRepository, backend: MemoryBackend) => Promise<string>,
+  { admin = false }: { admin?: boolean } = {},
 ) {
   const { repositories, backend } = fakeRepositories(
     new FakeAuthService(makeUser({ uid: 'ana', displayName: 'Ana' })),
   );
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
   const repo = repositories.exercises('ana');
+  if (admin) backend.setAdmin('ana');
   const id = await prepare(repo, backend);
   const value = { ...repositories, exercises: () => repo };
   render(
@@ -544,5 +546,78 @@ describe('Ejercicio eliminado por el profe (CAT-A14..A16)', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect((await detail(repo, 'snatch'))?.entries).toHaveLength(1);
+  });
+});
+
+describe('El profe en el detalle (CAT-A5, A6)', () => {
+  beforeEach(() => localStorage.clear());
+
+  // Id distinto de los 11 precargados: la precarga del profe no lo pisa.
+  const catalogItem = async (_repo: ExercisesRepository, backend: MemoryBackend) => {
+    backend.putCatalogItem({
+      id: 'cat-snatch',
+      name: 'Snatch',
+      gimnastico: false,
+      observacion: null,
+      deleted: false,
+    });
+    return 'cat-snatch';
+  };
+
+  it('CAT-A5: edita y borra uno del catálogo desde el detalle, para todos', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await title('Snatch');
+    expect(await screen.findByRole('link', { name: 'Editar ejercicio' })).toHaveAttribute(
+      'href',
+      '/exercises/cat-snatch/edit',
+    );
+    await user.click(screen.getByRole('button', { name: 'Eliminar ejercicio' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Eliminar «Snatch» para todos?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Deja de aparecer para todos los atletas. Quien tenga marcas cargadas va a poder conservarlas.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(await title('Home')).toBeInTheDocument();
+    expect(await detail(repo, 'cat-snatch')).toBeNull();
+  });
+
+  it('CAT-A6: el profe registra y edita sus marcas como cualquier atleta', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await title('Snatch');
+    await screen.findByRole('link', { name: 'Editar ejercicio' });
+    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '75');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('75')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Editar registro del ${formatDate(todayLocal())}` }),
+    ).toBeInTheDocument();
+    expect((await detail(repo, 'cat-snatch'))?.entries).toHaveLength(1);
+  });
+
+  it('un huérfano del profe se maneja como el de cualquiera: aviso y sin editar', async () => {
+    await setup(
+      async (repo, backend) => {
+        await catalogItem(repo, backend);
+        await repo.addEntry('cat-snatch', {
+          rmKg: 60,
+          reps: null,
+          date: '2026-12-01',
+          comment: null,
+        });
+        backend.putCatalogItem({
+          id: 'cat-snatch',
+          name: 'Snatch',
+          gimnastico: false,
+          observacion: null,
+          deleted: true,
+        });
+        return 'cat-snatch';
+      },
+      { admin: true },
+    );
+    await title('Snatch');
+    expect(await screen.findByText('El profe eliminó este ejercicio')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
   });
 });

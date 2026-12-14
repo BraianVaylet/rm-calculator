@@ -19,6 +19,7 @@ function Probe() {
       <p data-testid="status">{session.status}</p>
       <p data-testid="alias">{session.user?.alias ?? ''}</p>
       <p data-testid="admin">{session.user ? String(session.user.isAdmin) : ''}</p>
+      <p data-testid="role-known">{session.user ? String(session.user.roleKnown) : ''}</p>
       <p data-testid="redirect-error">{flow.redirectError?.code ?? ''}</p>
       <button type="button" onClick={() => void flow.refresh()}>
         refrescar
@@ -345,6 +346,33 @@ describe('isAdmin y precarga del catálogo (DATA-11)', () => {
     expect(text('admin')).toBe('false');
     await act(async () => slow.resolve(true));
     expect(text('admin')).toBe('true');
+  });
+
+  it('roleKnown: falso mientras no se sabe el rol, verdadero al saberlo aunque sea atleta', async () => {
+    vi.useFakeTimers();
+    const slow = deferred<boolean>();
+    const { auth } = setup(undefined, () => ({
+      getProfile: async () => ({ alias: 'Ana' }),
+      isAdmin: () => slow.promise,
+    }));
+    act(() => auth.emit(makeUser()));
+    await act(async () => vi.advanceTimersByTime(PROFILE_TIMEOUT_MS));
+    expect(text('status')).toBe('signedIn');
+    expect(text('role-known')).toBe('false');
+    await act(async () => slow.resolve(false));
+    expect(text('admin')).toBe('false');
+    expect(text('role-known')).toBe('true');
+  });
+
+  it('roleKnown: un rol que falla cuenta como sabido (atleta)', async () => {
+    const { auth } = setup(undefined, () => ({
+      isAdmin: async () => {
+        throw new AppError('NETWORK');
+      },
+    }));
+    act(() => auth.emit(makeUser()));
+    await waitFor(() => expect(text('role-known')).toBe('true'));
+    expect(text('admin')).toBe('false');
   });
 
   it('si la precarga del catálogo falla, el profe entra igual', async () => {

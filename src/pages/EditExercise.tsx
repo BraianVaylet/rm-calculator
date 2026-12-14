@@ -1,6 +1,6 @@
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { useSession } from '../app/session';
+import { type SessionUser, useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
 import { entryToFormValues } from '../domain/entries';
@@ -24,7 +24,7 @@ import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { Check, Field } from '../ui/Field';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
-import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
+import { CATALOG_REMOVE_TEXT, RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { Skeleton } from '../ui/Skeleton';
 
 /** `/exercises/:id/edit` — nombre, metadatos, historial y zona de peligro (EJE-A12..A18, REG-A11..A15). */
@@ -32,32 +32,49 @@ export function EditExercisePage() {
   const { user } = useSession();
   const { id } = useParams();
   // `key`: otro ejercicio monta sus formularios de cero (EJE-A15).
-  return user && id ? <EditScreen key={id} uid={user.uid} id={id} /> : null;
+  return user && id ? <EditScreen key={id} user={user} id={id} /> : null;
 }
 
-function EditScreen({ uid, id }: { uid: string; id: string }) {
+function EditScreen({ user, id }: { user: SessionUser; id: string }) {
+  const { uid, isAdmin, roleKnown } = user;
   const { detail, error } = useExercise(uid, id);
-  const removal = useRemoveExercise(uid, id);
+  // CAT-A4: el profe edita los del catálogo; un huérfano suyo es como el de cualquiera.
+  const catalogItem = detail?.source === 'catalog' && isAdmin && !detail.orphaned;
+  const removal = useRemoveExercise(uid, id, catalogItem);
   const banner = error ?? removal.error;
   const detailPath = `/exercises/${encodeURIComponent(id)}`;
 
-  // CAT-A11: uno del catálogo no se edita; sus marcas se manejan desde el detalle.
-  // El admin lo edita desde FE-13.
-  if (detail?.source === 'catalog') return <Navigate to={detailPath} replace />;
+  // CAT-A11: el atleta no edita uno del catálogo; sus marcas se manejan desde el detalle.
+  // Con el rol todavía en camino no se decide: el profe que entra por URL no rebota.
+  const waitingRole = detail?.source === 'catalog' && !roleKnown;
+  if (detail?.source === 'catalog' && !catalogItem && !waitingRole) {
+    return <Navigate to={detailPath} replace />;
+  }
 
   return (
     <div className="bv-stack">
       <BackLink to={detailPath}>Volver al ejercicio</BackLink>
-      {detail && <h1 className="title-xl">Editar ejercicio</h1>}
+      {detail && !waitingRole && <h1 className="title-xl">Editar ejercicio</h1>}
       {banner && <Alert announce>{banner.message}</Alert>}
-      {detail === undefined && !banner && <LoadingEdit />}
+      {(detail === undefined || waitingRole) && !banner && <LoadingEdit />}
       {detail === null && !removal.leaving && <ExerciseNotFound />}
-      {detail && (
+      {detail && !waitingRole && (
         // EJE-A15: se monta con el primer snapshot y cada formulario toma sus
         // valores al montarse; los snapshots siguientes no los pisan.
-        <EditContent uid={uid} detail={detail} onAskRemove={removal.ask} />
+        <EditContent
+          uid={uid}
+          detail={detail}
+          catalogItem={catalogItem}
+          onAskRemove={removal.ask}
+        />
       )}
-      {detail && <RemoveExerciseDialog name={detail.name} dialog={removal.dialog} />}
+      {detail && (
+        <RemoveExerciseDialog
+          name={detail.name}
+          dialog={removal.dialog}
+          kind={catalogItem ? 'catalog' : 'own'}
+        />
+      )}
     </div>
   );
 }
@@ -72,21 +89,45 @@ function LoadingEdit() {
   );
 }
 
-type EditContentProps = { uid: string; detail: ExerciseDetail; onAskRemove: () => void };
+type EditContentProps = {
+  uid: string;
+  detail: ExerciseDetail;
+  /** Uno del catálogo editado por el profe (CAT-A4, A5). */
+  catalogItem: boolean;
+  onAskRemove: () => void;
+};
 
-function EditContent({ uid, detail, onAskRemove }: EditContentProps) {
+function EditContent({ uid, detail, catalogItem, onAskRemove }: EditContentProps) {
+  const { exercises, catalog } = useRepositories();
   const dangerId = useId();
+  const { id } = detail;
   return (
     <>
-      <NameCard uid={uid} id={detail.id} initial={detail.name} />
-      <MetaCard uid={uid} detail={detail} />
-      <History uid={uid} id={detail.id} gimnastico={detail.gimnastico} entries={detail.entries} />
+      <NameCard
+        initial={detail.name}
+        save={(name) =>
+          catalogItem ? catalog.update(id, { name }) : exercises(uid).rename(id, name)
+        }
+      />
+      <MetaCard
+        detail={detail}
+        withDolor={!catalogItem}
+        save={({ dolor, ...meta }) =>
+          catalogItem ? catalog.update(id, meta) : exercises(uid).updateMeta(id, { ...meta, dolor })
+        }
+      />
+      {/* Las marcas del profe en uno del catálogo se manejan desde el detalle (FE-12). */}
+      {!catalogItem && (
+        <History uid={uid} id={id} gimnastico={detail.gimnastico} entries={detail.entries} />
+      )}
       <section className="bv-card bv-card--danger" aria-labelledby={dangerId}>
         <h2 className="bv-card__title" id={dangerId}>
           Eliminar ejercicio
         </h2>
         <p className="bv-card__text">
-          Se borra «{detail.name}» con todo su historial. No se puede deshacer.
+          {catalogItem
+            ? CATALOG_REMOVE_TEXT
+            : `Se borra «${detail.name}» con todo su historial. No se puede deshacer.`}
         </p>
         <Button variant="danger" full onClick={onAskRemove}>
           Eliminar ejercicio
@@ -123,8 +164,9 @@ function SaveButton({
   );
 }
 
-function NameCard({ uid, id, initial }: { uid: string; id: string; initial: string }) {
-  const { exercises } = useRepositories();
+type NameCardProps = { initial: string; save: (name: string) => Promise<unknown> };
+
+function NameCard({ initial, save }: NameCardProps) {
   const action = useAction<'save'>();
   const formRef = useFocusFirstInvalid(action.fields);
   const [saved, flash] = useSavedFlash();
@@ -133,7 +175,7 @@ function NameCard({ uid, id, initial }: { uid: string; id: string; initial: stri
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void action.run('save', async () => {
-      await exercises(uid).rename(id, name);
+      await save(name);
       flash();
     });
   }
@@ -165,8 +207,16 @@ function NameCard({ uid, id, initial }: { uid: string; id: string; initial: stri
   );
 }
 
-function MetaCard({ uid, detail }: { uid: string; detail: ExerciseDetail }) {
-  const { exercises } = useRepositories();
+type Meta = { gimnastico: boolean; observacion: string; dolor: boolean };
+
+type MetaCardProps = {
+  detail: ExerciseDetail;
+  /** «Genera dolor» es del atleta: el profe no la ve en el catálogo (CAT-A4). */
+  withDolor: boolean;
+  save: (meta: Meta) => Promise<unknown>;
+};
+
+function MetaCard({ detail, withDolor, save }: MetaCardProps) {
   const action = useAction<'save'>();
   const formRef = useFocusFirstInvalid(action.fields);
   const [saved, flash] = useSavedFlash();
@@ -181,13 +231,13 @@ function MetaCard({ uid, detail }: { uid: string; detail: ExerciseDetail }) {
     void action.run('save', async () => {
       // EJE-A16: el modo solo cambia la vista; los registros quedan como están.
       // La observación en blanco vuelve como `null` del repositorio (tech §4).
-      await exercises(uid).updateMeta(detail.id, meta);
+      await save(meta);
       flash();
     });
   }
 
   return (
-    <Card title="Observación y dolor">
+    <Card title={withDolor ? 'Observación y dolor' : 'Observación'}>
       {action.error && <Alert announce>{action.error.message}</Alert>}
       <form ref={formRef} className="bv-stack bv-stack--form" noValidate onSubmit={handleSubmit}>
         <Check
@@ -213,13 +263,15 @@ function MetaCard({ uid, detail }: { uid: string; detail: ExerciseDetail }) {
             />
           )}
         </Field>
-        <Check
-          tone="danger"
-          title="Genera dolor"
-          hint="(lesión o molestia)"
-          checked={meta.dolor}
-          onChange={(event) => setMeta((prev) => ({ ...prev, dolor: event.target.checked }))}
-        />
+        {withDolor && (
+          <Check
+            tone="danger"
+            title="Genera dolor"
+            hint="(lesión o molestia)"
+            checked={meta.dolor}
+            onChange={(event) => setMeta((prev) => ({ ...prev, dolor: event.target.checked }))}
+          />
+        )}
         <SaveButton busy={action.busy === 'save'} saved={saved}>
           Guardar observación
         </SaveButton>

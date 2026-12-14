@@ -16,9 +16,10 @@ import { todayLocal } from '../domain/format';
 
 /**
  * `isAdmin` solo decide qué se muestra (009 tech §2): lo que se permite lo deciden
- * las reglas. Mientras no se sabe, o sin señal, es `false`.
+ * las reglas. Mientras no se sabe, o sin señal, es `false`; `roleKnown` dice si ya
+ * se sabe, para la pantalla que no puede decidir con el `false` provisorio.
  */
-export type SessionUser = AuthUser & { alias: string; isAdmin: boolean };
+export type SessionUser = AuthUser & { alias: string; isAdmin: boolean; roleKnown: boolean };
 
 export type Session =
   | { status: 'loading'; user: null }
@@ -49,11 +50,12 @@ const TIMED_OUT = Symbol('timeout');
 /** `read: false` = no se pudo leer (sin red); `profile: null` con `read` = no existe. */
 type ProfileLookup = { read: boolean; profile: Profile | null };
 
-function withAlias(user: AuthUser, profile: Profile | null, isAdmin: boolean): SessionUser {
+function withAlias(user: AuthUser, profile: Profile | null, role: AdminLookup): SessionUser {
   return {
     ...user,
     alias: profile?.alias ?? aliasFromProfile(user.displayName, user.email),
-    isAdmin,
+    isAdmin: role.known ?? false,
+    roleKnown: role.known !== null,
   };
 }
 
@@ -103,13 +105,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return;
       }
       const role = lookupAdmin(user.uid);
-      const isAdmin = () => role.known ?? false;
       // Si el rol llega después de entrar, la sesión se corrige sin esperar al perfil.
-      void role.ready.then((value) => {
-        if (!value || !isCurrent()) return;
+      void role.ready.then((isAdmin) => {
+        if (!isCurrent()) return;
         setSession((prev) =>
-          prev.status === 'signedIn' && !prev.user.isAdmin
-            ? { status: 'signedIn', user: { ...prev.user, isAdmin: true } }
+          prev.status === 'signedIn' && !prev.user.roleKnown
+            ? { status: 'signedIn', user: { ...prev.user, isAdmin, roleKnown: true } }
             : prev,
         );
       });
@@ -125,12 +126,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       if (!isCurrent()) return;
       if (first === TIMED_OUT) {
-        setSession({ status: 'signedIn', user: withAlias(user, null, isAdmin()) });
+        setSession({ status: 'signedIn', user: withAlias(user, null, role) });
       }
       const result = first === TIMED_OUT ? await lookup : first;
       if (!isCurrent()) return;
       if (result.profile || first !== TIMED_OUT) {
-        setSession({ status: 'signedIn', user: withAlias(user, result.profile, isAdmin()) });
+        setSession({ status: 'signedIn', user: withAlias(user, result.profile, role) });
       }
       // Revisión final FE-1 (I1): la cuenta existe en Auth pero sin perfil (la
       // precarga falló con señal mala). Se completa en segundo plano, una vez por

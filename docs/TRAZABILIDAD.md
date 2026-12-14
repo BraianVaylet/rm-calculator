@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 21 pendientes de implementar.
+143 criterios, 6 con una parte manual, 16 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -173,12 +173,12 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 
 | Criterio | Tests | Manual |
 | --- | --- | --- |
-| CAT-A1 | _pendiente: FE-13_ |  |
+| CAT-A1 | `src/pages/NewExercise.test.tsx` |  |
 | CAT-A2 | `src/app/session.test.tsx` |  |
-| CAT-A3 | _pendiente: FE-13_ |  |
-| CAT-A4 | _pendiente: FE-13_ |  |
-| CAT-A5 | _pendiente: FE-13_ |  |
-| CAT-A6 | _pendiente: FE-13_ |  |
+| CAT-A3 | `src/pages/NewExercise.test.tsx` |  |
+| CAT-A4 | `src/pages/EditExercise.test.tsx` |  |
+| CAT-A5 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A6 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A7 | `src/pages/Home.test.tsx` |  |
 | CAT-A8 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
 | CAT-A9 | `src/pages/ExerciseDetail.test.tsx`<br>`tests/integration/exercisesOffline.test.ts` |  |

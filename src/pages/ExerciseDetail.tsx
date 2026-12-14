@@ -30,12 +30,16 @@ export function ExerciseDetailPage() {
   const { user } = useSession();
   const { id } = useParams();
   // `key`: otro ejercicio arranca con su base, formulario y diálogos de cero.
-  return user && id ? <DetailScreen key={id} uid={user.uid} id={id} /> : null;
+  return user && id ? (
+    <DetailScreen key={id} uid={user.uid} id={id} isAdmin={user.isAdmin} />
+  ) : null;
 }
 
-function DetailScreen({ uid, id }: { uid: string; id: string }) {
+function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: boolean }) {
   const { detail, error } = useExercise(uid, id);
-  const removal = useRemoveExercise(uid, id);
+  // CAT-A5: el profe edita y borra los del catálogo; un huérfano suyo es como el de cualquiera.
+  const catalogItem = detail?.source === 'catalog' && isAdmin && !detail.orphaned;
+  const removal = useRemoveExercise(uid, id, catalogItem);
   const banner = error ?? removal.error;
 
   return (
@@ -45,6 +49,7 @@ function DetailScreen({ uid, id }: { uid: string; id: string }) {
           uid={uid}
           detail={detail}
           banner={banner?.message ?? null}
+          manage={detail.source === 'own' || catalogItem}
           onAskRemove={removal.ask}
         />
       ) : (
@@ -59,7 +64,7 @@ function DetailScreen({ uid, id }: { uid: string; id: string }) {
         <RemoveExerciseDialog
           name={detail.name}
           dialog={removal.dialog}
-          kind={detail.orphaned ? 'orphan' : 'own'}
+          kind={detail.orphaned ? 'orphan' : catalogItem ? 'catalog' : 'own'}
         />
       )}
     </div>
@@ -80,10 +85,12 @@ type DetailContentProps = {
   uid: string;
   detail: ExerciseDetail;
   banner: string | null;
+  /** Lleva editar y eliminar ejercicio: uno propio, o uno del catálogo para el profe. */
+  manage: boolean;
   onAskRemove: () => void;
 };
 
-function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps) {
+function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailContentProps) {
   const { exercises } = useRepositories();
   const { id, name, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
   const own = source === 'own';
@@ -136,7 +143,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
     <>
       <div className="bv-detail-top">
         <BackLink to="/">Ejercicios</BackLink>
-        {own && (
+        {manage && (
           <div className="bv-detail-top__actions">
             <Link
               to={`/exercises/${encodeURIComponent(id)}/edit`}
