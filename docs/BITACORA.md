@@ -14,9 +14,33 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `FE-12` — El atleta usa los ejercicios del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`.
+
+La Home y el detalle muestran los ejercicios del catálogo como propios del atleta, salvo que no se editan ni se eliminan. Uno sin marcas invita a registrar el RM; uno que el profe borró avisa y deja conservarlo o eliminarlo.
+
+**Decisiones:**
+- **Las marcas de un ejercicio del catálogo se editan y borran desde el historial del detalle.** CAT-A9 pide editarlas como en la spec 004, pero eso vive en `/edit`, que CAT-A11 manda al detalle. Cada fila del historial de uno del catálogo suma lápiz y tacho al costado (sin anidar botones), con los textos de REG-A11..A13 y sin el bloqueo del único registro (CAT-A10). Los propios quedan como estaban. Se descartó abrir `/edit` solo con el historial: contradice CAT-A11 y el plan no agrega rutas. Anotado en `009 spec` (CAT-A9) y en `design-system/01-paginas.md`.
+- **El redirect de `/edit` aplica a cualquier cuenta por ahora.** El plan 009 lo pide «sin `isAdmin`»; las pantallas del profe llegan en `FE-13`, que abre la condición.
+- **La lógica de editar y borrar registros sale a `useEntryEditor`**, compartida por «Editar ejercicio» y el detalle; `protectLast` decide si rige REG-A14.
+- **Tras borrar la última marca de uno del catálogo, el foco va a «Registrar RM»**: el historial desaparece y su encabezado ya no existe.
+- **Sin marcas, el botón dice «Registrar RM»** («Registrar marca») como pide CAT-A8; con marcas vuelve a «Registrar nuevo RM».
+- **El aviso del huérfano va en una card con «Conservar» (secundario) y «Eliminar» (danger)** mitad y mitad; la confirmación de «Eliminar» reusa la de EJE-A18 con el texto de CAT-A16.
+
+**Tests:** fila (huérfano, catálogo sin marcas), Home (CAT-A7 con buscador, A13, A14 con el cambio en vivo), detalle (CAT-A8 común y gimnástico, A9 primera marca y edición en el lugar, A10 con foco, A11, base elegible en filas con acciones, A14, A15, A16 y cancelar) y editar (CAT-A11 para catálogo y huérfano). Se vieron fallar los 10 del detalle, el de la fila y los 2 del redirect. Mutaciones: 11, todas detectadas.
+
+**Verificación:** profe y atleta en dos orígenes contra emuladores; el profe precargó los 11 al entrar; renombrar, observación y borrado (hechos por REST como dueño, hasta `FE-13`) llegaron en vivo al atleta; Thruster sin marcas desapareció; Snatch con marcas quedó huérfano, «Conservar» lo hizo propio; Clean huérfano se eliminó y volvió a la Home. 320 y 360 px, claro y oscuro, sin errores de consola.
+
+**Deuda:**
+- La sección de estimación abierta que CAT-A8 menciona para el detalle sin marcas es de la spec 010 (`DOM-11`/`FE-14`).
+- Borrar la última marca de un huérfano lo saca de la lista; el detalle abierto muestra «No encontramos ese ejercicio» en vez de volver a la Home. Caso raro; queda para `TEST-3` si molesta.
+
+---
+
 ## 2026-12-14 · `DATA-11` — Cuenta nueva sin ejercicios; el profe precarga el catálogo
 
-**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `3a5a5d6`.
 
 Una cuenta nueva crea solo su perfil y ve el catálogo. La sesión sabe si la cuenta es del profe y, la primera vez que entra, carga los 11 ejercicios base en el catálogo (CAT-A2).
 

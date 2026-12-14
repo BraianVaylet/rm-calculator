@@ -20,11 +20,14 @@ async function renderHome({
   displayName = 'Ana Pérez',
   profile = true,
   names = [],
+  catalog = [],
   watchList,
 }: {
   displayName?: string;
   profile?: boolean;
   names?: (string | [string, number])[];
+  /** Ítems del catálogo del profe (comunes, sin observación). */
+  catalog?: { id: string; name: string; deleted?: boolean }[];
   watchList?: ListOverride;
 } = {}) {
   const user = makeUser({ uid: 'ana', displayName });
@@ -32,6 +35,9 @@ async function renderHome({
   const repo = backend.exercisesFor('ana');
   if (profile) {
     await backend.account.ensureSeeded('ana', 'Anita', '2026-12-01');
+  }
+  for (const { id, name, deleted = false } of catalog) {
+    backend.putCatalogItem({ id, name, gimnastico: false, observacion: null, deleted });
   }
   const ids: string[] = [];
   for (const entry of names) {
@@ -162,6 +168,50 @@ describe('Home (EJE-A3..A8)', () => {
     expect(ctas[0]).toHaveAttribute('href', '/exercises/new');
     expect(ctas[0]?.closest('.bv-cta-bar')).not.toBeNull();
     expect(screen.queryByText('Todavía no cargaste ejercicios')).toBeNull();
+  });
+});
+
+describe('Catálogo del profe (CAT-A7, A13, A14)', () => {
+  it('CAT-A7: catálogo y propios en una sola lista, en orden y con el buscador', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: ['Muscle-up'], catalog: [{ id: 'snatch', name: 'Snatch' }] });
+    const row = await screen.findByRole('link', { name: /Snatch/ });
+    expect(row).toHaveAttribute('href', '/exercises/snatch');
+    expect(row).toHaveTextContent('Sin RM');
+    await screen.findByRole('link', { name: /Muscle-up/ });
+    expect(shownNames()).toEqual(['Muscle-up', 'Snatch']);
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar ejercicio' }), 'snat');
+    expect(shownNames()).toEqual(['Snatch']);
+  });
+
+  it('CAT-A13: uno borrado por el profe sin marcas del atleta no aparece', async () => {
+    await renderHome({
+      names: ['Muscle-up'],
+      catalog: [{ id: 'snatch', name: 'Snatch', deleted: true }],
+    });
+    await screen.findByRole('link', { name: /Muscle-up/ });
+    expect(screen.queryByText('Snatch')).toBeNull();
+  });
+
+  it('CAT-A14: con marcas, sigue en la lista con "Eliminado por el profe"', async () => {
+    const { backend } = await renderHome({ catalog: [{ id: 'snatch', name: 'Snatch' }] });
+    await screen.findByRole('link', { name: /Snatch/ });
+    await act(async () => {
+      await backend
+        .exercisesFor('ana')
+        .addEntry('snatch', { rmKg: 70, reps: null, date: '2026-12-01', comment: null });
+      backend.putCatalogItem({
+        id: 'snatch',
+        name: 'Snatch',
+        gimnastico: false,
+        observacion: null,
+        deleted: true,
+      });
+    });
+    const row = screen.getByRole('link', { name: /Snatch/ });
+    expect(row).toHaveTextContent('Eliminado por el profe');
+    expect(row).toHaveTextContent('70 kg');
   });
 });
 

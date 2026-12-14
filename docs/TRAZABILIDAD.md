@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 29 pendientes de implementar.
+143 criterios, 6 con una parte manual, 21 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -106,7 +106,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | REG-A11 | `src/pages/EditExercise.test.tsx` |  |
 | REG-A12 | `src/domain/entries.test.ts`<br>`src/pages/EditExercise.test.tsx` |  |
 | REG-A13 | `src/pages/EditExercise.test.tsx` |  |
-| REG-A14 | `src/domain/entries.test.ts`<br>`src/pages/EditExercise.test.tsx` |  |
+| REG-A14 | `src/domain/entries.test.ts`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | REG-A15 | `src/pages/EditExercise.test.tsx` |  |
 | REG-A16 | `tests/rules/entries.test.ts` |  |
 
@@ -179,16 +179,16 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CAT-A4 | _pendiente: FE-13_ |  |
 | CAT-A5 | _pendiente: FE-13_ |  |
 | CAT-A6 | _pendiente: FE-13_ |  |
-| CAT-A7 | _pendiente: FE-12_ |  |
-| CAT-A8 | _pendiente: FE-12_ |  |
-| CAT-A9 | `tests/integration/exercisesOffline.test.ts` |  |
-| CAT-A10 | _pendiente: FE-12_ |  |
-| CAT-A11 | _pendiente: FE-12_ |  |
+| CAT-A7 | `src/pages/Home.test.tsx` |  |
+| CAT-A8 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| CAT-A9 | `src/pages/ExerciseDetail.test.tsx`<br>`tests/integration/exercisesOffline.test.ts` |  |
+| CAT-A10 | `src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A11 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A12 | `tests/integration/catalogRepository.test.ts` |  |
-| CAT-A13 | _pendiente: FE-12_ |  |
-| CAT-A14 | _pendiente: FE-12_ |  |
-| CAT-A15 | _pendiente: FE-12_ |  |
-| CAT-A16 | _pendiente: FE-12_ |  |
+| CAT-A13 | `src/pages/Home.test.tsx` |  |
+| CAT-A14 | `src/pages/ExerciseDetail.test.tsx`<br>`src/pages/Home.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| CAT-A15 | `src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A16 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A17 | `tests/integration/catalogRepository.test.ts`<br>`tests/rules/admins.test.ts`<br>`tests/rules/catalog.test.ts` |  |
 | CAT-A18 | `tests/rules/catalog.test.ts` |  |
 

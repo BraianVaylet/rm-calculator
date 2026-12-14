@@ -264,6 +264,27 @@
   overflow-wrap: anywhere;
 }
 
+/* CAT-A8: uno del catálogo todavía sin marcas del atleta. */
+.bv-detail-empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--size-hairline) dashed var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--ink-muted);
+}
+
+/* CAT-A9: fila del historial que elige la base, con editar y borrar al costado. */
+.bv-hrow-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.bv-hrow-edit > .bv-hrow {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Card de base (CAL-A2, como Card/preview.html). */
 .bv-base__head {
   display: flex;

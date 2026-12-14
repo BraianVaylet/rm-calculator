@@ -1,14 +1,15 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import { Navigate, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
-import { canRemoveEntry, entryToFormValues } from '../domain/entries';
+import { entryToFormValues } from '../domain/entries';
 import { AppError } from '../domain/errors';
-import { formatDate, formatNumber, todayLocal } from '../domain/format';
+import { formatDate, todayLocal } from '../domain/format';
 import { LIMITS } from '../domain/limits';
 import type { RmEntry } from '../domain/models';
 import { useAction } from '../hooks/useAction';
+import { entryValue, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
 import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 import { useRemoveExercise } from '../hooks/useRemoveExercise';
@@ -38,10 +39,15 @@ function EditScreen({ uid, id }: { uid: string; id: string }) {
   const { detail, error } = useExercise(uid, id);
   const removal = useRemoveExercise(uid, id);
   const banner = error ?? removal.error;
+  const detailPath = `/exercises/${encodeURIComponent(id)}`;
+
+  // CAT-A11: uno del catálogo no se edita; sus marcas se manejan desde el detalle.
+  // El admin lo edita desde FE-13.
+  if (detail?.source === 'catalog') return <Navigate to={detailPath} replace />;
 
   return (
     <div className="bv-stack">
-      <BackLink to={`/exercises/${encodeURIComponent(id)}`}>Volver al ejercicio</BackLink>
+      <BackLink to={detailPath}>Volver al ejercicio</BackLink>
       {detail && <h1 className="title-xl">Editar ejercicio</h1>}
       {banner && <Alert announce>{banner.message}</Alert>}
       {detail === undefined && !banner && <LoadingEdit />}
@@ -222,86 +228,27 @@ function MetaCard({ uid, detail }: { uid: string; detail: ExerciseDetail }) {
   );
 }
 
-/** «72,5 kg», «12 reps» o «— reps», según el modo actual (EJE-A16). */
-function entryValue(entry: RmEntry, gimnastico: boolean): string {
-  const value = gimnastico ? entry.reps : entry.rmKg;
-  // Espacio duro: la cifra y la unidad no se separan al cortar la línea.
-  return `${value == null ? '—' : formatNumber(value)}\u00a0${gimnastico ? 'reps' : 'kg'}`;
-}
-
 type HistoryProps = { uid: string; id: string; gimnastico: boolean; entries: RmEntry[] };
 
 /** Historial editable (REG-A11..A15). Un solo formulario abierto a la vez. */
 function History({ uid, id, gimnastico, entries }: HistoryProps) {
   const { exercises } = useRepositories();
-  const prefix = useId();
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const [editing, setEditing] = useState<string | null>(null);
-  // El registro queda guardado al cerrar: el texto no se vacía durante el cierre.
-  const [toDelete, setToDelete] = useState<RmEntry | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [lastWarning, setLastWarning] = useState(false);
-  const remove = useAction<'remove'>();
-  // Dónde dejar el foco cuando se cierra un formulario o el diálogo.
-  const focusNext = useRef<string | null>(null);
-  const onlyOne = !canRemoveEntry(entries.length);
+  const editor = useEntryEditor({ uid, id, gimnastico, entries, protectLast: true });
+  const { prefix, editing, open, close, editId, onlyOne } = editor;
   const addId = `${prefix}-add`;
-  const editId = (entryId: string) => `${prefix}-edit-${entryId}`;
   const title = gimnastico ? 'Historial de marcas' : 'Historial de RMs';
   const addLabel = gimnastico ? 'Agregar marca' : 'Agregar RM';
-
-  // Corre después del efecto del diálogo (hijo), así el foco no lo pisa el cierre.
-  useEffect(() => {
-    if (editing !== null || confirming || !focusNext.current) return;
-    const target = focusNext.current;
-    focusNext.current = null;
-    if (target === 'heading') headingRef.current?.focus();
-    else document.getElementById(target)?.focus();
-  }, [editing, confirming]);
-
-  function close(returnTo: string) {
-    focusNext.current = returnTo;
-    setEditing(null);
-  }
-
-  function open(target: string) {
-    setLastWarning(false);
-    setEditing(target);
-  }
-
-  function askDelete(entry: RmEntry) {
-    // REG-A14: con un solo registro, el tacho avisa y no hace nada más.
-    if (onlyOne) {
-      setLastWarning(true);
-      return;
-    }
-    setToDelete(entry);
-    setConfirming(true);
-  }
-
-  function confirmDelete() {
-    const entry = toDelete;
-    if (!entry) return;
-    void remove.run('remove', async () => {
-      try {
-        await exercises(uid).removeEntry(id, entry.id);
-      } finally {
-        focusNext.current = 'heading';
-        setConfirming(false);
-      }
-    });
-  }
 
   return (
     <section className="bv-stack bv-stack--tight" aria-labelledby={`${prefix}-title`}>
       <div className="bv-section-head">
-        <h2 className="title-md" id={`${prefix}-title`} ref={headingRef} tabIndex={-1}>
+        <h2 className="title-md" id={`${prefix}-title`} ref={editor.headingRef} tabIndex={-1}>
           {title}
         </h2>
         {onlyOne && <p className="caption">El único registro no se puede borrar</p>}
       </div>
-      {lastWarning && <Alert announce>{new AppError('LAST_ENTRY').message}</Alert>}
-      {remove.error && <Alert announce>{remove.error.message}</Alert>}
+      {editor.lastWarning && <Alert announce>{new AppError('LAST_ENTRY').message}</Alert>}
+      {editor.removeError && <Alert announce>{editor.removeError.message}</Alert>}
 
       <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={`${prefix}-title`}>
         {entries.map((entry) => {
@@ -314,10 +261,7 @@ function History({ uid, id, gimnastico, entries }: HistoryProps) {
                   titleLevel={3}
                   gimnastico={gimnastico}
                   initial={entryToFormValues(entry)}
-                  save={async (input) => {
-                    await exercises(uid).updateEntry(id, entry.id, input);
-                    close(editId(entry.id));
-                  }}
+                  save={(input) => editor.update(entry, input)}
                   onCancel={() => close(editId(entry.id))}
                 />
               ) : (
@@ -339,7 +283,7 @@ function History({ uid, id, gimnastico, entries }: HistoryProps) {
                       label={`Borrar registro del ${date}`}
                       tone="danger"
                       aria-disabled={onlyOne || undefined}
-                      onClick={() => askDelete(entry)}
+                      onClick={() => editor.askDelete(entry)}
                     >
                       <Icon name="trash" />
                     </IconButton>
@@ -369,19 +313,7 @@ function History({ uid, id, gimnastico, entries }: HistoryProps) {
         </Button>
       )}
 
-      <ConfirmDialog
-        open={confirming}
-        title="¿Borrar este registro?"
-        message={
-          toDelete
-            ? `Se borra el registro de ${entryValue(toDelete, gimnastico)} del ${formatDate(toDelete.date)}.`
-            : ''
-        }
-        confirmLabel="Borrar"
-        loading={remove.busy === 'remove'}
-        onConfirm={confirmDelete}
-        onCancel={() => setConfirming(false)}
-      />
+      <ConfirmDialog {...editor.dialog} />
     </section>
   );
 }

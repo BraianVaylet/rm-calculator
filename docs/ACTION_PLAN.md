@@ -438,7 +438,8 @@ _(Hecho. `ensureSeeded` crea solo el perfil v2; `defaultSeed` y el RM inicial de
 **Cómo:** `ensureSeeded` crea solo el perfil (`schemaVersion: 2`); `defaultSeed` pasa a alimentar `ensureCatalogSeeded`. `deleteAllData` borra también los vínculos (ya están bajo `users/{uid}`).
 **DoD:** EJE-A1/A2 reescritos en la spec 003 y en sus tests · usuario nuevo ve el catálogo y ningún ejercicio propio.
 
-### `[ ] FE-12` · Ejercicios del catálogo para el usuario
+### `[x] FE-12` · Ejercicios del catálogo para el usuario
+_(Hecho. Home con catálogo y propios, «Eliminado por el profe» en la fila, detalle sin marcas, badge «Del profe», aviso del huérfano con Conservar/Eliminar, marcas del catálogo editables desde el historial del detalle y `/edit` → detalle. 21 tests nuevos, 1167 en total; 11 mutaciones detectadas. Verificado con profe y atleta contra emuladores a 320/360 px, claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/pages/{Home,ExerciseDetail,EditExercise}.tsx`, `src/ui/ExerciseRow.tsx`
 **Cómo:** la Home muestra catálogo + propios juntos, con búsqueda y orden. En un ejercicio del catálogo no hay «Editar ejercicio» ni «Eliminar ejercicio»: solo registrar, editar y borrar registros propios. Huérfano: aviso en la fila y en el detalle con **Conservar** y **Eliminar** (este con `ConfirmDialog`), textos literales de la spec 009.
 **DoD:** criterios `CAT-An` de usuario con test · verificado con dos sesiones contra emuladores (admin edita → el usuario ve el cambio; admin borra → el que no tenía datos deja de verlo, el que tenía ve el aviso) · 320/360 px, claro y oscuro.

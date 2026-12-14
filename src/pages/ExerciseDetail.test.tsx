@@ -7,6 +7,7 @@ import type { CreateExerciseInput, ExerciseDetail, ExercisesRepository } from '.
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { formatDate, todayLocal } from '../domain/format';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
+import type { MemoryBackend } from '../test/memoryRepositories';
 import { ExerciseDetailPage } from './ExerciseDetail';
 
 const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInput => ({
@@ -22,13 +23,15 @@ const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInp
  * Detalle con sesión y cuenta precargada. `prepare` arma los datos antes de
  * renderizar y devuelve el id a abrir.
  */
-async function setup(prepare: (repo: ExercisesRepository) => Promise<string>) {
+async function setup(
+  prepare: (repo: ExercisesRepository, backend: MemoryBackend) => Promise<string>,
+) {
   const { repositories, backend } = fakeRepositories(
     new FakeAuthService(makeUser({ uid: 'ana', displayName: 'Ana' })),
   );
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
   const repo = repositories.exercises('ana');
-  const id = await prepare(repo);
+  const id = await prepare(repo, backend);
   const value = { ...repositories, exercises: () => repo };
   render(
     <RepositoriesProvider value={value}>
@@ -42,7 +45,7 @@ async function setup(prepare: (repo: ExercisesRepository) => Promise<string>) {
       </SessionProvider>
     </RepositoriesProvider>,
   );
-  return { user: userEvent.setup(), repo, id };
+  return { user: userEvent.setup(), repo, id, backend };
 }
 
 async function create(repo: ExercisesRepository, input: CreateExerciseInput = common()) {
@@ -360,5 +363,186 @@ describe('Registrar nueva marca (REG-A10)', () => {
     expect((await detail(repo, id))?.entries).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Registrar nuevo RM' }));
     expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('');
+  });
+});
+
+type CatalogOptions = { gimnastico?: boolean; observacion?: string | null; deleted?: boolean };
+
+/** Snatch del catálogo del profe; `marks` son las marcas del atleta (kg, fecha). */
+function catalogSnatch(marks: [number, string][] = [], options: CatalogOptions = {}) {
+  return async (repo: ExercisesRepository, backend: MemoryBackend) => {
+    const item = { id: 'snatch', name: 'Snatch', gimnastico: false, observacion: null };
+    backend.putCatalogItem({ ...item, ...options, deleted: false });
+    for (const [rmKg, date] of marks) {
+      await repo.addEntry('snatch', { rmKg, reps: null, date, comment: null });
+    }
+    if (options.deleted) backend.putCatalogItem({ ...item, ...options, deleted: true });
+    return 'snatch';
+  };
+}
+
+const historyList = () => screen.getByRole('list', { name: 'Historial' });
+
+describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('CAT-A11: badge «Del profe» y observación, sin editar, eliminar ni «Genera dolor»', async () => {
+    await setup(catalogSnatch([[60, '2026-12-01']], { observacion: 'Agarre en gancho' }));
+    await title('Snatch');
+    expect(screen.getByText('Del profe')).toHaveClass('bv-badge');
+    expect(screen.getByText('Agarre en gancho')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Eliminar ejercicio' })).toBeNull();
+    expect(screen.queryByText('Genera dolor')).toBeNull();
+  });
+
+  it('un ejercicio propio no lleva el badge «Del profe»', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(screen.queryByText('Del profe')).toBeNull();
+  });
+
+  it('CAT-A8: sin marcas, el texto y «Registrar RM»; sin base, calculadora ni historial', async () => {
+    await setup(catalogSnatch());
+    await title('Snatch');
+    expect(screen.getByText('Todavía no registraste tu RM en este ejercicio.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar RM' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /RM base/ })).toBeNull();
+    expect(calculator()).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Historial' })).toBeNull();
+  });
+
+  it('CAT-A8: en gimnásticos dice «tu marca» y «Registrar marca»', async () => {
+    await setup(catalogSnatch([], { gimnastico: true }));
+    await title('Snatch');
+    expect(
+      screen.getByText('Todavía no registraste tu marca en este ejercicio.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar marca' })).toBeInTheDocument();
+  });
+
+  it('CAT-A9: la primera marca aparece como base con la calculadora', async () => {
+    const { user } = await setup(catalogSnatch());
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '70');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('70')).toBeInTheDocument();
+    expect(calculator()).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toBeInTheDocument();
+  });
+
+  it('CAT-A9: cada marca se edita en el lugar desde el historial', async () => {
+    const { user, repo } = await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Editar registro del 01/12/2026' }));
+    const rm = screen.getByRole('textbox', { name: 'RM (kg)' });
+    expect(rm).toHaveValue('60');
+    await user.clear(rm);
+    await user.type(rm, '65');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('65')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar registro del 01/12/2026' })).toHaveFocus();
+    expect((await detail(repo, 'snatch'))?.entries[0]?.rmKg).toBe(65);
+  });
+
+  it('CAT-A10: se borra el único registro, sin el aviso de REG-A14, y vuelve a «Sin RM»', async () => {
+    const { user, repo } = await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    expect(screen.queryByText('El único registro no se puede borrar')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Borrar registro del 01/12/2026' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Borrar este registro?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borra el registro de 60\u00a0kg del 01/12/2026.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    expect(
+      await screen.findByText('Todavía no registraste tu RM en este ejercicio.'),
+    ).toBeInTheDocument();
+    // El historial desapareció: el foco queda en la salida que sigue.
+    expect(screen.getByRole('button', { name: 'Registrar RM' })).toHaveFocus();
+    expect((await detail(repo, 'snatch'))?.entries).toEqual([]);
+  });
+
+  it('las filas del historial siguen eligiendo la base aunque tengan acciones', async () => {
+    const { user } = await setup(
+      catalogSnatch([
+        [60, '2026-12-01'],
+        [50, '2026-11-01'],
+      ]),
+    );
+    await title('Snatch');
+    const old = within(historyList()).getByRole('button', { pressed: false });
+    await user.click(old);
+    expect(within(baseCard()).getByText('50')).toBeInTheDocument();
+  });
+
+  it('en un ejercicio propio el historial del detalle no ofrece editar ni borrar', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(screen.queryByRole('button', { name: /Editar registro/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Borrar registro/ })).toBeNull();
+  });
+});
+
+describe('Ejercicio eliminado por el profe (CAT-A14..A16)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const orphan = () => catalogSnatch([[60, '2026-12-01']], { deleted: true });
+  const notice = () => screen.getByRole('region', { name: 'El profe eliminó este ejercicio' });
+
+  it('CAT-A14: aviso arriba con sus dos salidas; calculadora e historial siguen', async () => {
+    await setup(orphan());
+    await title('Snatch');
+    const box = within(notice());
+    expect(
+      box.getByText(
+        'Tus marcas siguen guardadas. Podés conservarlo como ejercicio tuyo o eliminarlo.',
+      ),
+    ).toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Conservar' })).toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument();
+    expect(calculator()).not.toBeNull();
+    expect(historyList()).toBeInTheDocument();
+  });
+
+  it('un ejercicio vigente del catálogo no muestra el aviso', async () => {
+    await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    expect(screen.queryByText('El profe eliminó este ejercicio')).toBeNull();
+  });
+
+  it('CAT-A15: «Conservar» lo hace propio: sin aviso y con editar y eliminar', async () => {
+    const { user, repo } = await setup(orphan());
+    await title('Snatch');
+    await user.click(within(notice()).getByRole('button', { name: 'Conservar' }));
+    expect(await screen.findByRole('link', { name: 'Editar ejercicio' })).toBeInTheDocument();
+    expect(screen.queryByText('El profe eliminó este ejercicio')).toBeNull();
+    expect(screen.queryByText('Del profe')).toBeNull();
+    const kept = await detail(repo, 'snatch');
+    expect(kept).toMatchObject({ source: 'own', orphaned: false, name: 'Snatch' });
+    expect(kept?.entries).toHaveLength(1);
+  });
+
+  it('CAT-A16: «Eliminar» confirma con sus textos, borra las marcas y vuelve a la Home', async () => {
+    const { user, repo } = await setup(orphan());
+    await title('Snatch');
+    await user.click(within(notice()).getByRole('button', { name: 'Eliminar' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Eliminar «Snatch»?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borran tus marcas de este ejercicio. No se puede deshacer.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(await title('Home')).toBeInTheDocument();
+    expect(await detail(repo, 'snatch')).toBeNull();
+  });
+
+  it('CAT-A16: cancelar no borra nada', async () => {
+    const { user, repo } = await setup(orphan());
+    await title('Snatch');
+    await user.click(within(notice()).getByRole('button', { name: 'Eliminar' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await detail(repo, 'snatch'))?.entries).toHaveLength(1);
   });
 });

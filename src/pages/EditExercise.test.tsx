@@ -6,6 +6,7 @@ import { SessionProvider } from '../app/session';
 import type { CreateExerciseInput, ExerciseDetail, ExercisesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
+import type { MemoryBackend } from '../test/memoryRepositories';
 import { EditExercisePage } from './EditExercise';
 
 const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInput => ({
@@ -18,7 +19,7 @@ const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInp
 });
 
 async function setup(
-  prepare: (repo: ExercisesRepository) => Promise<string>,
+  prepare: (repo: ExercisesRepository, backend: MemoryBackend) => Promise<string>,
   { fakeTimers = false }: { fakeTimers?: boolean } = {},
 ) {
   const { repositories, backend } = fakeRepositories(
@@ -26,7 +27,7 @@ async function setup(
   );
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
   const repo = repositories.exercises('ana');
-  const id = await prepare(repo);
+  const id = await prepare(repo, backend);
   const value = { ...repositories, exercises: () => repo };
   render(
     <RepositoriesProvider value={value}>
@@ -389,5 +390,28 @@ describe('Eliminar ejercicio (EJE-A17, A18)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
     expect(await detail(repo, id)).toBeNull();
+  });
+});
+
+describe('Ejercicio del catálogo (CAT-A11)', () => {
+  const snatch = { id: 'snatch', name: 'Snatch', gimnastico: false, observacion: null };
+
+  it('CAT-A11: entrar a editar uno del catálogo lleva al detalle', async () => {
+    await setup(async (_repo, backend) => {
+      backend.putCatalogItem({ ...snatch, deleted: false });
+      return 'snatch';
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Detalle' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Editar ejercicio' })).toBeNull();
+  });
+
+  it('CAT-A11: también uno borrado por el profe con marcas (huérfano)', async () => {
+    await setup(async (repo, backend) => {
+      backend.putCatalogItem({ ...snatch, deleted: false });
+      await repo.addEntry('snatch', { rmKg: 60, reps: null, date: '2026-12-01', comment: null });
+      backend.putCatalogItem({ ...snatch, deleted: true });
+      return 'snatch';
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Detalle' })).toBeInTheDocument();
   });
 });
