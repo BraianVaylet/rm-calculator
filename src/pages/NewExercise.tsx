@@ -15,11 +15,69 @@ import { Button } from '../ui/Button';
 import { EntryFields, entryErrorsFrom } from '../ui/EntryFields';
 import { Check, Field } from '../ui/Field';
 
-/** `/exercises/new` — alta con su primera marca (EJE-A9..A11). */
+/** `/exercises/new` — alta con su primera marca (EJE-A9..A11); la del profe va al catálogo (CAT-A3). */
 export function NewExercise() {
   const { user } = useSession();
   // RequireAuth no deja llegar sin sesión; el chequeo es para el tipo.
-  return user ? <NewExerciseScreen user={user} /> : null;
+  if (!user) return null;
+  // CAT-A3: lo que crea el profe va siempre al catálogo (DEC-4).
+  return user.isAdmin ? <NewCatalogScreen /> : <NewExerciseScreen user={user} />;
+}
+
+/** Alta del profe en el catálogo (CAT-A3): sin registro ni «Genera dolor». */
+function NewCatalogScreen() {
+  const { catalog } = useRepositories();
+  const navigate = useNavigate();
+  const action = useAction<'save'>();
+  const formRef = useFocusFirstInvalid(action.fields);
+  const created = useRef(false);
+  const [form, setForm] = useState({ name: '', gimnastico: false, observacion: '' });
+  const set = (patch: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...patch }));
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (created.current) return;
+    void action.run('save', async () => {
+      // El repositorio recorta y valida; resuelve con el id local sin esperar al servidor.
+      const { value: id } = await catalog.create(form);
+      created.current = true;
+      navigate(`/exercises/${encodeURIComponent(id)}`);
+    });
+  }
+
+  return (
+    <div className="bv-stack">
+      <BackLink to="/">Ejercicios</BackLink>
+      <div className="bv-stack bv-stack--tight">
+        <h1 className="title-xl">Nuevo ejercicio</h1>
+        <p className="bv-page-hint">Lo ven todos los atletas de la app.</p>
+      </div>
+      {action.error && <Alert announce>{action.error.message}</Alert>}
+
+      <form
+        ref={formRef}
+        className="bv-stack bv-stack--form"
+        noValidate
+        onSubmit={handleSubmit}
+        onKeyDown={advanceOnEnter}
+      >
+        <NameField
+          error={action.fields.name}
+          value={form.name}
+          onChange={(name) => set({ name })}
+        />
+        <GimnasticoCheck checked={form.gimnastico} onChange={(gimnastico) => set({ gimnastico })} />
+        <ObservacionField
+          error={action.fields.observacion}
+          value={form.observacion}
+          onChange={(observacion) => set({ observacion })}
+        />
+        <Button type="submit" variant="primary" size="lg" full loading={action.busy === 'save'}>
+          Guardar ejercicio
+        </Button>
+      </form>
+    </div>
+  );
 }
 
 function NewExerciseScreen({ user }: { user: SessionUser }) {
@@ -68,32 +126,12 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
         onSubmit={handleSubmit}
         onKeyDown={advanceOnEnter}
       >
-        <Field label="Nombre" error={action.fields.name}>
-          {(control) => (
-            <input
-              {...control}
-              name="name"
-              autoComplete="off"
-              autoCapitalize="words"
-              enterKeyHint="next"
-              // biome-ignore lint/a11y/noAutofocus: EJE-A9 pide foco automático: es lo único que se viene a hacer.
-              autoFocus
-              required
-              maxLength={LIMITS.exerciseName.max}
-              placeholder="Ej: Clean, Back squat, Muscle-up…"
-              value={form.name}
-              onChange={(event) => set({ name: event.target.value })}
-            />
-          )}
-        </Field>
-
-        <Check
-          boxed
-          title="Ejercicio gimnástico"
-          hint="Sin cálculo de cargas. Registra el máximo de repeticiones (opcional)."
-          checked={form.gimnastico}
-          onChange={(event) => set({ gimnastico: event.target.checked })}
+        <NameField
+          error={action.fields.name}
+          value={form.name}
+          onChange={(name) => set({ name })}
         />
+        <GimnasticoCheck checked={form.gimnastico} onChange={(gimnastico) => set({ gimnastico })} />
 
         <EntryFields
           gimnastico={form.gimnastico}
@@ -102,19 +140,11 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
           onChange={setEntry}
         />
 
-        <Field label="Observación (opcional)" error={action.fields.observacion}>
-          {(control) => (
-            <textarea
-              {...control}
-              className={`${control.className} bv-field__textarea`}
-              name="observacion"
-              maxLength={LIMITS.observacion.max}
-              rows={3}
-              value={form.observacion}
-              onChange={(event) => set({ observacion: event.target.value })}
-            />
-          )}
-        </Field>
+        <ObservacionField
+          error={action.fields.observacion}
+          value={form.observacion}
+          onChange={(observacion) => set({ observacion })}
+        />
 
         <Check
           tone="danger"
@@ -129,5 +159,70 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
         </Button>
       </form>
     </div>
+  );
+}
+
+type TextFieldProps = {
+  error: string | undefined;
+  value: string;
+  onChange: (value: string) => void;
+};
+
+function NameField({ error, value, onChange }: TextFieldProps) {
+  return (
+    <Field label="Nombre" error={error}>
+      {(control) => (
+        <input
+          {...control}
+          name="name"
+          autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="next"
+          // biome-ignore lint/a11y/noAutofocus: EJE-A9 pide foco automático: es lo único que se viene a hacer.
+          autoFocus
+          required
+          maxLength={LIMITS.exerciseName.max}
+          placeholder="Ej: Clean, Back squat, Muscle-up…"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+function GimnasticoCheck({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <Check
+      boxed
+      title="Ejercicio gimnástico"
+      hint="Sin cálculo de cargas. Registra el máximo de repeticiones (opcional)."
+      checked={checked}
+      onChange={(event) => onChange(event.target.checked)}
+    />
+  );
+}
+
+function ObservacionField({ error, value, onChange }: TextFieldProps) {
+  return (
+    <Field label="Observación (opcional)" error={error}>
+      {(control) => (
+        <textarea
+          {...control}
+          className={`${control.className} bv-field__textarea`}
+          name="observacion"
+          maxLength={LIMITS.observacion.max}
+          rows={3}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
   );
 }

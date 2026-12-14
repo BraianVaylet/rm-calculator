@@ -1,6 +1,11 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { PendingTracker } from './pendingTracker';
-import type { AccountRepository, AuthService, ExercisesRepository } from './ports';
+import type {
+  AccountRepository,
+  AuthService,
+  CatalogRepository,
+  ExercisesRepository,
+} from './ports';
 
 // Inyección de implementaciones: reales en la app, fakes en tests (000 tech §1).
 export type Repositories = {
@@ -8,6 +13,8 @@ export type Repositories = {
   account: AccountRepository;
   /** Los ejercicios son del usuario con sesión: la UI pide el repositorio con su uid. */
   exercises: (uid: string) => ExercisesRepository;
+  /** Catálogo del profe (009): uno solo para toda la app. */
+  catalog: CatalogRepository;
   /** Escrituras sin confirmar de toda la app (006 tech §3). */
   pending: PendingTracker;
 };

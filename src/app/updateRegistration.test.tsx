@@ -1,0 +1,130 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  announceNewVersion,
+  configureRegisterSW,
+  resetRegisterSW,
+  updateCalls,
+} from '../test/pwaRegisterFake';
+import { UpdateRegistration } from './updateRegistration';
+
+// APA-A11 (007 tech §5.1): oferta → instalando → listo → [recarga] → actualizado,
+// con fallo a los 8 s. useRegisterSW es el doble del alias de vitest.config.ts.
+const OLD = '/assets/index-old.js';
+const NEW = '/assets/index-new.js';
+
+function setup({ needRefresh = true, fingerprint = OLD } = {}) {
+  configureRegisterSW({ needRefresh });
+  const reload = vi.fn();
+  const view = render(<UpdateRegistration fingerprint={() => fingerprint} reload={reload} />);
+  return { reload, view };
+}
+
+const bar = () => screen.queryByRole('status');
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const advance = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resetRegisterSW();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  sessionStorage.clear();
+});
+
+describe('UpdateRegistration: oferta (APA-A11)', () => {
+  it('sin versión nueva no muestra nada', () => {
+    setup({ needRefresh: false });
+    expect(bar()).toBeNull();
+  });
+
+  it('con versión nueva ofrece actualizar; nunca se actualiza sola', () => {
+    setup();
+    expect(bar()).toHaveTextContent('Hay una versión nueva de la app.');
+    advance(60_000);
+    expect(updateCalls).toEqual([]);
+  });
+
+  it('«Ahora no» la oculta y no vuelve mientras la app siga abierta', () => {
+    const { view } = setup();
+    click('Ahora no');
+    expect(bar()).toBeNull();
+    view.rerender(<UpdateRegistration fingerprint={() => OLD} reload={vi.fn()} />);
+    // El SW vuelve a avisar (otra versión, o el chequeo periódico): no se insiste.
+    act(() => announceNewVersion());
+    advance(60_000);
+    expect(bar()).toBeNull();
+    expect(updateCalls).toEqual([]);
+  });
+});
+
+describe('UpdateRegistration: actualizar (APA-A11)', () => {
+  it('llena la barra en 2,5 s, guarda la huella y pide activar y recargar una vez', () => {
+    setup();
+    click('Actualizar');
+    const progress = () => screen.getByRole('progressbar').getAttribute('aria-valuenow');
+    expect(bar()).toHaveTextContent('Instalando la versión nueva…');
+    expect(progress()).toBe('0');
+    advance(1200);
+    expect(progress()).toBe('85');
+    expect(updateCalls).toEqual([]);
+    // Pasando de largo los 2,5 s en un solo salto: la recarga se pide una sola vez.
+    advance(1500);
+    expect(progress()).toBe('100');
+    expect(bar()).toHaveTextContent('Listo. Reiniciando…');
+    expect(sessionStorage.getItem('bv-update-from')).toBe(OLD);
+    expect(updateCalls).toEqual([true]);
+  });
+
+  it('si la recarga no llega en 8 s, «No se pudo terminar» y «Reintentar» recarga', () => {
+    const { reload } = setup();
+    click('Actualizar');
+    advance(2500);
+    advance(7999);
+    expect(bar()).toHaveTextContent('Listo. Reiniciando…');
+    advance(1);
+    expect(bar()).toHaveTextContent('No se pudo terminar la actualización.');
+    expect(reload).not.toHaveBeenCalled();
+    click('Reintentar');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('en fallo ya no muestra la barra de progreso', () => {
+    setup();
+    click('Actualizar');
+    advance(2500);
+    advance(8000);
+    expect(bar()).toHaveTextContent('No se pudo terminar');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+});
+
+describe('UpdateRegistration: al volver de la recarga (APA-A11)', () => {
+  it('con otra huella confirma «App actualizada.» 5 s y consume la marca', () => {
+    sessionStorage.setItem('bv-update-from', OLD);
+    setup({ needRefresh: false, fingerprint: NEW });
+    expect(bar()).toHaveTextContent('App actualizada. Ya tenés la versión nueva.');
+    expect(sessionStorage.getItem('bv-update-from')).toBeNull();
+    advance(4999);
+    expect(bar()).not.toBeNull();
+    advance(1);
+    expect(bar()).toBeNull();
+  });
+
+  it('con la misma huella no dice «actualizada» (la recarga no trajo nada nuevo)', () => {
+    sessionStorage.setItem('bv-update-from', OLD);
+    setup({ needRefresh: false, fingerprint: OLD });
+    expect(bar()).toBeNull();
+    expect(sessionStorage.getItem('bv-update-from')).toBeNull();
+  });
+
+  it('sin marca, nada', () => {
+    setup({ needRefresh: false, fingerprint: NEW });
+    expect(bar()).toBeNull();
+  });
+});

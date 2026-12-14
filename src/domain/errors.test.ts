@@ -20,6 +20,7 @@ describe('AppError', () => {
       'Es el único registro del ejercicio. Si querés sacarlo, eliminá el ejercicio completo.',
     ],
     ['SYNC_FAILED', 'No pudimos guardar un cambio. Revisá los datos y probá de nuevo.'],
+    ['CATALOG_READ_ONLY', 'Este ejercicio lo carga el profe: solo podés registrar tus marcas.'],
     ['ERROR', 'Ocurrió un error inesperado.'],
   ])('%s lleva el mensaje literal del catálogo', (code, message) => {
     const error = new AppError(code);

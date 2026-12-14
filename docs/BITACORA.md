@@ -14,9 +14,496 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `TEST-3` — E2E y trazabilidad de la v2
+
+**Autor:** Claude Opus 5.5 (specs E2E y verificación) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+La E2E cubre lo nuevo de la v2 contra el build de producción y los emuladores. Cubre buscar y ordenar la Home, y estimar el RM y guardarlo. También que el profe borre un ejercicio con marcas y el atleta lo conserve. La precarga del catálogo y el aviso de instalación en iPhone ya habían entrado antes.
+
+**Decisiones:**
+- **El huérfano corre en un proyecto propio (`catalog-changes`), después de Pixel 7 e iPhone.** Escribe en el catálogo compartido: un ítem de más, aunque viva segundos, rompería el «11 sin RM» de los specs que corren en paralelo. Corre en un solo dispositivo; el comportamiento no depende del viewport.
+- **El profe se simula con `Bearer owner` del emulador** (alta y borrado lógico por REST), igual que el setup marca `admins/{uid}`. Las pantallas del profe ya tienen tests de componente (`FE-13`). El borrado real está cubierto por reglas e integración. Al final, el spec deja el ítem borrado aunque falle antes.
+- **`registerRm` pasa a helpers**: buscar/ordenar y el huérfano cargan marcas igual que el camino crítico.
+
+**Desvíos:** los comentarios del arreglo de `FE-16` decían «WebKit». El proyecto `iphone` es Chromium con UA de iPhone (decisión 5 de `TEST-1`): se corrigieron.
+
+**Tests:** 5 E2E nuevos por dispositivo. Son 2 de Home (EJE-A23–A25), 1 de estimación (EST-A1, A3–A6) y 1 de instalación (APA-A12, solo iPhone), más 1 de huérfano (CAT-A12, A14, A15). Con eso: 17 pasan y 1 se saltea, dos corridas seguidas sin fallas. El primer intento falló por un locator ambiguo del test (el comentario aparece en la base y en el historial), no por la app.
+
+**Deuda:**
+- «Eliminar» del huérfano (CAT-A16) y el modo avión del huérfano siguen solo con tests de componente e integración.
+
+---
+
+## 2026-12-14 · `FE-17` — Aviso de versión nueva con progreso
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación con `vite preview`) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+La app ya no se actualiza sola. Cuando hay una versión nueva, sale una barra abajo con «Ahora no» y «Actualizar». «Actualizar» llena una barra de progreso, recarga y, al volver, confirma «App actualizada.» si la versión cambió de verdad. Es un port de bv-bahia-archers-league.
+
+**Decisiones:**
+- **`workbox-window` 7.4.1 como dependencia.** El módulo virtual `virtual:pwa-register/react` la importa, y pnpm no la resuelve desde la raíz aunque venga con `vite-plugin-pwa`. Es la misma versión del lockfile, justificada en el plan 007.
+- **`injectRegister: false`.** Registra la app con `useRegisterSW`, así que el script aparte sobraba. El SW de la build sigue trayendo `skipWaiting`, pero solo dentro del manejador del mensaje `SKIP_WAITING`, que manda «Actualizar».
+- **La barra va montada en `App`, fuera del router.** La versión nueva se ofrece en cualquier pantalla, también en el login.
+- **El CTA de la Home sube lo que mide la barra.** `UpdateNotice` publica su alto en `--bv-update-bar`, en la raíz, con un ResizeObserver. El CTA y el `padding-bottom` del body lo suman. Se eligió sobre un z-index porque así no se tapa nada, ni el CTA ni el final de las pantallas.
+- **«Ahora no» y «Actualizar» del mismo ancho, con el primario en «Actualizar».** Es lo que hacía la referencia.
+- **Se sacó `setProgress(0)` al actualizar.** Una vez pedida, la actualización no vuelve a la oferta: era código muerto, y lo delató una mutación.
+
+**Desvíos:**
+- Plan 007: la decisión 3 queda enmendada (`prompt`, sin `skipWaiting` ni `clientsClaim`, recarga solo con «Actualizar») y suma la dependencia.
+- La barra no tiene componente en `design-system/`: se armó en `app.css` con tokens (`surface`, `line-strong`, `raised`, relleno en `accent`).
+
+**Hallazgo durante la tarea:** la E2E de iPhone fallaba desde FE-16. Con UA de iPhone (el proyecto corre en Chromium), «Instalá la app» se abre al entrar (es lo que pide APA-A12) y deja la página inerte. Se arregló en un commit aparte (`a2f3db2`), ya pusheado:
+- Un fixture de E2E arranca el aviso silenciado.
+- `install.spec.ts` lo prueba en iPhone: sale con los pasos, sin «Instalar», y «Ahora no» lo silencia tras recargar.
+
+En la verificación de FE-16 había faltado correr la E2E.
+
+**Tests:** 29 nuevos, 1307 en el gate:
+- 12 de `updateProgress`: curva en 0, 100, 1250, 2499 y 2500 ms; monotonía; huella; marca que se consume; sin almacenamiento.
+- 7 de `UpdateNotice`: texto literal por fase, orden de botones, sin robar el foco, progressbar, porcentaje `aria-hidden`, `scaleX` y offset del CTA.
+- 9 de `UpdateRegistration`: oferta; nunca sola; «Ahora no» que aguanta un aviso nuevo del SW; recarga pedida una sola vez aunque se pasen los 2,5 s; fallo a los 8 s y «Reintentar»; confirmación de 5 s solo con otra huella.
+- 1 de `App`: cableado.
+- `pwaOptions` enmendado.
+
+Se vieron fallar contra stubs, salvo los de «no muestra nada» (el stub ya no mostraba nada) y el del offset, escrito después. A esos los validan las mutaciones.
+
+Mutaciones: 27 de 28 detectadas. La sobreviviente (`>=` por `>` a los 2500 ms) es equivalente. Al principio sobrevivían tres más: el `clearInterval`, el `dismissed` y el `setProgress(0)` muerto.
+
+**Verificación:** `vite preview` contra emuladores, a 360 px en oscuro. Build 1 controlando la página; build 2, `reg.update()`, oferta sin robar el foco, «Actualizar», progreso, recarga y «App actualizada.» con la huella nueva. La marca se consumió y la barra se fue a los 5 s. Con la build 3 se repitió el ciclo y se capturó el progreso al 85 %. En dev, con sesión, el CTA y el body siguen a `--bv-update-bar`.
+
+**Deuda:**
+- Probar la actualización en un celular con la app instalada (standalone) 👤: `REL-2`.
+
+---
+
+## 2026-12-14 · `FE-16` — Aviso para instalar la app al entrar
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador). Falta probarlo en celulares reales 👤.
+
+Al entrar con sesión, si la app se puede instalar y no se silenció, se abre «Instalá la app». Con prompt nativo ofrece «Ahora no» e «Instalar». En iPhone/iPad muestra los pasos de APA-A8. Cualquier cierre lo silencia 7 días, y sale como mucho una vez por carga de la app.
+
+**Decisiones:**
+- **La sesión es la carga de la página, en memoria.** Salir y volver a entrar sin recargar no lo reabre. El flag cubre el caso en que el almacenamiento falla y el silencio no se guarda.
+- **Un instante inválido o en el futuro no silencia.** 007 tech dice «inválido → no silenciado». Un valor futuro (reloj que volvió atrás) también cuenta como inválido: si no, apagaría el aviso hasta que el reloj lo alcance. Solo se acepta un entero en texto: decimales o espacios cuentan como inválidos.
+- **«Instalar» silencia antes de abrir el diálogo nativo.** Así, si el usuario lo descarta ahí, el aviso no vuelve en 7 días; el botón del header (APA-A7) sigue para cuando quiera.
+- **Descartar el aviso no gasta el prompt.** El botón del header sigue sirviendo. Si el prompt desaparece con el aviso abierto (se instaló por otro lado), el aviso se cierra sin silenciar.
+- **En iPhone el aviso no lleva botón «Instalar»:** los pasos y «Ahora no». Los pasos pasaron a `IosInstallSteps`, compartido con la ayuda del header, para que el texto literal viva en un solo lugar.
+
+**Desvíos:** la tabla de preferencias de 007 tech suma `bv-install-dismissed`.
+
+**Tests:** 30 nuevos. En lib, la tabla de 4 estados y el silencio (6 días sí, 7 justos no, 8 no, inválido, futuro, decimales). En componente: prompt que llega tarde, «Instalar», «Ahora no», Cerrar y Escape, foco inicial, iOS, instalada, sin instalación, silencio, una vez por sesión, y prompt que se va con el aviso abierto. El tracer se vio fallar contra un stub. El resto de los tests de componente se escribió con la implementación ya hecha: su valor lo prueban las mutaciones, 19 detectadas. Una sobrevivía al principio: cambiar el regex por `Number.isNaN`. La cerraron los casos de decimales y espacios. Verificado en navegador a 360 claro y 320 oscuro con un `beforeinstallprompt` sintético: abre, «Instalar» llama al prompt y oculta el botón del header, y al recargar queda silenciado.
+
+**Deuda:**
+- Prueba en Android (prompt real) e iOS (pasos) en celulares 👤: `REL-2`.
+
+---
+
+## 2026-12-14 · `FE-15` — Gráfico de progreso en el detalle
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+Con 2 marcas o más, el historial muestra un gráfico de línea valor contra fecha en tiempo real. Tocar o mover ← / → elige un punto y muestra su valor, fecha y comentario. Es SVG propio con la geometría en el dominio; sin librerías.
+
+**Decisiones:**
+- **Accesibilidad: `figure` con el resumen y `slider` para elegir punto.** El plan decía `role="group"` con `tabIndex`, que Biome rechaza con razón: no es un patrón interactivo. Un `slider` (posición 1..n, `aria-valuetext` con valor y fecha) es lo que hacen las flechas, y el resumen de GRA-A8 va en un `figure` porque un `img` o un slider esconden lo que contienen. Se enmendó la decisión 5 del plan 008.
+- **Marcas según la skill `dataviz`.** Línea de 2 px con uniones redondas, puntos de 8 px con anillo de la superficie, guías hairline sólidas, una serie sin leyenda. El acento solo en el punto elegido, más una guía vertical. Los rótulos llevan un halo del color de la superficie para leerse si cruzan la línea.
+- **El margen Y es `max(10 % del rango, mínimo / 2)`**, tal como dice 008 tech. Con 80–100 kg manda el mínimo (2,5 por lado), no el 10 %.
+- **El mouse elige punto al pasar por encima** (`pointermove` sin botón). Es la capa de hover de `dataviz`; en táctil solo cuenta mientras el dedo está apoyado.
+
+**Desvíos:** `design-system/01-paginas.md` suma el gráfico al ítem 7 del detalle.
+
+**Tests:** 31 nuevos (13 de dominio, 15 de componente, 3 de detalle). El componente se escribió antes de correr su primer test: el rojo inicial fue por import faltante, no por comportamiento, y lo suplieron las mutaciones. 26 mutaciones detectadas; dos sobrevivían (pasarse del borde con →, y la conversión del toque a la escala del SVG) y sumaron su caso. Pasarse del borde rompía el handler sin cambiar nada visible: se detecta escuchando `error` en `window`, porque React lo reporta ahí y no al test. E2E 9/9.
+
+**Verificación en navegador:** 360 px claro y 320 px oscuro con 4 marcas: eje X proporcional, rótulos sin cortes, toque y flechas, anillo de foco, sin scroll horizontal. El scroll vertical con el dedo encima del gráfico (`touch-action: pan-y`) no se pudo probar con toque real en el panel: queda para el teléfono (`REL-2`).
+
+**Deuda:**
+- Probar en un teléfono que arrastrar en vertical sobre el gráfico hace scroll (`REL-2`).
+
+---
+
+## 2026-12-14 · `FE-14` — Estimación de RM en el detalle
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+Card «Estimación de RM» debajo de la calculadora (o del aviso sin RM) y antes del historial, en los ejercicios comunes. «Guardar como RM» abre el formulario de registro de siempre con RM, fecha de hoy y comentario precargados.
+
+**Decisiones:**
+- **El panel cerrado se oculta con `hidden`, no se desmonta.** Cerrar y volver a abrir conserva lo tipeado.
+- **`.bv-estimate__panel[hidden] { display: none }`.** En el navegador, `.bv-stack` (display: flex) le ganaba al atributo y la sección no se cerraba. jsdom no carga el CSS, así que los tests no lo veían. Lo encontró la verificación en navegador y quedó una guarda en `styles.test.ts`. Se descartó un `[hidden] { display: none !important }` global porque Biome prohíbe `!important`.
+- **Chevron: `chevron-right` girado 90° al abrir.** El set no tiene `chevron-down` y no se sumó un ícono al design system por esto. Con movimiento reducido, sin transición.
+- **«RM vigente» es el registro más nuevo con kg.** Pasar de no tenerlo a tenerlo cierra la sección; perderlo no la cierra ni la reabre.
+- **«Guardar como RM» con el formulario ya abierto lo vuelve a armar** con los valores nuevos (`key` del formulario).
+- **El resultado va en `title-lg` mono, sin cortes de línea.** En `title-xl`, «1.320,35 kg» partía en dos a 320 px.
+
+**Desvíos:** `design-system/01-paginas.md` suma la card al detalle (ítem 6), como decidió `DEC-5`.
+
+**Tests:** 20 nuevos (12 de componente, 8 de detalle) más una guarda de CSS, todos vistos fallar primero. EST-A1, A4 y A7 salen de los pendientes (quedan 9). 18 mutaciones detectadas: cuatro sobrevivían al principio y cada una sumó su caso (perder el RM con la sección abierta, el error de repeticiones antes de salir del campo, el aviso de > 1000 sin datos, y «Guardar como RM» con el formulario ya abierto).
+
+**Verificación en navegador:** 360 px claro y 320 px oscuro, contra emuladores. Estimación en vivo, error al salir del campo, aviso de > 1000 con el botón deshabilitado, formulario precargado, guardado con la sección cerrada después, y estado cerrado entre la calculadora y el historial. La sesión del navegador venía de una corrida anterior del emulador (token vencido), así que el guardado quedó «sin sincronizar»: sirvió de prueba sin conexión (EST-A7), pero la sincronización en sí la cubren los tests de emulador.
+
+---
+
+## 2026-12-14 · `DOM-11` — Estimación de RM en el dominio
+
+**Autor:** Claude Opus 5.5 (implementación y tests) · **Estado:** completado en la rama `chore/fundaciones`.
+
+Brzycki puro con validación de los dos campos, estado listo para la UI (resultado, errores y si se puede guardar) y el comentario de "Guardar como RM".
+
+**Decisiones:**
+- **`estimateRm` valida y tira `AppError` VALIDATION.** Así "nunca divide por ≤ 0" no depende de quien llama. El denominador se arma en diezmilésimos enteros para que 1 rep dé exactamente el peso.
+- **Repeticiones: solo dígitos.** `5.0` y `2,5` dan error aunque valgan un entero: la spec pide entero estricto.
+- **Peso > 1000 usa el mismo texto que ≤ 0** ("Ingresá un número mayor a 0"), como fija EST-A3. No se reusa `rmKgSchema` porque ese dice "Valor fuera de rango".
+- **Vacío no es error.** Solo da `result: null`; el error aparece con un valor inválido (la UI decide mostrarlo al salir del campo).
+
+**Desvíos:** 010 tech nombraba `formatKg`, que no existe; se usa `formatNumber` (es-AR, hasta 2 decimales) y se corrigió el tech.
+
+**Tests:** 13 de dominio, vistos fallar primero en cada ciclo. Citan EST-A2, A3, A5 y A6, que salieron de los pendientes de trazabilidad (quedan 12). 18 mutaciones detectadas; dos sobrevivían al principio (`Math.floor` y una regex laxa) y se agregaron 100 × 2 = 102,86 y `5.0` inválido.
+
+**Deuda:**
+- EST-A2, A3 y A5 ya no figuran como pendientes, pero su parte de UI (placeholders, error al salir del campo, "—", formulario precargado) la cubren los tests de componente de `FE-14`.
+
+---
+
+## 2026-12-14 · `SEC-2` — Revisión de seguridad del catálogo
+
+**Autor:** Claude Opus 5.5 (coordinación) y un subagente revisor nuevo · **Estado:** completado en la rama `chore/fundaciones`.
+
+Revisión de seguridad de todo lo del catálogo (`DATA-8` a `FE-13`, `8f26d82^..HEAD`). Sin hallazgos altos ni medios. No hubo que cambiar código.
+
+**Qué se revisó:**
+- **`admins/{uid}`:** solo `get` del propio; `list` y toda escritura negadas. Nadie se hace admin desde el cliente ni enumera admins; ser admin no da acceso a `users/{otro}`.
+- **`catalog/{id}`:** lee solo quien tiene sesión; crea y edita solo el admin; `exactly(...)` con los límites de `limits.ts`, `request.time` en las fechas, `deleted: false` al crear y sin `delete` (reglas separadas, no `allow write`).
+- **`users/{uid}/exercises`:** todo atado a `signedInAs(uid)`; el vínculo exige `exists()` del ítem; vínculo → propio sí, propio → vínculo no; un `set` sobre uno existente cuenta como update y no saltea la validación.
+- **Cliente:** sin `dangerouslySetInnerHTML`, `innerHTML` ni `eval`; ninguna URL armada con datos del catálogo; `isAdmin` y `roleKnown` solo deciden qué se muestra.
+- **Aikido** (`aikido_scan_paths`): 0 hallazgos SAST y de secretos en 18 archivos (reglas, adaptadores, sesión, pantallas y dominio del catálogo).
+
+**Decisiones:**
+- **Se acepta crear un vínculo a un ítem ya borrado por el profe.** `exists()` no mira `deleted`; solo afecta los datos del propio atleta (aparece como huérfano) y no expone nada que no sea legible. Chequear `deleted` costaría un `get()` en vez de `exists()` sin ganar seguridad.
+
+**Deuda:**
+- El análisis IaC de Aikido no corrió: falta el binario de Checkov en la instalación local del MCP. Las reglas de Firestore no son IaC que Checkov analice, así que no cambia el resultado; reinstalar si se quiere el análisis completo.
+
+---
+
+## 2026-12-14 · `FE-13` — Las pantallas del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `fb6817c`.
+
+El profe crea ejercicios en el catálogo, los renombra, cambia modo y observación, y los borra para todos desde el detalle o desde editar. Sus marcas las registra como cualquier atleta.
+
+**Decisiones:**
+- **«Nuevo ejercicio» del profe es otra pantalla dentro de la misma ruta**, con campos compartidos (nombre, gimnástico, observación) extraídos; elegirla es `isAdmin`. El repositorio recorta y valida, como en el alta propia.
+- **Editar del profe reusa las cards con el guardado inyectado**: nombre y metadatos van a `catalog.update`; la card de metadatos se titula «Observación» porque no tiene «Genera dolor». No muestra el historial: sus marcas se manejan desde el detalle, como las de cualquier atleta en uno del catálogo (`FE-12`).
+- **La zona de peligro y la confirmación del profe usan el mismo texto de CAT-A5**; el título suma «para todos».
+- **Un huérfano del profe se trata como el de cualquiera**: aviso, Conservar/Eliminar y sin editar. Ya no está en el catálogo, así que no hay nada que editar para todos.
+- **La sesión suma `roleKnown`.** En el navegador, el profe que entraba directo a `/exercises/:id/edit` rebotaba al detalle: el rol llegaba después que el ejercicio y la página decidía con el `false` provisorio. Ahora `/edit` de uno del catálogo muestra el esqueleto hasta saber el rol. Un rol que falla cuenta como sabido (atleta), así que sin señal no queda esperando. Se descartó que `isAdmin` fuera `boolean | null`: cambiaba todas las pantallas que solo quieren el `false` provisorio.
+
+**Tests:** alta del profe (variante, guardado en el catálogo, sin señal, error de nombre) y CAT-A1 (el atleta no la ve); editar del profe (nombre, metadatos sin dolor, sin historial, borrar para todos, entrada directa por URL esperando el rol, huérfano propio → detalle); detalle del profe (editar y borrar para todos, marcas propias, huérfano); sesión (`roleKnown` falso hasta saber, verdadero aunque falle). Se vieron fallar todos antes de implementar. Mutaciones: 14 detectadas; dejar de chequear `roleKnown` al corregir la sesión es equivalente (`isAdmin` provisorio nunca es `true` sin rol sabido).
+
+**Verificación:** profe y atleta en dos orígenes contra emuladores: alta de Muscle-up gimnástico con observación, el atleta lo ve; renombrar desde `/edit` entrando por URL llega en vivo al atleta; borrar desde la zona de peligro lo saca de las dos listas; el atleta en `/exercises/new` ve el alta propia y en `/edit` de uno del catálogo termina en el detalle. 320 y 360 px, claro y oscuro.
+
+**Deuda:**
+- `/exercises/new` no espera el rol: el profe que recarga justo ahí ve un instante el alta de atleta y cambia al llegar el rol (si tipeó algo, se pierde). No se bloquea porque sin señal el rol puede tardar y el atleta no tiene que esperar. En el navegador pasó una vez con una recarga inmediata después del login. Revisar en `SEC-2`/`TEST-3` si molesta.
+
+---
+
+## 2026-12-14 · `FE-12` — El atleta usa los ejercicios del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `1b49b55`.
+
+La Home y el detalle muestran los ejercicios del catálogo como propios del atleta, salvo que no se editan ni se eliminan. Uno sin marcas invita a registrar el RM; uno que el profe borró avisa y deja conservarlo o eliminarlo.
+
+**Decisiones:**
+- **Las marcas de un ejercicio del catálogo se editan y borran desde el historial del detalle.** CAT-A9 pide editarlas como en la spec 004, pero eso vive en `/edit`, que CAT-A11 manda al detalle. Cada fila del historial de uno del catálogo suma lápiz y tacho al costado (sin anidar botones), con los textos de REG-A11..A13 y sin el bloqueo del único registro (CAT-A10). Los propios quedan como estaban. Se descartó abrir `/edit` solo con el historial: contradice CAT-A11 y el plan no agrega rutas. Anotado en `009 spec` (CAT-A9) y en `design-system/01-paginas.md`.
+- **El redirect de `/edit` aplica a cualquier cuenta por ahora.** El plan 009 lo pide «sin `isAdmin`»; las pantallas del profe llegan en `FE-13`, que abre la condición.
+- **La lógica de editar y borrar registros sale a `useEntryEditor`**, compartida por «Editar ejercicio» y el detalle; `protectLast` decide si rige REG-A14.
+- **Tras borrar la última marca de uno del catálogo, el foco va a «Registrar RM»**: el historial desaparece y su encabezado ya no existe.
+- **Sin marcas, el botón dice «Registrar RM»** («Registrar marca») como pide CAT-A8; con marcas vuelve a «Registrar nuevo RM».
+- **El aviso del huérfano va en una card con «Conservar» (secundario) y «Eliminar» (danger)** mitad y mitad; la confirmación de «Eliminar» reusa la de EJE-A18 con el texto de CAT-A16.
+
+**Tests:** fila (huérfano, catálogo sin marcas), Home (CAT-A7 con buscador, A13, A14 con el cambio en vivo), detalle (CAT-A8 común y gimnástico, A9 primera marca y edición en el lugar, A10 con foco, A11, base elegible en filas con acciones, A14, A15, A16 y cancelar) y editar (CAT-A11 para catálogo y huérfano). Se vieron fallar los 10 del detalle, el de la fila y los 2 del redirect. Mutaciones: 11, todas detectadas.
+
+**Verificación:** profe y atleta en dos orígenes contra emuladores; el profe precargó los 11 al entrar; renombrar, observación y borrado (hechos por REST como dueño, hasta `FE-13`) llegaron en vivo al atleta; Thruster sin marcas desapareció; Snatch con marcas quedó huérfano, «Conservar» lo hizo propio; Clean huérfano se eliminó y volvió a la Home. 320 y 360 px, claro y oscuro, sin errores de consola.
+
+**Deuda:**
+- La sección de estimación abierta que CAT-A8 menciona para el detalle sin marcas es de la spec 010 (`DOM-11`/`FE-14`).
+- Borrar la última marca de un huérfano lo saca de la lista; el detalle abierto muestra «No encontramos ese ejercicio» en vez de volver a la Home. Caso raro; queda para `TEST-3` si molesta.
+
+---
+
+## 2026-12-14 · `DATA-11` — Cuenta nueva sin ejercicios; el profe precarga el catálogo
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `3a5a5d6`.
+
+Una cuenta nueva crea solo su perfil y ve el catálogo. La sesión sabe si la cuenta es del profe y, la primera vez que entra, carga los 11 ejercicios base en el catálogo (CAT-A2).
+
+**Decisiones:**
+- **`ensureSeeded(uid, alias, today)` conserva la firma** que fija `009 tech` §2, aunque `today` ya no se usa: cambiarla tocaba cuatro specs sin ganar nada. Queda como `_today`.
+- **`defaultSeed` y `DEFAULT_RM_KG` se borran.** El catálogo se precarga desde `DEFAULT_EXERCISES` (sin marcas); el plan decía que `defaultSeed` «alimentaba» al catálogo, pero sus registros de 20 kg ya no tienen destino.
+- **El rol se pregunta una vez por login y se guarda por uid** (en un ref de la sesión); al salir se olvida. Así un refresh no repite la consulta ni la precarga, y el profe que entró sin señal la completa en el próximo login (`009 tasks` edge 1).
+- **Si `isAdmin` llega tarde, la sesión entra con `false` y se corrige al llegar**, igual que el alias provisorio. No espera al rol para entrar: con señal mala, el profe usa la app como atleta un momento.
+
+**Tests:** contrato: EJE-A1 v2 (perfil sin ejercicios; una cuenta nueva ve el catálogo), EJE-A2 v2 (un solo perfil con dos llamadas en paralelo), `deleteAllData` con propios, vínculos y registros (el catálogo queda). Integración de la cuenta reescrita sin la precarga de 11. Sesión: 8 casos (atleta, profe con CAT-A2 contra el fake, una sola precarga por login, rol lento, precarga que falla, rol que rechaza, cambio de cuenta, profe sin señal que reloguea). Se vieron fallar los 4 del contrato y los 7 de la sesión. Mutaciones de la sesión: 6 detectadas; no olvidar el rol al salir sobrevivió al principio y sumó el caso del relogin.
+
+**Deuda:**
+- Con DATA-11 un profe que entra carga el catálogo y todos lo ven en la Home, pero el detalle de un ejercicio del catálogo sin marcas todavía no está preparado (`FE-12`). No llega a producción hasta `REL-2`.
+
+---
+
+## 2026-12-14 · `DATA-10` — La lista del atleta suma el catálogo del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `1d80910`.
+
+`ExercisesRepository` ya devuelve los ejercicios del catálogo junto con los propios, con `source` y `orphaned`, y sabe registrar marcas en uno del catálogo (creando el vínculo), borrar la última, conservar un huérfano y negarse a renombrar o editar uno del profe. La UI todavía no lo aprovecha (`FE-12`).
+
+**Decisiones:**
+- **La fusión es una función pura de dominio, `mergeExercises`.** La usan el adaptador y el fake: las reglas de huérfanos (CAT-A13, A14) quedan en un solo lugar y se prueban sin emulador.
+- **Las lecturas previas a escribir son consultas por `documentId()`, no `getDoc`.** Para saber si un id es propio o del catálogo hay que leer el vínculo, que puede no existir; sin señal `getDoc` rechaza un documento que nunca estuvo en la caché, y la consulta responde vacía desde la caché. Una mutación lo confirmó: con `getDoc`, registrar sin red en uno del catálogo falla.
+- **`keepOrphan` solo sobre un huérfano de verdad** (vínculo existente y ítem borrado); si no, `ERROR`. Convertir uno del catálogo vigente dejaría dos filas con el mismo id.
+- **`toExerciseListItem` del adaptador desaparece:** la lista la arma `mergeExercises`.
+
+**Desvíos:**
+- **`rename`/`updateMeta` ahora leen antes de escribir** (para decidir `CATALOG_READ_ONLY`). Siguen andando sin señal por la consulta a la caché. Efecto: renombrar un id inexistente rechaza con `ERROR` antes de escribir en vez de fallar en `synced`; el test de `SYNC_FAILED` pasa a escribir en la cuenta de otro.
+
+**Tests:** 13 casos nuevos en el contrato compartido (fusión, cambio del profe, detalle sin marcas, registrar/editar/borrar, borrar el único, gimnástico, borrado sin y con marcas, huérfano que pierde su última marca, `keepOrphan` y su rechazo, `CATALOG_READ_ONLY`, `remove` sin tocar el catálogo) + 5 de `mergeExercises` + `toCatalogDetail`; integración: primer registro sin red (CAT-A9), Conservar sin red y lista abierta que ve el cambio del profe (CAT-A12). Se vieron fallar 11 contra el adaptador viejo. Mutaciones: 3 en dominio, 5 en el fake y 6 en el adaptador, todas detectadas; la de no borrar el vínculo sin marcas sobrevivió al principio y agregó el caso del huérfano.
+
+**Infra de tests:**
+- **Los tests de reglas vacían el emulador al terminar.** Sembraban `catalog/back-sq` en el mismo proyecto demo y, según el orden de archivos, ese ítem aparecía en la lista de los tests de integración (fallos intermitentes a los 4 s).
+- **`clearFirestore` (helper compartido `tests/integration/emulatorAdmin.ts`) cierra el cliente antes de vaciar.** En el orden inverso, el borrado le llegaba con los streams abiertos y el SDK fallaba con `INTERNAL ASSERTION c050`, colgando el resto del archivo. `waitForPendingWrites` antes de cerrar lo empeoraba (c050 siempre).
+- **`nextEmission` dice cuántas emisiones vio y cuál fue la última** cuando vence: así se encontró la fuga del catálogo.
+
+**Deuda:**
+- La precarga concurrente del catálogo entre **dos dispositivos** se prueba solo con dos llamadas del mismo cliente; un test con dos instancias de Firebase queda para `TEST-3`.
+
+---
+
+## 2026-12-13 · `DATA-9` — Repositorio del catálogo y rol de admin
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `c94618b`.
+
+Existe el puerto del catálogo del profe con su adaptador Firebase y su fake, y la sesión puede preguntar si la cuenta es admin. Todavía nadie lo usa desde la UI (`FE-12`, `FE-13`).
+
+**Decisiones:**
+- **Nombres del puerto cortos: `watch`, `create`, `update`, `remove`, `ensureSeeded`.** El plan decía `watchCatalog`, `softDelete`, `ensureCatalogSeeded`; dentro de `CatalogRepository` el prefijo sobra y `remove` sigue la convención de `ExercisesRepository`. El borrado es lógico igual (`deleted: true`).
+- **`watch` devuelve también los borrados.** Lo dice la tech 009 y hace falta para resolver huérfanos; filtrar es trabajo de `DATA-10`, que fusiona catálogo y vínculos.
+- **Ids de la precarga = `slugify(nombre)`** (`back-sq`…). Son estables y permiten que la precarga sea idempotente mirando un solo documento marcador.
+- **`isAdmin` lee `admins/{uid}` con `getDoc` y devuelve `false` ante cualquier error.** Offline, Firestore responde desde la caché si ya lo leyó; si no, `false`: el peor caso es que el profe no vea la pantalla de catálogo sin red, nunca que un atleta la vea.
+- **`written` y `mapped` salen a `src/data/firebase/writes.ts`.** Los usan los dos repositorios; duplicarlos era invitar a que diverjan.
+
+**Desvíos:**
+- **La precarga concurrente no reintenta: falla y se resuelve releyendo.** La tech decía que la segunda transacción «reintenta y ve el documento». En el emulador, la que pierde escribe sobre documentos que ya existen, la regla lo evalúa como `update` (con `createdAt` distinto) y lo niega con `permission-denied`, que el SDK no reintenta. El adaptador, ante error, relee el marcador y devuelve `existing` si está. Tech 009 actualizada.
+
+**Tests:** contrato compartido `runCatalogContract` (precarga 11 con ids slug, idempotente, concurrente → `created` + `existing`, alta ordenada, alta inválida → `VALIDATION` sin escribir, `update` parcial, borrado lógico, `isAdmin`) contra fake y emulador; en el emulador además atleta no admin, escritura de atleta rechazada (`SYNC_FAILED`, CAT-A17) y alta del admin offline con `value` inmediato y `synced` al volver. Se vio fallar primero la precarga concurrente (`permission-denied`). Mutaciones: 4 en el fake y 2 en el adaptador detectadas; sacar el chequeo del marcador **dentro** de la transacción sobrevive y es equivalente (la segunda precarga cae al camino de error y devuelve `existing` igual), se deja porque evita una escritura rechazada.
+
+**Deuda:**
+- Ningún test cita CAT-A2 todavía: la precarga del catálogo al entrar el admin se engancha en `DATA-11`/`FE-13`.
+
+---
+
+## 2026-12-13 · `DATA-8` — Reglas del catálogo del profe
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `8f26d82`.
+
+Las Security Rules ya conocen al admin (`admins/{uid}`), el catálogo (`catalog/{id}`) y los dos tipos de ejercicio del atleta: propio (`source: 'own'`) y vínculo al catálogo (`source: 'catalog'`, mismo id, solo `current` y fechas). El perfil nuevo lleva `schemaVersion: 2`.
+
+**Decisiones:**
+- **El adaptador cambia ya, no en DATA-10.** Con R4' y R3', lo que escribía la app (sin `source`, `schemaVersion: 1`) quedaba rechazado y los tests de integración se rompían. Para mantener el gate, alta y precarga escriben ahora `source: 'own'` y `schemaVersion: 2`. La precarga sigue en la cuenta del atleta hasta `DATA-11`.
+- **`exists()` solo en dos lugares:** la creación de un vínculo y las escrituras del catálogo (`isAdmin()`). Las lecturas de la Home no pagan lecturas extra.
+- **`update` permite vínculo → propio (Conservar) y niega propio → vínculo.** El destino propio se valida con la forma completa del propio, así que «Conservar» tiene que mandar nombre, modo, observación y dolor en la misma escritura.
+- **Un solo `validName` para propios y catálogo.** Sigue con 60 literal, porque las reglas no importan `limits.ts`. Los tests sí importan `LIMITS`, así que si un número cambia de un solo lado, el gate falla.
+- **Sin campo de autor en el catálogo.** Hay un solo rol con escritura (009 tech §4).
+
+**Desvíos:** el plan nombraba `src/domain/limits.ts` y `models.ts`, pero no hizo falta tocarlos: los límites del catálogo son los mismos del ejercicio, y los modelos nuevos llegan con los puertos (`DATA-9`).
+
+**Tests:** 40 de reglas nuevos o actualizados (1074 en verde). 28 fallaron primero contra las reglas viejas. Se probaron 6 mutaciones y todas se detectaron: sacar `exists()` del vínculo, permitir `delete` en el catálogo, `isAdmin()` siempre verdadero, permitir propio → vínculo, permitir alta con `deleted: true` y dejar `admins` legible para cualquiera. El test de integración de la precarga ahora verifica `schemaVersion: 2` y `source: 'own'`.
+
+**Deuda:**
+- Los datos de producción de la v1 no tienen `source` y no pasarían R4' al modificarse. Se resuelve con el borrado de `REL-2`, que es del autor.
+
+---
+
+## 2026-12-13 · `FE-11` — Buscar y ordenar en la Home
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+La Home tiene un buscador que filtra al tipear y un botón «Ordenar: {criterio}». El botón abre «Ordenar por» con Nombre, Carga y Última actualización, y la elección se recuerda.
+
+**Decisiones:**
+- **El menú es el `Modal` del design system, no un popover de menú.** La guía de menús (modern-web-guidance `menu`) pide `focusgroup` y `commandfor`, que todavía no tienen soporte amplio y exigen fallbacks de teclado. El `<dialog>` ya está probado, cierra con Escape y con un toque afuera, devuelve el foco y en el teléfono abre como hoja inferior, al alcance del pulgar. Cumple EJE-A24 sin código nuevo de foco.
+- **Las opciones reusan `.bv-hrow`.** La elegida tiene borde de acento y fondo `accent-soft`, igual que el historial y los % (UI-6). Son botones con `aria-pressed`, no radios: con radios las flechas cambiarían el orden y cerrarían la hoja al navegar.
+- **El estado sin coincidencias reusa `.bv-empty`**, sin ícono.
+- **El botón dentro del campo se llama «Borrar búsqueda».** «Limpiar búsqueda» queda para el estado vacío, como dice la spec, así un lector de pantalla no oye dos controles con el mismo nombre.
+- **Sin ícono de lupa.** No está en el set del design system, y sumarlo sería un cambio del canónico. La X nativa de `type="search"` se oculta para que no aparezca junto a la propia.
+- **Sin buscador cuando no hay ejercicios.** Ahí manda el estado vacío de EJE-A7.
+- **Fila con wrap, igual que UI-5.** El campo no baja de 7,5rem y el botón no crece. A 320 px, «Ordenar: Nombre» entra junto al campo (126 + 154 px). «Ordenar: Última actualización» baja a otra línea con su ancho propio.
+
+**Corrección de paso:** la tabla de preferencias de 007 tech §1 todavía decía `bv-round` = `exact | 1.25 | 2.5 | 5`, algo que DOM-9 tendría que haber actualizado. Ahora dice `exact | approx` y suma `bv-sort`.
+
+**Tests:** 11 de componente nuevos (1034 en verde). Los 10 de búsqueda y orden fallaron primero porque no había campo ni botón. El de «sin ejercicios no hay buscador» es una guarda. Escape y la devolución del foco son del `<dialog>` nativo, que jsdom simula a medias: se probaron con `pressEscape` en el test y con el teclado real en el navegador. También se verificó a 320 y 360 px, en claro y oscuro: botón de borrar de 44×44, opciones de 49 px de alto, sin scroll horizontal.
+
+---
+
+## 2026-12-13 · `DOM-10` — Buscar y ordenar la lista, en el dominio
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Funciones puras para la Home: buscar por parte del nombre y ordenar por nombre, carga o última actualización. La preferencia de orden se lee con fallback a nombre. La UI llega en `FE-11`.
+
+**Decisiones:**
+- **Se ordena por la marca que muestra la fila.** Un gimnástico se ordena por reps aunque tenga kg de antes, y uno común por kg. Es la misma regla de `ExerciseRow`: el orden coincide con lo que se ve. La spec no cubría el caso de un ejercicio que cambió de modo (el modo solo cambia la vista).
+- **La ñ cuenta como n en la búsqueda.** `normalize('NFD')` quita la virgulilla, así que «nandu» encuentra «Ñandú». Se acepta: es lo que se espera de «sin acentos», y en nombres de ejercicios no genera ambigüedad.
+- **Los tests de dominio no citan EJE-A23/A24.** Siguen pendientes de `FE-11` en `PENDING_CRITERIA`, y el gate de trazabilidad rechaza un pendiente que ya se cita. Se cierran con los tests de componente, que son los que prueban el criterio entero (campo, menú, preferencia recordada).
+
+**Tests:** 18 nuevos (1023 en verde). Todos fallaron primero porque las funciones no existían. Se probaron 5 mutaciones y todas se detectaron: sacar el grupo kg/reps, invertir la fecha, mandar los «sin marca» adelante, no partir del orden por nombre e ignorar el modo gimnástico. La primera mutación sobrevivía con los datos iniciales: se agregó un ejercicio de 15 kg contra uno de 20 reps para detectarla.
+
+---
+
+## 2026-12-13 · `FE-10` — Sin imágenes de técnica
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El detalle ya no muestra «Ver técnica del ejercicio». Se fueron el modal, el mapa de nombres a imágenes y las diez WebP.
+
+**Decisiones:**
+- **EJE-A21 queda tachado en la spec, no borrado.** El número no se reusa. La línea ya no tiene el formato `**EJE-An**`, así que el gate de trazabilidad no la cuenta.
+- **`webp` sale del precache.** No quedó ninguna imagen de ese tipo. Si vuelve alguna, hay que volver a sumarla al patrón (006 tech §4).
+- **El ícono `image` y `Modal` se quedan.** `image` es parte del set del design system, y `Icons.test` compara el set contra los SVG de referencia. `Modal` lo siguen usando la confirmación, la cuenta y la instalación.
+- **Las WebP del design system (`design-system/assets/Exercises/`) no se tocan.** Son material del canónico, no del bundle. En `01-paginas.md` el modal de técnica quedó marcado como retirado.
+
+**Números:** el precache baja de 26 a 16 entradas y de 1315,18 a 1252,76 KiB (−62,4 KiB). El JS principal baja de 1147,53 a 1145,96 kB.
+
+**Tests:** 1005 en verde. Antes eran 1031: se fueron los del mapa de imágenes y los del modal de técnica. Hay uno nuevo: un ejercicio que tenía imagen en la v1 (Back SQ) ya no ofrece botón ni imagen. Falló primero, cuando el botón todavía estaba. El test del precache también cambió: ahora el patrón va sin `webp`. Se revisó en el navegador: en el detalle solo quedan Editar y Eliminar.
+
+---
+
+## 2026-12-13 · `UI-7` — Dial de 200 px
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El disco de carga pasa de 240 a 200 px. Así entra más grilla de porcentajes en la primera pantalla.
+
+**Decisiones:**
+- **Cambia un token, no la geometría.** Solo cambia `--size-dial`. El SVG sigue con `viewBox` de 240, así que radios y arco escalan solos. Las letras del centro no cambian de tamaño: la cifra sigue en 48 px.
+- **El skeleton queda igual.** El del detalle muestra título y card de base, no el dial, así que no había nada que achicar. El plan lo nombraba de más.
+
+**Cambio del design system:** `tokens.css` (`--size-dial: 200px`), README y api de `LoadDial`, y api de tokens. Además, 005 tech §4 dice ahora «mostrado a 200 px». Se corrió `pnpm sync:ds`.
+
+**Tests:** 1031 en verde (+1). El test del token falló primero, con 240 px, y pasó con 200 px. La verificación de legibilidad fue en el navegador a 320 px con el peor texto posible: «200 % de 999,75 kg», «1999,5» y «exacto: 1999,25 kg» entran enteros dentro del disco, en claro y oscuro.
+
+---
+
+## 2026-12-13 · `UI-6` — Botones de porcentaje sin marca de nivel
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Las celdas de porcentaje ya no llevan la línea de color de abajo. La celda elegida se ve como el registro elegido del historial: borde de acento y fondo `accent-soft`.
+
+**Decisiones:**
+- **El nivel queda solo en el dial y en `LoadScale`.** La línea de abajo usaba la escala `load-*` junto a la celda con relleno de acento, y se mezclaban. Sin la línea, la celda tampoco necesita `position: relative` ni `overflow: hidden`.
+- **El texto de la celda activa no cambia de color.** Antes el relleno de acento obligaba a pasar el texto a `on-accent`. Ahora queda en `ink` y los kg en `ink-muted`, igual que en `.bv-hrow`.
+- **El contraste se prueba contra los tokens canónicos.** El test lee `design-system/tokens.css` y mezcla el fondo del tema con el acento al alfa de `accent-soft`, para los 5 acentos y los 2 temas. Así, si alguien sube el alfa, el test falla.
+
+**Desvíos:** `design-system/api/components/PercentGrid.md` dice «@generated, no editar», pero se editó a mano para que coincida con el README. Lo genera el tipo Design System al guardar, fuera del repo. Cuando se vuelva a guardar desde ahí, va a salir del README, que ya está actualizado.
+
+**Cambio del design system:** `bundle.css`, el README y el preview de `PercentGrid`. También se marcaron como retiradas (v2) las menciones a la marca de nivel en `01-paginas.md` y `03-carga.md`. Después se corrió `pnpm sync:ds`.
+
+**Tests:** 1030 en verde (+11). Fallaron primero, por la razón correcta: «sin marca de nivel» (la marca existía) y «regla del bundle» (el relleno era de acento). Los 10 de contraste pasaron de entrada: son una guarda. Se verificó en el navegador a 320 y 360 px, en claro y oscuro. Las celdas miden 91×54 a 320 px y no hay scroll horizontal.
+
+---
+
+## 2026-12-13 · `UI-5` — Redondeo junto al porcentaje personalizado
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+El % personalizado y el redondeo comparten una fila cuando entran. Cuando no, el redondeo baja y ocupa todo el ancho.
+
+**Decisiones:**
+- **En celulares chicos no conviene la misma fila, y lo decide la medición.** Con «Exacto» y «Aproximado» literales, el selector mide unos 200 px. A 360 px entraba solo con un input de 83 px: el placeholder «Ej: 72,5» se pisaba con el «%» y el rótulo ocupaba dos líneas. Por eso el campo tiene un mínimo de 7,5rem. Medido: a 320, 360 y 390 px el selector baja; a 412 px (Pixel 7) y con la columna de 448 entran juntos.
+- **Alineados abajo cuando comparten fila.** «Porcentaje personalizado» ocupa dos líneas y el input quedaba más bajo que el selector. Con un error visible bajo el campo, el selector se alinea con el error: se acepta porque es un estado de paso.
+- **Sin test de componente.** Es solo layout y jsdom no mide anchos. La prueba fue la medición en el navegador a 320, 360, 390 y 412 px, en claro y oscuro.
+
+**Observación** (no es de esta tarea): si los emuladores se reinician con una sesión cacheada, la app sigue «con sesión» y Firestore queda offline con `auth/invalid-refresh-token`. Solo pasa en desarrollo. Habría que ver si en producción pasa algo parecido cuando se revoca un token (`SEC-2`).
+
+**Tests:** 1019 en verde, sin tests nuevos (ver arriba).
+
+---
+
+## 2026-12-13 · `DOM-9` — Redondeo Exacto / Aproximado
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit. Falta la verificación visual, que va con `UI-5`.
+
+El redondeo pasa a tener dos opciones: Exacto y Aproximado (al 0,5 kg más cercano). Aproximado es la opción por defecto. Una preferencia guardada por la v1 (1,25 / 2,5 / 5) se lee como Aproximado.
+
+**Decisiones:**
+- **Los rótulos del selector se cambiaron acá y no en `UI-5`.** Sin eso no compila. `UI-5` solo mueve el control junto al % personalizado. La etiqueta pasa de «Redondeo (kg)» a «Redondeo».
+- **Se borró la guarda `step != null` de `showExact`.** Una mutación que la sacaba sobrevivió porque era equivalente: en Exacto, el resultado y el exacto son el mismo número. Se actualizó `005 tech` §2.
+
+**Desvíos:** varios tests de la v1 daban por hecho el paso 2,5. Por ejemplo, 80 % de 80 kg daba 65 y ahora da 64; 80 % de 72,5 daba 57,5 y ahora da 58. Se corrigieron al comportamiento nuevo. La E2E del camino crítico pasa de esperar 17,5 a 17 kg: 85 % de 20 kg = 17, que ya es múltiplo de 0,5.
+
+**Tests:** 1019 en verde (+6). Las constantes y los tests de `Calculator` y `useRounding` fallaron primero. Los casos CAL-A9 no se vieron en rojo, porque los dejó en verde el mismo cambio de las constantes. Los cubren las mutaciones, todas detectadas: paso 1, paso 2,5, `floor` en vez de `round` y Exacto por defecto.
+
+**Deuda:** verificación en el navegador a 320 y 360 px → `UI-5`.
+
+---
+
+## 2026-12-13 · `DEC-5` — Specs y enmiendas de la v2
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+Se escribió todo el *qué* y el *cómo* de la Fase 6 antes de codear. Specs nuevas: 009 (catálogo del profe) y 010 (estimación de RM). La 008 (gráfico) sale del backlog con sus dos clarificaciones resueltas. Llevan `plan` y `tasks` la 008 y la 009. Se enmendaron 003, 005, 006 tech, 007, 000 tech y la constitución (v3, Art. IV.2).
+
+**Decisiones** (puntos que `DEC-4` dejó abiertos; si el autor no está de acuerdo, se cambian en la spec antes de la tarea que los implementa):
+- **Estimación: peso > 0 y ≤ 1000, repeticiones 1–20.** Más allá de ~10–12 la fórmula de Brzycki pierde precisión y diverge en 37. «Guardar como RM» precarga el comentario «Estimado con {peso} kg × {reps} reps», editable. Si el estimado pasa de 1000 kg, el botón se deshabilita.
+- **En un ejercicio del catálogo se puede borrar el único registro** (CAT-A10). El ejercicio sigue existiendo por el catálogo, así que REG-A14 no tiene sentido ahí. Borrar el último registro borra también el vínculo.
+- **El aviso de instalación se silencia 7 días** con «Ahora no» y sale como mucho una vez por sesión (APA-A12). El botón «Instalar app» del header queda.
+- **Orden «por carga»:** primero los de kg, de mayor a menor; después los gimnásticos por reps; al final los que no tienen marca. «Última actualización» toma la fecha de la marca vigente y no el `updatedAt` del documento, porque renombrar no es progresar.
+- **Ids del catálogo base deterministas** (`slugify`), así su precarga es idempotente sin un documento marcador.
+- **`Repositories.catalog` es uno solo para toda la app, y `SessionUser` suma `isAdmin`.** `isAdmin` solo decide qué se muestra: autorizan las reglas.
+- **Gráfico:** el área táctil es todo el trazado y se elige el punto más cercano, porque los círculos chicos no se aciertan con el pulgar. El acento solo marca el punto seleccionado.
+- **El design system no se tocó acá.** Lo cambian `UI-6` y `UI-7` junto con su CSS, para que el canónico nunca diga una cosa y el CSS otra.
+
+**Desvíos:**
+- **Trazabilidad con criterios pendientes.** El gate rechazaba cualquier criterio de una spec que no tuviera test, así que las specs nuevas no se podían escribir antes del código. Se sumó `PENDING_CRITERIA` (criterio → tarea). Un pendiente vale solo mientras su tarea siga `[ ]` o `[~]` en este plan y ningún test lo cite. Así, cerrar la tarea sin escribir los tests rompe el gate, y escribirlos obliga a sacar el pendiente. `docs/TRAZABILIDAD.md` los muestra como «pendiente: ID».
+- **Criterios enmendados con tests viejos.** EJE-A1, A2, A21, CAL-A3, A5, A9 y APA-A11 ya cambiaron de texto, pero sus tests siguen probando la v1 hasta `DATA-11`, `FE-10`, `UI-6`, `DOM-9`, `UI-5` y `FE-17`. Cada criterio lo marca con «implementa `ID`».
+
+**Tests:** 1013 en verde (+3). `openTasks` y los prefijos `GRA`, `CAT` y `EST` se vieron fallar primero. Dos mutaciones del control de pendientes, las dos detectadas: un pendiente con la tarea cerrada (`DEC-4`) y un pendiente que un test ya cita (`CAL-A1`).
+
+**Deuda:**
+- Que el autor confirme las decisiones de arriba antes de `DOM-10`, `DOM-11`, `FE-12` y `FE-16`.
+- `README` y CSS de `PercentGrid` y `LoadDial` → `UI-6` y `UI-7`.
+
+---
+
+## 2026-12-13 · `DEC-4` — Decisiones de la v2 (catálogo del profe y mejoras de uso)
+
+**Autor:** Claude Opus 5.5 con el autor · **Estado:** hecho. Plan en `ACTION_PLAN.md`, Fase 6.
+
+El autor pidió: admin que carga ejercicios para todos, quitar imágenes, redondeo Exacto/Aproximado, avisos de instalación y de versión (reutilizando bv-bahia-archers-league), dial de 200 px, gráfico de progreso, buscador y orden en la Home, botones de % sin marca de nivel y seleccionados como el historial, y una estimación de RM.
+
+**Decisiones (con el autor):**
+- **Datos de producción: se borran y se empieza limpio.** Los 11 precargados de cada usuario (con 20 kg) chocan con el catálogo; la app recién se lanzó y migrar no compensa.
+- **El admin crea siempre en el catálogo.** No tiene ejercicios privados.
+- **Estimación de RM con «Guardar como RM»**, que abre el formulario precargado.
+- **Gráfico con eje X en tiempo real**; al tocar un punto, valor, fecha y comentario. Resuelve las dos clarificaciones de la spec 008.
+
+**Decisiones (propuestas por Claude, a confirmar en `DEC-5`):**
+- **Admin por documento `admins/{uid}`**, creado a mano en la consola. Custom claims pedirían Admin SDK y una credencial de servicio en la máquina (Art. IV.6); el `exists()` cuesta una lectura solo en las escrituras del catálogo.
+- **Borrado lógico en el catálogo** (`deleted: true`): con borrado físico, el usuario que tiene datos no tendría de dónde sacar el nombre para «Conservar».
+- **El vínculo usuario ↔ ejercicio del catálogo usa el mismo id**, así registrar sin red no necesita leer nada antes.
+- **«Aproximado» = 0,5 kg más cercano.** Es la única regla que da los tres ejemplos del autor (19,2 → 19; 21,5 → 21,5; 15,8 → 16).
+- **El aviso de versión es la barra inferior de la referencia, no un modal.** Allá se eligió así para no interrumpir a mitad de un recorrido; acá vale lo mismo entre series.
+
+**Desvíos que vienen (se formalizan en `DEC-5`):**
+- **APA-A11** («una versión nueva se aplica sola») deja de valer: `registerType` pasa de `autoUpdate` a `prompt`.
+- **Constitución Art. IV.2:** el catálogo no tiene dueño por usuario; lo escribe solo el admin y lo lee cualquier cuenta autenticada. Requiere enmienda v3.
+- **Design system:** `PercentGrid` pierde la marca de nivel `.bv-pct__tick` y cambia el seleccionado; `LoadDial` pasa de 240 a 200 px.
+- **EJE-A21** (imágenes de técnica) se retira.
+
+---
+
 ## 2026-12-13 · `REL-1` — Verificación de producción (parte automática)
 
-**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares y la URI de OAuth 👤.
+**Autor:** Claude Opus 5.5 · **Estado:** en curso. Faltan las pruebas en celulares 👤. Fix desplegado en el PR #4 (run 49155735647): Lighthouse 100 · 77 · 100 y el iframe de Auth carga desde `web.app`.
 
 Producción revisada con curl, Lighthouse (chrome-devtools) y una carga con throttling. Resultados y checklist en `specs/000-fundaciones/rel-1.md`.
 

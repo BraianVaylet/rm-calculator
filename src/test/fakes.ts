@@ -1,7 +1,7 @@
 import { createPendingTracker } from '../data/pendingTracker';
 import type { AuthService, AuthUser, RegisterWithEmailInput } from '../data/ports';
 import type { Repositories } from '../data/RepositoriesContext';
-import { trackWrites } from '../data/trackWrites';
+import { trackCatalogWrites, trackWrites } from '../data/trackWrites';
 import { MemoryBackend } from './memoryRepositories';
 
 export function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
@@ -93,6 +93,7 @@ export function fakeRepositories(auth: AuthService = new FakeAuthService(null)) 
     auth,
     account: backend.account,
     exercises: (uid) => trackWrites(backend.exercisesFor(uid), pending),
+    catalog: trackCatalogWrites(backend.catalog, pending),
     pending,
   };
   return { repositories, backend };

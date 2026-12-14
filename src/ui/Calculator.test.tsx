@@ -11,13 +11,14 @@ const pressed = () => screen.queryAllByRole('button', { pressed: true });
 describe('Calculator', () => {
   beforeEach(() => localStorage.clear());
 
-  it('vive en una sección «Carga calculada» y arranca en 80 % con redondeo 2,5 (CAL-A3, A5)', () => {
+  it('vive en una sección «Carga calculada» y arranca en 80 % y Aproximado (CAL-A3, A5)', () => {
     render(<Calculator rmKg={100} />);
     expect(screen.getByRole('region', { name: 'Carga calculada' })).toBeInTheDocument();
     expect(pressed()).toHaveLength(1);
     expect(pressed()[0]).toHaveTextContent('80 %');
     expect(dial()).toHaveAccessibleName('80 % de 100 kg: 80 kg, carga nivel 3');
-    expect(screen.getByRole('radio', { name: '2,5' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Aproximado' })).toBeChecked();
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
   });
 
   it('85 % de 100 kg = 85 y el nivel con su palabra (CAL-A7, A9)', async () => {
@@ -29,12 +30,12 @@ describe('Calculator', () => {
     expect(screen.getByText('Nivel 5 · carga máxima')).toBeInTheDocument();
   });
 
-  it('80 % de 72,5 → 57,5 con «exacto: 58 kg»; en Exacto desaparece (CAL-A6, A9)', async () => {
-    render(<Calculator rmKg={72.5} />);
-    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 57,5 kg, carga nivel 3');
-    expect(screen.getByText('exacto: 58 kg')).toBeInTheDocument();
+  it('80 % de 24 → 19 con «exacto: 19,2 kg»; en Exacto desaparece (CAL-A6, A9)', async () => {
+    render(<Calculator rmKg={24} />);
+    expect(dial()).toHaveAccessibleName('80 % de 24 kg: 19 kg, carga nivel 3');
+    expect(screen.getByText('exacto: 19,2 kg')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Exacto' }));
-    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 58 kg, carga nivel 3');
+    expect(dial()).toHaveAccessibleName('80 % de 24 kg: 19,2 kg, carga nivel 3');
     expect(screen.queryByText(/exacto:/)).not.toBeInTheDocument();
   });
 
@@ -73,18 +74,18 @@ describe('Calculator', () => {
   });
 
   it('el redondeo elegido se recuerda al volver a montar (CAL-A5)', async () => {
-    const first = render(<Calculator rmKg={72.5} />);
-    await userEvent.click(screen.getByRole('radio', { name: '5' }));
-    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 60 kg, carga nivel 3');
+    const first = render(<Calculator rmKg={24} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Exacto' }));
+    expect(dial()).toHaveAccessibleName('80 % de 24 kg: 19,2 kg, carga nivel 3');
     first.unmount();
-    render(<Calculator rmKg={72.5} />);
-    expect(screen.getByRole('radio', { name: '5' })).toBeChecked();
-    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 60 kg, carga nivel 3');
+    render(<Calculator rmKg={24} />);
+    expect(screen.getByRole('radio', { name: 'Exacto' })).toBeChecked();
+    expect(dial()).toHaveAccessibleName('80 % de 24 kg: 19,2 kg, carga nivel 3');
   });
 
   it('un RM nuevo recalcula al instante (CAL-A8)', () => {
     const { rerender } = render(<Calculator rmKg={100} />);
     rerender(<Calculator rmKg={120} />);
-    expect(dial()).toHaveAccessibleName('80 % de 120 kg: 95 kg, carga nivel 3');
+    expect(dial()).toHaveAccessibleName('80 % de 120 kg: 96 kg, carga nivel 3');
   });
 });

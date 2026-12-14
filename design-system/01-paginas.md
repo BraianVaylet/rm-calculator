@@ -89,11 +89,12 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 5. Si hay observación: fila con `message-square` en `line` + `surface`. Si genera dolor: `Alert` con `zap`.
 6. **Sólo si no es gimnástico:**
    - `LoadDial` centrado con el resultado, el porcentaje activo y el RM de referencia; debajo, el chip de nivel («Nivel 3 · carga media»).
-   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno y su tick de nivel.
+   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno (sin tick de nivel desde la v2, `UI-6`).
    - `Card` con `Field` «Porcentaje personalizado» (1 a 200, sufijo `%`) y `Segmented` «Redondeo (kg)» con Exacto / 1,25 / 2,5 / 5.
-7. Sección **Historial**: `title-md` + hint «Tocá uno para usarlo de base», y la lista de `HistoryRow`; el seleccionado con borde `accent` y fondo `accent-soft`, el más nuevo con `Badge` «Vigente».
+   - `Card` **Estimación de RM** (spec 010, `FE-14`): el `title-md` es un botón de 44 px con `chevron-right` que gira 90° al abrir (`aria-expanded`). Abierta sin RM vigente, cerrada con RM. Adentro, `Field` «Peso levantado (kg)» y «Repeticiones», la fila «RM estimado» con la cifra en `title-lg` `font-mono` («—» sin datos) y `Button` `secondary` a ancho completo «Guardar como RM». Sin RM la card va debajo del aviso «Todavía no registraste tu RM…».
+7. Sección **Historial**: `title-md` + hint «Tocá uno para usarlo de base»; con 2 marcas o más, el **gráfico de progreso** (spec 008, `FE-15`): línea de 2 px en `ink-muted`, puntos de 8 px en `ink` con anillo `surface`, el elegido en `accent` con guía vertical en `line-control`, guías de mínimo y máximo y eje en hairline `line`, rótulos `font-mono` en `ink-muted` y, debajo, valor, fecha y comentario del punto elegido. Después, la lista de `HistoryRow`; el seleccionado con borde `accent` y fondo `accent-soft`, el más nuevo con `Badge` «Vigente». En un ejercicio del catálogo cada `HistoryRow` lleva al costado los `IconButton` editar y borrar (`data-tone="danger"`), porque no tiene pantalla de edición (`FE-12`).
 8. `Button` `secondary` a ancho completo «Registrar nuevo RM» que se despliega en una `Card` con los campos del registro y las acciones Cancelar / Guardar.
-9. `Modal` de técnica (imagen del grupo de assets **Exercises**) y `Modal` de confirmación de borrado.
+9. ~~`Modal` de técnica~~ (retirado en la v2, `FE-10`) y `Modal` de confirmación de borrado.
 
 **Cambia:** el disco deja de interpolar un HSL calculado en JS y pasa a los cinco niveles discretos de la escala (`load-1`…`load-5`), con el nivel escrito al lado; el número del centro va en `ink`, no en el color de la carga; los chips de % ganan el tick de nivel y pierden el relleno naranja de reposo; la grilla y todas las cifras pasan a `font-mono` tabular.
 

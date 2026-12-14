@@ -316,12 +316,193 @@ _(En curso. Hecho: `/security-review` de toda la rama sin hallazgos altos ni med
 **DoD:** sin hallazgos altos abiertos · resultado en la bitácora.
 
 ### `[~] REL-1` · Primer deploy a producción
-_(En curso. Deploy desde CI hecho; `/__/auth/*`, cabeceras y caché verificados en producción. Lighthouse móvil: accesibilidad 100, buenas prácticas 73, SEO 82. Lighthouse encontró la CSP bloqueando el iframe de Auth: `authDomain` corregido a `web.app`. También meta description, `robots.txt` y presupuesto del bundle (360 kB gzip). Falta 👤: URI de redirección OAuth, login y app instalada en Android e iOS, `audit-website` (CLI `squirrel`). Ver `specs/000-fundaciones/rel-1.md` y BITACORA.md.)_
+_(En curso. Deploy desde CI hecho; `/__/auth/*`, cabeceras y caché verificados en producción. Lighthouse móvil tras el fix: accesibilidad 100, buenas prácticas 77, SEO 100. Lighthouse encontró la CSP bloqueando el iframe de Auth: `authDomain` corregido a `web.app` y desplegado. También meta description, `robots.txt` y presupuesto del bundle (360 kB gzip). Falta 👤: login y app instalada en Android e iOS, `audit-website` (CLI `squirrel`), Lighthouse con sesión. Ver `specs/000-fundaciones/rel-1.md` y BITACORA.md.)_
 **DoD:** `firebase deploy` desde CI · login real con Google en Android e iOS (instalada y en navegador) · `audit-website` y Lighthouse contra la URL pública · resultados en la bitácora.
+
+---
+
+# Fase 6 — v2: catálogo del profe y mejoras de uso · P1
+
+> Pedido del autor del 2026-12-13. Decisiones tomadas con él en `DEC-4` (ver bitácora). Ninguna tarea `DOM`/`DATA`/`FE` de esta fase arranca antes de `DEC-5`: las specs nuevas y enmendadas van primero (proceso SDD).
+
+## Mapa de dependencias
+
+```
+DEC-4 ─► DEC-5 ─┬─► DOM-9 ─► UI-5                          (redondeo)
+                ├─► UI-6 · UI-7 · FE-10                    (chicas, sueltas)
+                ├─► DOM-10 ─► FE-11                        (buscar y ordenar)
+                ├─► DOM-11 ─► FE-14 ;  FE-15               (detalle)
+                ├─► FE-16 ;  FE-17                         (avisos PWA)
+                └─► DATA-8 ─► DATA-9 ─► DATA-10 ─► DATA-11 ─► FE-12 ─► FE-13 ─► SEC-2 ─► REL-2 👤
+todo ─► TEST-3
+```
+
+Los bloques son independientes entre sí salvo el del catálogo, que es una cadena. `FE-12` toca `Home` y `ExerciseDetail` igual que `FE-11`, `FE-14` y `FE-15`: no correrlos en paralelo sobre los mismos archivos.
+
+## Bloque A — Decisiones y specs
+
+### `[x] DEC-4` · Decisiones de la v2
+_(Hecho. Registradas en la bitácora el 2026-12-13.)_ Resumen:
+- **Admin:** una sola cuenta marcada por el documento `admins/{uid}`, que crea el autor a mano en la consola (las reglas niegan escribirlo desde el cliente). Sin custom claims: pedirían Admin SDK y una credencial de servicio.
+- **Catálogo:** lo que crea el admin va **siempre** al catálogo compartido; el admin no tiene ejercicios privados. Los 11 precargados pasan a ser del catálogo, **sin RM inicial**.
+- **Borrado del admin:** lógico (`deleted: true`), nunca físico, para que quien tenga datos se entere y elija **Conservar** (pasa a ser ejercicio propio, con sus registros) o **Eliminar**.
+- **Datos de producción:** se borran una vez y se empieza limpio (la app recién se lanzó). Sin código de migración.
+- **Redondeo «Aproximado»:** al 0,5 kg más cercano (19,2 → 19 · 21,5 → 21,5 · 15,8 → 16; el empate sube: 19,25 → 19,5). Reemplaza 1,25 / 2,5 / 5.
+- **Estimación de RM:** muestra el valor y ofrece «Guardar como RM».
+- **Gráfico:** eje X en tiempo real; al tocar un punto, valor, fecha y comentario si tiene.
+- **Aviso de versión:** se reutiliza el de bv-bahia-archers-league tal cual: **barra inferior** con progreso, no modal (no roba el foco entre series). Enmienda APA-A11: la versión nueva ya no se aplica sola.
+
+### `[x] DEC-5` · Specs y enmiendas de la v2
+_(Hecho. Specs 008 (sale del backlog), 009 y 010 con `spec`/`tech`, y `plan`/`tasks` para 008 y 009; enmiendas en 000 tech, 003, 005, 006 tech, 007 y la constitución v3. 37 criterios nuevos quedan como pendientes con su tarea, y la trazabilidad (`PENDING_CRITERIA`) hace fallar el gate si la tarea se cierra sin tests. Gate 1013 tests, 2 mutaciones detectadas. Ver BITACORA.md.)_
+**Objetivo:** dejar escrito el *qué* y el *cómo* antes de codear, con textos literales de UI.
+**Archivos:**
+- `specs/009-catalogo/{spec,tech,plan,tasks}.md` (nueva): admin, catálogo, vínculo usuario ↔ ejercicio del catálogo, huérfanos (Conservar/Eliminar), reglas R6–R7, criterios `CAT-An`.
+- `specs/010-estimacion-rm/{spec,tech}.md` (nueva): fórmula `A / (1,0278 − 0,0278 · B)`, límites de A y B, visibilidad, «Guardar como RM», criterios `EST-An`.
+- `specs/008-grafico-progresion/` ← mover desde `specs/backlog/`, resolver los dos `[NEEDS CLARIFICATION]` con `DEC-4`, sumar `tech.md`, `plan.md`, `tasks.md`.
+- Enmiendas: **003** (precarga sale del usuario, §5 imágenes retiradas y EJE-A21 retirado, búsqueda y orden en la Home), **005** (redondeo Exacto/Aproximado, ubicación del selector, chips sin marca de nivel), **007** (APA-A11 → aviso con «Actualizar»; aviso de instalación al entrar), **constitución v3** (Art. IV.2: el catálogo lo escribe solo el admin y lo lee toda cuenta autenticada; los datos de cada usuario siguen siendo solo suyos).
+- El design system (`PercentGrid`, `LoadDial`) **no** se toca acá: lo cambian `UI-6` y `UI-7` junto con su CSS, para que el canónico nunca diga una cosa y el CSS otra.
+**Puntos a cerrar en la spec (propuesta entre paréntesis):** límites de la estimación (A 1–1000 kg, B 1–20 reps; la fórmula diverge en 37) · en un ejercicio del catálogo, ¿se puede borrar el único registro? (sí: el ejercicio sigue existiendo por el catálogo y vuelve a «Sin RM») · «Ahora no» del aviso de instalación (no vuelve a aparecer por 7 días) · orden «por carga» con gimnásticos (después de los de kg, por reps) y sin marca (al final).
+**DoD:** ningún `[NEEDS CLARIFICATION]` abierto · cada criterio nuevo con su nivel de test en `tech.md` · entrada en la bitácora.
+
+## Bloque B — Calculadora y detalle (cambios chicos)
+
+### `[x] DOM-9` · Redondeo Exacto / Aproximado
+_(Hecho. `ROUND_OPTIONS` = Exacto / Aproximado (paso 0,5), Aproximado por defecto; `bv-round` de la v1 pasa a Aproximado. La calculadora ya muestra las dos opciones (la ubicación es de UI-5). Casos del autor y empate 19,25 → 19,5 con test. Gate 1019 tests; 4 mutaciones detectadas y una equivalente que llevó a borrar una guarda muerta. Ver BITACORA.md.)_
+**Archivos:** `src/domain/calculator.ts` + test
+**Cómo:** `ROUND_OPTIONS = ['exact', 'approx']`, `approx` = paso 0,5. `parseRoundOption` mapea las preferencias viejas de `bv-round` (`'1.25'`, `'2.5'`, `'5'`) a `approx`; por defecto `approx`. `showExact` sigue igual (muestra el exacto cuando difiere).
+**DoD:** casos literales 19,2 → 19 · 21,5 → 21,5 · 15,8 → 16 · 19,25 → 19,5 · `56,25000000000001` → `56,25` en exacto · preferencias viejas migradas · CAL-A9 reescrito en la spec 005.
+
+### `[x] UI-5` · Selector de redondeo junto al % personalizado
+_(Hecho. Fila con `flex-wrap`: medido en el navegador, a 320, 360 y 390 px el selector baja y ocupa el ancho; a 412 px (Pixel 7) entra junto al campo, alineado abajo. El campo no baja de 7,5rem. Sin scroll horizontal; claro y oscuro. Gate 1019 tests. Ver BITACORA.md.)_
+**Archivos:** `src/ui/Calculator.tsx`, `src/styles/app.css`
+**Cómo:** `Segmented` de dos opciones («Exacto» · «Aproximado») en la misma fila que el campo de % personalizado, que se angosta. Si a 320 px no entra con 44 px de alto táctil, la fila hace `wrap` y el selector baja: decide la verificación, no el gusto.
+**DoD:** verificado a 320 y 360 px, claro y oscuro, sin desborde horizontal · tests de componente actualizados.
+
+### `[x] UI-6` · Botones de porcentaje: sin marca de nivel y seleccionado como el historial
+_(Hecho. Sin `.bv-pct__tick` en el design system, la copia y el componente; activo = borde `accent` + fondo `accent-soft`, texto `ink` y kg `ink-muted`. Test de contraste ≥ 4,5:1 en 5 acentos × 2 temas (10 casos) contra los tokens canónicos. Verificado a 320 y 360 px en claro y oscuro. Gate 1030 tests. Ver BITACORA.md.)_
+**Archivos:** `design-system/components/bundle.css`, `design-system/components/PercentGrid/README.md`, `src/ui/PercentGrid.tsx` (+ `pnpm sync:ds`)
+**Cómo:** se quita `.bv-pct__tick` (la línea de color de abajo se mezclaba con el acento; el nivel sigue en el dial y en `LoadScale`). Seleccionado igual que `.bv-hrow[aria-pressed="true"]`: `border-color: var(--accent)` y `background: var(--accent-soft)`, texto en `ink` y kg en `ink-muted` (nunca acento como texto).
+**DoD:** contraste ≥ 4,5:1 del texto sobre `accent-soft` en los 5 acentos × 2 temas (test con `DOM-8`) · entrada en la bitácora (cambio del design system).
+
+### `[x] UI-7` · Dial de 200 px
+_(Hecho. `--size-dial` 240 → 200 px en `design-system/tokens.css` y su copia; README, api y 005 tech §4 actualizados. El skeleton del detalle no tiene dial: sin cambio. Peor caso «200 % de 999,75 kg» / «1999,5» entra en el disco a 320 px, claro y oscuro. Gate 1031 tests. Ver BITACORA.md.)_
+**Archivos:** `design-system/components/bundle.css`, `design-system/components/LoadDial/README.md`, skeleton del detalle
+**DoD:** 240 → 200 px en el design system y la copia sincronizada · cifra central legible a 320 px · entrada en la bitácora.
+
+### `[x] FE-10` · Quitar las imágenes de técnica
+_(Hecho. Sin botón, modal, mapa `techniqueImageFor` ni `techniqueImages.ts`; las diez WebP de `src/assets/exercises/` borradas y `webp` fuera del precache. Precache 26 → 16 entradas, 1315,18 → 1252,76 KiB (−62,4 KiB). EJE-A21 retirado de la spec, del tech y de `docs/TRAZABILIDAD.md` (143 criterios). Gate 1005 tests. Ver BITACORA.md.)_
+**Archivos:** `src/ui/techniqueImages.ts` (+ test), `src/pages/ExerciseDetail.tsx`, assets de imágenes, `src/build/pwaOptions.ts` (`webp` del precache si ya no queda ninguno)
+**DoD:** sin modal ni botón de técnica · assets borrados y bundle/precache más chicos (anotar cuánto) · EJE-A21 retirado de la spec y de `docs/TRAZABILIDAD.md` · gate en verde.
+
+## Bloque C — Home: buscar y ordenar
+
+### `[x] DOM-10` · Filtro y orden de la lista
+_(Hecho. `filterByQuery`, `sortExercises`, `SORT_OPTIONS`/`DEFAULT_SORT`/`parseSortOption` en `src/domain/exercises.ts`. Carga y actualización usan la marca que muestra la fila (reps si es gimnástico, kg si no). 18 tests nuevos; 5 mutaciones detectadas. EJE-A23/A24 siguen pendientes de FE-11. Gate 1023 tests. Ver BITACORA.md.)_
+**Archivos:** `src/domain/exercises.ts` + test
+**Cómo:** `filterByQuery(items, q)` sin mayúsculas ni acentos, por subcadena del nombre. `sortExercises(items, 'name' | 'load' | 'updated')`: nombre con la colación `es` actual · carga = RM en kg descendente, después gimnásticos por reps, al final sin marca · actualización = fecha del registro vigente descendente, sin marca al final. Desempate siempre por nombre. Preferencia en `localStorage` (`bv-sort`), parseada con fallback a `name`.
+**DoD:** tablas de casos para cada orden y desempate · «sq» encuentra «Back SQ» y «Front SQ» · «tracción» encuentra «Traccion».
+
+### `[x] FE-11` · Buscador y botón de orden en la Home
+_(Hecho. Buscador `type="search"` con «Borrar búsqueda» de 44 px, estado sin coincidencias con «Limpiar búsqueda», botón «Ordenar: {criterio}» que abre el `Modal` «Ordenar por» (hoja inferior) con las tres opciones; `useSort` sobre `bv-sort`. EJE-A23..A25 con test y fuera de pendientes. Verificado a 320/360 px, claro y oscuro, Escape y foco devuelto en el navegador. Gate 1034 tests. Ver BITACORA.md.)_
+**Archivos:** `src/pages/Home.tsx`, `src/hooks/useSort.ts` (o generalizar `useRounding`)
+**Cómo:** `input type="search"` con label visible o `aria-label` «Buscar ejercicio», filtra al tipear; botón «Ordenar: Nombre» que abre un menú con las 3 opciones (skill `modern-web-guidance` para el patrón: popover o `Modal`). Estado vacío de búsqueda con texto de la spec 003. El orden se recuerda; la búsqueda no.
+**DoD:** criterios nuevos de la spec 003 con test · 44 px táctiles · verificado a 320/360 px en claro y oscuro.
+
+## Bloque D — Catálogo del profe (cadena)
+
+### `[x] DATA-8` · Modelo y Security Rules del catálogo ⭐
+_(Hecho. R6 `admins`, R7 `catalog`, R4' propio/vínculo con `exists()` solo al crear el vínculo, R3' `schemaVersion: 2`. Tests nuevos `admins`, `catalog` y vínculo en `exercises` (CAT-A17, A18). El adaptador ya escribe `source: 'own'` y `schemaVersion: 2` para que el gate siga verde. 6 mutaciones de reglas detectadas. Gate 1074 tests. Ver BITACORA.md.)_
+**Archivos:** `firestore.rules`, `tests/rules/*.test.ts`, `src/domain/limits.ts`, `src/domain/models.ts`
+**Modelo (detalle en 009 tech):**
+- `admins/{uid}`: solo `get` del propio uid; escritura negada siempre.
+- `catalog/{exerciseId}`: `{ name, gimnastico, observacion, deleted, createdAt, updatedAt }`. Lectura: cualquier cuenta autenticada. Alta y modificación: solo admin (`exists(admins/$(uid))`). `delete` negado (borrado lógico).
+- `users/{uid}/exercises/{id}` suma `source: 'own' | 'catalog'`. Los de `catalog` usan **el mismo id** que el catálogo y guardan solo `{ source, current, createdAt, updatedAt }`; los registros siguen en `entries`. Se permite pasar de `catalog` a `own` (Conservar).
+- `users/{uid}.schemaVersion` = 2.
+**DoD:** matriz admin / usuario / anónimo × get / list / create / update / delete en `admins` y `catalog` · un usuario no puede escribir el catálogo ni crearse admin · formas exactas de `own` y `catalog` (campo extra o mezclado → falla) · transición `catalog → own` permitida y la inversa negada · mutaciones de las reglas detectadas · constitución v3 ya enmendada (`DEC-5`).
+
+### `[x] DATA-9` · CatalogRepository y rol de admin
+_(Hecho. Puerto `CatalogRepository` (`watch`, `create`, `update`, `remove` lógico, `ensureSeeded`) y `AccountRepository.isAdmin`, con contrato compartido en verde contra fake y emulador (7 casos + 3 del adaptador: atleta no admin, escritura de atleta rechazada con `SYNC_FAILED`, alta del admin offline sin esperar al servidor). Doble precarga concurrente → 11. `CATALOG_READ_ONLY` en el catálogo de errores, `slugify` y esquemas del catálogo en dominio. 1102 tests; 7 mutaciones, 6 detectadas y 1 equivalente. Ver BITACORA.md.)_
+**Archivos:** `src/data/ports.ts`, `src/test/fakes.ts`, `src/data/firebase/catalogRepository.ts` + tests (contrato compartido contra fake y emulador)
+**Cómo:** `watchCatalog()` (excluye borrados, salvo que se pida para resolver huérfanos), `create`/`update`/`softDelete` solo para admin, `ensureCatalogSeeded()` en transacción e idempotente con los 11 de `DEFAULT_EXERCISES` sin RM (corre cuando entra el admin; es online por ser justo tras el login, como la precarga de hoy). `isAdmin` en la sesión desde `get(admins/{uid})`, con caché y `false` si falla.
+**DoD:** contrato compartido en verde contra fake y emulador · doble precarga concurrente → 11, no 22 · escrituras sin lectura (offline) salvo la precarga.
+
+### `[x] DATA-10` · ExercisesRepository sobre catálogo + propios
+_(Hecho. `watchList` y `watchDetail` fusionan catálogo + vínculos + propios con `mergeExercises` (dominio puro); `source` y `orphaned` en lista y detalle; `keepOrphan`; `CATALOG_READ_ONLY` en `rename`/`updateMeta`; en uno del catálogo se puede borrar el último registro y se va el vínculo. Contrato extendido con 13 casos en verde contra fake y emulador, más 3 de integración (offline CAT-A9, Conservar sin red, cambio del profe en la lista abierta CAT-A12). 1136 tests; 14 mutaciones detectadas (una sobrevivió primero y sumó el caso del huérfano que pierde su última marca). Ver BITACORA.md.)_
+**Archivos:** `src/data/firebase/exercisesRepository.ts`, `converters.ts`, `ports.ts`, fakes + contrato
+**Cómo:** `watchList` fusiona catálogo (no borrado) + vínculos del usuario + propios; `ExerciseListItem` suma `source` y `orphaned` (vínculo a un ejercicio del catálogo borrado). `watchDetail` arma nombre/modo/observación desde el catálogo y registros desde el usuario. El primer registro sobre un ejercicio del catálogo crea el vínculo en el mismo lote, sin lectura. `keepOrphan(id)` copia nombre, modo y observación al documento del usuario y lo pasa a `own`. `rename`/`updateMeta` sobre `catalog` → `AppError` nuevo del catálogo de `000 tech §5`.
+**DoD:** contrato extendido en verde contra fake y emulador · offline: registrar sobre un ejercicio del catálogo sin red funciona y sincroniza · editar el nombre en el catálogo se ve en otra sesión de usuario.
+
+### `[x] DATA-11` · Precarga del usuario sin ejercicios
+_(Hecho. `ensureSeeded` crea solo el perfil v2; `defaultSeed` y el RM inicial de 20 kg desaparecen. La sesión suma `isAdmin` (una consulta por login, `false` mientras no llega o sin señal, se corrige al llegar) y, si es el profe, precarga el catálogo (CAT-A2). `deleteAllData` ya borraba los vínculos: ahora hay un test que lo prueba. 1146 tests; 6 mutaciones de la sesión detectadas (una sobrevivió primero y sumó el caso del profe que entra sin señal). Ver BITACORA.md.)_
+**Archivos:** `src/data/firebase/accountRepository.ts`, `src/domain/exercises.ts` + tests
+**Cómo:** `ensureSeeded` crea solo el perfil (`schemaVersion: 2`); `defaultSeed` pasa a alimentar `ensureCatalogSeeded`. `deleteAllData` borra también los vínculos (ya están bajo `users/{uid}`).
+**DoD:** EJE-A1/A2 reescritos en la spec 003 y en sus tests · usuario nuevo ve el catálogo y ningún ejercicio propio.
+
+### `[x] FE-12` · Ejercicios del catálogo para el usuario
+_(Hecho. Home con catálogo y propios, «Eliminado por el profe» en la fila, detalle sin marcas, badge «Del profe», aviso del huérfano con Conservar/Eliminar, marcas del catálogo editables desde el historial del detalle y `/edit` → detalle. 21 tests nuevos, 1167 en total; 11 mutaciones detectadas. Verificado con profe y atleta contra emuladores a 320/360 px, claro y oscuro. Ver BITACORA.md.)_
+**Archivos:** `src/pages/{Home,ExerciseDetail,EditExercise}.tsx`, `src/ui/ExerciseRow.tsx`
+**Cómo:** la Home muestra catálogo + propios juntos, con búsqueda y orden. En un ejercicio del catálogo no hay «Editar ejercicio» ni «Eliminar ejercicio»: solo registrar, editar y borrar registros propios. Huérfano: aviso en la fila y en el detalle con **Conservar** y **Eliminar** (este con `ConfirmDialog`), textos literales de la spec 009.
+**DoD:** criterios `CAT-An` de usuario con test · verificado con dos sesiones contra emuladores (admin edita → el usuario ve el cambio; admin borra → el que no tenía datos deja de verlo, el que tenía ve el aviso) · 320/360 px, claro y oscuro.
+
+### `[x] FE-13` · Pantallas del admin
+_(Hecho. «Nuevo ejercicio» del profe crea en el catálogo; editar sin «Genera dolor» y borrar para todos desde el detalle o desde editar; el profe registra sus marcas como cualquiera. La sesión suma `roleKnown` para que `/edit` no rebote al profe que entra por URL. 16 tests nuevos, 1183 en total; 14 mutaciones detectadas y 1 equivalente. Verificado con profe y atleta contra emuladores a 320/360 px, claro y oscuro. Ver BITACORA.md.)_
+**Archivos:** `src/pages/{NewExercise,EditExercise}.tsx`, guardas/sesión (`isAdmin`)
+**Cómo:** con `isAdmin`, «Nuevo ejercicio» crea en el catálogo (nombre, modo, observación; sin RM obligatorio). Editar y borrar ejercicios del catálogo; el borrado explica en la confirmación que quien tenga datos podrá conservarlos. El admin registra sus propias marcas como cualquier usuario.
+**DoD:** criterios `CAT-An` de admin con test · un usuario común que entra a la URL de edición de un ejercicio del catálogo ve el detalle, no el formulario · verificado contra emuladores.
+
+### `[x] SEC-2` · Revisión de seguridad del catálogo
+_(Hecho. `/security-review` de `8f26d82^..HEAD` con un revisor nuevo: sin hallazgos altos ni medios; `isAdmin` solo decide qué se muestra. Aikido: 0 hallazgos SAST y de secretos en 18 archivos; IaC no corrió (falta Checkov local). Sin cambios de código. Ver BITACORA.md.)_
+**Cómo:** `/security-review` de la rama · `aikido:scan` · revisar con un revisor nuevo que ningún camino de la UI dependa de `isAdmin` para autorizar (solo para mostrar).
+**DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
+
+### `[ ] REL-2` 👤 · Puesta en producción del catálogo
+**Orden (importa):** 1) 👤 borrar los datos de producción de `users/*` (irreversible; confirmar con el autor el momento) · 2) deploy de reglas + app desde CI · 3) 👤 crear `admins/{uid-del-profe}` en la consola · 4) el profe entra y se precarga el catálogo · 5) verificar con una cuenta común.
+**DoD:** reglas publicadas = repo (MCP `firebase`) · catálogo con 11 ejercicios · una cuenta común no puede escribirlo (probado) · bitácora.
+
+## Bloque E — Detalle: estimación y gráfico
+
+### `[x] DOM-11` · Estimación de RM
+_(Hecho. `estimateRm`, `estimateState` y `estimateComment` en `src/domain/estimate.ts`, `LIMITS.estimateReps` y `estimateInputSchema` con los textos de EST-A3; 13 tests de dominio, 1196 en el gate, 18 mutaciones detectadas. Ver BITACORA.md.)_
+**Archivos:** `src/domain/estimate.ts`, `src/domain/limits.ts` + tests
+**Cómo:** `estimateRm(kg, reps) = kg / (1.0278 − 0.0278 · reps)`, límites de `DEC-5`, redondeo de presentación a 2 decimales y formato es-AR. Esquema Zod para los dos campos.
+**DoD:** 1 rep → el mismo peso · 100 kg × 5 → 112,51 (100 / 0,8888) · fuera de límites → error con el texto de la spec · nunca divide por ≤ 0.
+
+### `[x] FE-14` · Sección «Estimación de RM» en el detalle
+_(Hecho. `RmEstimate` en el detalle de los comunes, abierta sin RM y cerrada con RM; «Guardar como RM» rearma el formulario de registro precargado. 20 tests nuevos (12 de componente, 8 de detalle) más una guarda de CSS, 1217 en el gate, 18 mutaciones detectadas. 320/360 px, claro y oscuro. Ver BITACORA.md.)_
+**Archivos:** `src/ui/RmEstimate.tsx` + test, `src/pages/ExerciseDetail.tsx`
+**Cómo:** campos «Peso levantado (kg)» y «Repeticiones», resultado en vivo. **Abierta** si el ejercicio no tiene RM; **cerrada** (botón con `aria-expanded`) si ya tiene, y se abre o cierra al tocarla. «Guardar como RM» abre el formulario de registro con el valor estimado y la fecha de hoy. No aparece en gimnásticos.
+**DoD:** criterios `EST-An` con test · al guardar el primer RM la sección pasa a cerrada · 320/360 px, claro y oscuro.
+
+### `[x] FE-15` · Gráfico de progreso del RM (spec 008)
+_(Hecho. `src/domain/chart.ts` (puntos, días, layout, punto más cercano, resumen) y `ProgressChart` en el historial del detalle. 31 tests nuevos (13 de dominio, 15 de componente, 3 de detalle), 1248 en el gate, 26 mutaciones detectadas, E2E en verde. GRA-A1–A8 con test. 320/360 px, claro y oscuro. Ver BITACORA.md.)_
+_(Reemplaza a `BK-1`.)_
+**Archivos:** `src/ui/ProgressChart.tsx` + test, `src/domain/chart.ts` (escalas puras) + test, `src/pages/ExerciseDetail.tsx`
+**Cómo:** SVG propio, sin librerías (GRA-A6). Eje X proporcional a los días; Y en kg (reps en gimnásticos) con rango mínimo para no colapsar. Tocar un punto muestra valor, fecha y comentario. Solo con ≥ 2 registros. Skill `dataviz` antes de escribirlo.
+**DoD:** GRA-A1–A6 con test · escalas probadas en el dominio (misma fecha, valores iguales, rango largo) · operable con el pulgar · claro y oscuro.
+
+## Bloque F — Avisos de la PWA
+
+### `[x] FE-16` · Aviso para instalar la app al entrar
+_(Hecho. `installState` e `isInstallSnoozed` en `src/lib/pwaInstall.ts`, `InstallPrompt` en el layout con sesión y los pasos de iOS compartidos con el botón del header. 30 tests nuevos (14 de lib, 16 de componente), 1278 en el gate, 19 mutaciones detectadas. APA-A12 con test; trazabilidad sin pendientes. 320/360 px, claro y oscuro, con un `beforeinstallprompt` sintético. Falta la prueba en Android e iOS reales 👤 (`REL-2`). Ver BITACORA.md.)_
+**Archivos:** `src/lib/pwaInstall.ts`, `src/ui/InstallPrompt.tsx` + test, `src/app/AppLayout.tsx`
+**Cómo:** reutiliza la lógica de bv-bahia-archers-league (`estadoDeInstalacion`: instalada > prompt nativo > pasos de iOS > nada) sobre el `pwaInstall.ts` que ya existe. Al entrar con sesión se abre un `Modal` si no está instalada y hay algo que ofrecer; «Ahora no» lo silencia por el plazo de `DEC-5`. Nunca en standalone ni en navegadores sin instalación. El botón «Instalar app» de hoy se mantiene.
+**DoD:** tabla de estados con test · no aparece dos veces en la misma sesión · verificado en Android (prompt) e iOS (pasos) 👤.
+
+### `[x] FE-17` · Aviso de versión nueva con progreso
+_(Hecho. `registerType: 'prompt'` con `injectRegister: false`; `updateProgress.ts` (progreso simulado, huella, marca), `UpdateNotice` (barra por fases) y `UpdateRegistration` (máquina de estados sobre `useRegisterSW`, con el doble en `vitest.config.ts`), montado en `App` fuera del router. `workbox-window` 7.4.1 declarada (plan 007). 29 tests nuevos, 1307 en el gate, 27 de 28 mutaciones detectadas (la otra es equivalente), E2E 10/10 más el nuevo de iPhone. Verificado con `vite preview`: tres builds seguidos, oferta, progreso, recarga y «App actualizada.». Ver BITACORA.md.)_
+**Archivos:** `src/build/pwaOptions.ts`, `src/ui/UpdateNotice.tsx`, `src/app/updateRegistration.tsx`, `src/lib/updateProgress.ts` + tests, doble de `virtual:pwa-register/react` en `vitest.config.ts`
+**Cómo:** `registerType: 'prompt'`, sin `skipWaiting`/`clientsClaim` automáticos. Port de `AvisoDeVersion` + `registroDeVersion` + `progresoDeActualizacion` de bv-bahia-archers-league: fases oferta → instalando (2,5 s ease-out) → listo → recarga → «App actualizada» (5 s), con «fallo» a los 8 s y «Reintentar»; huella por el `src` del script de entrada. «Ahora no» primero y con el mismo peso. Barra inferior `role="status"` que no tapa el CTA de la Home (offset o z-index decidido en la spec).
+**DoD:** APA-A11 enmendado con test · máquina de estados y `progresoSimulado` con test · verificado con `vite preview`: dos builds seguidos muestran el aviso, actualizan y confirman.
+
+## Cierre
+
+### `[x] TEST-3` · E2E y trazabilidad de la v2
+_(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: buscar y ordenar (`home.spec.ts`), estimación → «Guardar como RM» (`estimate.spec.ts`), aviso de instalación en iPhone (`install.spec.ts`, `a2f3db2`) y huérfano → Conservar (`orphan.spec.ts`, proyecto `catalog-changes`, después de los dos dispositivos). E2E: 17 pasan y 1 se saltea, en verde dos veces seguidas en Pixel 7 e iPhone; trazabilidad con 143 criterios y 0 pendientes; gate 1307. Ver BITACORA.md.)_
+**Cómo:** el camino crítico pasa a: el admin precarga el catálogo → usuario nuevo ve 11 sin RM → registra → 85 % en ≤ 3 toques. Sumar buscar/ordenar, estimación → «Guardar como RM», y huérfano → Conservar. `pnpm trace` con los criterios nuevos (`CAT`, `EST`, `GRA`).
+**DoD:** `pnpm test:e2e` en verde en Pixel 7 e iPhone · `docs/TRAZABILIDAD.md` sin huérfanos.
 
 ---
 
 # Backlog · P2
 
-### `[ ] BK-1` · Gráfico de progresión (spec 008)
-**Bloqueada:** tiene 2 clarificaciones pendientes en `specs/backlog/008-grafico-progresion/spec.md`. No planificar hasta resolverlas.
+_(`BK-1` pasó a `FE-15`.)_

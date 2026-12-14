@@ -2,9 +2,9 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-107 criterios, 6 con una parte manual.
+143 criterios, 6 con una parte manual, 0 pendientes de implementar.
 
-**Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales se declaran en `src/build/traceability.manual.ts`.
+**Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
 ## Spec 000 — Fundaciones: shell, navegación y producto
 
@@ -64,7 +64,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 
 | Criterio | Tests | Manual |
 | --- | --- | --- |
-| EJE-A1 | `src/domain/exercises.test.ts`<br>`src/pages/Home.test.tsx`<br>`tests/integration/accountRepository.test.ts` |  |
+| EJE-A1 | `src/app/router.test.tsx`<br>`tests/integration/accountRepository.test.ts` |  |
 | EJE-A2 | `tests/integration/accountRepository.test.ts` |  |
 | EJE-A3 | `src/pages/Home.test.tsx` |  |
 | EJE-A4 | `src/domain/exercises.test.ts`<br>`src/pages/Home.test.tsx` |  |
@@ -84,7 +84,9 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A18 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A19 | `src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A20 | `src/hooks/useExercise.test.tsx`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
-| EJE-A21 | `src/domain/exercises.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/techniqueImages.test.ts` |  |
+| EJE-A23 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx` |  |
+| EJE-A24 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx` |  |
+| EJE-A25 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx` |  |
 | EJE-A22 | `tests/rules/exercises.test.ts` |  |
 
 ## Spec 004 — Registros: historial de marcas y marca vigente
@@ -104,7 +106,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | REG-A11 | `src/pages/EditExercise.test.tsx` |  |
 | REG-A12 | `src/domain/entries.test.ts`<br>`src/pages/EditExercise.test.tsx` |  |
 | REG-A13 | `src/pages/EditExercise.test.tsx` |  |
-| REG-A14 | `src/domain/entries.test.ts`<br>`src/pages/EditExercise.test.tsx` |  |
+| REG-A14 | `src/domain/entries.test.ts`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | REG-A15 | `src/pages/EditExercise.test.tsx` |  |
 | REG-A16 | `tests/rules/entries.test.ts` |  |
 
@@ -114,7 +116,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | --- | --- | --- |
 | CAL-A1 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAL-A2 | `src/pages/ExerciseDetail.test.tsx` |  |
-| CAL-A3 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx` |  |
+| CAL-A3 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx`<br>`src/ui/PercentGrid.test.tsx` |  |
 | CAL-A4 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx` |  |
 | CAL-A5 | `src/domain/calculator.test.ts`<br>`src/hooks/useRounding.test.tsx`<br>`src/ui/Calculator.test.tsx` |  |
 | CAL-A6 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/Calculator.test.tsx` |  |
@@ -148,7 +150,56 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | APA-A5 | `src/ui/HeaderControls.test.tsx` |  |
 | APA-A6 | `src/app/theme.test.tsx`<br>`src/ui/HeaderControls.test.tsx` |  |
 | APA-A7 | `src/ui/InstallButton.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
-| APA-A8 | `src/ui/InstallButton.test.tsx` |  |
+| APA-A8 | `e2e/install.spec.ts`<br>`src/ui/InstallButton.test.tsx`<br>`src/ui/InstallPrompt.test.tsx` |  |
 | APA-A9 | `src/ui/InstallButton.test.tsx` |  |
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
-| APA-A11 | `src/build/pwaOptions.test.ts` |  |
+| APA-A11 | `src/app/App.test.tsx`<br>`src/app/updateRegistration.test.tsx`<br>`src/build/pwaOptions.test.ts`<br>`src/lib/updateProgress.test.ts`<br>`src/ui/UpdateNotice.test.tsx` |  |
+| APA-A12 | `e2e/install.spec.ts`<br>`src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+
+## Spec 008 — Gráfico de progresión de marcas
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| GRA-A1 | `src/domain/chart.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A2 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A3 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A4 | `src/ui/ProgressChart.test.tsx` |  |
+| GRA-A5 | `src/ui/ProgressChart.test.tsx` |  |
+| GRA-A6 | `src/ui/ProgressChart.test.tsx` |  |
+| GRA-A7 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A8 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
+
+## Spec 009 — Catálogo del profe
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| CAT-A1 | `src/pages/NewExercise.test.tsx` |  |
+| CAT-A2 | `src/app/session.test.tsx` |  |
+| CAT-A3 | `src/pages/NewExercise.test.tsx` |  |
+| CAT-A4 | `src/pages/EditExercise.test.tsx` |  |
+| CAT-A5 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A6 | `src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A7 | `src/pages/Home.test.tsx` |  |
+| CAT-A8 | `e2e/critical-path.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| CAT-A9 | `src/pages/ExerciseDetail.test.tsx`<br>`tests/integration/exercisesOffline.test.ts` |  |
+| CAT-A10 | `src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A11 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A12 | `e2e/orphan.spec.ts`<br>`tests/integration/catalogRepository.test.ts` |  |
+| CAT-A13 | `src/pages/Home.test.tsx` |  |
+| CAT-A14 | `e2e/orphan.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/pages/Home.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| CAT-A15 | `e2e/orphan.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A16 | `src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A17 | `tests/integration/catalogRepository.test.ts`<br>`tests/rules/admins.test.ts`<br>`tests/rules/catalog.test.ts` |  |
+| CAT-A18 | `tests/rules/catalog.test.ts` |  |
+
+## Spec 010 — Estimación de RM
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| EST-A1 | `e2e/estimate.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| EST-A2 | `src/domain/estimate.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A3 | `e2e/estimate.spec.ts`<br>`src/domain/estimate.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A4 | `e2e/estimate.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A5 | `e2e/estimate.spec.ts`<br>`src/domain/estimate.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A6 | `e2e/estimate.spec.ts`<br>`src/domain/estimate.test.ts` |  |
+| EST-A7 | `src/pages/ExerciseDetail.test.tsx` |  |

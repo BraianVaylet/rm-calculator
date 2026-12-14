@@ -1,24 +1,38 @@
 import type {
   AccountRepository,
+  CatalogRepository,
   ErrorCallback,
   ExerciseDetail,
   ExercisesRepository,
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
-import { prepareCreate, prepareEntry, prepareMeta, prepareName } from '../domain/commands';
+import {
+  prepareCatalogInput,
+  prepareCatalogUpdate,
+  prepareCreate,
+  prepareEntry,
+  prepareMeta,
+  prepareName,
+} from '../domain/commands';
 import { canRemoveEntry, pickCurrent, sortEntries } from '../domain/entries';
 import { AppError, fromZodError } from '../domain/errors';
-import { defaultSeed, sortByName, toListItem } from '../domain/exercises';
-import type { Current, EntryData, ExerciseListItem, RmEntry } from '../domain/models';
+import { DEFAULT_EXERCISES, mergeExercises, slugify, sortByName } from '../domain/exercises';
+import type { CatalogItem, Current, EntryData, ExerciseSource, RmEntry } from '../domain/models';
 import { aliasSchema } from '../domain/schemas';
 
-// Implementación en memoria de AccountRepository y ExercisesRepository. Cumple
-// el contrato de src/test/contracts/dataContract.ts y simula la red: sin señal
-// las escrituras se aplican igual y `synced` espera a `setOnline(true)`.
+// Implementación en memoria de AccountRepository, ExercisesRepository y
+// CatalogRepository. Cumple los contratos de src/test/contracts/ y simula la red:
+// sin señal las escrituras se aplican igual y `synced` espera a `setOnline(true)`.
+// No simula permisos: quién puede escribir el catálogo lo prueban las reglas.
 
+/**
+ * Documento `users/{uid}/exercises/{id}`. En un vínculo (`source: 'catalog'`) nombre,
+ * modo y observación no se usan: salen del catálogo.
+ */
 type StoredExercise = {
   id: string;
+  source: ExerciseSource;
   name: string;
   gimnastico: boolean;
   observacion: string | null;
@@ -28,12 +42,24 @@ type StoredExercise = {
   entries: Map<string, RmEntry>;
 };
 
+type StoredCatalogItem = CatalogItem & { createdAt: number };
+
+/** A qué apunta un id del atleta: un propio, o un ítem del catálogo con su vínculo si hay. */
+type Target =
+  | { kind: 'own'; exercise: StoredExercise }
+  | { kind: 'catalog'; item: StoredCatalogItem; link: StoredExercise | undefined };
+
 type UserData = { alias: string | null; exercises: Map<string, StoredExercise> };
+
+/** Dueño ficticio de las escrituras del catálogo en la cola de pendientes. */
+const CATALOG_OWNER = '__catalog__';
 
 type PendingWrite = { uid: string; exerciseId: string; confirm: () => void };
 
 export class MemoryBackend {
   private users = new Map<string, UserData>();
+  private catalogItems = new Map<string, StoredCatalogItem>();
+  private admins = new Set<string>();
   private pending = new Set<PendingWrite>();
   private listeners = new Set<() => void>();
   private online = true;
@@ -41,7 +67,8 @@ export class MemoryBackend {
   private lastId = 0;
 
   readonly account: AccountRepository = {
-    ensureSeeded: async (uid, alias, today) => {
+    // 009 tech §3: crea solo el perfil; los ejercicios base están en el catálogo.
+    ensureSeeded: async (uid, alias, _today) => {
       this.requireNetwork();
       const parsed = aliasSchema.safeParse(alias);
       if (!parsed.success) throw fromZodError(parsed.error);
@@ -49,13 +76,6 @@ export class MemoryBackend {
       // Sin await antes de este punto: dos llamadas en paralelo no se intercalan.
       if (user.alias != null) return 'existing';
       user.alias = parsed.data;
-      for (const seed of defaultSeed(today)) {
-        const exercise = this.newExercise(
-          { name: seed.name, gimnastico: false, observacion: null, dolor: false },
-          seed.entry,
-        );
-        user.exercises.set(exercise.id, exercise);
-      }
       this.notify();
       return 'created';
     },
@@ -68,7 +88,65 @@ export class MemoryBackend {
       this.users.delete(uid);
       this.notify();
     },
+    isAdmin: async (uid) => this.online && this.admins.has(uid),
   };
+
+  readonly catalog: CatalogRepository = {
+    watch: (onData, onError) =>
+      this.watch(
+        onError,
+        () => {
+          const items = sortByName([...this.catalogItems.values()]).map(toCatalogItem);
+          return [items, { pending: this.hasPending(CATALOG_OWNER) }] as const;
+        },
+        onData,
+      ),
+    create: async (input) => {
+      const data = prepareCatalogInput(input);
+      const id = this.newId('cat');
+      this.catalogItems.set(id, { id, ...data, deleted: false, createdAt: this.now() });
+      return this.commit(CATALOG_OWNER, id, id);
+    },
+    update: async (id, input) => {
+      const item = this.findCatalogItem(id);
+      Object.assign(item, prepareCatalogUpdate(input));
+      return this.commit(CATALOG_OWNER, id, undefined);
+    },
+    remove: async (id) => {
+      this.findCatalogItem(id).deleted = true;
+      return this.commit(CATALOG_OWNER, id, undefined);
+    },
+    ensureSeeded: async () => {
+      this.requireNetwork();
+      // Sin await antes de este punto: dos llamadas en paralelo no se intercalan.
+      if (this.catalogItems.has(slugify(DEFAULT_EXERCISES[0]))) return 'existing';
+      for (const name of DEFAULT_EXERCISES) {
+        const id = slugify(name);
+        this.catalogItems.set(id, {
+          id,
+          name,
+          gimnastico: false,
+          observacion: null,
+          deleted: false,
+          createdAt: this.now(),
+        });
+      }
+      this.notify();
+      return 'created';
+    },
+  };
+
+  /** Lo que hace el profe desde su cuenta: crea o reemplaza un ítem del catálogo. */
+  putCatalogItem(item: CatalogItem) {
+    const createdAt = this.catalogItems.get(item.id)?.createdAt ?? this.now();
+    this.catalogItems.set(item.id, { ...item, createdAt });
+    this.notify();
+  }
+
+  /** Marca `uid` como el profe (lo que en Firestore es crear `admins/{uid}`). */
+  setAdmin(uid: string) {
+    this.admins.add(uid);
+  }
 
   /** Simula la conectividad. Al volver la señal se confirman las escrituras pendientes. */
   setOnline(online: boolean) {
@@ -81,10 +159,19 @@ export class MemoryBackend {
   }
 
   exercisesFor(uid: string): ExercisesRepository {
-    const find = (id: string) => {
-      const exercise = this.users.get(uid)?.exercises.get(id);
-      if (!exercise) throw new AppError('ERROR');
-      return exercise;
+    const mine = () => this.users.get(uid)?.exercises ?? new Map<string, StoredExercise>();
+    const resolve = (id: string): Target => {
+      const exercise = mine().get(id);
+      if (exercise?.source === 'own') return { kind: 'own', exercise };
+      const item = this.catalogItems.get(id);
+      if (item) return { kind: 'catalog', item, link: exercise };
+      throw new AppError('ERROR');
+    };
+    /** Dónde están las marcas: el propio o el vínculo (si el atleta ya registró). */
+    const holder = (target: Target) => (target.kind === 'own' ? target.exercise : target.link);
+    const ownOnly = (target: Target) => {
+      if (target.kind === 'catalog') throw new AppError('CATALOG_READ_ONLY');
+      return target.exercise;
     };
     const recalc = (exercise: StoredExercise) => {
       exercise.current = pickCurrent([...exercise.entries.values()]);
@@ -95,9 +182,16 @@ export class MemoryBackend {
         this.watch(
           onError,
           () => {
-            const exercises = [...(this.users.get(uid)?.exercises.values() ?? [])];
-            const items: ExerciseListItem[] = exercises.map((e) => toListItem(toExercise(e)));
-            return [sortByName(items), { pending: this.hasPending(uid) }] as const;
+            const stored = [...mine().values()];
+            const items = mergeExercises(
+              [...this.catalogItems.values()].map(toCatalogItem),
+              stored.filter((e) => e.source === 'own').map(toExercise),
+              stored
+                .filter((e) => e.source === 'catalog')
+                .map((e) => ({ id: e.id, current: e.current && { ...e.current } })),
+            );
+            const pending = this.hasPending(uid) || this.hasPending(CATALOG_OWNER);
+            return [items, { pending }] as const;
           },
           onData,
         ),
@@ -106,11 +200,12 @@ export class MemoryBackend {
         this.watch(
           onError,
           () => {
-            const exercise = this.users.get(uid)?.exercises.get(id);
-            return [
-              exercise ? toDetail(exercise) : null,
-              { pending: this.hasPending(uid, id) },
-            ] as const;
+            const exercise = mine().get(id);
+            const item = this.catalogItems.get(id);
+            let value: ExerciseDetail | null = null;
+            if (exercise?.source === 'own') value = toDetail(exercise);
+            else if (item && !(item.deleted && !exercise)) value = toCatalogDetail(item, exercise);
+            return [value, { pending: this.hasPending(uid, id) }] as const;
           },
           onData,
         ),
@@ -123,58 +218,89 @@ export class MemoryBackend {
       },
 
       rename: async (id, name) => {
-        const exercise = find(id);
+        const exercise = ownOnly(resolve(id));
         exercise.name = prepareName(name);
         return this.commit(uid, id, undefined);
       },
 
       updateMeta: async (id, meta) => {
-        const exercise = find(id);
+        const exercise = ownOnly(resolve(id));
         // EJE-A16: el modo cambia la vista; registros y current quedan como están.
         Object.assign(exercise, prepareMeta(meta));
         return this.commit(uid, id, undefined);
       },
 
       remove: async (id) => {
-        find(id);
-        this.users.get(uid)?.exercises.delete(id);
+        // En uno del catálogo se va el vínculo con sus marcas; el ítem del profe queda.
+        resolve(id);
+        mine().delete(id);
         return this.commit(uid, id, undefined);
       },
 
       addEntry: async (id, input) => {
-        const exercise = find(id);
-        const entry: RmEntry = {
-          ...prepareEntry(exercise.gimnastico, input),
-          id: this.newId('en'),
-          createdAt: this.now(),
-        };
+        const target = resolve(id);
+        const gimnastico =
+          target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
+        const data = prepareEntry(gimnastico, input);
+        const exercise = holder(target) ?? this.newLink(uid, id);
+        const entry: RmEntry = { ...data, id: this.newId('en'), createdAt: this.now() };
         exercise.entries.set(entry.id, entry);
         recalc(exercise);
         return this.commit(uid, id, entry.id);
       },
 
       updateEntry: async (id, entryId, input) => {
-        const exercise = find(id);
-        const previous = exercise.entries.get(entryId);
-        if (!previous) throw new AppError('ERROR');
-        const data = prepareEntry(exercise.gimnastico, input);
+        const target = resolve(id);
+        const exercise = holder(target);
+        const previous = exercise?.entries.get(entryId);
+        if (!exercise || !previous) throw new AppError('ERROR');
+        const gimnastico =
+          target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
+        const data = prepareEntry(gimnastico, input);
         exercise.entries.set(entryId, { ...data, id: entryId, createdAt: previous.createdAt });
         recalc(exercise);
         return this.commit(uid, id, undefined);
       },
 
       removeEntry: async (id, entryId) => {
-        const exercise = find(id);
-        if (!exercise.entries.has(entryId)) throw new AppError('ERROR');
-        if (!canRemoveEntry(exercise.entries.size)) throw new AppError('LAST_ENTRY');
+        const target = resolve(id);
+        const exercise = holder(target);
+        if (!exercise?.entries.has(entryId)) throw new AppError('ERROR');
+        // REG-A14 vale solo para los propios: en uno del catálogo el último se borra (CAT-A10).
+        if (target.kind === 'own' && !canRemoveEntry(exercise.entries.size)) {
+          throw new AppError('LAST_ENTRY');
+        }
         exercise.entries.delete(entryId);
-        recalc(exercise);
+        if (exercise.entries.size === 0) mine().delete(id);
+        else recalc(exercise);
+        return this.commit(uid, id, undefined);
+      },
+
+      keepOrphan: async (id) => {
+        const target = resolve(id);
+        if (target.kind !== 'catalog' || !target.link || !target.item.deleted) {
+          throw new AppError('ERROR');
+        }
+        const { item, link } = target;
+        Object.assign(link, {
+          source: 'own',
+          name: item.name,
+          gimnastico: item.gimnastico,
+          observacion: item.observacion,
+          dolor: false,
+        });
         return this.commit(uid, id, undefined);
       },
     };
   }
 
   // ───────────────────────── internos ─────────────────────────
+
+  private findCatalogItem(id: string): CatalogItem {
+    const item = this.catalogItems.get(id);
+    if (!item) throw new AppError('ERROR');
+    return item;
+  }
 
   private user(uid: string): UserData {
     let user = this.users.get(uid);
@@ -200,6 +326,23 @@ export class MemoryBackend {
     return `${prefix}-${this.lastId}`;
   }
 
+  /** Vínculo vacío a un ítem del catálogo: lo crea el primer registro (CAT-A9). */
+  private newLink(uid: string, id: string): StoredExercise {
+    const link: StoredExercise = {
+      id,
+      source: 'catalog',
+      name: '',
+      gimnastico: false,
+      observacion: null,
+      dolor: false,
+      createdAt: this.now(),
+      current: null,
+      entries: new Map(),
+    };
+    this.user(uid).exercises.set(id, link);
+    return link;
+  }
+
   private newExercise(
     data: Pick<StoredExercise, 'name' | 'gimnastico' | 'observacion' | 'dolor'>,
     first: EntryData,
@@ -208,6 +351,7 @@ export class MemoryBackend {
     return {
       ...data,
       id: this.newId('ex'),
+      source: 'own',
       createdAt: entry.createdAt,
       current: pickCurrent([entry]),
       entries: new Map([[entry.id, entry]]),
@@ -267,8 +411,12 @@ export class MemoryBackend {
   }
 }
 
+function toCatalogItem({ createdAt: _createdAt, ...item }: StoredCatalogItem): CatalogItem {
+  return item;
+}
+
 function toExercise(stored: StoredExercise) {
-  const { entries: _entries, createdAt: _createdAt, ...exercise } = stored;
+  const { entries: _entries, createdAt: _createdAt, source: _source, ...exercise } = stored;
   return { ...exercise, current: stored.current && { ...stored.current } };
 }
 
@@ -281,5 +429,25 @@ function toDetail(stored: StoredExercise): ExerciseDetail {
     observacion: stored.observacion,
     dolor: stored.dolor,
     entries: sortEntries([...stored.entries.values()]).map((e) => ({ ...e })),
+    source: 'own',
+    orphaned: false,
+  };
+}
+
+/** Uno del catálogo: lo del profe más las marcas del vínculo, si hay. */
+function toCatalogDetail(
+  item: StoredCatalogItem,
+  link: StoredExercise | undefined,
+): ExerciseDetail {
+  return {
+    id: item.id,
+    name: item.name,
+    gimnastico: item.gimnastico,
+    createdAt: link?.createdAt ?? item.createdAt,
+    observacion: item.observacion,
+    dolor: false,
+    entries: link ? sortEntries([...link.entries.values()]).map((e) => ({ ...e })) : [],
+    source: 'catalog',
+    orphaned: item.deleted,
   };
 }

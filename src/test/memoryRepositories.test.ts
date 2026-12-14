@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ExerciseDetail } from '../data/ports';
 import type { ExerciseListItem } from '../domain/models';
+import { runCatalogContract } from './contracts/catalogContract';
 import { nextEmission, runDataContract } from './contracts/dataContract';
 import { MemoryBackend } from './memoryRepositories';
 
 runDataContract('fake en memoria', async () => {
   const backend = new MemoryBackend();
-  return { account: backend.account, exercises: backend.exercisesFor('u1'), uid: 'u1' };
+  return {
+    account: backend.account,
+    exercises: backend.exercisesFor('u1'),
+    uid: 'u1',
+    putCatalogItem: async (item) => backend.putCatalogItem(item),
+  };
+});
+
+runCatalogContract('fake en memoria', async () => {
+  const backend = new MemoryBackend();
+  backend.setAdmin('profe');
+  return { catalog: backend.catalog, account: backend.account, adminUid: 'profe' };
 });
 
 const input = {

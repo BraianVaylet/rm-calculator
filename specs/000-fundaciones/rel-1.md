@@ -9,7 +9,7 @@
 | Deploy desde CI | ✓ run 49153678355: gate, E2E y deploy por WIF |
 | `/__/auth/handler` y `/__/auth/iframe` | ✓ los sirve Hosting (reservado), sin nuestra CSP ni `frame-ancestors` |
 | Cabeceras y caché | ✓ las de INF-5; `/assets` immutable, `/icons` 1 día, resto `no-cache` |
-| Lighthouse móvil `/login` | Accesibilidad 100 · Buenas prácticas 73 · SEO 82 |
+| Lighthouse móvil `/login` | Antes: accesibilidad 100 · buenas prácticas 73 · SEO 82. Después del fix (run 49155735647): **100 · 77 · 100**. Lo que queda es la cookie de reCAPTCHA y el aviso de `eval` bloqueado en scripts de Google, sin error |
 | Carga en frío, Slow 4G + CPU 4× | First paint 1,9 s · FCP 3,3 s · 695 kB transferidos (reCAPTCHA incluido) |
 | Con service worker | LCP 0,9 s |
 | Anti-parpadeo con throttling | ✓ `data-theme="dark"` aplicado antes de `interactive` |
@@ -33,7 +33,7 @@
 - [x] T1 · Verificar `/__/auth/*`, cabeceras y caché en producción.
 - [x] T2 · Lighthouse y carga con throttling.
 - [x] T3 · `authDomain` en la variable de repo; meta description y `robots.txt` con test; presupuesto del bundle.
-- [ ] T4 · 👤 URI de redirección en el cliente OAuth y `authDomain` en `.env.local`; después, merge y deploy.
+- [x] T4 · 👤 URI de redirección en el cliente OAuth y `authDomain` en `.env.local`; merge y deploy (PR #4). El iframe de Auth carga desde `rm-calculator-bv.web.app/__/auth/iframe`.
 - [ ] T5 · 👤 Login real con Google en Android y en iOS, instalada y en el navegador (redirect en standalone, popup en el navegador).
 - [ ] T6 · 👤 Instalación real: prompt de Chrome en Android y «Agregar a inicio» en iPhone.
 - [ ] T7 · `audit-website`: necesita la CLI `squirrel`, que no está instalada 👤.

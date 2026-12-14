@@ -1,10 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
+import { type EntryFormValues, entryToFormValues } from '../domain/entries';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
+import { useAction } from '../hooks/useAction';
+import { type EntryEditor, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
 import { useRemoveExercise } from '../hooks/useRemoveExercise';
 import { Alert } from '../ui/Alert';
@@ -12,27 +15,33 @@ import { BackLink } from '../ui/BackLink';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Calculator } from '../ui/Calculator';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { EntryForm, emptyEntryValues } from '../ui/EntryForm';
 import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
-import { Modal } from '../ui/Modal';
+import { OrphanNotice } from '../ui/OrphanNotice';
+import { ProgressChart } from '../ui/ProgressChart';
 import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
+import { RmEstimate } from '../ui/RmEstimate';
 import { Skeleton } from '../ui/Skeleton';
-import { techniqueImageUrl } from '../ui/techniqueImages';
 
-/** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A21, REG-A9, A10, spec 005). */
+/** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
 export function ExerciseDetailPage() {
   const { user } = useSession();
   const { id } = useParams();
   // `key`: otro ejercicio arranca con su base, formulario y diálogos de cero.
-  return user && id ? <DetailScreen key={id} uid={user.uid} id={id} /> : null;
+  return user && id ? (
+    <DetailScreen key={id} uid={user.uid} id={id} isAdmin={user.isAdmin} />
+  ) : null;
 }
 
-function DetailScreen({ uid, id }: { uid: string; id: string }) {
+function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: boolean }) {
   const { detail, error } = useExercise(uid, id);
-  const removal = useRemoveExercise(uid, id);
+  // CAT-A5: el profe edita y borra los del catálogo; un huérfano suyo es como el de cualquiera.
+  const catalogItem = detail?.source === 'catalog' && isAdmin && !detail.orphaned;
+  const removal = useRemoveExercise(uid, id, catalogItem);
   const banner = error ?? removal.error;
 
   return (
@@ -42,6 +51,7 @@ function DetailScreen({ uid, id }: { uid: string; id: string }) {
           uid={uid}
           detail={detail}
           banner={banner?.message ?? null}
+          manage={detail.source === 'own' || catalogItem}
           onAskRemove={removal.ask}
         />
       ) : (
@@ -52,7 +62,13 @@ function DetailScreen({ uid, id }: { uid: string; id: string }) {
           {detail === null && !removal.leaving && <ExerciseNotFound />}
         </>
       )}
-      {detail && <RemoveExerciseDialog name={detail.name} dialog={removal.dialog} />}
+      {detail && (
+        <RemoveExerciseDialog
+          name={detail.name}
+          dialog={removal.dialog}
+          kind={detail.orphaned ? 'orphan' : catalogItem ? 'catalog' : 'own'}
+        />
+      )}
     </div>
   );
 }
@@ -71,21 +87,36 @@ type DetailContentProps = {
   uid: string;
   detail: ExerciseDetail;
   banner: string | null;
+  /** Lleva editar y eliminar ejercicio: uno propio, o uno del catálogo para el profe. */
+  manage: boolean;
   onAskRemove: () => void;
 };
 
-function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps) {
+function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailContentProps) {
   const { exercises } = useRepositories();
-  const { id, name, gimnastico, observacion, dolor, entries } = detail;
+  const { id, name, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
+  const own = source === 'own';
   const [baseId, setBaseId] = useState<string | null>(null);
-  const [showTechnique, setShowTechnique] = useState(false);
-  const [registering, setRegistering] = useState(false);
+  // Formulario de registro abierto y con qué valores (vacío, o el estimado de EST-A5).
+  const [registering, setRegistering] = useState<{ key: number; initial: EntryFormValues } | null>(
+    null,
+  );
   const registerButton = useRef<HTMLButtonElement>(null);
   const reopened = useRef(false);
   const historyId = useId();
+  const keep = useAction<'keep'>();
+  // CAT-A9, A10: en uno del catálogo las marcas se editan y borran acá, porque
+  // no tiene pantalla de edición (CAT-A11); el único registro sí se borra.
+  const editor = useEntryEditor({
+    uid,
+    id,
+    gimnastico,
+    entries,
+    protectLast: own,
+    fallbackFocus: registerButton,
+  });
   // Una base borrada (o todavía sin elegir) vuelve sola a la vigente (CAL-A8).
   const base = entries.find((entry) => entry.id === baseId) ?? entries[0];
-  const imageUrl = techniqueImageUrl(name);
 
   // Al cerrar el formulario, el foco vuelve al botón que lo abrió.
   useEffect(() => {
@@ -95,42 +126,70 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   function closeForm(savedId?: string) {
     if (savedId) setBaseId(savedId);
     reopened.current = true;
-    setRegistering(false);
+    setRegistering(null);
   }
 
-  const registerLabel = gimnastico ? 'Registrar nueva marca' : 'Registrar nuevo RM';
+  function openForm(initial: EntryFormValues) {
+    // `key` nueva: con el formulario ya abierto, «Guardar como RM» lo vuelve a armar.
+    setRegistering((prev) => ({ key: (prev?.key ?? 0) + 1, initial }));
+  }
+
+  const empty = entries.length === 0;
+  const registerLabel = empty
+    ? gimnastico
+      ? 'Registrar marca'
+      : 'Registrar RM'
+    : gimnastico
+      ? 'Registrar nueva marca'
+      : 'Registrar nuevo RM';
+  const message = banner ?? keep.error?.message ?? editor.removeError?.message ?? null;
+
+  function keepOrphan() {
+    // Sin esperar al servidor (spec 006): el snapshot local ya lo muestra como propio.
+    void keep.run('keep', () => exercises(uid).keepOrphan(id));
+  }
 
   return (
     <>
       <div className="bv-detail-top">
         <BackLink to="/">Ejercicios</BackLink>
-        <div className="bv-detail-top__actions">
-          {imageUrl && (
-            <IconButton label="Ver técnica del ejercicio" onClick={() => setShowTechnique(true)}>
-              <Icon name="image" />
+        {manage && (
+          <div className="bv-detail-top__actions">
+            <Link
+              to={`/exercises/${encodeURIComponent(id)}/edit`}
+              className="bv-icon-button"
+              aria-label="Editar ejercicio"
+            >
+              <Icon name="pencil" />
+            </Link>
+            <IconButton label="Eliminar ejercicio" tone="danger" onClick={onAskRemove}>
+              <Icon name="trash" />
             </IconButton>
-          )}
-          <Link
-            to={`/exercises/${encodeURIComponent(id)}/edit`}
-            className="bv-icon-button"
-            aria-label="Editar ejercicio"
-          >
-            <Icon name="pencil" />
-          </Link>
-          <IconButton label="Eliminar ejercicio" tone="danger" onClick={onAskRemove}>
-            <Icon name="trash" />
-          </IconButton>
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="bv-detail-title">
         <h1 className="title-xl">{name}</h1>
         {gimnastico && <Badge tone="accent">Gimnástico</Badge>}
+        {!own && <Badge>Del profe</Badge>}
       </div>
 
-      {banner && <Alert announce>{banner}</Alert>}
+      {orphaned && (
+        <OrphanNotice keeping={keep.busy === 'keep'} onKeep={keepOrphan} onRemove={onAskRemove} />
+      )}
 
-      <BaseCard base={base} gimnastico={gimnastico} current={base === entries[0]} />
+      {message && <Alert announce>{message}</Alert>}
+
+      {empty ? (
+        <p className="bv-detail-empty">
+          {gimnastico
+            ? 'Todavía no registraste tu marca en este ejercicio.'
+            : 'Todavía no registraste tu RM en este ejercicio.'}
+        </p>
+      ) : (
+        <BaseCard base={base} gimnastico={gimnastico} current={base === entries[0]} />
+      )}
 
       {observacion && (
         <div className="bv-note">
@@ -143,33 +202,57 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
       {!gimnastico && base?.rmKg != null && <Calculator rmKg={base.rmKg} />}
 
-      <section className="bv-stack bv-stack--tight" aria-labelledby={historyId}>
-        <div className="bv-section-head">
-          <h2 className="title-md" id={historyId}>
-            Historial
-          </h2>
-          <p className="caption">Tocá uno para usarlo de base</p>
-        </div>
-        <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={historyId}>
-          {entries.map((entry, index) => (
-            <li key={entry.id}>
-              <HistoryRow
-                entry={entry}
-                gimnastico={gimnastico}
-                current={index === 0}
-                selected={entry === base}
-                onSelect={(picked) => setBaseId(picked.id)}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* EST-A1; «RM vigente» es el registro más nuevo (EST-A4). */}
+      {!gimnastico && (
+        <RmEstimate
+          hasRm={entries[0]?.rmKg != null}
+          onSaveAsRm={({ rmKg, date, comment }) =>
+            openForm(entryToFormValues({ rmKg, reps: null, date, comment }))
+          }
+        />
+      )}
+
+      {!empty && (
+        <section className="bv-stack bv-stack--tight" aria-labelledby={historyId}>
+          <div className="bv-section-head">
+            <h2 className="title-md" id={historyId} ref={editor.headingRef} tabIndex={-1}>
+              Historial
+            </h2>
+            <p className="caption">Tocá uno para usarlo de base</p>
+          </div>
+          {/* GRA-A1, A2: solo con 2 marcas o más. */}
+          <ProgressChart entries={entries} gimnastico={gimnastico} />
+          <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={historyId}>
+            {entries.map((entry, index) => {
+              const row = (
+                <HistoryRow
+                  entry={entry}
+                  gimnastico={gimnastico}
+                  current={index === 0}
+                  selected={entry === base}
+                  onSelect={(picked) => setBaseId(picked.id)}
+                />
+              );
+              return (
+                <li key={entry.id}>
+                  {own ? (
+                    row
+                  ) : (
+                    <EditableRow editor={editor} entry={entry} gimnastico={gimnastico} row={row} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {registering ? (
         <EntryForm
+          key={registering.key}
           title={registerLabel}
           gimnastico={gimnastico}
-          initial={emptyEntryValues(todayLocal())}
+          initial={registering.initial}
           save={async (input) => {
             // Resuelve con el id local sin esperar al servidor (spec 006).
             const { value: entryId } = await exercises(uid).addEntry(id, input);
@@ -178,30 +261,56 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
           onCancel={() => closeForm()}
         />
       ) : (
-        <Button ref={registerButton} full onClick={() => setRegistering(true)}>
+        <Button ref={registerButton} full onClick={() => openForm(emptyEntryValues(todayLocal()))}>
           {registerLabel}
         </Button>
       )}
 
-      {imageUrl && (
-        <Modal
-          open={showTechnique}
-          title={`Técnica · ${name}`}
-          onClose={() => setShowTechnique(false)}
-        >
-          <img
-            className="bv-technique"
-            src={imageUrl}
-            alt={`Demostración de ${name}`}
-            // Las diez miden 900×491: el modal reserva el alto antes de que llegue.
-            width={900}
-            height={491}
-            loading="lazy"
-            decoding="async"
-          />
-        </Modal>
-      )}
+      {!own && <ConfirmDialog {...editor.dialog} />}
     </>
+  );
+}
+
+type EditableRowProps = {
+  editor: EntryEditor;
+  entry: RmEntry;
+  gimnastico: boolean;
+  row: ReactNode;
+};
+
+/** Fila del historial de uno del catálogo: elige la base y además se edita y se borra (CAT-A9). */
+function EditableRow({ editor, entry, gimnastico, row }: EditableRowProps) {
+  const date = formatDate(entry.date);
+  if (editor.editing === entry.id) {
+    return (
+      <EntryForm
+        title={`Editar registro del ${date}`}
+        titleLevel={3}
+        gimnastico={gimnastico}
+        initial={entryToFormValues(entry)}
+        save={(input) => editor.update(entry, input)}
+        onCancel={() => editor.close(editor.editId(entry.id))}
+      />
+    );
+  }
+  return (
+    <div className="bv-hrow-edit">
+      {row}
+      <IconButton
+        id={editor.editId(entry.id)}
+        label={`Editar registro del ${date}`}
+        onClick={() => editor.open(entry.id)}
+      >
+        <Icon name="pencil" />
+      </IconButton>
+      <IconButton
+        label={`Borrar registro del ${date}`}
+        tone="danger"
+        onClick={() => editor.askDelete(entry)}
+      >
+        <Icon name="trash" />
+      </IconButton>
+    </div>
   );
 }
 

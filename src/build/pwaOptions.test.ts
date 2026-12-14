@@ -5,10 +5,13 @@ import { pwaOptions } from './pwaOptions';
 // La config del service worker y del manifest fija criterios de spec: se prueba
 // acá porque el plugin solo la ejecuta en `vite build` (007 plan, decisiones 2–5).
 describe('pwaOptions', () => {
-  it('versión nueva sin preguntar ni esperar a que se cierren las pestañas (APA-A11)', () => {
-    expect(pwaOptions.registerType).toBe('autoUpdate');
-    expect(pwaOptions.workbox?.skipWaiting).toBe(true);
-    expect(pwaOptions.workbox?.clientsClaim).toBe(true);
+  // APA-A11 (enmienda v2): la app nunca se actualiza sola. El service worker nuevo espera
+  // a que el usuario toque «Actualizar»; lo registra la app (useRegisterSW), no un script.
+  it('versión nueva con aviso: prompt, sin skipWaiting ni clientsClaim (APA-A11)', () => {
+    expect(pwaOptions.registerType).toBe('prompt');
+    expect(pwaOptions.injectRegister).toBe(false);
+    expect(pwaOptions.workbox?.skipWaiting).toBeUndefined();
+    expect(pwaOptions.workbox?.clientsClaim).toBeUndefined();
     expect(pwaOptions.workbox?.cleanupOutdatedCaches).toBe(true);
   });
 
@@ -22,8 +25,8 @@ describe('pwaOptions', () => {
     expect(denied('/cuenta')).toBe(false);
   });
 
-  it('precachea el build: js, css, html, svg, png, webp y woff2 (006 tech §4)', () => {
-    expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,webp,woff2}']);
+  it('precachea el build: js, css, html, svg, png y woff2; sin webp desde FE-10 (006 tech §4)', () => {
+    expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,woff2}']);
   });
 
   // APA-A10 (lo que se ve instalada en un dispositivo es manual).

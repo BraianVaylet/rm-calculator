@@ -1,6 +1,6 @@
 # Spec 005 — Calculadora de cargas por porcentaje
 
-> **Estado:** lista para planificar. Es el corazón del producto.
+> **Estado:** lista para planificar. Es el corazón del producto. **Enmienda v2** (`DEC-5`, 2026-12-13): redondeo Exacto / Aproximado (CAL-A5, A9), chip activo como el registro elegido del historial y sin marca de nivel (CAL-A3), disco de 200 px (`design-system/`, `UI-7`).
 
 ## Por qué
 
@@ -10,7 +10,7 @@ En el box el coach dice "3×5 al 80 %" y el atleta necesita saber **ya** cuánto
 
 - **US1** — Como atleta, quiero tocar un porcentaje y ver el peso a cargar al instante.
 - **US2** — Como atleta, quiero un porcentaje libre (ej. 72,5 %).
-- **US3** — Como atleta, quiero que el peso se redondee al salto de discos que uso, y que la app recuerde mi preferencia.
+- **US3** — Como atleta, quiero elegir entre el peso exacto y uno aproximado fácil de armar con discos, y que la app recuerde mi preferencia.
 - **US4** — Como atleta, quiero calcular sobre una marca vieja del historial para comparar.
 - **US5** — Como atleta, quiero una señal visual de qué tan pesada es la carga.
 
@@ -18,13 +18,13 @@ En el box el coach dice "3×5 al 80 %" y el atleta necesita saber **ya** cuánto
 
 - **CAL-A1** — La calculadora aparece en el detalle de ejercicios **comunes**; en gimnásticos no se muestra.
 - **CAL-A2** — Card de base: etiqueta "RM base" (o "Máximo de reps" en gimnásticos), badge "Vigente" si la base es el registro vigente o "Histórico" si no, valor grande ("72,5 kg"), fecha y comentario en cursiva si hay. En gimnásticos muestra las reps de la base ("— reps" si no hay).
-- **CAL-A3** — Chips de porcentaje **65 / 75 / 80 / 85 / 90 / 95 %** en grilla de 3 columnas; cada chip muestra el % y debajo el peso ya redondeado. El chip activo queda resaltado con el acento. Por defecto está activo **80 %**.
+- **CAL-A3** — Chips de porcentaje **65 / 75 / 80 / 85 / 90 / 95 %** en grilla de 3 columnas; cada chip muestra el % y debajo el peso ya redondeado. El chip activo queda resaltado como el registro elegido del historial (borde de acento y fondo de acento suave); los chips no llevan marca de color de nivel _(enmienda v2, `UI-6`)_. Por defecto está activo **80 %**.
 - **CAL-A4** — Campo "Porcentaje personalizado" (sufijo "%", placeholder "Ej: 72,5", acepta coma o punto). Con un valor válido (> 0 y ≤ 200) reemplaza al chip activo (ningún chip queda resaltado); vacío vuelve al chip. Fuera de rango: error "Ingresá un porcentaje entre 1 y 200" y el resultado muestra "—". Tocar un chip vacía el campo personalizado.
-- **CAL-A5** — Control "Redondeo (kg)" con opciones **Exacto / 1,25 / 2,5 / 5**; por defecto **2,5**. La elección se recuerda en el dispositivo (todas las pantallas, entre visitas).
+- **CAL-A5** _(enmienda v2, implementa `DOM-9` y `UI-5`)_ — Control de redondeo con dos opciones, **Exacto** (el valor tal cual se calcula) y **Aproximado** (al 0,5 kg más cercano); por defecto **Aproximado**. Va en la misma fila que el porcentaje personalizado si entra a 320 px; si no, debajo. La elección se recuerda en el dispositivo (todas las pantallas, entre visitas); una preferencia de la versión anterior (1,25 / 2,5 / 5) pasa a Aproximado.
 - **CAL-A6** — Resultado en un "disco" central: arriba "{pct}% de {RM} kg", el peso redondeado en grande, "kg" debajo y, si el redondeo difiere del exacto en más de 0,004 kg, "exacto: {valor} kg".
 - **CAL-A7** _(enmienda v2)_ — Alrededor del disco, un anillo de progreso que se llena según el porcentaje (100 % = lleno; más de 100 % se ve lleno) y toma el color del **nivel de carga** de `design-system/03-carga.md`: 1 Liviana (≤ 60 %), 2 Moderada (61–75 %), 3 Media (76–85 %), 4 Pesada (86–94 %), 5 Máxima (≥ 95 %). Debajo, un chip con el número de nivel y su palabra (el color nunca va solo). Transición de 500 ms, apagada con movimiento reducido.
 - **CAL-A8** — La base es por defecto el registro vigente; tocar un registro del historial cambia la base (spec 004) y todos los valores se recalculan al instante.
-- **CAL-A9** — Resultados exactos de referencia: 85 % de 100 kg = 85; 80 % de 72,5 con redondeo 2,5 = 57,5 (exacto 58); el valor binario 56,25000000000001 se muestra 56,25.
+- **CAL-A9** _(enmienda v2, implementa `DOM-9`)_ — Resultados de referencia: 85 % de 100 kg = 85; en Aproximado, 80 % de 24 = 19 (exacto 19,2), 50 % de 43 = 21,5, 75 % de 21 = 16 (exacto 15,75) y 80 % de 72,5 = 58; el valor binario 56,25000000000001 se muestra 56,25 en Exacto.
 - **CAL-A10** — Todo el cálculo funciona sin conexión.
 
 ## Edge cases
@@ -32,7 +32,7 @@ En el box el coach dice "3×5 al 80 %" y el atleta necesita saber **ya** cuánto
 - Porcentaje personalizado 0, negativo, > 200 o no numérico → error y "—".
 - Porcentaje > 100 (ej. 105 % para cargas de prueba) → se calcula; anillo lleno, carga pesada.
 - RM con decimales (72,25) y redondeo exacto → muestra hasta 2 decimales.
-- Redondeo con resultado a mitad de camino (ej. 56,25 con paso 2,5) → redondeo matemático estándar al múltiplo más cercano (hacia arriba en el empate).
+- Aproximado con resultado a mitad de camino (ej. 19,25) → al 0,5 más cercano, hacia arriba en el empate (19,5).
 - Base histórica borrada → la base vuelve a la vigente.
 
 ## Fuera de alcance

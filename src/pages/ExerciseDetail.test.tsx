@@ -7,6 +7,7 @@ import type { CreateExerciseInput, ExerciseDetail, ExercisesRepository } from '.
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { formatDate, todayLocal } from '../domain/format';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
+import type { MemoryBackend } from '../test/memoryRepositories';
 import { ExerciseDetailPage } from './ExerciseDetail';
 
 const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInput => ({
@@ -22,13 +23,17 @@ const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInp
  * Detalle con sesión y cuenta precargada. `prepare` arma los datos antes de
  * renderizar y devuelve el id a abrir.
  */
-async function setup(prepare: (repo: ExercisesRepository) => Promise<string>) {
+async function setup(
+  prepare: (repo: ExercisesRepository, backend: MemoryBackend) => Promise<string>,
+  { admin = false }: { admin?: boolean } = {},
+) {
   const { repositories, backend } = fakeRepositories(
     new FakeAuthService(makeUser({ uid: 'ana', displayName: 'Ana' })),
   );
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
   const repo = repositories.exercises('ana');
-  const id = await prepare(repo);
+  if (admin) backend.setAdmin('ana');
+  const id = await prepare(repo, backend);
   const value = { ...repositories, exercises: () => repo };
   render(
     <RepositoriesProvider value={value}>
@@ -42,7 +47,7 @@ async function setup(prepare: (repo: ExercisesRepository) => Promise<string>) {
       </SessionProvider>
     </RepositoriesProvider>,
   );
-  return { user: userEvent.setup(), repo, id };
+  return { user: userEvent.setup(), repo, id, backend };
 }
 
 async function create(repo: ExercisesRepository, input: CreateExerciseInput = common()) {
@@ -89,7 +94,7 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
     expect(card.getByText('con cinturón')).toBeInTheDocument();
     // CAL-A1, A6: en comunes, la calculadora arranca sobre la base.
     expect(calculator()).toBeInTheDocument();
-    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 57,5 kg, carga nivel 3');
+    expect(dial()).toHaveAccessibleName('80 % de 72,5 kg: 58 kg, carga nivel 3');
   });
 
   it('muestra la observación y la caja de dolor', async () => {
@@ -197,23 +202,12 @@ describe('Ejercicio inexistente (EJE-A20)', () => {
   });
 });
 
-describe('Técnica (EJE-A21)', () => {
-  it('con imagen: el botón abre el modal con título y alt', async () => {
-    const { user } = await setup((repo) => create(repo, common({ name: 'Back SQ' })));
+describe('Sin imágenes de técnica (v2, FE-10)', () => {
+  it('un ejercicio que tenía imagen en la v1 ya no ofrece botón ni imagen', async () => {
+    await setup((repo) => create(repo, common({ name: 'Back SQ' })));
     await title('Back SQ');
-    await user.click(screen.getByRole('button', { name: 'Ver técnica del ejercicio' }));
-    const modal = screen.getByRole('dialog', { name: 'Técnica · Back SQ' });
-    const img = within(modal).getByRole('img', { name: 'Demostración de Back SQ' });
-    expect(img).toHaveAttribute('src', expect.stringMatching(/back-sq\.webp/));
-    expect(img).toHaveAttribute('loading', 'lazy');
-    await user.click(within(modal).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('sin imagen no ofrece el botón', async () => {
-    await setup((repo) => create(repo));
-    await title('Clean & Jerk');
     expect(screen.queryByRole('button', { name: 'Ver técnica del ejercicio' })).toBeNull();
+    expect(screen.queryByRole('img', { name: /Demostración/ })).toBeNull();
   });
 });
 
@@ -317,7 +311,7 @@ describe('Registrar nueva marca (REG-A10)', () => {
 
     expect(screen.queryByRole('textbox', { name: 'RM (kg)' })).not.toBeInTheDocument();
     expect(await within(baseCard()).findByText('80')).toBeInTheDocument();
-    expect(dial()).toHaveAccessibleName('80 % de 80 kg: 65 kg, carga nivel 3');
+    expect(dial()).toHaveAccessibleName('80 % de 80 kg: 64 kg, carga nivel 3');
     expect((await detail(repo, id))?.entries).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Registrar nuevo RM' }));
@@ -371,5 +365,401 @@ describe('Registrar nueva marca (REG-A10)', () => {
     expect((await detail(repo, id))?.entries).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Registrar nuevo RM' }));
     expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('');
+  });
+});
+
+type CatalogOptions = { gimnastico?: boolean; observacion?: string | null; deleted?: boolean };
+
+/** Snatch del catálogo del profe; `marks` son las marcas del atleta (kg, fecha). */
+function catalogSnatch(marks: [number, string][] = [], options: CatalogOptions = {}) {
+  return async (repo: ExercisesRepository, backend: MemoryBackend) => {
+    const item = { id: 'snatch', name: 'Snatch', gimnastico: false, observacion: null };
+    backend.putCatalogItem({ ...item, ...options, deleted: false });
+    for (const [rmKg, date] of marks) {
+      await repo.addEntry('snatch', { rmKg, reps: null, date, comment: null });
+    }
+    if (options.deleted) backend.putCatalogItem({ ...item, ...options, deleted: true });
+    return 'snatch';
+  };
+}
+
+const historyList = () => screen.getByRole('list', { name: 'Historial' });
+
+describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('CAT-A11: badge «Del profe» y observación, sin editar, eliminar ni «Genera dolor»', async () => {
+    await setup(catalogSnatch([[60, '2026-12-01']], { observacion: 'Agarre en gancho' }));
+    await title('Snatch');
+    expect(screen.getByText('Del profe')).toHaveClass('bv-badge');
+    expect(screen.getByText('Agarre en gancho')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Eliminar ejercicio' })).toBeNull();
+    expect(screen.queryByText('Genera dolor')).toBeNull();
+  });
+
+  it('un ejercicio propio no lleva el badge «Del profe»', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(screen.queryByText('Del profe')).toBeNull();
+  });
+
+  it('CAT-A8: sin marcas, el texto y «Registrar RM»; sin base, calculadora ni historial', async () => {
+    await setup(catalogSnatch());
+    await title('Snatch');
+    expect(screen.getByText('Todavía no registraste tu RM en este ejercicio.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar RM' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /RM base/ })).toBeNull();
+    expect(calculator()).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Historial' })).toBeNull();
+  });
+
+  it('CAT-A8: en gimnásticos dice «tu marca» y «Registrar marca»', async () => {
+    await setup(catalogSnatch([], { gimnastico: true }));
+    await title('Snatch');
+    expect(
+      screen.getByText('Todavía no registraste tu marca en este ejercicio.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar marca' })).toBeInTheDocument();
+  });
+
+  it('CAT-A9: la primera marca aparece como base con la calculadora', async () => {
+    const { user } = await setup(catalogSnatch());
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '70');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('70')).toBeInTheDocument();
+    expect(calculator()).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toBeInTheDocument();
+  });
+
+  it('CAT-A9: cada marca se edita en el lugar desde el historial', async () => {
+    const { user, repo } = await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Editar registro del 01/12/2026' }));
+    const rm = screen.getByRole('textbox', { name: 'RM (kg)' });
+    expect(rm).toHaveValue('60');
+    await user.clear(rm);
+    await user.type(rm, '65');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('65')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar registro del 01/12/2026' })).toHaveFocus();
+    expect((await detail(repo, 'snatch'))?.entries[0]?.rmKg).toBe(65);
+  });
+
+  it('CAT-A10: se borra el único registro, sin el aviso de REG-A14, y vuelve a «Sin RM»', async () => {
+    const { user, repo } = await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    expect(screen.queryByText('El único registro no se puede borrar')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Borrar registro del 01/12/2026' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Borrar este registro?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borra el registro de 60\u00a0kg del 01/12/2026.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    expect(
+      await screen.findByText('Todavía no registraste tu RM en este ejercicio.'),
+    ).toBeInTheDocument();
+    // El historial desapareció: el foco queda en la salida que sigue.
+    expect(screen.getByRole('button', { name: 'Registrar RM' })).toHaveFocus();
+    expect((await detail(repo, 'snatch'))?.entries).toEqual([]);
+  });
+
+  it('las filas del historial siguen eligiendo la base aunque tengan acciones', async () => {
+    const { user } = await setup(
+      catalogSnatch([
+        [60, '2026-12-01'],
+        [50, '2026-11-01'],
+      ]),
+    );
+    await title('Snatch');
+    const old = within(historyList()).getByRole('button', { pressed: false });
+    await user.click(old);
+    expect(within(baseCard()).getByText('50')).toBeInTheDocument();
+  });
+
+  it('en un ejercicio propio el historial del detalle no ofrece editar ni borrar', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(screen.queryByRole('button', { name: /Editar registro/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Borrar registro/ })).toBeNull();
+  });
+});
+
+describe('Ejercicio eliminado por el profe (CAT-A14..A16)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const orphan = () => catalogSnatch([[60, '2026-12-01']], { deleted: true });
+  const notice = () => screen.getByRole('region', { name: 'El profe eliminó este ejercicio' });
+
+  it('CAT-A14: aviso arriba con sus dos salidas; calculadora e historial siguen', async () => {
+    await setup(orphan());
+    await title('Snatch');
+    const box = within(notice());
+    expect(
+      box.getByText(
+        'Tus marcas siguen guardadas. Podés conservarlo como ejercicio tuyo o eliminarlo.',
+      ),
+    ).toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Conservar' })).toBeInTheDocument();
+    expect(box.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument();
+    expect(calculator()).not.toBeNull();
+    expect(historyList()).toBeInTheDocument();
+  });
+
+  it('un ejercicio vigente del catálogo no muestra el aviso', async () => {
+    await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    expect(screen.queryByText('El profe eliminó este ejercicio')).toBeNull();
+  });
+
+  it('CAT-A15: «Conservar» lo hace propio: sin aviso y con editar y eliminar', async () => {
+    const { user, repo } = await setup(orphan());
+    await title('Snatch');
+    await user.click(within(notice()).getByRole('button', { name: 'Conservar' }));
+    expect(await screen.findByRole('link', { name: 'Editar ejercicio' })).toBeInTheDocument();
+    expect(screen.queryByText('El profe eliminó este ejercicio')).toBeNull();
+    expect(screen.queryByText('Del profe')).toBeNull();
+    const kept = await detail(repo, 'snatch');
+    expect(kept).toMatchObject({ source: 'own', orphaned: false, name: 'Snatch' });
+    expect(kept?.entries).toHaveLength(1);
+  });
+
+  it('CAT-A16: «Eliminar» confirma con sus textos, borra las marcas y vuelve a la Home', async () => {
+    const { user, repo } = await setup(orphan());
+    await title('Snatch');
+    await user.click(within(notice()).getByRole('button', { name: 'Eliminar' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Eliminar «Snatch»?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borran tus marcas de este ejercicio. No se puede deshacer.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(await title('Home')).toBeInTheDocument();
+    expect(await detail(repo, 'snatch')).toBeNull();
+  });
+
+  it('CAT-A16: cancelar no borra nada', async () => {
+    const { user, repo } = await setup(orphan());
+    await title('Snatch');
+    await user.click(within(notice()).getByRole('button', { name: 'Eliminar' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await detail(repo, 'snatch'))?.entries).toHaveLength(1);
+  });
+});
+
+describe('El profe en el detalle (CAT-A5, A6)', () => {
+  beforeEach(() => localStorage.clear());
+
+  // Id distinto de los 11 precargados: la precarga del profe no lo pisa.
+  const catalogItem = async (_repo: ExercisesRepository, backend: MemoryBackend) => {
+    backend.putCatalogItem({
+      id: 'cat-snatch',
+      name: 'Snatch',
+      gimnastico: false,
+      observacion: null,
+      deleted: false,
+    });
+    return 'cat-snatch';
+  };
+
+  it('CAT-A5: edita y borra uno del catálogo desde el detalle, para todos', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await title('Snatch');
+    expect(await screen.findByRole('link', { name: 'Editar ejercicio' })).toHaveAttribute(
+      'href',
+      '/exercises/cat-snatch/edit',
+    );
+    await user.click(screen.getByRole('button', { name: 'Eliminar ejercicio' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Eliminar «Snatch» para todos?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Deja de aparecer para todos los atletas. Quien tenga marcas cargadas va a poder conservarlas.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+    expect(await title('Home')).toBeInTheDocument();
+    expect(await detail(repo, 'cat-snatch')).toBeNull();
+  });
+
+  it('CAT-A6: el profe registra y edita sus marcas como cualquier atleta', async () => {
+    const { user, repo } = await setup(catalogItem, { admin: true });
+    await title('Snatch');
+    await screen.findByRole('link', { name: 'Editar ejercicio' });
+    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '75');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('75')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Editar registro del ${formatDate(todayLocal())}` }),
+    ).toBeInTheDocument();
+    expect((await detail(repo, 'cat-snatch'))?.entries).toHaveLength(1);
+  });
+
+  it('un huérfano del profe se maneja como el de cualquiera: aviso y sin editar', async () => {
+    await setup(
+      async (repo, backend) => {
+        await catalogItem(repo, backend);
+        await repo.addEntry('cat-snatch', {
+          rmKg: 60,
+          reps: null,
+          date: '2026-12-01',
+          comment: null,
+        });
+        backend.putCatalogItem({
+          id: 'cat-snatch',
+          name: 'Snatch',
+          gimnastico: false,
+          observacion: null,
+          deleted: true,
+        });
+        return 'cat-snatch';
+      },
+      { admin: true },
+    );
+    await title('Snatch');
+    expect(await screen.findByText('El profe eliminó este ejercicio')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
+  });
+});
+
+describe('Estimación de RM en el detalle (spec 010)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const estimate = () => screen.queryByRole('region', { name: 'Estimación de RM' });
+  const toggle = () => screen.getByRole('button', { name: 'Estimación de RM' });
+  const historyHeading = () => screen.getByRole('heading', { name: 'Historial' });
+
+  async function estimateFor(user: ReturnType<typeof userEvent.setup>, kg: string, reps: string) {
+    await user.type(screen.getByLabelText('Peso levantado (kg)'), kg);
+    await user.type(screen.getByLabelText('Repeticiones'), reps);
+  }
+
+  it('EST-A1: en uno común va debajo de la calculadora y antes del historial, cerrada con RM', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    const section = estimate();
+    expect(section).not.toBeNull();
+    expect(calculator()?.compareDocumentPosition(section as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(section?.compareDocumentPosition(historyHeading())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('EST-A1: sin marcas va debajo del aviso, abierta', async () => {
+    await setup(catalogSnatch());
+    await title('Snatch');
+    const notice = screen.getByText('Todavía no registraste tu RM en este ejercicio.');
+    expect(notice.compareDocumentPosition(estimate() as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('EST-A1: en gimnásticos no aparece', async () => {
+    await setup(catalogSnatch([], { gimnastico: true }));
+    await title('Snatch');
+    expect(estimate()).toBeNull();
+  });
+
+  it('EST-A1: abierta, desaparece si el ejercicio pasa a gimnástico', async () => {
+    const { user, repo, id } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    await act(() => repo.updateMeta(id, { gimnastico: true, observacion: null, dolor: false }));
+    expect(estimate()).toBeNull();
+  });
+
+  it('EST-A5: «Guardar como RM» abre el formulario precargado y Guardar crea el registro', async () => {
+    const { user, repo } = await setup(catalogSnatch());
+    await title('Snatch');
+    await estimateFor(user, '100', '5');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+
+    expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('112,51');
+    expect(screen.getByLabelText('Fecha')).toHaveValue(todayLocal());
+    expect(screen.getByLabelText(/Comentario/)).toHaveValue('Estimado con 100 kg × 5 reps');
+    expect((await detail(repo, 'snatch'))?.entries).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('112,51')).toBeInTheDocument();
+    const [entry] = (await detail(repo, 'snatch'))?.entries ?? [];
+    expect(entry).toMatchObject({ rmKg: 112.51, comment: 'Estimado con 100 kg × 5 reps' });
+    // EST-A4: al registrar el primer RM la sección se cierra.
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('EST-A5: los valores precargados se editan y «Cancelar» no guarda nada', async () => {
+    const { user, repo } = await setup(catalogSnatch());
+    await title('Snatch');
+    await estimateFor(user, '60', '10');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+    const rm = screen.getByRole('textbox', { name: 'RM (kg)' });
+    expect(rm).toHaveValue('80,02');
+    await user.clear(rm);
+    await user.type(rm, '80');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('textbox', { name: 'RM (kg)' })).not.toBeInTheDocument();
+    expect((await detail(repo, 'snatch'))?.entries).toEqual([]);
+  });
+
+  it('EST-A5: con el formulario ya abierto, «Guardar como RM» lo vuelve a llenar', async () => {
+    const { user } = await setup(catalogSnatch());
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
+    expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('');
+    await estimateFor(user, '100', '5');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+    expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('112,51');
+  });
+
+  it('EST-A7: sin conexión calcula y guarda igual', async () => {
+    const { user, repo, backend } = await setup(catalogSnatch());
+    await title('Snatch');
+    backend.setOnline(false);
+    await estimateFor(user, '100', '5');
+    expect(screen.getByRole('status', { name: 'RM estimado' })).toHaveTextContent('112,51 kg');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('112,51')).toBeInTheDocument();
+    expect((await detail(repo, 'snatch'))?.entries[0]?.rmKg).toBe(112.51);
+  });
+});
+
+describe('Gráfico de progreso en el detalle (spec 008)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const progress = () => screen.queryByRole('figure', { name: /^Progreso/ });
+
+  it('GRA-A1: con 2 registros va en la sección del historial, arriba de la lista', async () => {
+    await setup(
+      catalogSnatch([
+        [80, '2026-02-01'],
+        [100, '2026-12-01'],
+      ]),
+    );
+    await title('Snatch');
+    const figure = progress();
+    expect(figure).toHaveAccessibleName('Progreso: de 80 kg el 01/02/2026 a 100 kg el 01/12/2026');
+    expect(historyList().closest('section')).toContainElement(figure);
+    expect(figure?.compareDocumentPosition(historyList())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('GRA-A2: con un registro no hay gráfico', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(progress()).toBeNull();
+  });
+
+  it('se redibuja al sumar un registro', async () => {
+    const { repo, id } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await act(() => repo.addEntry(id, { rmKg: 80, reps: null, date: '2026-12-12', comment: null }));
+    expect(
+      await screen.findByRole('figure', { name: /^Progreso: de 72,5 kg/ }),
+    ).toBeInTheDocument();
   });
 });

@@ -18,9 +18,29 @@ export default defineConfig({
     serviceWorkers: 'allow',
   },
   projects: [
-    { name: 'pixel-7', use: { ...devices['Pixel 7'] } },
+    // Una vez antes de todo: el profe precarga el catálogo (v2, TEST-3).
+    { name: 'setup', testMatch: /\.setup\.ts$/, use: { ...devices['Pixel 7'] } },
+    {
+      name: 'pixel-7',
+      testIgnore: /orphan\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['setup'],
+    },
     // Viewport y táctil de iPhone sobre Chromium: WebKit en Windows no es Safari (decisión 5).
-    { name: 'iphone', use: { ...devices['iPhone 15'], browserName: 'chromium' } },
+    {
+      name: 'iphone',
+      testIgnore: /orphan\.spec\.ts$/,
+      use: { ...devices['iPhone 15'], browserName: 'chromium' },
+      dependencies: ['setup'],
+    },
+    // Cambios al catálogo compartido (TEST-3): después de los dos dispositivos, para no
+    // alterar lo que ven los demás specs. Los otros proyectos no corren estos archivos.
+    {
+      name: 'catalog-changes',
+      testMatch: /orphan\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['pixel-7', 'iphone'],
+    },
   ],
   webServer: {
     command: 'pnpm build && pnpm preview',

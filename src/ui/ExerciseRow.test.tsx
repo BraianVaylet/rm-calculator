@@ -18,6 +18,8 @@ const base: ExerciseListItem = {
   dolor: false,
   currentRm: { rmKg: 112.5, date: '2026-06-10' },
   currentReps: null,
+  source: 'own',
+  orphaned: false,
 };
 
 describe('ExerciseRow', () => {
@@ -74,6 +76,19 @@ describe('ExerciseRow', () => {
     inRouter(<ExerciseRow item={{ ...base, dolor: true, observacion: 'Cuidar rodilla' }} />);
     expect(screen.getByRole('img', { name: 'Genera dolor' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Tiene observación' })).toBeInTheDocument();
+  });
+
+  it('CAT-A14: un huérfano dice "Eliminado por el profe" en lugar de la fecha y conserva su marca', () => {
+    inRouter(<ExerciseRow item={{ ...base, source: 'catalog', orphaned: true }} />);
+    expect(screen.getByText('Eliminado por el profe')).toBeInTheDocument();
+    expect(screen.queryByText(/RM del/)).not.toBeInTheDocument();
+    expect(screen.getByText('112,5')).toHaveTextContent('112,5 kg');
+  });
+
+  it('CAT-A8: uno del catálogo sin marcas dice "Sin RM", como uno propio', () => {
+    inRouter(<ExerciseRow item={{ ...base, source: 'catalog', currentRm: null }} />);
+    expect(screen.getByText('Sin RM')).toBeInTheDocument();
+    expect(screen.queryByText('Eliminado por el profe')).not.toBeInTheDocument();
   });
 
   it('sin flags no muestra íconos con nombre', () => {

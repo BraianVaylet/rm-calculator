@@ -1,12 +1,22 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import bundle from '../../design-system/components/bundle.css?raw';
+import tokens from '../../design-system/tokens.css?raw';
+import {
+  ACCENTS,
+  contrastRatio,
+  deriveAccent,
+  mix,
+  THEME_SURFACES,
+  type Theme,
+} from '../domain/accent';
 import { calculate } from '../domain/calculator';
 import { PercentGrid } from './PercentGrid';
 
 // Los chips salen del dominio: la grilla no recalcula, solo muestra.
 const chipsFor = (rmKg: number, pct = 80, custom = '') =>
-  calculate({ rmKg, pct, custom, round: '2.5' }).chips;
+  calculate({ rmKg, pct, custom, round: 'approx' }).chips;
 
 describe('PercentGrid', () => {
   it('muestra los seis presets en orden, con el peso redondeado en es-AR', () => {
@@ -21,7 +31,7 @@ describe('PercentGrid', () => {
       '95 %',
     ]);
     expect(within(buttons[0] as HTMLElement).getByText('107,5 kg')).toHaveClass('bv-pct__kg');
-    expect(within(buttons[3] as HTMLElement).getByText('140 kg')).toBeInTheDocument();
+    expect(within(buttons[3] as HTMLElement).getByText('140,5 kg')).toBeInTheDocument();
   });
 
   it('el activo lleva aria-pressed y ninguno con % personalizado', () => {
@@ -41,16 +51,52 @@ describe('PercentGrid', () => {
     expect(onSelect).toHaveBeenCalledWith(90);
   });
 
-  it('cada celda lleva un tick decorativo con su nivel de carga', () => {
+  // CAL-A3 (v2, UI-6): la marca de nivel se mezclaba con el acento; el nivel queda en el dial.
+  it('las celdas no llevan marca de color de nivel (CAL-A3)', () => {
     const { container } = render(<PercentGrid chips={chipsFor(165)} onSelect={() => {}} />);
-    const ticks = [...container.querySelectorAll('.bv-pct__tick')];
-    expect(ticks.map((t) => t.getAttribute('data-level'))).toEqual(['2', '2', '3', '3', '4', '5']);
-    for (const t of ticks) expect(t).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('[data-level]')).toBeNull();
+    expect(container.querySelector('.bv-pct__tick')).toBeNull();
   });
 
   it('es una grilla bv-pct-grid de botones type=button', () => {
     const { container } = render(<PercentGrid chips={chipsFor(165)} onSelect={() => {}} />);
     expect(container.firstElementChild).toHaveClass('bv-pct-grid');
     for (const b of screen.getAllByRole('button')) expect(b).toHaveAttribute('type', 'button');
+  });
+});
+
+// CAL-A3 (v2, UI-6): el activo se ve como el registro elegido del historial.
+describe('PercentGrid en el design system', () => {
+  const rule = (selector: string) =>
+    bundle.match(new RegExp(`${selector.replace(/[.[\]"=]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ??
+    '';
+
+  it('el activo usa borde de acento y fondo de acento suave, como .bv-hrow (CAL-A3)', () => {
+    const pressed = rule('.bv-pct[aria-pressed="true"]');
+    expect(pressed).toContain('border-color: var(--accent)');
+    expect(pressed).toContain('background: var(--accent-soft)');
+    expect(pressed).not.toContain('var(--on-accent)');
+    expect(bundle).not.toContain('.bv-pct__tick');
+  });
+
+  // Colores de texto de tokens.css: el porcentaje en ink y los kg en ink-muted.
+  const inkOf = (theme: Theme, token: 'ink' | 'ink-muted') => {
+    const block =
+      theme === 'light'
+        ? tokens.split('[data-theme="dark"]')[0]
+        : tokens.split('[data-theme="dark"]')[1];
+    const hex = block?.match(new RegExp(`--${token}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+    if (!hex) throw new Error(`falta --${token} en ${theme}`);
+    return hex;
+  };
+
+  it.each(
+    (['light', 'dark'] as const).flatMap((theme) => ACCENTS.map((a) => [theme, a.id] as const)),
+  )('en %s con %s, % y kg del activo se leen a ≥ 4,5:1', (theme, id) => {
+    const { accent } = deriveAccent(id, theme);
+    const alpha = theme === 'light' ? 0.16 : 0.2;
+    const background = mix(THEME_SURFACES[theme].base, accent, alpha);
+    expect(contrastRatio(inkOf(theme, 'ink'), background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(inkOf(theme, 'ink-muted'), background)).toBeGreaterThanOrEqual(4.5);
   });
 });

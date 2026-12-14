@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   exerciseFormToInput,
   type NewExerciseForm,
+  prepareCatalogInput,
+  prepareCatalogUpdate,
   prepareCreate,
   prepareEntry,
   prepareMeta,
@@ -130,5 +132,32 @@ describe('exerciseFormToInput (EJE-A10)', () => {
       date: '2026-12-12',
       comment: 'cinturón',
     });
+  });
+});
+
+describe('prepareCatalogInput y prepareCatalogUpdate (009, DATA-9)', () => {
+  it('el alta recorta, valida y no acepta dolor ni registro', () => {
+    expect(prepareCatalogInput({ name: ' Back SQ ', gimnastico: false, observacion: ' ' })).toEqual(
+      { name: 'Back SQ', gimnastico: false, observacion: null },
+    );
+    expect(() => prepareCatalogInput({ name: '', gimnastico: false, observacion: null })).toThrow(
+      expect.objectContaining({ code: 'VALIDATION', fields: { name: ['Ingresá un nombre'] } }),
+    );
+    expect(() =>
+      prepareCatalogInput({
+        name: 'Snatch',
+        gimnastico: false,
+        observacion: null,
+        dolor: true,
+      } as never),
+    ).toThrow(expect.objectContaining({ code: 'VALIDATION' }));
+  });
+
+  it('la modificación valida solo lo que trae', () => {
+    expect(prepareCatalogUpdate({ name: ' Snatch ' })).toEqual({ name: 'Snatch' });
+    expect(prepareCatalogUpdate({ observacion: '' })).toEqual({ observacion: null });
+    expect(() => prepareCatalogUpdate({ name: 'a'.repeat(61) })).toThrow(
+      expect.objectContaining({ code: 'VALIDATION' }),
+    );
   });
 });

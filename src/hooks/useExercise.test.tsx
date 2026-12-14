@@ -29,6 +29,8 @@ function detail(id: string, name = id): ExerciseDetail {
     observacion: null,
     dolor: false,
     entries: [],
+    source: 'own',
+    orphaned: false,
   };
 }
 

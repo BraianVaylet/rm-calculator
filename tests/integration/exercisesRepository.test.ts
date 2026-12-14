@@ -53,9 +53,20 @@ describe('ExercisesRepository sobre Firestore', () => {
   });
 
   it('una escritura que el servidor rechaza hace fallar synced con SYNC_FAILED', async () => {
-    // Renombrar un ejercicio inexistente: se aplica local, el servidor lo rechaza.
-    const { synced } = await repo.rename('no-existe', 'Clean');
+    // Escribir en los ejercicios de otra cuenta: se aplica local, el servidor lo rechaza (R4).
+    const { synced } = await createExercisesRepository(services, 'otra-cuenta').create({
+      name: 'Clean',
+      gimnastico: false,
+      observacion: null,
+      dolor: false,
+      entry: { rmKg: 80, date: '2026-01-10' },
+    });
     await expect(synced).rejects.toMatchObject({ name: 'AppError', code: 'SYNC_FAILED' });
+  });
+
+  it('rename de un id inexistente rechaza con ERROR sin escribir (DATA-10)', async () => {
+    // Desde DATA-10 se resuelve antes si el id es propio o del catálogo.
+    await expect(repo.rename('no-existe', 'Clean')).rejects.toMatchObject({ code: 'ERROR' });
   });
 
   it('las validaciones rechazan antes de escribir, con AppError', async () => {

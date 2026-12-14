@@ -300,8 +300,8 @@
 .bv-pct:hover { background: var(--raised); }
 .bv-pct__pct { font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bv-pct__kg { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.bv-pct[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.bv-pct[aria-pressed="true"] .bv-pct__kg { color: var(--on-accent); opacity: .75; }
+/* Activo: igual que el registro elegido del historial (.bv-hrow). Texto en ink, kg en ink-muted. */
+.bv-pct[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 
 /* ───────────────────────── Segmented ───────────────────────── */
 .bv-segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--raised); }
@@ -478,11 +478,3 @@
 .bv-logo__plate { stroke: var(--accent); }
 .bv-logo__core { fill: var(--base); }
 
-/* Tick de nivel de carga en el chip de % (la escala leída de un vistazo). */
-.bv-pct { position: relative; overflow: hidden; }
-.bv-pct__tick { position: absolute; inset-inline: 0; bottom: 0; height: 3px; }
-.bv-pct__tick[data-level="1"] { background: var(--load-1); }
-.bv-pct__tick[data-level="2"] { background: var(--load-2); }
-.bv-pct__tick[data-level="3"] { background: var(--load-3); }
-.bv-pct__tick[data-level="4"] { background: var(--load-4); }
-.bv-pct__tick[data-level="5"] { background: var(--load-5); }

@@ -12,13 +12,13 @@ import {
 } from 'firebase/firestore';
 import { z } from 'zod';
 import { fromZodError } from '../../domain/errors';
-import { defaultSeed } from '../../domain/exercises';
 import { aliasSchema } from '../../domain/schemas';
 import type { AccountRepository } from '../ports';
 import { mapFirestoreError } from './firestoreErrors';
 
-// AccountRepository sobre Firestore (DATA-5): precarga idempotente (003 tech §3)
-// y borrado en cascada de la cuenta (002 tech §2).
+// AccountRepository sobre Firestore (DATA-5): precarga idempotente del perfil
+// (003 tech §3; desde DATA-11, 009 tech §3: sin ejercicios, los base están en el
+// catálogo) y borrado en cascada de la cuenta (002 tech §2).
 
 /** Máximo de operaciones por lote de Firestore. */
 export const MAX_BATCH_OPS = 500;
@@ -26,7 +26,8 @@ export const MAX_BATCH_OPS = 500;
 /** `db` se lee en cada operación: cambia tras el logout (ver FirebaseServices). */
 export type AccountRepositoryDeps = { readonly db: Firestore };
 
-const SCHEMA_VERSION = 1;
+// v2 (DATA-8): ejercicios con `source` y catálogo del profe (009 tech, R3').
+const SCHEMA_VERSION = 2;
 
 // Objeto y no el esquema suelto: así el error de campo sale como `alias`.
 const seedInputSchema = z.object({ alias: aliasSchema });
@@ -44,7 +45,7 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
   const exercisesRef = (uid: string) => collection(services.db, 'users', uid, 'exercises');
 
   return {
-    async ensureSeeded(uid, alias, today) {
+    async ensureSeeded(uid, alias, _today) {
       const parsed = seedInputSchema.safeParse({ alias });
       if (!parsed.success) throw fromZodError(parsed.error);
 
@@ -61,22 +62,6 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
             createdAt: serverTimestamp(),
             schemaVersion: SCHEMA_VERSION,
           });
-          for (const seed of defaultSeed(today)) {
-            const exercise = doc(exercisesRef(uid));
-            tx.set(exercise, {
-              name: seed.name,
-              gimnastico: false,
-              observacion: null,
-              dolor: false,
-              current: { rmKg: seed.entry.rmKg, reps: seed.entry.reps, date: seed.entry.date },
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-            tx.set(doc(collection(exercise, 'entries')), {
-              ...seed.entry,
-              createdAt: serverTimestamp(),
-            });
-          }
           return 'created' as const;
         }),
       );
@@ -119,6 +104,16 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
           await batch.commit();
         }
       });
+    },
+
+    async isAdmin(uid) {
+      // R6 deja leer solo la propia marca. Sin señal y sin caché, o ante cualquier
+      // error, el admin entra como atleta hasta el próximo login (009 tech §6).
+      try {
+        return (await getDoc(doc(services.db, 'admins', uid))).exists();
+      } catch {
+        return false;
+      }
     },
   };
 }

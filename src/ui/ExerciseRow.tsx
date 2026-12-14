@@ -39,11 +39,16 @@ export function ExerciseRow({ item }: ExerciseRowProps) {
             />
           )}
         </span>
-        {mark && (
-          <span className="bv-row__meta">
-            {item.gimnastico ? 'Marca del ' : 'RM del '}
-            {formatDate(mark.date)}
-          </span>
+        {item.orphaned ? (
+          // CAT-A14: el aviso reemplaza a la fecha; la marca sigue a la derecha.
+          <span className="bv-row__meta">Eliminado por el profe</span>
+        ) : (
+          mark && (
+            <span className="bv-row__meta">
+              {item.gimnastico ? 'Marca del ' : 'RM del '}
+              {formatDate(mark.date)}
+            </span>
+          )
         )}
       </span>
       {mark ? (

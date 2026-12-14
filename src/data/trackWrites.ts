@@ -1,19 +1,23 @@
 import type { PendingTracker } from './pendingTracker';
-import type { ExercisesRepository, WriteResult } from './ports';
+import type { CatalogRepository, ExercisesRepository, WriteResult } from './ports';
 
 // Decorador: registra en el tracker de la app el `synced` de cada escritura
 // (006 tech §3). Lo usan la app y los fakes, así las pantallas no tienen que
 // acordarse de hacerlo. Lo que falla antes de escribir (validación,
 // LAST_ENTRY) rechaza la promesa externa y no se registra.
-export function trackWrites(
-  repo: ExercisesRepository,
-  tracker: PendingTracker,
-): ExercisesRepository {
-  const tracked = async <T>(write: Promise<WriteResult<T>>): Promise<WriteResult<T>> => {
+function trackerOf(tracker: PendingTracker) {
+  return async <T>(write: Promise<WriteResult<T>>): Promise<WriteResult<T>> => {
     const result = await write;
     tracker.track(result.synced);
     return result;
   };
+}
+
+export function trackWrites(
+  repo: ExercisesRepository,
+  tracker: PendingTracker,
+): ExercisesRepository {
+  const tracked = trackerOf(tracker);
 
   return {
     watchList: (onData, onError) => repo.watchList(onData, onError),
@@ -25,5 +29,21 @@ export function trackWrites(
     addEntry: (id, input) => tracked(repo.addEntry(id, input)),
     updateEntry: (id, entryId, input) => tracked(repo.updateEntry(id, entryId, input)),
     removeEntry: (id, entryId) => tracked(repo.removeEntry(id, entryId)),
+    keepOrphan: (id) => tracked(repo.keepOrphan(id)),
+  };
+}
+
+/** Lo mismo para el catálogo: las escrituras del profe también son pendientes (009 tech §6). */
+export function trackCatalogWrites(
+  repo: CatalogRepository,
+  tracker: PendingTracker,
+): CatalogRepository {
+  const tracked = trackerOf(tracker);
+  return {
+    watch: (onData, onError) => repo.watch(onData, onError),
+    create: (input) => tracked(repo.create(input)),
+    update: (id, input) => tracked(repo.update(id, input)),
+    remove: (id) => tracked(repo.remove(id)),
+    ensureSeeded: () => repo.ensureSeeded(),
   };
 }

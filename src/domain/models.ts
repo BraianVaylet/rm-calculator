@@ -34,4 +34,22 @@ export type ExerciseListItem = {
   dolor: boolean;
   currentRm: { rmKg: number; date: IsoDate } | null;
   currentReps: { reps: number; date: IsoDate } | null;
+  /** `catalog`: lo define el profe; el atleta solo carga marcas (009). */
+  source: ExerciseSource;
+  /** Del catálogo, borrado por el profe, con marcas del atleta (CAT-A14). */
+  orphaned: boolean;
+};
+
+export type ExerciseSource = 'own' | 'catalog';
+
+/** Vínculo del atleta a un ejercicio del catálogo: mismo id, solo el vigente (009 tech §1). */
+export type CatalogLink = { id: string; current: Current | null };
+
+/** Ejercicio del catálogo del profe (009 tech §1). `deleted` = borrado lógico. */
+export type CatalogItem = {
+  id: string;
+  name: string;
+  gimnastico: boolean;
+  observacion: string | null;
+  deleted: boolean;
 };

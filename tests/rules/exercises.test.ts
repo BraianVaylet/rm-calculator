@@ -16,11 +16,14 @@ import { LIMITS } from '../../src/domain/limits';
 import {
   ACTORS,
   type Actor,
+  asAdmin,
+  CATALOG_ID,
   dbAs,
   EXERCISE_PATH,
   EXERCISES_PATH,
   setupRulesEnv,
-  validExercise,
+  validCatalogLink,
+  validOwnExercise,
 } from './setup';
 
 // R2 y R4 (000 tech §6): users/{uid}/exercises/{exerciseId}.
@@ -43,7 +46,7 @@ describe('exercises: matriz de actores', () => {
   });
 
   it.each(ACTORS)('create · %s', async (actor) => {
-    await expectFor(actor, ['dueño'])(setDoc(doc(dbAs(actor), NEW_PATH), validExercise()));
+    await expectFor(actor, ['dueño'])(setDoc(doc(dbAs(actor), NEW_PATH), validOwnExercise()));
   });
 
   it.each(ACTORS)('update · %s', async (actor) => {
@@ -60,8 +63,8 @@ describe('exercises: matriz de actores', () => {
 // EJE-A22 (R4): los límites se aplican aunque se salteen las pantallas.
 describe('exercises: forma del alta', () => {
   it('campos extra o faltantes se rechazan', async () => {
-    await assertFails(create({ ...validExercise(), extra: 1 }));
-    const { dolor: _, ...missing } = validExercise();
+    await assertFails(create({ ...validOwnExercise(), extra: 1 }));
+    const { dolor: _, ...missing } = validOwnExercise();
     await assertFails(create(missing));
   });
 
@@ -70,37 +73,37 @@ describe('exercises: forma del alta', () => {
     [LIMITS.exerciseName.max + 1, false],
     [0, false],
   ])('nombre de %s caracteres → %s', async (length, ok) => {
-    await check(ok, create({ ...validExercise(), name: 'a'.repeat(length) }));
+    await check(ok, create({ ...validOwnExercise(), name: 'a'.repeat(length) }));
   });
 
   it('nombre de solo espacios se rechaza', async () => {
-    await assertFails(create({ ...validExercise(), name: '   ' }));
+    await assertFails(create({ ...validOwnExercise(), name: '   ' }));
   });
 
   it.each([
     [LIMITS.observacion.max, true],
     [LIMITS.observacion.max + 1, false],
   ])('observación de %s caracteres → %s', async (length, ok) => {
-    await check(ok, create({ ...validExercise(), observacion: 'o'.repeat(length) }));
+    await check(ok, create({ ...validOwnExercise(), observacion: 'o'.repeat(length) }));
   });
 
   it('tipos: gimnastico y dolor booleanos, observación texto o null', async () => {
-    await assertFails(create({ ...validExercise(), dolor: 'si' }));
-    await assertFails(create({ ...validExercise(), gimnastico: 1 }));
-    await assertFails(create({ ...validExercise(), observacion: 5 }));
-    await assertFails(create({ ...validExercise(), name: 7 }));
+    await assertFails(create({ ...validOwnExercise(), dolor: 'si' }));
+    await assertFails(create({ ...validOwnExercise(), gimnastico: 1 }));
+    await assertFails(create({ ...validOwnExercise(), observacion: 5 }));
+    await assertFails(create({ ...validOwnExercise(), name: 7 }));
   });
 
   it('createdAt y updatedAt tienen que ser la hora del servidor', async () => {
-    await assertFails(create({ ...validExercise(), createdAt: Timestamp.fromMillis(0) }));
-    await assertFails(create({ ...validExercise(), updatedAt: Timestamp.fromMillis(0) }));
+    await assertFails(create({ ...validOwnExercise(), createdAt: Timestamp.fromMillis(0) }));
+    await assertFails(create({ ...validOwnExercise(), updatedAt: Timestamp.fromMillis(0) }));
   });
 
   it('current puede ser null (gimnástico sin marca)', async () => {
-    await assertSucceeds(create({ ...validExercise(), current: null }));
+    await assertSucceeds(create({ ...validOwnExercise(), current: null }));
     await assertSucceeds(
       setDoc(doc(dbAs('dueño'), `${EXERCISES_PATH}/ex3`), {
-        ...validExercise(),
+        ...validOwnExercise(),
         current: { rmKg: null, reps: null, date: '2026-06-10' },
       }),
     );
@@ -108,7 +111,7 @@ describe('exercises: forma del alta', () => {
 
   const withCurrent = (current: Record<string, unknown>) =>
     create({
-      ...validExercise(),
+      ...validOwnExercise(),
       current: { rmKg: null, reps: null, date: '2026-06-10', ...current },
     });
 
@@ -129,7 +132,9 @@ describe('exercises: forma del alta', () => {
   });
 
   it('current sin una de sus claves se rechaza', async () => {
-    await assertFails(create({ ...validExercise(), current: { rmKg: 100, date: '2026-06-10' } }));
+    await assertFails(
+      create({ ...validOwnExercise(), current: { rmKg: 100, date: '2026-06-10' } }),
+    );
   });
 });
 
@@ -161,6 +166,96 @@ describe('exercises: modificación', () => {
         observacion: 'Cuidar rodilla',
         dolor: true,
         current: { rmKg: 110, reps: null, date: '2026-07-01' },
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+});
+
+// R4' (009 tech §4): propio (`source: 'own'`) o vínculo al catálogo (`source: 'catalog'`).
+describe('exercises: propio y vínculo al catálogo (v2)', () => {
+  const LINK_PATH = `${EXERCISES_PATH}/${CATALOG_ID}`;
+  const createLink = (data: Record<string, unknown>, path = LINK_PATH) =>
+    setDoc(doc(dbAs('dueño'), path), data);
+  const seedLink = () =>
+    asAdmin((db) => setDoc(doc(db, LINK_PATH), { ...validCatalogLink(), current: null }));
+
+  it('un propio sin source o con source desconocido se rechaza', async () => {
+    const { source: _, ...withoutSource } = validOwnExercise();
+    await assertFails(create(withoutSource));
+    await assertFails(create({ ...validOwnExercise(), source: 'profe' }));
+  });
+
+  it('el vínculo con el mismo id que un ítem del catálogo pasa', async () => {
+    await assertSucceeds(createLink(validCatalogLink()));
+    await assertSucceeds(
+      setDoc(doc(dbAs('dueño'), `${EXERCISES_PATH}/back-sq-2`), validOwnExercise()),
+    );
+  });
+
+  it('el vínculo a un ítem del catálogo que no existe se rechaza', async () => {
+    await assertFails(createLink(validCatalogLink(), `${EXERCISES_PATH}/no-existe`));
+  });
+
+  it('el vínculo no lleva datos propios ni campos de más', async () => {
+    await assertFails(createLink({ ...validCatalogLink(), name: 'Back SQ' }));
+    await assertFails(createLink({ ...validCatalogLink(), dolor: false }));
+    const { current: _, ...missing } = validCatalogLink();
+    await assertFails(createLink(missing));
+  });
+
+  it('el vínculo valida current y la hora del servidor como el propio', async () => {
+    await assertFails(
+      createLink({ ...validCatalogLink(), current: { rmKg: 0, reps: null, date: '2026-06-10' } }),
+    );
+    await assertFails(createLink({ ...validCatalogLink(), createdAt: Timestamp.fromMillis(0) }));
+    await assertSucceeds(createLink({ ...validCatalogLink(), current: null }));
+  });
+
+  it('otro usuario no crea un vínculo en mis ejercicios', async () => {
+    await assertFails(setDoc(doc(dbAs('otro usuario'), LINK_PATH), validCatalogLink()));
+  });
+
+  it('vínculo → vínculo: actualizar la marca vigente', async () => {
+    await seedLink();
+    await assertSucceeds(
+      updateDoc(doc(dbAs('dueño'), LINK_PATH), {
+        current: { rmKg: 120, reps: null, date: '2026-07-01' },
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('vínculo → propio (Conservar) pasa con la forma completa del propio', async () => {
+    await seedLink();
+    await assertSucceeds(
+      updateDoc(doc(dbAs('dueño'), LINK_PATH), {
+        source: 'own',
+        name: 'Back SQ',
+        gimnastico: false,
+        observacion: null,
+        dolor: false,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('vínculo → propio sin los datos del propio se rechaza', async () => {
+    await seedLink();
+    await assertFails(
+      updateDoc(doc(dbAs('dueño'), LINK_PATH), { source: 'own', updatedAt: serverTimestamp() }),
+    );
+  });
+
+  it('propio → vínculo se niega, aunque el id exista en el catálogo', async () => {
+    await asAdmin((db) => setDoc(doc(db, LINK_PATH), validOwnExercise()));
+    await assertFails(
+      updateDoc(doc(dbAs('dueño'), LINK_PATH), {
+        source: 'catalog',
+        name: deleteField(),
+        gimnastico: deleteField(),
+        observacion: deleteField(),
+        dolor: deleteField(),
         updatedAt: serverTimestamp(),
       }),
     );

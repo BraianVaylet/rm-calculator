@@ -20,6 +20,7 @@ export const VALIDATION_MESSAGES = {
   dateMissing: 'Fecha inexistente',
   commentMax: `Máximo ${LIMITS.comment.max} caracteres`,
   observacionMax: `Máximo ${LIMITS.observacion.max} caracteres`,
+  estimateReps: `Ingresá un número entero entre ${LIMITS.estimateReps.min} y ${LIMITS.estimateReps.max}`,
 } as const;
 const MSG = VALIDATION_MESSAGES;
 
@@ -81,6 +82,16 @@ export const repsSchema = z
   .min(LIMITS.reps.min, MSG.positiveInt)
   .max(LIMITS.reps.max, MSG.outOfRange);
 
+/** Estimación de RM (010 tech §1): peso como rmKg, pero con un único texto (EST-A3). */
+export const estimateInputSchema = z.strictObject({
+  kg: z.number(MSG.positive).positive(MSG.positive).max(LIMITS.rmKg.max, MSG.positive),
+  reps: z
+    .number(MSG.estimateReps)
+    .int(MSG.estimateReps)
+    .min(LIMITS.estimateReps.min, MSG.estimateReps)
+    .max(LIMITS.estimateReps.max, MSG.estimateReps),
+});
+
 export const isoDateSchema = z
   .string()
   .regex(ISO_DATE_PATTERN, { error: MSG.dateFormat, abort: true })
@@ -109,6 +120,16 @@ export const createExerciseSchema = z.strictObject({
   entry: entryInputSchema,
 });
 
+/** Ejercicio del catálogo del profe (009 tech §1): sin "Genera dolor" ni registro. */
+export const catalogInputSchema = z.strictObject({
+  name: exerciseNameSchema,
+  gimnastico: z.boolean(),
+  observacion: observacionSchema,
+});
+
+/** Modificación parcial del catálogo: valida solo los campos que trae. */
+export const catalogUpdateSchema = catalogInputSchema.partial();
+
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
 export type ResetInput = z.input<typeof resetSchema>;
@@ -117,3 +138,6 @@ export type ExerciseMeta = z.output<typeof exerciseMetaSchema>;
 export type CreateExerciseInput = z.input<typeof createExerciseSchema>;
 export type EntryInputData = z.input<typeof entryInputSchema>;
 export type ExerciseMetaInput = z.input<typeof exerciseMetaSchema>;
+export type CatalogInput = z.input<typeof catalogInputSchema>;
+export type CatalogData = z.output<typeof catalogInputSchema>;
+export type CatalogUpdateData = z.output<typeof catalogUpdateSchema>;

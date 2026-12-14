@@ -3,7 +3,12 @@ import { buildEntry, type EntryFormValues, entryFormToInput } from './entries';
 import { AppError, type FieldErrors, fromZodError } from './errors';
 import type { EntryData } from './models';
 import {
+  type CatalogData,
+  type CatalogInput,
+  type CatalogUpdateData,
   type CreateExerciseInput,
+  catalogInputSchema,
+  catalogUpdateSchema,
   createExerciseSchema,
   type EntryInputData,
   type ExerciseMeta,
@@ -30,6 +35,16 @@ export function prepareName(name: string): string {
 
 export function prepareMeta(meta: ExerciseMetaInput): ExerciseMeta {
   return parse(exerciseMetaSchema, meta);
+}
+
+/** Alta de un ejercicio del catálogo (009, solo admin). */
+export function prepareCatalogInput(input: CatalogInput): CatalogData {
+  return parse(catalogInputSchema, input);
+}
+
+/** Modificación parcial de un ejercicio del catálogo: valida solo los campos que trae. */
+export function prepareCatalogUpdate(input: Partial<CatalogInput>): CatalogUpdateData {
+  return parse(catalogUpdateSchema, input);
 }
 
 /** Registro listo para guardar según el modo del ejercicio (spec 004). */

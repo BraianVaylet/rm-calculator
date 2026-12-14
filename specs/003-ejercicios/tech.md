@@ -1,5 +1,7 @@
 # Spec técnica 003 — Ejercicios
 
+> **Enmienda v2** (`DEC-5`): la precarga (§1, §3) pasa al catálogo del profe — ver `009 tech` §3; la cuenta nueva crea solo el perfil y ya no hay RM inicial de 20 kg. §5 (imágenes) se retira en `FE-10`. §2 suma filtro y orden.
+
 ## 1. Dominio
 
 ```
@@ -27,7 +29,23 @@ ExerciseDetail = { id, name, gimnastico, createdAt, observacion, dolor,
                    entries: RmEntry[] /* date desc, createdAt desc */ }
 ```
 
-- `watchList`: una sola suscripción sobre los ejercicios del usuario; mapea a `ExerciseListItem` y ordena con `sortByName` en el cliente (sin campo extra de orden en los datos).
+- `watchList`: una sola suscripción sobre los ejercicios del usuario; mapea a `ExerciseListItem` y ordena con `sortByName` en el cliente (sin campo extra de orden en los datos). _(v2: además fusiona el catálogo, `009 tech` §3.)_
+
+### Filtro y orden (v2, EJE-A23–A25)
+
+```
+normalize(s) = s.normalize('NFD') sin diacríticos, toLowerCase, trim
+filterByQuery(items, q) = q vacío → items; si no → items con normalize(name).includes(normalize(q))
+
+SORT_OPTIONS = name | load | updated;  DEFAULT_SORT = name;  clave local 'bv-sort' (inválida → name)
+sortExercises(items, option):
+  name    → sortByName
+  load    → grupos: [con rmKg] desc por rmKg · [gimnásticos con reps] desc por reps · [sin marca]
+  updated → [con marca] desc por fecha de la vigente · [sin marca]
+  dentro de cada empate → sortByName
+```
+
+Funciones puras en `src/domain/exercises.ts`; la UI aplica primero el filtro y después el orden.
 - `watchDetail(id)`: suscripción al ejercicio + a sus registros ordenados; emite `null` si el ejercicio no existe.
 
 ## 3. Precarga idempotente (`ensureSeeded`)
@@ -92,8 +110,8 @@ Tabla estática nombre normalizado (`trim().toLowerCase()`) → asset:
 
 | Criterio | Nivel | Caso |
 | --- | --- | --- |
-| EJE-A1 | Unit | `defaultSeed('2026-12-08')` → 11 en orden, RM 20, fecha dada, reps null |
-| EJE-A2 | Integración | 1ª → `created`; 2ª → `existing`; dos en paralelo → exactamente 11 |
+| EJE-A1 | Contrato + integración | _(v2)_ Cuenta nueva → perfil con `schemaVersion: 2` y **ningún** ejercicio propio; la lista muestra solo el catálogo |
+| EJE-A2 | Contrato + integración | _(v2)_ 1ª → `created`; 2ª → `existing`; dos en paralelo → un solo perfil, con el alias de la primera |
 | EJE-A4 | Unit + integración | `sortByName` y orden de `watchList` |
 | EJE-A5..A8 | Componente (fakes) | Íconos, textos, "Sin RM"/"Sin marca", skeletons, vacío, CTA |
 | EJE-A10, A11 | Componente + integración | Validaciones; navega con id; doble submit → 1 alta; sin RM en modo común → `VALIDATION`; gimnástico sin reps → ok |
@@ -101,5 +119,7 @@ Tabla estática nombre normalizado (`trim().toLowerCase()`) → asset:
 | EJE-A16 | Integración | Cambiar modo no toca registros |
 | EJE-A18 | Integración | `remove` con 501 registros → no queda ninguno |
 | EJE-A20 | Componente | `watchDetail` → `null` muestra EmptyState |
-| EJE-A21 | Unit | Mapa de imágenes, case-insensitive, Front SQ = Clean, desconocido → null |
+| EJE-A23 | Unit + componente | `filterByQuery` con mayúsculas y acentos; limpiar |
+| EJE-A24 | Unit + componente | Tablas de `sortExercises` (empates, gimnásticos, sin marca); preferencia recordada; menú con Escape y click afuera |
+| EJE-A25 | Componente | Texto con la búsqueda y botón que limpia |
 | EJE-A22 | Reglas | Nombre `''` y 61 → falla, 60 → ok; observación 500 ok / 501 falla; `dolor: 'si'` falla; campo extra falla; `createdAt` inmutable; `updatedAt` = servidor |

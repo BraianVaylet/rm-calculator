@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Security Rules (DATA-3): 000 tech §6 (R1–R5), 004 tech §3.
+// Security Rules (DATA-3, DATA-8): 000 tech §6 (R1–R5), 004 tech §3, 009 tech §4 (R6, R7, R4', R3').
 // Deny-by-default: lo que no está permitido acá se niega (R1). No hay reglas
 // sobre {path=**}, así que las consultas que cruzan usuarios (collection
 // group) quedan negadas (R2).
@@ -19,6 +19,16 @@ service cloud.firestore {
 
     function signedInAs(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Una lectura por evaluación: solo se usa en escrituras del catálogo.
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Nombre de ejercicio (propio o del catálogo): 1..60 y no solo espacios.
+    function validName(value) {
+      return value is string && value.size() >= 1 && value.size() <= 60 && value.trim().size() > 0;
     }
 
     function exactly(data, fields) {
@@ -64,7 +74,7 @@ service cloud.firestore {
         && data.alias.size() >= 2 && data.alias.size() <= 40
         && data.alias.matches('^[\\p{L}\\p{N} ._-]+$')
         && data.createdAt == request.time
-        && data.schemaVersion is int && data.schemaVersion == 1;
+        && data.schemaVersion is int && data.schemaVersion == 2;
     }
 
     // ───────────────────────── R4: exercises ─────────────────────────
@@ -78,16 +88,35 @@ service cloud.firestore {
           && validDate(current.date));
     }
 
-    // Forma completa del documento resultante; vale para alta y modificación.
-    function validExercise(data) {
-      return exactly(data, ['name', 'gimnastico', 'observacion', 'dolor', 'current', 'createdAt', 'updatedAt'])
-        && data.name is string
-        && data.name.size() >= 1 && data.name.size() <= 60
-        && data.name.trim().size() > 0
+    // R4': forma completa del documento resultante; vale para alta y modificación.
+    // Propio: los datos del ejercicio son del atleta.
+    function validOwnExercise(data) {
+      return exactly(data, ['source', 'name', 'gimnastico', 'observacion', 'dolor', 'current', 'createdAt', 'updatedAt'])
+        && data.source == 'own'
+        && validName(data.name)
         && data.gimnastico is bool
         && data.dolor is bool
         && optionalText(data.observacion, 500)
         && validCurrent(data.current)
+        && data.updatedAt == request.time;
+    }
+
+    // Vínculo: mismo id que catalog/{id}; nombre, modo y observación salen del catálogo.
+    function validCatalogLink(data) {
+      return exactly(data, ['source', 'current', 'createdAt', 'updatedAt'])
+        && data.source == 'catalog'
+        && validCurrent(data.current)
+        && data.updatedAt == request.time;
+    }
+
+    // ───────────────────────── R7: catalog ─────────────────────────
+
+    function validCatalogItem(data) {
+      return exactly(data, ['name', 'gimnastico', 'observacion', 'deleted', 'createdAt', 'updatedAt'])
+        && validName(data.name)
+        && data.gimnastico is bool
+        && data.deleted is bool
+        && optionalText(data.observacion, 500)
         && data.updatedAt == request.time;
     }
 
@@ -110,12 +139,17 @@ service cloud.firestore {
 
       match /exercises/{exerciseId} {
         allow get, list, delete: if signedInAs(uid);
+        // El vínculo exige que el ítem exista (exists() solo acá, nunca en lecturas).
         allow create: if signedInAs(uid)
-          && validExercise(request.resource.data)
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time
+          && (validOwnExercise(request.resource.data)
+            || (validCatalogLink(request.resource.data)
+              && exists(/databases/$(database)/documents/catalog/$(exerciseId))));
+        // propio → propio · vínculo → vínculo · vínculo → propio (Conservar). Nunca propio → vínculo.
         allow update: if signedInAs(uid)
-          && validExercise(request.resource.data)
-          && request.resource.data.createdAt == resource.data.createdAt;
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (validOwnExercise(request.resource.data)
+            || (validCatalogLink(request.resource.data) && resource.data.source == 'catalog'));
 
         match /entries/{entryId} {
           allow get, list, delete: if signedInAs(uid);
@@ -127,6 +161,24 @@ service cloud.firestore {
             && request.resource.data.createdAt == resource.data.createdAt;
         }
       }
+    }
+
+    // ───────────────────────── R6: admins ─────────────────────────
+    // Lo crea el autor en la consola. Desde el cliente solo se pregunta por la propia marca.
+    match /admins/{adminUid} {
+      allow get: if signedInAs(adminUid);
+    }
+
+    match /catalog/{catalogId} {
+      allow get, list: if request.auth != null;
+      allow create: if isAdmin()
+        && validCatalogItem(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.deleted == false;
+      allow update: if isAdmin()
+        && validCatalogItem(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      // Sin delete: el borrado es lógico (deleted: true), para avisar a quien tenía marcas.
     }
   }
 }

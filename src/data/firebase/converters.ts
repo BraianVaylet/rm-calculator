@@ -1,6 +1,5 @@
 import { sortEntries } from '../../domain/entries';
-import { toListItem } from '../../domain/exercises';
-import type { Current, EntryData, ExerciseListItem, RmEntry } from '../../domain/models';
+import type { CatalogItem, Current, EntryData, RmEntry } from '../../domain/models';
 import type { ExerciseDetail } from '../ports';
 
 // Documentos de Firestore → modelos del dominio (000 tech §3). Sin imports de
@@ -10,7 +9,9 @@ import type { ExerciseDetail } from '../ports';
 /** Timestamp de Firestore; null mientras el del servidor no llegó. */
 export type TimestampLike = { toMillis(): number } | null;
 
+/** `users/{uid}/exercises/{id}` propio (`source: 'own'`, R4'). */
 export type ExerciseDoc = {
+  source: 'own';
   name: string;
   gimnastico: boolean;
   observacion: string | null;
@@ -20,18 +21,21 @@ export type ExerciseDoc = {
   updatedAt: TimestampLike;
 };
 
-export type EntryDoc = EntryData & { createdAt: TimestampLike };
+/** `users/{uid}/exercises/{id}` vínculo al catálogo: mismo id, solo el vigente (R4'). */
+export type LinkDoc = {
+  source: 'catalog';
+  current: Current | null;
+  createdAt: TimestampLike;
+  updatedAt: TimestampLike;
+};
 
-export function toExerciseListItem(id: string, data: ExerciseDoc): ExerciseListItem {
-  return toListItem({
-    id,
-    name: data.name,
-    gimnastico: data.gimnastico,
-    observacion: data.observacion,
-    dolor: data.dolor,
-    current: data.current,
-  });
-}
+/** `catalog/{id}` (R7). */
+export type CatalogDoc = Omit<CatalogItem, 'id'> & {
+  createdAt: TimestampLike;
+  updatedAt: TimestampLike;
+};
+
+export type EntryDoc = EntryData & { createdAt: TimestampLike };
 
 export function toEntry(id: string, data: EntryData, createdAt: number): RmEntry {
   return {
@@ -58,5 +62,27 @@ export function toDetail(
     observacion: data.observacion,
     dolor: data.dolor,
     entries: sortEntries(entries),
+    source: 'own',
+    orphaned: false,
+  };
+}
+
+/** Uno del catálogo: nombre, modo y observación del profe; marcas del atleta (009 tech §2). */
+export function toCatalogDetail(
+  id: string,
+  item: CatalogDoc,
+  entries: readonly RmEntry[],
+  createdAt: number,
+): ExerciseDetail {
+  return {
+    id,
+    name: item.name,
+    gimnastico: item.gimnastico,
+    createdAt,
+    observacion: item.observacion,
+    dolor: false,
+    entries: sortEntries(entries),
+    source: 'catalog',
+    orphaned: item.deleted,
   };
 }

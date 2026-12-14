@@ -24,6 +24,8 @@ function item(name: string): ExerciseListItem {
     dolor: false,
     currentRm: { rmKg: 60, date: '2026-12-01' },
     currentReps: null,
+    source: 'own',
+    orphaned: false,
   };
 }
 

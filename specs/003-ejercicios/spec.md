@@ -1,6 +1,6 @@
 # Spec 003 — Ejercicios: lista, alta, edición, borrado y precarga
 
-> **Estado:** lista para planificar.
+> **Estado:** lista para planificar. **Enmienda v2** (`DEC-5`, 2026-12-13): la precarga pasa al catálogo del profe (spec 009), se suman buscador y orden en la Home (EJE-A23–A25) y se retiran las imágenes de técnica (EJE-A21, retirado en `FE-10`).
 
 ## Por qué
 
@@ -16,24 +16,25 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 ## User stories
 
-- **US1** — Como atleta nuevo, quiero encontrar los ejercicios más comunes ya cargados, para empezar sin tipear.
+- **US1** — Como atleta nuevo, quiero encontrar los ejercicios más comunes ya cargados, para empezar sin tipear. _(Enmienda v2: los carga el profe en el catálogo, spec 009.)_
 - **US2** — Como atleta, quiero ver todos mis ejercicios con su marca vigente, para elegir rápido.
 - **US3** — Como atleta, quiero crear un ejercicio con su primera marca.
 - **US4** — Como atleta, quiero renombrar un ejercicio, cambiar su modo, anotar observaciones y marcar si me genera dolor.
 - **US5** — Como atleta, quiero eliminar un ejercicio con todo su historial.
-- **US6** — Como atleta, quiero ver una imagen de la técnica de los ejercicios precargados.
+- ~~**US6** — Imagen de la técnica de los ejercicios precargados.~~ _(Retirada en la v2.)_
+- **US7** — Como atleta, quiero buscar un ejercicio por nombre y ordenar la lista por nombre, carga o fecha, para encontrarlo rápido entre muchos.
 
 ## Criterios de aceptación
 
 ### Precarga
 
-- **EJE-A1** — Una cuenta nueva arranca con 11 ejercicios: Back SQ, Front SQ, Snatch, Clean, Split Jerk, DL, Push Press, Press Militar, Floor Press, Hip Thrust, Thruster; cada uno común, con un RM inicial de 20 kg fechado el día del registro (fecha local del dispositivo), sin comentario, observación ni dolor.
-- **EJE-A2** — La precarga ocurre **una sola vez** por cuenta, aunque haya doble toque, dos dispositivos o logins repetidos.
+- **EJE-A1** _(enmienda v2, implementa `DATA-11`)_ — Una cuenta nueva arranca **sin ejercicios propios** y ve los del catálogo del profe (spec 009), que incluye los 11 base: Back SQ, Front SQ, Snatch, Clean, Split Jerk, DL, Push Press, Press Militar, Floor Press, Hip Thrust, Thruster; comunes y sin marcas. _(Antes: 11 ejercicios propios con un RM inicial de 20 kg.)_
+- **EJE-A2** _(enmienda v2)_ — El perfil de la cuenta se crea **una sola vez**, aunque haya doble toque, dos dispositivos o logins repetidos. La carga del catálogo base tiene la misma garantía (CAT-A2).
 
 ### Home (`/`)
 
 - **EJE-A3** — Encabezado "Hola, {alias}" + título "Tus ejercicios".
-- **EJE-A4** — Lista en orden alfabético sin distinguir mayúsculas ni acentos (`snatch`, `Back SQ`, `clean` → `Back SQ`, `clean`, `snatch`).
+- **EJE-A4** — Lista en orden alfabético sin distinguir mayúsculas ni acentos (`snatch`, `Back SQ`, `clean` → `Back SQ`, `clean`, `snatch`). Es el orden por defecto (EJE-A24).
 - **EJE-A5** — Cada ítem muestra: nombre (truncado si es largo); ícono de rayo rojo si genera dolor; ícono de mensaje si tiene observación; debajo "RM del dd/mm/aaaa" (o "Marca del dd/mm/aaaa" en gimnásticos); a la derecha el valor vigente en grande ("72,5 kg" o "12 reps") o "Sin RM" / "Sin marca" si no hay valor; chevron. Tocar el ítem abre el detalle.
 - **EJE-A6** — Mientras carga: 3 skeletons. Error de carga: banner.
 - **EJE-A7** — Sin ejercicios: estado vacío con ícono de barra, "Todavía no cargaste ejercicios", "Registrá tu primer RM para empezar a calcular cargas." y botón "Nuevo ejercicio".
@@ -60,12 +61,18 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 ### Detalle (cabecera)
 
-- **EJE-A19** — Link "Ejercicios"; acciones: ver técnica (solo si hay imagen), editar, eliminar. Título con el nombre; badge "Gimnástico" si corresponde. Si tiene observación, se muestra en una caja con ícono de mensaje; si genera dolor, caja roja "Genera dolor".
+- **EJE-A19** _(enmienda v2)_ — Link "Ejercicios"; acciones: editar, eliminar (solo en ejercicios propios, CAT-A11). Título con el nombre; badge "Gimnástico" si corresponde. Si tiene observación, se muestra en una caja con ícono de mensaje; si genera dolor, caja roja "Genera dolor".
 - **EJE-A20** — Ejercicio inexistente (o eliminado) en detalle o edición: estado vacío "No encontramos ese ejercicio" / "Puede que lo hayas eliminado." / "Ir a mis ejercicios".
 
 ### Imagen de técnica
 
-- **EJE-A21** — Los ejercicios cuyo nombre coincide (sin distinguir mayúsculas ni espacios en los extremos) con uno precargado muestran el botón "Ver técnica del ejercicio", que abre un modal "Técnica · {nombre}" con la imagen. Front SQ y Clean comparten imagen. Ejercicios sin imagen no muestran el botón.
+- ~~EJE-A21~~ _(retirado en la v2, `FE-10`)_ — Las imágenes de técnica ya no existen: ningún ejercicio ofrece «Ver técnica del ejercicio».
+
+### Buscar y ordenar (Home) — enmienda v2
+
+- **EJE-A23** — Arriba de la lista, un campo de búsqueda (etiqueta "Buscar ejercicio", placeholder "Buscar…") que filtra al tipear por parte del nombre, sin distinguir mayúsculas ni acentos ("sq" encuentra "Back SQ" y "Front SQ"). Tiene botón para limpiar. La búsqueda no se recuerda al salir de la Home.
+- **EJE-A24** — Junto al buscador, un botón "Ordenar: {criterio}" que abre un menú "Ordenar por" con **Nombre** (por defecto, EJE-A4), **Carga** (RM en kg de mayor a menor; después los gimnásticos por reps de mayor a menor; al final los que no tienen marca) y **Última actualización** (fecha de la marca vigente, de la más nueva a la más vieja; al final los que no tienen marca). Empates, por nombre. La elección se recuerda en el dispositivo. El menú se cierra al elegir, tocando afuera o con Escape.
+- **EJE-A25** — Si la búsqueda no encuentra nada: "No hay ejercicios que coincidan con «{búsqueda}»." y un botón "Limpiar búsqueda". El CTA "Nuevo ejercicio" sigue visible.
 
 ### Validación profunda
 
@@ -75,12 +82,11 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 - Nombres repetidos: permitidos (son ejercicios distintos).
 - Nombre con espacios alrededor: se guarda recortado.
-- Renombrar a un nombre con imagen (p. ej. "snatch") hace aparecer el botón de técnica.
 - Ejercicio con muchísimos registros (> 500): el borrado elimina todos.
 - Borrar desde el detalle mientras otro dispositivo agrega un registro: no quedan registros huérfanos visibles.
 
 ## Fuera de alcance
 
-- Reordenar manualmente, categorías, buscador, favoritos.
+- Reordenar manualmente, categorías, favoritos.
 - Subir imágenes propias.
-- Ejercicios compartidos o plantillas públicas.
+- Ejercicios compartidos entre atletas, salvo el catálogo del profe (spec 009).

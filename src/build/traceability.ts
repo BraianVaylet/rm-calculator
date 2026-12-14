@@ -2,7 +2,19 @@
 // declarado como verificación manual. Funciones puras: el test del repo y el script
 // que genera docs/TRAZABILIDAD.md leen los archivos y se las pasan.
 
-export const PREFIXES = ['FUN', 'IDN', 'CTA', 'EJE', 'REG', 'CAL', 'OFF', 'APA'] as const;
+export const PREFIXES = [
+  'FUN',
+  'IDN',
+  'CTA',
+  'EJE',
+  'REG',
+  'CAL',
+  'OFF',
+  'APA',
+  'GRA',
+  'CAT',
+  'EST',
+] as const;
 
 /** Criterios definidos en un spec.md: ítems `- **XXX-An** — …`. */
 export function extractCriteria(markdown: string): string[] {
@@ -32,4 +44,10 @@ export function extractReferences(source: string): Set<string> {
     }
   }
   return found;
+}
+
+/** Tareas de docs/ACTION_PLAN.md pendientes (`[ ]`) o en curso (`[~]`), por su título. */
+export function openTasks(markdown: string): Set<string> {
+  const ids = [...markdown.matchAll(/^###\s+`\[[ ~]\]\s+([A-Z]+-\d+)`/gm)].map((m) => m[1] ?? '');
+  return new Set(ids);
 }

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInstallPromptStore, isIos, isStandaloneDisplay } from './pwaInstall';
+import {
+  createInstallPromptStore,
+  installState,
+  isInstallSnoozed,
+  isIos,
+  isStandaloneDisplay,
+} from './pwaInstall';
 
 // 007 tech §5: el prompt se captura al arrancar y se guarda hasta usarlo.
 function promptEvent() {
@@ -93,5 +99,37 @@ describe('isStandaloneDisplay (001 spec: Google por redirect en la app instalada
   it('false en una pestaña del navegador', () => {
     vi.stubGlobal('matchMedia', matchMediaReturning(false));
     expect(isStandaloneDisplay()).toBe(false);
+  });
+});
+
+// APA-A12 (007 tech §5.2): estadoDeInstalacion, en ese orden de prioridad.
+describe('installState (APA-A12)', () => {
+  it.each([
+    [{ standalone: true, hasPrompt: true, ios: true }, 'installed'],
+    [{ standalone: false, hasPrompt: true, ios: true }, 'can-install'],
+    [{ standalone: false, hasPrompt: false, ios: true }, 'instructions'],
+    [{ standalone: false, hasPrompt: false, ios: false }, 'none'],
+  ] as const)('%o → %s', (input, expected) => {
+    expect(installState(input)).toBe(expected);
+  });
+});
+
+describe('isInstallSnoozed (APA-A12: «Ahora no» silencia 7 días)', () => {
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 14, 12);
+
+  it.each([
+    ['sin marca', null, false],
+    ['hace 6 días', String(now - 6 * day), true],
+    ['hace 7 días menos 1 ms', String(now - 7 * day + 1), true],
+    ['hace 7 días justos', String(now - 7 * day), false],
+    ['hace 8 días', String(now - 8 * day), false],
+    ['valor inválido', 'mañana', false],
+    ['vacío', '', false],
+    ['con decimales', `${now - 6 * day}.5`, false],
+    ['con espacios', ` ${now - 6 * day}`, false],
+    ['en el futuro (reloj atrasado)', String(now + day), false],
+  ])('%s → %s', (_label, raw, expected) => {
+    expect(isInstallSnoozed(raw, now)).toBe(expected);
   });
 });

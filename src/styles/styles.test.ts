@@ -33,6 +33,11 @@ describe('copias del design system', () => {
 });
 
 describe('tokens.css', () => {
+  it('el dial de carga mide 200 px (UI-7, enmienda v2 de 005)', () => {
+    // Va en el `:root` de medidas, no en un bloque de tema.
+    expect(dsTokens.match(/--size-dial:\s*([^;]+);/)?.[1]).toBe('200px');
+  });
+
   it.each(['light', 'dark'] as const)(
     'el acento por defecto en %s coincide con deriveAccent (lo que pinta el primer paint sin preferencia)',
     (theme) => {
@@ -103,6 +108,11 @@ describe('app.css (adaptaciones propias)', () => {
   it('no pisa el display del <dialog> cerrado', () => {
     // Un display sin [open] mostraría el diálogo cerrado.
     expect(css).not.toMatch(/\.bv-dialog\s*\{[^}]*display\s*:/);
+  });
+
+  it('un panel con [hidden] se oculta aunque su clase le dé display (EST-A4)', () => {
+    // `.bv-stack` pone display: flex, que gana sobre el display: none del atributo.
+    expect(css).toMatch(/\.bv-estimate__panel\[hidden\]\s*\{[^}]*display:\s*none/);
   });
 
   it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {
