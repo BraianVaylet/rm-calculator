@@ -153,7 +153,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | APA-A8 | `src/ui/InstallButton.test.tsx`<br>`src/ui/InstallPrompt.test.tsx` |  |
 | APA-A9 | `src/ui/InstallButton.test.tsx` |  |
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
-| APA-A11 | `src/build/pwaOptions.test.ts` |  |
+| APA-A11 | `src/app/App.test.tsx`<br>`src/app/updateRegistration.test.tsx`<br>`src/build/pwaOptions.test.ts`<br>`src/lib/updateProgress.test.ts`<br>`src/ui/UpdateNotice.test.tsx` |  |
 | APA-A12 | `src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
 
 ## Spec 008 — Gráfico de progresión de marcas

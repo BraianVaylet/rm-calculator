@@ -205,7 +205,8 @@
 .bv-cta-bar--fixed {
   position: fixed;
   inset-inline: 0;
-  bottom: 0;
+  /* Con el aviso de versión abierto, el CTA sube su alto (FE-17, 007 tech §5.1). */
+  bottom: var(--bv-update-bar, 0px);
   z-index: 1;
   max-width: var(--size-container);
   margin-inline: auto;
@@ -221,7 +222,11 @@
 
 /* Con el CTA fijo en pantalla, el foco por teclado nunca queda debajo de él. */
 :root:has(.bv-cta-bar--fixed) {
-  scroll-padding-bottom: calc(var(--space-28) + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(
+    var(--space-28) +
+    env(safe-area-inset-bottom) +
+    var(--bv-update-bar, 0px)
+  );
 }
 
 /* Casilla sin borde («Genera dolor»): toda la fila es el blanco táctil, y mide
@@ -726,4 +731,79 @@
 .bv-chart__comment {
   font-style: italic;
   color: var(--ink-muted);
+}
+
+/*
+ * FE-17 · Aviso de versión nueva (APA-A11, 007 tech §5.1). Barra fija abajo, no
+ * modal: no tapa la pantalla ni roba el foco. Sobre el CTA de la Home (z 1), que
+ * sube su alto mientras está (UpdateNotice publica --bv-update-bar en la raíz); el
+ * body reserva lo mismo para que el final de cada pantalla siga alcanzable.
+ */
+body {
+  padding-bottom: var(--bv-update-bar, 0px);
+}
+
+.bv-update-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+.bv-update-bar__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2\.5);
+  max-width: var(--size-container);
+  margin-inline: auto;
+}
+
+.bv-update-bar__text {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.bv-update-bar__actions {
+  display: flex;
+  gap: var(--space-2\.5);
+}
+
+.bv-update-bar__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bv-update-bar__percent {
+  font: var(--text-num-sm);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.bv-update-bar__track {
+  height: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+}
+
+/* Relleno en accent (acción primaria). La transición dura un paso de progreso
+   (PROGRESS_STEP_MS), así la barra se desliza en vez de saltar. */
+.bv-update-bar__fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 100ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-update-bar__fill {
+    transition: none;
+  }
 }

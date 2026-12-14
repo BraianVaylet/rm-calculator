@@ -14,6 +14,48 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `FE-17` — Aviso de versión nueva con progreso
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación con `vite preview`) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+La app ya no se actualiza sola. Cuando hay una versión nueva, sale una barra abajo con «Ahora no» y «Actualizar». «Actualizar» llena una barra de progreso, recarga y, al volver, confirma «App actualizada.» si la versión cambió de verdad. Es un port de bv-bahia-archers-league.
+
+**Decisiones:**
+- **`workbox-window` 7.4.1 como dependencia.** El módulo virtual `virtual:pwa-register/react` la importa, y pnpm no la resuelve desde la raíz aunque venga con `vite-plugin-pwa`. Es la misma versión del lockfile, justificada en el plan 007.
+- **`injectRegister: false`.** Registra la app con `useRegisterSW`, así que el script aparte sobraba. El SW de la build sigue trayendo `skipWaiting`, pero solo dentro del manejador del mensaje `SKIP_WAITING`, que manda «Actualizar».
+- **La barra va montada en `App`, fuera del router.** La versión nueva se ofrece en cualquier pantalla, también en el login.
+- **El CTA de la Home sube lo que mide la barra.** `UpdateNotice` publica su alto en `--bv-update-bar`, en la raíz, con un ResizeObserver. El CTA y el `padding-bottom` del body lo suman. Se eligió sobre un z-index porque así no se tapa nada, ni el CTA ni el final de las pantallas.
+- **«Ahora no» y «Actualizar» del mismo ancho, con el primario en «Actualizar».** Es lo que hacía la referencia.
+- **Se sacó `setProgress(0)` al actualizar.** Una vez pedida, la actualización no vuelve a la oferta: era código muerto, y lo delató una mutación.
+
+**Desvíos:**
+- Plan 007: la decisión 3 queda enmendada (`prompt`, sin `skipWaiting` ni `clientsClaim`, recarga solo con «Actualizar») y suma la dependencia.
+- La barra no tiene componente en `design-system/`: se armó en `app.css` con tokens (`surface`, `line-strong`, `raised`, relleno en `accent`).
+
+**Hallazgo durante la tarea:** la E2E de iPhone fallaba desde FE-16. En WebKit con UA de iPhone, «Instalá la app» se abre al entrar (es lo que pide APA-A12) y deja la página inerte. Se arregló en un commit aparte (`a2f3db2`), ya pusheado:
+- Un fixture de E2E arranca el aviso silenciado.
+- `install.spec.ts` lo prueba en iPhone: sale con los pasos, sin «Instalar», y «Ahora no» lo silencia tras recargar.
+
+En la verificación de FE-16 había faltado correr la E2E.
+
+**Tests:** 29 nuevos, 1307 en el gate:
+- 12 de `updateProgress`: curva en 0, 100, 1250, 2499 y 2500 ms; monotonía; huella; marca que se consume; sin almacenamiento.
+- 7 de `UpdateNotice`: texto literal por fase, orden de botones, sin robar el foco, progressbar, porcentaje `aria-hidden`, `scaleX` y offset del CTA.
+- 9 de `UpdateRegistration`: oferta; nunca sola; «Ahora no» que aguanta un aviso nuevo del SW; recarga pedida una sola vez aunque se pasen los 2,5 s; fallo a los 8 s y «Reintentar»; confirmación de 5 s solo con otra huella.
+- 1 de `App`: cableado.
+- `pwaOptions` enmendado.
+
+Se vieron fallar contra stubs, salvo los de «no muestra nada» (el stub ya no mostraba nada) y el del offset, escrito después. A esos los validan las mutaciones.
+
+Mutaciones: 27 de 28 detectadas. La sobreviviente (`>=` por `>` a los 2500 ms) es equivalente. Al principio sobrevivían tres más: el `clearInterval`, el `dismissed` y el `setProgress(0)` muerto.
+
+**Verificación:** `vite preview` contra emuladores, a 360 px en oscuro. Build 1 controlando la página; build 2, `reg.update()`, oferta sin robar el foco, «Actualizar», progreso, recarga y «App actualizada.» con la huella nueva. La marca se consumió y la barra se fue a los 5 s. Con la build 3 se repitió el ciclo y se capturó el progreso al 85 %. En dev, con sesión, el CTA y el body siguen a `--bv-update-bar`.
+
+**Deuda:**
+- Probar la actualización en un celular con la app instalada (standalone) 👤: `REL-2`.
+
+---
+
 ## 2026-12-14 · `FE-16` — Aviso para instalar la app al entrar
 
 **Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador). Falta probarlo en celulares reales 👤.

@@ -4,6 +4,7 @@ import { type Repositories, RepositoriesProvider } from '../data/RepositoriesCon
 import { routes } from './router';
 import { SessionProvider } from './session';
 import { ThemeProvider } from './theme';
+import { UpdateRegistration } from './updateRegistration';
 
 // Raíz de la app: implementaciones inyectadas desde main.tsx (fakes en tests).
 export function App({ repositories }: { repositories: Repositories }) {
@@ -15,6 +16,8 @@ export function App({ repositories }: { repositories: Repositories }) {
         <SessionProvider>
           <ThemeProvider>
             <RouterProvider router={router} />
+            {/* Fuera del router: la versión nueva se ofrece en cualquier pantalla (APA-A11). */}
+            <UpdateRegistration />
           </ThemeProvider>
         </SessionProvider>
       </RepositoriesProvider>

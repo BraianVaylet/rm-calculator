@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config.ts';
 
@@ -7,6 +8,14 @@ import viteConfig from './vite.config.ts';
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    resolve: {
+      alias: {
+        // Lo genera vite-plugin-pwa al construir: fuera de Vite no existe (APA-A11, FE-17).
+        'virtual:pwa-register/react': fileURLToPath(
+          new URL('./src/test/pwaRegisterFake.ts', import.meta.url),
+        ),
+      },
+    },
     test: {
       projects: [
         {

@@ -8,9 +8,11 @@ import { BRAND } from '../domain/brand.ts';
 const BASE_LIGHT = '#ffffff';
 
 export const pwaOptions: Partial<VitePWAOptions> = {
-  registerType: 'autoUpdate',
-  // Registro como script aparte: la app no importa nada del service worker.
-  injectRegister: 'script-defer',
+  // APA-A11 (enmienda v2): nunca `autoUpdate`. Recargar sola a mitad de una serie le cambia
+  // la pantalla al atleta; la versión nueva espera al «Actualizar» de UpdateNotice.
+  registerType: 'prompt',
+  // Lo registra la app con `useRegisterSW` (src/app/updateRegistration.tsx): sin script aparte.
+  injectRegister: false,
   // Los íconos ya entran por `globPatterns`; sin esto quedan dos veces en el precache.
   includeManifestIcons: false,
   manifest: {
@@ -38,11 +40,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-    // APA-A11. El plugin los activa por su cuenta solo con `injectRegister: 'auto'`; con
-    // 'script-defer' hay que pedirlos, o la versión nueva espera a que se cierren
-    // todas las pestañas. Sin recarga forzada: se ve en la próxima apertura.
-    skipWaiting: true,
-    clientsClaim: true,
+    // Sin skipWaiting ni clientsClaim: el SW nuevo queda en `waiting` hasta que el usuario
+    // acepta (APA-A11); `updateServiceWorker(true)` lo activa y recarga.
     cleanupOutdatedCaches: true,
     // El plugin ya pone `index.html` por defecto; se explicita para que el denylist de abajo
     // tenga a qué aplicar y no dependa de un default.
