@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
-import { entryToFormValues } from '../domain/entries';
+import { type EntryFormValues, entryToFormValues } from '../domain/entries';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
 import { useAction } from '../hooks/useAction';
@@ -23,6 +23,7 @@ import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
 import { OrphanNotice } from '../ui/OrphanNotice';
 import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
+import { RmEstimate } from '../ui/RmEstimate';
 import { Skeleton } from '../ui/Skeleton';
 
 /** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
@@ -95,7 +96,10 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
   const { id, name, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
   const own = source === 'own';
   const [baseId, setBaseId] = useState<string | null>(null);
-  const [registering, setRegistering] = useState(false);
+  // Formulario de registro abierto y con qué valores (vacío, o el estimado de EST-A5).
+  const [registering, setRegistering] = useState<{ key: number; initial: EntryFormValues } | null>(
+    null,
+  );
   const registerButton = useRef<HTMLButtonElement>(null);
   const reopened = useRef(false);
   const historyId = useId();
@@ -121,7 +125,12 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
   function closeForm(savedId?: string) {
     if (savedId) setBaseId(savedId);
     reopened.current = true;
-    setRegistering(false);
+    setRegistering(null);
+  }
+
+  function openForm(initial: EntryFormValues) {
+    // `key` nueva: con el formulario ya abierto, «Guardar como RM» lo vuelve a armar.
+    setRegistering((prev) => ({ key: (prev?.key ?? 0) + 1, initial }));
   }
 
   const empty = entries.length === 0;
@@ -192,6 +201,16 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
       {!gimnastico && base?.rmKg != null && <Calculator rmKg={base.rmKg} />}
 
+      {/* EST-A1; «RM vigente» es el registro más nuevo (EST-A4). */}
+      {!gimnastico && (
+        <RmEstimate
+          hasRm={entries[0]?.rmKg != null}
+          onSaveAsRm={({ rmKg, date, comment }) =>
+            openForm(entryToFormValues({ rmKg, reps: null, date, comment }))
+          }
+        />
+      )}
+
       {!empty && (
         <section className="bv-stack bv-stack--tight" aria-labelledby={historyId}>
           <div className="bv-section-head">
@@ -227,9 +246,10 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
 
       {registering ? (
         <EntryForm
+          key={registering.key}
           title={registerLabel}
           gimnastico={gimnastico}
-          initial={emptyEntryValues(todayLocal())}
+          initial={registering.initial}
           save={async (input) => {
             // Resuelve con el id local sin esperar al servidor (spec 006).
             const { value: entryId } = await exercises(uid).addEntry(id, input);
@@ -238,7 +258,7 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
           onCancel={() => closeForm()}
         />
       ) : (
-        <Button ref={registerButton} full onClick={() => setRegistering(true)}>
+        <Button ref={registerButton} full onClick={() => openForm(emptyEntryValues(todayLocal()))}>
           {registerLabel}
         </Button>
       )}

@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `FE-14` — Estimación de RM en el detalle
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+Card «Estimación de RM» debajo de la calculadora (o del aviso sin RM) y antes del historial, en los ejercicios comunes. «Guardar como RM» abre el formulario de registro de siempre con RM, fecha de hoy y comentario precargados.
+
+**Decisiones:**
+- **El panel cerrado se oculta con `hidden`, no se desmonta.** Cerrar y volver a abrir conserva lo tipeado.
+- **`.bv-estimate__panel[hidden] { display: none }`.** En el navegador, `.bv-stack` (display: flex) le ganaba al atributo y la sección no se cerraba. jsdom no carga el CSS, así que los tests no lo veían. Lo encontró la verificación en navegador y quedó una guarda en `styles.test.ts`. Se descartó un `[hidden] { display: none !important }` global porque Biome prohíbe `!important`.
+- **Chevron: `chevron-right` girado 90° al abrir.** El set no tiene `chevron-down` y no se sumó un ícono al design system por esto. Con movimiento reducido, sin transición.
+- **«RM vigente» es el registro más nuevo con kg.** Pasar de no tenerlo a tenerlo cierra la sección; perderlo no la cierra ni la reabre.
+- **«Guardar como RM» con el formulario ya abierto lo vuelve a armar** con los valores nuevos (`key` del formulario).
+- **El resultado va en `title-lg` mono, sin cortes de línea.** En `title-xl`, «1.320,35 kg» partía en dos a 320 px.
+
+**Desvíos:** `design-system/01-paginas.md` suma la card al detalle (ítem 6), como decidió `DEC-5`.
+
+**Tests:** 20 nuevos (12 de componente, 8 de detalle) más una guarda de CSS, todos vistos fallar primero. EST-A1, A4 y A7 salen de los pendientes (quedan 9). 18 mutaciones detectadas: cuatro sobrevivían al principio y cada una sumó su caso (perder el RM con la sección abierta, el error de repeticiones antes de salir del campo, el aviso de > 1000 sin datos, y «Guardar como RM» con el formulario ya abierto).
+
+**Verificación en navegador:** 360 px claro y 320 px oscuro, contra emuladores. Estimación en vivo, error al salir del campo, aviso de > 1000 con el botón deshabilitado, formulario precargado, guardado con la sección cerrada después, y estado cerrado entre la calculadora y el historial. La sesión del navegador venía de una corrida anterior del emulador (token vencido), así que el guardado quedó «sin sincronizar»: sirvió de prueba sin conexión (EST-A7), pero la sincronización en sí la cubren los tests de emulador.
+
+---
+
 ## 2026-12-14 · `DOM-11` — Estimación de RM en el dominio
 
 **Autor:** Claude Opus 5.5 (implementación y tests) · **Estado:** completado en la rama `chore/fundaciones`.

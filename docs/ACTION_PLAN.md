@@ -467,7 +467,8 @@ _(Hecho. `estimateRm`, `estimateState` y `estimateComment` en `src/domain/estima
 **Cómo:** `estimateRm(kg, reps) = kg / (1.0278 − 0.0278 · reps)`, límites de `DEC-5`, redondeo de presentación a 2 decimales y formato es-AR. Esquema Zod para los dos campos.
 **DoD:** 1 rep → el mismo peso · 100 kg × 5 → 112,51 (100 / 0,8888) · fuera de límites → error con el texto de la spec · nunca divide por ≤ 0.
 
-### `[ ] FE-14` · Sección «Estimación de RM» en el detalle
+### `[x] FE-14` · Sección «Estimación de RM» en el detalle
+_(Hecho. `RmEstimate` en el detalle de los comunes, abierta sin RM y cerrada con RM; «Guardar como RM» rearma el formulario de registro precargado. 20 tests nuevos (12 de componente, 8 de detalle) más una guarda de CSS, 1217 en el gate, 18 mutaciones detectadas. 320/360 px, claro y oscuro. Ver BITACORA.md.)_
 **Archivos:** `src/ui/RmEstimate.tsx` + test, `src/pages/ExerciseDetail.tsx`
 **Cómo:** campos «Peso levantado (kg)» y «Repeticiones», resultado en vivo. **Abierta** si el ejercicio no tiene RM; **cerrada** (botón con `aria-expanded`) si ya tiene, y se abre o cierra al tocarla. «Guardar como RM» abre el formulario de registro con el valor estimado y la fecha de hoy. No aparece en gimnásticos.
 **DoD:** criterios `EST-An` con test · al guardar el primer RM la sección pasa a cerrada · 320/360 px, claro y oscuro.
@@ -493,6 +494,7 @@ _(Reemplaza a `BK-1`.)_
 ## Cierre
 
 ### `[ ] TEST-3` · E2E y trazabilidad de la v2
+_(Adelantado por el CI del PR #5, commit `4f7e709`: proyecto `setup` de Playwright en el que el profe precarga el catálogo; camino crítico y modo avión cargan el primer RM. Falta sumar buscar/ordenar, estimación y huérfano.)_
 **Cómo:** el camino crítico pasa a: el admin precarga el catálogo → usuario nuevo ve 11 sin RM → registra → 85 % en ≤ 3 toques. Sumar buscar/ordenar, estimación → «Guardar como RM», y huérfano → Conservar. `pnpm trace` con los criterios nuevos (`CAT`, `EST`, `GRA`).
 **DoD:** `pnpm test:e2e` en verde en Pixel 7 e iPhone · `docs/TRAZABILIDAD.md` sin huérfanos.
 

@@ -110,6 +110,11 @@ describe('app.css (adaptaciones propias)', () => {
     expect(css).not.toMatch(/\.bv-dialog\s*\{[^}]*display\s*:/);
   });
 
+  it('un panel con [hidden] se oculta aunque su clase le dé display (EST-A4)', () => {
+    // `.bv-stack` pone display: flex, que gana sobre el display: none del atributo.
+    expect(css).toMatch(/\.bv-estimate__panel\[hidden\]\s*\{[^}]*display:\s*none/);
+  });
+
   it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {
     expect(css).not.toMatch(/(^|[\s,}])(html|body)\s*\{[^}]*overflow/);
     expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);

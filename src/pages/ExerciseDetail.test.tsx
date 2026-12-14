@@ -621,3 +621,110 @@ describe('El profe en el detalle (CAT-A5, A6)', () => {
     expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
   });
 });
+
+describe('Estimación de RM en el detalle (spec 010)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const estimate = () => screen.queryByRole('region', { name: 'Estimación de RM' });
+  const toggle = () => screen.getByRole('button', { name: 'Estimación de RM' });
+  const historyHeading = () => screen.getByRole('heading', { name: 'Historial' });
+
+  async function estimateFor(user: ReturnType<typeof userEvent.setup>, kg: string, reps: string) {
+    await user.type(screen.getByLabelText('Peso levantado (kg)'), kg);
+    await user.type(screen.getByLabelText('Repeticiones'), reps);
+  }
+
+  it('EST-A1: en uno común va debajo de la calculadora y antes del historial, cerrada con RM', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    const section = estimate();
+    expect(section).not.toBeNull();
+    expect(calculator()?.compareDocumentPosition(section as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(section?.compareDocumentPosition(historyHeading())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('EST-A1: sin marcas va debajo del aviso, abierta', async () => {
+    await setup(catalogSnatch());
+    await title('Snatch');
+    const notice = screen.getByText('Todavía no registraste tu RM en este ejercicio.');
+    expect(notice.compareDocumentPosition(estimate() as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('EST-A1: en gimnásticos no aparece', async () => {
+    await setup(catalogSnatch([], { gimnastico: true }));
+    await title('Snatch');
+    expect(estimate()).toBeNull();
+  });
+
+  it('EST-A1: abierta, desaparece si el ejercicio pasa a gimnástico', async () => {
+    const { user, repo, id } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    await act(() => repo.updateMeta(id, { gimnastico: true, observacion: null, dolor: false }));
+    expect(estimate()).toBeNull();
+  });
+
+  it('EST-A5: «Guardar como RM» abre el formulario precargado y Guardar crea el registro', async () => {
+    const { user, repo } = await setup(catalogSnatch());
+    await title('Snatch');
+    await estimateFor(user, '100', '5');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+
+    expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('112,51');
+    expect(screen.getByLabelText('Fecha')).toHaveValue(todayLocal());
+    expect(screen.getByLabelText(/Comentario/)).toHaveValue('Estimado con 100 kg × 5 reps');
+    expect((await detail(repo, 'snatch'))?.entries).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('112,51')).toBeInTheDocument();
+    const [entry] = (await detail(repo, 'snatch'))?.entries ?? [];
+    expect(entry).toMatchObject({ rmKg: 112.51, comment: 'Estimado con 100 kg × 5 reps' });
+    // EST-A4: al registrar el primer RM la sección se cierra.
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('EST-A5: los valores precargados se editan y «Cancelar» no guarda nada', async () => {
+    const { user, repo } = await setup(catalogSnatch());
+    await title('Snatch');
+    await estimateFor(user, '60', '10');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+    const rm = screen.getByRole('textbox', { name: 'RM (kg)' });
+    expect(rm).toHaveValue('80,02');
+    await user.clear(rm);
+    await user.type(rm, '80');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('textbox', { name: 'RM (kg)' })).not.toBeInTheDocument();
+    expect((await detail(repo, 'snatch'))?.entries).toEqual([]);
+  });
+
+  it('EST-A5: con el formulario ya abierto, «Guardar como RM» lo vuelve a llenar', async () => {
+    const { user } = await setup(catalogSnatch());
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
+    expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('');
+    await estimateFor(user, '100', '5');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+    expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('112,51');
+  });
+
+  it('EST-A7: sin conexión calcula y guarda igual', async () => {
+    const { user, repo, backend } = await setup(catalogSnatch());
+    await title('Snatch');
+    backend.setOnline(false);
+    await estimateFor(user, '100', '5');
+    expect(screen.getByRole('status', { name: 'RM estimado' })).toHaveTextContent('112,51 kg');
+    await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await within(baseCard()).findByText('112,51')).toBeInTheDocument();
+    expect((await detail(repo, 'snatch'))?.entries[0]?.rmKg).toBe(112.51);
+  });
+});
