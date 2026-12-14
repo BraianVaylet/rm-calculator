@@ -2,7 +2,7 @@ import { test as base, type ConsoleMessage, expect, type Page } from '@playwrigh
 
 type Options = {
   /**
-   * APA-A12 (FE-16): en WebKit con UA de iPhone el aviso «Instalá la app» se abre al
+   * APA-A12 (FE-16): con UA de iPhone el aviso «Instalá la app» se abre al
    * entrar y deja la página inerte. Los specs que no tratan de eso lo arrancan
    * silenciado, como quien ya tocó «Ahora no»; install.spec.ts lo deja salir.
    */

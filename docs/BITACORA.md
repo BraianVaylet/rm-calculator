@@ -14,6 +14,26 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `TEST-3` — E2E y trazabilidad de la v2
+
+**Autor:** Claude Opus 5.5 (specs E2E y verificación) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+La E2E cubre lo nuevo de la v2 contra el build de producción y los emuladores. Cubre buscar y ordenar la Home, y estimar el RM y guardarlo. También que el profe borre un ejercicio con marcas y el atleta lo conserve. La precarga del catálogo y el aviso de instalación en iPhone ya habían entrado antes.
+
+**Decisiones:**
+- **El huérfano corre en un proyecto propio (`catalog-changes`), después de Pixel 7 e iPhone.** Escribe en el catálogo compartido: un ítem de más, aunque viva segundos, rompería el «11 sin RM» de los specs que corren en paralelo. Corre en un solo dispositivo; el comportamiento no depende del viewport.
+- **El profe se simula con `Bearer owner` del emulador** (alta y borrado lógico por REST), igual que el setup marca `admins/{uid}`. Las pantallas del profe ya tienen tests de componente (`FE-13`). El borrado real está cubierto por reglas e integración. Al final, el spec deja el ítem borrado aunque falle antes.
+- **`registerRm` pasa a helpers**: buscar/ordenar y el huérfano cargan marcas igual que el camino crítico.
+
+**Desvíos:** los comentarios del arreglo de `FE-16` decían «WebKit». El proyecto `iphone` es Chromium con UA de iPhone (decisión 5 de `TEST-1`): se corrigieron.
+
+**Tests:** 5 E2E nuevos por dispositivo. Son 2 de Home (EJE-A23–A25), 1 de estimación (EST-A1, A3–A6) y 1 de instalación (APA-A12, solo iPhone), más 1 de huérfano (CAT-A12, A14, A15). Con eso: 17 pasan y 1 se saltea, dos corridas seguidas sin fallas. El primer intento falló por un locator ambiguo del test (el comentario aparece en la base y en el historial), no por la app.
+
+**Deuda:**
+- «Eliminar» del huérfano (CAT-A16) y el modo avión del huérfano siguen solo con tests de componente e integración.
+
+---
+
 ## 2026-12-14 · `FE-17` — Aviso de versión nueva con progreso
 
 **Autor:** Claude Opus 5.5 (implementación, tests y verificación con `vite preview`) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
@@ -32,7 +52,7 @@ La app ya no se actualiza sola. Cuando hay una versión nueva, sale una barra ab
 - Plan 007: la decisión 3 queda enmendada (`prompt`, sin `skipWaiting` ni `clientsClaim`, recarga solo con «Actualizar») y suma la dependencia.
 - La barra no tiene componente en `design-system/`: se armó en `app.css` con tokens (`surface`, `line-strong`, `raised`, relleno en `accent`).
 
-**Hallazgo durante la tarea:** la E2E de iPhone fallaba desde FE-16. En WebKit con UA de iPhone, «Instalá la app» se abre al entrar (es lo que pide APA-A12) y deja la página inerte. Se arregló en un commit aparte (`a2f3db2`), ya pusheado:
+**Hallazgo durante la tarea:** la E2E de iPhone fallaba desde FE-16. Con UA de iPhone (el proyecto corre en Chromium), «Instalá la app» se abre al entrar (es lo que pide APA-A12) y deja la página inerte. Se arregló en un commit aparte (`a2f3db2`), ya pusheado:
 - Un fixture de E2E arranca el aviso silenciado.
 - `install.spec.ts` lo prueba en iPhone: sale con los pasos, sin «Instalar», y «Ahora no» lo silencia tras recargar.
 

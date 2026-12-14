@@ -84,9 +84,9 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A18 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A19 | `src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A20 | `src/hooks/useExercise.test.tsx`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
-| EJE-A23 | `src/pages/Home.test.tsx` |  |
-| EJE-A24 | `src/pages/Home.test.tsx` |  |
-| EJE-A25 | `src/pages/Home.test.tsx` |  |
+| EJE-A23 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx` |  |
+| EJE-A24 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx` |  |
+| EJE-A25 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx` |  |
 | EJE-A22 | `tests/rules/exercises.test.ts` |  |
 
 ## Spec 004 — Registros: historial de marcas y marca vigente
@@ -150,11 +150,11 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | APA-A5 | `src/ui/HeaderControls.test.tsx` |  |
 | APA-A6 | `src/app/theme.test.tsx`<br>`src/ui/HeaderControls.test.tsx` |  |
 | APA-A7 | `src/ui/InstallButton.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
-| APA-A8 | `src/ui/InstallButton.test.tsx`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| APA-A8 | `e2e/install.spec.ts`<br>`src/ui/InstallButton.test.tsx`<br>`src/ui/InstallPrompt.test.tsx` |  |
 | APA-A9 | `src/ui/InstallButton.test.tsx` |  |
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
 | APA-A11 | `src/app/App.test.tsx`<br>`src/app/updateRegistration.test.tsx`<br>`src/build/pwaOptions.test.ts`<br>`src/lib/updateProgress.test.ts`<br>`src/ui/UpdateNotice.test.tsx` |  |
-| APA-A12 | `src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| APA-A12 | `e2e/install.spec.ts`<br>`src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
 
 ## Spec 008 — Gráfico de progresión de marcas
 
@@ -184,10 +184,10 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CAT-A9 | `src/pages/ExerciseDetail.test.tsx`<br>`tests/integration/exercisesOffline.test.ts` |  |
 | CAT-A10 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A11 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
-| CAT-A12 | `tests/integration/catalogRepository.test.ts` |  |
+| CAT-A12 | `e2e/orphan.spec.ts`<br>`tests/integration/catalogRepository.test.ts` |  |
 | CAT-A13 | `src/pages/Home.test.tsx` |  |
-| CAT-A14 | `src/pages/ExerciseDetail.test.tsx`<br>`src/pages/Home.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
-| CAT-A15 | `src/pages/ExerciseDetail.test.tsx` |  |
+| CAT-A14 | `e2e/orphan.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/pages/Home.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| CAT-A15 | `e2e/orphan.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A16 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A17 | `tests/integration/catalogRepository.test.ts`<br>`tests/rules/admins.test.ts`<br>`tests/rules/catalog.test.ts` |  |
 | CAT-A18 | `tests/rules/catalog.test.ts` |  |
@@ -196,10 +196,10 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 
 | Criterio | Tests | Manual |
 | --- | --- | --- |
-| EST-A1 | `src/pages/ExerciseDetail.test.tsx` |  |
+| EST-A1 | `e2e/estimate.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EST-A2 | `src/domain/estimate.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
-| EST-A3 | `src/domain/estimate.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
-| EST-A4 | `src/pages/ExerciseDetail.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
-| EST-A5 | `src/domain/estimate.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/RmEstimate.test.tsx` |  |
-| EST-A6 | `src/domain/estimate.test.ts` |  |
+| EST-A3 | `e2e/estimate.spec.ts`<br>`src/domain/estimate.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A4 | `e2e/estimate.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A5 | `e2e/estimate.spec.ts`<br>`src/domain/estimate.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/RmEstimate.test.tsx` |  |
+| EST-A6 | `e2e/estimate.spec.ts`<br>`src/domain/estimate.test.ts` |  |
 | EST-A7 | `src/pages/ExerciseDetail.test.tsx` |  |

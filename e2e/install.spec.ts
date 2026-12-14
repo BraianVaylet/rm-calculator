@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { registerNewUser } from './helpers';
 
-// APA-A12 (FE-16) en WebKit con UA de iPhone: sin prompt nativo, el aviso trae los
+// APA-A12 (FE-16) con UA de iPhone (proyecto iphone, Chromium): sin prompt nativo, el aviso trae los
 // pasos de APA-A8. En Chromium headless no hay `beforeinstallprompt`: ahí lo cubren
 // los tests de componente con un prompt simulado.
 test.use({ silenceInstallPrompt: false });

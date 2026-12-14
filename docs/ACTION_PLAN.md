@@ -496,8 +496,8 @@ _(Hecho. `registerType: 'prompt'` con `injectRegister: false`; `updateProgress.t
 
 ## Cierre
 
-### `[ ] TEST-3` · E2E y trazabilidad de la v2
-_(Adelantado por el CI del PR #5, commit `4f7e709`: proyecto `setup` de Playwright en el que el profe precarga el catálogo; camino crítico y modo avión cargan el primer RM. Falta sumar buscar/ordenar, estimación y huérfano.)_
+### `[x] TEST-3` · E2E y trazabilidad de la v2
+_(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: buscar y ordenar (`home.spec.ts`), estimación → «Guardar como RM» (`estimate.spec.ts`), aviso de instalación en iPhone (`install.spec.ts`, `a2f3db2`) y huérfano → Conservar (`orphan.spec.ts`, proyecto `catalog-changes`, después de los dos dispositivos). E2E: 17 pasan y 1 se saltea, en verde dos veces seguidas en Pixel 7 e iPhone; trazabilidad con 143 criterios y 0 pendientes; gate 1307. Ver BITACORA.md.)_
 **Cómo:** el camino crítico pasa a: el admin precarga el catálogo → usuario nuevo ve 11 sin RM → registra → 85 % en ≤ 3 toques. Sumar buscar/ordenar, estimación → «Guardar como RM», y huérfano → Conservar. `pnpm trace` con los criterios nuevos (`CAT`, `EST`, `GRA`).
 **DoD:** `pnpm test:e2e` en verde en Pixel 7 e iPhone · `docs/TRAZABILIDAD.md` sin huérfanos.
 

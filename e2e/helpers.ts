@@ -16,6 +16,18 @@ export async function registerNewUser(page: Page, alias = 'E2E'): Promise<void> 
   await expect(page.getByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
 }
 
+/** Desde la Home: abre el ejercicio, registra un RM y vuelve a la Home. */
+export async function registerRm(page: Page, exercise: string, kg: number): Promise<void> {
+  await exerciseRows(page).filter({ hasText: exercise }).click();
+  await expect(page.getByRole('heading', { level: 1, name: exercise })).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar RM' }).click();
+  await page.getByLabel('RM (kg)').fill(String(kg));
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('img', { name: new RegExp(`de ${kg} kg`) })).toBeVisible();
+  await page.getByRole('link', { name: 'Ejercicios' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
+}
+
 /** Filas de ejercicio de la Home (cada fila es un link al detalle). */
 export function exerciseRows(page: Page): Locator {
   return page.locator('a.bv-row');
