@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 1 pendientes de implementar.
+143 criterios, 6 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -150,11 +150,11 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | APA-A5 | `src/ui/HeaderControls.test.tsx` |  |
 | APA-A6 | `src/app/theme.test.tsx`<br>`src/ui/HeaderControls.test.tsx` |  |
 | APA-A7 | `src/ui/InstallButton.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
-| APA-A8 | `src/ui/InstallButton.test.tsx` |  |
+| APA-A8 | `src/ui/InstallButton.test.tsx`<br>`src/ui/InstallPrompt.test.tsx` |  |
 | APA-A9 | `src/ui/InstallButton.test.tsx` |  |
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
 | APA-A11 | `src/build/pwaOptions.test.ts` |  |
-| APA-A12 | _pendiente: FE-16_ |  |
+| APA-A12 | `src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
 
 ## Spec 008 — Gráfico de progresión de marcas
 

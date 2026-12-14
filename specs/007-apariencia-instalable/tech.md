@@ -8,6 +8,7 @@
 | `bv-accent` _(enmienda v2)_ | `cyan` \| `green` \| `magenta` \| `red` \| `lime` | `cyan` |
 | `bv-round` (spec 005, v2) | `exact` \| `approx` (los valores de la v1 se leen como `approx`) | `approx` |
 | `bv-sort` (spec 003, v2) | `name` \| `load` \| `updated` | `name` |
+| `bv-install-dismissed` (APA-A12, v2) | instante de «Ahora no» en ms (texto) | sin valor: no silenciado |
 
 Todo acceso al almacenamiento va en try/catch: si falla, se usan defaults sin romper.
 

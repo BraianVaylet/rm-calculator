@@ -482,7 +482,8 @@ _(Reemplaza a `BK-1`.)_
 
 ## Bloque F — Avisos de la PWA
 
-### `[ ] FE-16` · Aviso para instalar la app al entrar
+### `[x] FE-16` · Aviso para instalar la app al entrar
+_(Hecho. `installState` e `isInstallSnoozed` en `src/lib/pwaInstall.ts`, `InstallPrompt` en el layout con sesión y los pasos de iOS compartidos con el botón del header. 30 tests nuevos (14 de lib, 16 de componente), 1278 en el gate, 19 mutaciones detectadas. APA-A12 con test; trazabilidad sin pendientes. 320/360 px, claro y oscuro, con un `beforeinstallprompt` sintético. Falta la prueba en Android e iOS reales 👤 (`REL-2`). Ver BITACORA.md.)_
 **Archivos:** `src/lib/pwaInstall.ts`, `src/ui/InstallPrompt.tsx` + test, `src/app/AppLayout.tsx`
 **Cómo:** reutiliza la lógica de bv-bahia-archers-league (`estadoDeInstalacion`: instalada > prompt nativo > pasos de iOS > nada) sobre el `pwaInstall.ts` que ya existe. Al entrar con sesión se abre un `Modal` si no está instalada y hay algo que ofrecer; «Ahora no» lo silencia por el plazo de `DEC-5`. Nunca en standalone ni en navegadores sin instalación. El botón «Instalar app» de hoy se mantiene.
 **DoD:** tabla de estados con test · no aparece dos veces en la misma sesión · verificado en Android (prompt) e iOS (pasos) 👤.

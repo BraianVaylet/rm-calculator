@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `FE-16` — Aviso para instalar la app al entrar
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador). Falta probarlo en celulares reales 👤.
+
+Al entrar con sesión, si la app se puede instalar y no se silenció, se abre «Instalá la app». Con prompt nativo ofrece «Ahora no» e «Instalar». En iPhone/iPad muestra los pasos de APA-A8. Cualquier cierre lo silencia 7 días, y sale como mucho una vez por carga de la app.
+
+**Decisiones:**
+- **La sesión es la carga de la página, en memoria.** Salir y volver a entrar sin recargar no lo reabre. El flag cubre el caso en que el almacenamiento falla y el silencio no se guarda.
+- **Un instante inválido o en el futuro no silencia.** 007 tech dice «inválido → no silenciado». Un valor futuro (reloj que volvió atrás) también cuenta como inválido: si no, apagaría el aviso hasta que el reloj lo alcance. Solo se acepta un entero en texto: decimales o espacios cuentan como inválidos.
+- **«Instalar» silencia antes de abrir el diálogo nativo.** Así, si el usuario lo descarta ahí, el aviso no vuelve en 7 días; el botón del header (APA-A7) sigue para cuando quiera.
+- **Descartar el aviso no gasta el prompt.** El botón del header sigue sirviendo. Si el prompt desaparece con el aviso abierto (se instaló por otro lado), el aviso se cierra sin silenciar.
+- **En iPhone el aviso no lleva botón «Instalar»:** los pasos y «Ahora no». Los pasos pasaron a `IosInstallSteps`, compartido con la ayuda del header, para que el texto literal viva en un solo lugar.
+
+**Desvíos:** la tabla de preferencias de 007 tech suma `bv-install-dismissed`.
+
+**Tests:** 30 nuevos. En lib, la tabla de 4 estados y el silencio (6 días sí, 7 justos no, 8 no, inválido, futuro, decimales). En componente: prompt que llega tarde, «Instalar», «Ahora no», Cerrar y Escape, foco inicial, iOS, instalada, sin instalación, silencio, una vez por sesión, y prompt que se va con el aviso abierto. El tracer se vio fallar contra un stub. El resto de los tests de componente se escribió con la implementación ya hecha: su valor lo prueban las mutaciones, 19 detectadas. Una sobrevivía al principio: cambiar el regex por `Number.isNaN`. La cerraron los casos de decimales y espacios. Verificado en navegador a 360 claro y 320 oscuro con un `beforeinstallprompt` sintético: abre, «Instalar» llama al prompt y oculta el botón del header, y al recargar queda silenciado.
+
+**Deuda:**
+- Prueba en Android (prompt real) e iOS (pasos) en celulares 👤: `REL-2`.
+
+---
+
 ## 2026-12-14 · `FE-15` — Gráfico de progreso en el detalle
 
 **Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).

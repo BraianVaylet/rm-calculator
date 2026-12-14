@@ -7,6 +7,7 @@ import {
 } from '../lib/pwaInstall';
 import { IconButton } from './IconButton';
 import { Icon } from './Icons';
+import { IosInstallSteps } from './IosInstallSteps';
 import { Modal } from './Modal';
 
 type InstallButtonProps = {
@@ -46,20 +47,7 @@ export function InstallButton({
         <Icon name="download" />
       </IconButton>
       <Modal open={helpOpen} title="Instalar en tu iPhone" onClose={() => setHelpOpen(false)}>
-        <ol className="bv-install-steps">
-          <li>
-            Tocá <strong>Compartir</strong> en la barra de Safari.
-          </li>
-          <li>
-            Elegí <strong>Agregar a pantalla de inicio</strong>.
-          </li>
-          <li>
-            Confirmá con <strong>Agregar</strong>.
-          </li>
-        </ol>
-        <p className="bv-modal__text">
-          En iPhone la instalación es manual: no hay un botón automático como en Android.
-        </p>
+        <IosInstallSteps />
       </Modal>
     </>
   );
