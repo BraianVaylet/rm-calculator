@@ -8,7 +8,7 @@ import type {
   Unsubscribe,
 } from '../../data/ports';
 import { DEFAULT_EXERCISES, DEFAULT_RM_KG } from '../../domain/exercises';
-import type { ExerciseListItem } from '../../domain/models';
+import type { CatalogItem, ExerciseListItem } from '../../domain/models';
 
 // Contrato de AccountRepository y ExercisesRepository (000 tech §2, 003 y 004
 // tech). Lo cumplen el fake en memoria y, desde DATA-5/DATA-6, los adaptadores de
@@ -19,6 +19,11 @@ export type DataContractContext = {
   /** Repositorio de ejercicios del usuario `uid` (con sesión en el adaptador real). */
   exercises: ExercisesRepository;
   uid: string;
+  /**
+   * Crea o reemplaza un ítem del catálogo como lo haría el profe, sin pasar por el
+   * repositorio del atleta (en el emulador, saltando las reglas).
+   */
+  putCatalogItem(item: CatalogItem): Promise<void>;
 };
 
 const TODAY = '2026-06-10';
@@ -37,6 +42,9 @@ export function nextEmission<T>(
   return new Promise((resolve, reject) => {
     let done = false;
     let unsubscribe: Unsubscribe | undefined;
+    // Para el mensaje si vence: cuántas emisiones hubo y cuál fue la última.
+    let seen = 0;
+    let last: { value: T; meta: SnapshotMeta } | undefined;
     const finish = (fn: () => void) => {
       if (done) return;
       done = true;
@@ -46,11 +54,20 @@ export function nextEmission<T>(
       fn();
     };
     const timer = setTimeout(
-      () => finish(() => reject(new Error('Sin una emisión que cumpla la condición'))),
+      () =>
+        finish(() =>
+          reject(
+            new Error(
+              `Sin una emisión que cumpla la condición (${seen} emisiones; última: ${JSON.stringify(last)})`,
+            ),
+          ),
+        ),
       timeoutMs,
     );
     unsubscribe = subscribe(
       (value, meta) => {
+        seen += 1;
+        last = { value, meta };
         if (predicate(value, meta)) finish(() => resolve({ value, meta }));
       },
       (error) => finish(() => reject(error)),
@@ -157,6 +174,8 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           dolor: false,
           currentRm: { rmKg: 72.5, date: '2026-06-10' },
           currentReps: null,
+          source: 'own',
+          orphaned: false,
         });
         const d = await detail(ctx.exercises, id, (x) => x != null);
         expect(d).toMatchObject({ id, name: 'Back squat', gimnastico: false });
@@ -336,6 +355,200 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         const { synced } = await ctx.exercises.create(backSquat());
         await synced;
         expect((await confirmed).meta).toEqual({ pending: false });
+      });
+    });
+
+    describe('ExercisesRepository con el catálogo del profe (DATA-10)', () => {
+      const catalogItem = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
+        id: 'back-sq',
+        name: 'Back SQ',
+        gimnastico: false,
+        observacion: 'Barra alta',
+        deleted: false,
+        ...overrides,
+      });
+      const sinRm = (items: ExerciseListItem[]) =>
+        items.find((i) => i.id === 'back-sq')?.currentRm === null;
+
+      it('la lista suma el catálogo a los propios; sin marcas no hay vigente', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        await ctx.exercises.create(backSquat({ name: 'Curl' }));
+        const items = await list(ctx.exercises, (i) => i.length === 2);
+        expect(items.map((i) => [i.name, i.source])).toEqual([
+          ['Back SQ', 'catalog'],
+          ['Curl', 'own'],
+        ]);
+        expect(items[0]).toEqual({
+          id: 'back-sq',
+          name: 'Back SQ',
+          gimnastico: false,
+          observacion: 'Barra alta',
+          dolor: false,
+          currentRm: null,
+          currentReps: null,
+          source: 'catalog',
+          orphaned: false,
+        });
+        expect(items[1]).toMatchObject({ source: 'own', orphaned: false });
+      });
+
+      it('lo que cambia el profe llega a la suscripción del atleta (CAT-A12)', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        await list(ctx.exercises, (i) => i.length === 1);
+        const renamed = list(ctx.exercises, (i) => i[0]?.name === 'Sentadilla trasera');
+        await ctx.putCatalogItem(catalogItem({ name: 'Sentadilla trasera', gimnastico: true }));
+        expect((await renamed)[0]).toMatchObject({ gimnastico: true, source: 'catalog' });
+      });
+
+      it('el detalle de uno sin marcas sale del catálogo, sin registros', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        const d = await detail(ctx.exercises, 'back-sq', (x) => x != null);
+        expect(d).toMatchObject({
+          id: 'back-sq',
+          name: 'Back SQ',
+          gimnastico: false,
+          observacion: 'Barra alta',
+          dolor: false,
+          entries: [],
+          source: 'catalog',
+          orphaned: false,
+        });
+        expect(typeof d?.createdAt).toBe('number');
+      });
+
+      it('registrar, editar y borrar marcas funciona; el primer registro crea el vínculo (CAT-A9)', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        const { value: first } = await ctx.exercises.addEntry('back-sq', {
+          rmKg: 100,
+          date: '2026-01-10',
+        });
+        const [item] = await list(ctx.exercises, (i) => i[0]?.currentRm != null);
+        expect(item).toMatchObject({
+          source: 'catalog',
+          currentRm: { rmKg: 100, date: '2026-01-10' },
+        });
+
+        await ctx.exercises.updateEntry('back-sq', first, { rmKg: 105, date: '2026-01-10' });
+        const { value: second } = await ctx.exercises.addEntry('back-sq', {
+          rmKg: 110,
+          date: '2026-03-01',
+        });
+        const d = await detail(ctx.exercises, 'back-sq', (x) => x?.entries.length === 2);
+        expect(d?.entries.map((e) => e.rmKg)).toEqual([110, 105]);
+
+        await ctx.exercises.removeEntry('back-sq', second);
+        await list(ctx.exercises, (i) => i[0]?.currentRm?.rmKg === 105);
+      });
+
+      it('se puede borrar el único registro: el ejercicio sigue, sin vigente (DATA-10)', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        const { value: only } = await ctx.exercises.addEntry('back-sq', {
+          rmKg: 100,
+          date: TODAY,
+        });
+        await list(ctx.exercises, (i) => i[0]?.currentRm != null);
+        const { synced } = await ctx.exercises.removeEntry('back-sq', only);
+        await synced;
+        expect(await list(ctx.exercises, sinRm)).toHaveLength(1);
+        expect(
+          (await detail(ctx.exercises, 'back-sq', (x) => x?.entries.length === 0))?.entries,
+        ).toEqual([]);
+      });
+
+      it('un gimnástico del catálogo guarda reps y nunca kg', async () => {
+        await ctx.putCatalogItem(
+          catalogItem({ id: 'dominadas', name: 'Dominadas', gimnastico: true }),
+        );
+        await ctx.exercises.addEntry('dominadas', { rmKg: 50, reps: 12, date: TODAY });
+        const [item] = await list(ctx.exercises, (i) => i[0]?.currentReps != null);
+        expect(item).toMatchObject({ currentRm: null, currentReps: { reps: 12, date: TODAY } });
+      });
+
+      it('borrado por el profe sin marcas: no aparece y el detalle es null (DATA-10)', async () => {
+        await ctx.putCatalogItem(catalogItem({ deleted: true }));
+        await ctx.exercises.create(backSquat({ name: 'Curl' }));
+        const items = await list(ctx.exercises, (i) => i.length === 1);
+        expect(items[0]?.name).toBe('Curl');
+        expect(await detail(ctx.exercises, 'back-sq')).toBeNull();
+      });
+
+      it('borrado por el profe con marcas: queda huérfano en la lista y el detalle (DATA-10)', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        await ctx.exercises.addEntry('back-sq', { rmKg: 100, date: TODAY });
+        await list(ctx.exercises, (i) => i[0]?.currentRm != null);
+        await ctx.putCatalogItem(catalogItem({ deleted: true }));
+        const [item] = await list(ctx.exercises, (i) => i[0]?.orphaned === true);
+        expect(item).toMatchObject({ id: 'back-sq', currentRm: { rmKg: 100, date: TODAY } });
+        const d = await detail(ctx.exercises, 'back-sq', (x) => x?.orphaned === true);
+        expect(d).toMatchObject({ name: 'Back SQ', source: 'catalog', entries: [{ rmKg: 100 }] });
+      });
+
+      it('borrar la única marca de un huérfano lo saca de la lista (DATA-10)', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        const { value: only } = await ctx.exercises.addEntry('back-sq', { rmKg: 100, date: TODAY });
+        await ctx.putCatalogItem(catalogItem({ deleted: true }));
+        await list(ctx.exercises, (i) => i[0]?.orphaned === true);
+        const { synced } = await ctx.exercises.removeEntry('back-sq', only);
+        await synced;
+        expect(await list(ctx.exercises, (i) => i.length === 0)).toEqual([]);
+        expect(await detail(ctx.exercises, 'back-sq')).toBeNull();
+      });
+
+      it('keepOrphan lo vuelve propio con nombre, modo, observación y marcas (DATA-10)', async () => {
+        await ctx.putCatalogItem(catalogItem({ gimnastico: true }));
+        await ctx.exercises.addEntry('back-sq', { reps: 8, date: TODAY });
+        await ctx.putCatalogItem(catalogItem({ gimnastico: true, deleted: true }));
+        await list(ctx.exercises, (i) => i[0]?.orphaned === true);
+
+        const { synced } = await ctx.exercises.keepOrphan('back-sq');
+        await synced;
+        const [item] = await list(ctx.exercises, (i) => i[0]?.source === 'own');
+        expect(item).toEqual({
+          id: 'back-sq',
+          name: 'Back SQ',
+          gimnastico: true,
+          observacion: 'Barra alta',
+          dolor: false,
+          currentRm: null,
+          currentReps: { reps: 8, date: TODAY },
+          source: 'own',
+          orphaned: false,
+        });
+        // Ya es propio: se edita como cualquiera.
+        await ctx.exercises.rename('back-sq', 'Sentadilla');
+        await list(ctx.exercises, (i) => i[0]?.name === 'Sentadilla');
+      });
+
+      it('keepOrphan sobre uno que el profe no borró rechaza sin escribir', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        await ctx.exercises.addEntry('back-sq', { rmKg: 100, date: TODAY });
+        await expect(ctx.exercises.keepOrphan('back-sq')).rejects.toMatchObject({ code: 'ERROR' });
+        const [item] = await list(ctx.exercises, (i) => i.length === 1);
+        expect(item?.source).toBe('catalog');
+      });
+
+      it('rename y updateMeta sobre uno del catálogo rechazan con CATALOG_READ_ONLY', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        await expect(ctx.exercises.rename('back-sq', 'Otro')).rejects.toMatchObject({
+          code: 'CATALOG_READ_ONLY',
+        });
+        await expect(
+          ctx.exercises.updateMeta('back-sq', { gimnastico: true, observacion: null, dolor: true }),
+        ).rejects.toMatchObject({ code: 'CATALOG_READ_ONLY' });
+        expect((await detail(ctx.exercises, 'back-sq', (x) => x != null))?.name).toBe('Back SQ');
+      });
+
+      it('remove borra las marcas del atleta pero no el ejercicio del catálogo (DATA-10)', async () => {
+        await ctx.putCatalogItem(catalogItem());
+        await ctx.exercises.addEntry('back-sq', { rmKg: 100, date: TODAY });
+        await ctx.exercises.addEntry('back-sq', { rmKg: 110, date: TODAY });
+        await list(ctx.exercises, (i) => i[0]?.currentRm?.rmKg === 110);
+        const { synced } = await ctx.exercises.remove('back-sq');
+        await synced;
+        expect(await list(ctx.exercises, sinRm)).toHaveLength(1);
+        expect(
+          (await detail(ctx.exercises, 'back-sq', (x) => x?.entries.length === 0))?.source,
+        ).toBe('catalog');
       });
     });
   });

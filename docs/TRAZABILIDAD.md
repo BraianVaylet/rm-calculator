@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 32 pendientes de implementar.
+143 criterios, 6 con una parte manual, 30 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -181,10 +181,10 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CAT-A6 | _pendiente: FE-13_ |  |
 | CAT-A7 | _pendiente: FE-12_ |  |
 | CAT-A8 | _pendiente: FE-12_ |  |
-| CAT-A9 | _pendiente: DATA-10_ |  |
+| CAT-A9 | `tests/integration/exercisesOffline.test.ts` |  |
 | CAT-A10 | _pendiente: FE-12_ |  |
 | CAT-A11 | _pendiente: FE-12_ |  |
-| CAT-A12 | _pendiente: DATA-10_ |  |
+| CAT-A12 | `tests/integration/catalogRepository.test.ts` |  |
 | CAT-A13 | _pendiente: FE-12_ |  |
 | CAT-A14 | _pendiente: FE-12_ |  |
 | CAT-A15 | _pendiente: FE-12_ |  |

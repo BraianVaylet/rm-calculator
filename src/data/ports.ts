@@ -6,7 +6,13 @@
 // aplicada en el dispositivo; `synced` dice cuándo la confirmó el servidor.
 
 import type { AppError } from '../domain/errors';
-import type { CatalogItem, ExerciseListItem, IsoDate, RmEntry } from '../domain/models';
+import type {
+  CatalogItem,
+  ExerciseListItem,
+  ExerciseSource,
+  IsoDate,
+  RmEntry,
+} from '../domain/models';
 import type {
   CatalogInput,
   CreateExerciseInput,
@@ -99,21 +105,28 @@ export type ExerciseDetail = {
   /** ms; una creación todavía sin confirmar cuenta como "ahora". */
   createdAt: number;
   observacion: string | null;
+  /** Siempre `false` en los del catálogo. */
   dolor: boolean;
-  /** Fecha desc, createdAt desc: el primero es el vigente. */
+  /** Fecha desc, createdAt desc: el primero es el vigente. Vacío en uno del catálogo sin marcas. */
   entries: RmEntry[];
+  source: ExerciseSource;
+  /** Del catálogo, borrado por el profe, con marcas del atleta (CAT-A14). */
+  orphaned: boolean;
 };
 
 export type { CreateExerciseInput, EntryInputData, ExerciseMetaInput };
 
-/** Ejercicios del usuario con sesión: la implementación se crea por uid. */
+/**
+ * Ejercicios del usuario con sesión: los del catálogo del profe más los propios
+ * (009 tech §2). La implementación se crea por uid.
+ */
 export interface ExercisesRepository {
-  /** Ordenados por nombre (sortByName). */
+  /** Catálogo + propios, ordenados por nombre (`mergeExercises`). */
   watchList(
     onData: (items: ExerciseListItem[], meta: SnapshotMeta) => void,
     onError: ErrorCallback,
   ): Unsubscribe;
-  /** Emite `null` si el ejercicio no existe (o se borró). */
+  /** Emite `null` si el ejercicio no existe, se borró o es del catálogo borrado sin marcas. */
   watchDetail(
     id: string,
     onData: (detail: ExerciseDetail | null, meta: SnapshotMeta) => void,
@@ -121,12 +134,23 @@ export interface ExercisesRepository {
   ): Unsubscribe;
   /** El id se genera en el cliente: se puede navegar al detalle sin red. */
   create(input: CreateExerciseInput): Promise<WriteResult<string>>;
+  /** En uno del catálogo rechaza con AppError('CATALOG_READ_ONLY') sin escribir. */
   rename(id: string, name: string): Promise<WriteResult>;
-  /** Cambiar el modo no reescribe registros ni `current`. */
+  /**
+   * Cambiar el modo no reescribe registros ni `current`.
+   * En uno del catálogo rechaza con AppError('CATALOG_READ_ONLY') sin escribir.
+   */
   updateMeta(id: string, meta: ExerciseMetaInput): Promise<WriteResult>;
+  /** En uno del catálogo borra las marcas y el vínculo del atleta, nunca el catálogo (CAT-A16). */
   remove(id: string): Promise<WriteResult>;
+  /** En uno del catálogo, el primer registro crea el vínculo en el mismo lote (CAT-A9). */
   addEntry(id: string, input: EntryInputData): Promise<WriteResult<string>>;
   updateEntry(id: string, entryId: string, input: EntryInputData): Promise<WriteResult>;
-  /** Rechaza con AppError('LAST_ENTRY') sin escribir si es el único registro. */
+  /**
+   * En uno propio rechaza con AppError('LAST_ENTRY') sin escribir si es el único registro.
+   * En uno del catálogo se puede: borra también el vínculo (CAT-A10).
+   */
   removeEntry(id: string, entryId: string): Promise<WriteResult>;
+  /** Huérfano → propio con nombre, modo, observación y marcas (CAT-A15). Sin señal también. */
+  keepOrphan(id: string): Promise<WriteResult>;
 }

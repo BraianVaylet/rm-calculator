@@ -5,10 +5,12 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { createAccountRepository } from '../../src/data/firebase/accountRepository';
 import { initFirebase } from '../../src/data/firebase/app';
 import { createCatalogRepository } from '../../src/data/firebase/catalogRepository';
-import { DEMO_PROJECT_ID, EMULATORS } from '../../src/data/firebase/config';
-import type { CatalogItem } from '../../src/domain/models';
+import { DEMO_PROJECT_ID } from '../../src/data/firebase/config';
+import { createExercisesRepository } from '../../src/data/firebase/exercisesRepository';
+import type { CatalogItem, ExerciseListItem } from '../../src/domain/models';
 import { runCatalogContract } from '../../src/test/contracts/catalogContract';
 import { nextEmission } from '../../src/test/contracts/dataContract';
+import { emulatorAdmin } from './emulatorAdmin';
 
 // DATA-9: el adaptador de Firebase cumple el contrato del catálogo contra los
 // emuladores y con las reglas reales (R6, R7). El catálogo es una colección global:
@@ -17,29 +19,7 @@ const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
   { cache: 'memory' },
 );
-const firestoreApi = `http://${EMULATORS.firestore.host}:${EMULATORS.firestore.port}`;
-const documents = `/projects/${DEMO_PROJECT_ID}/databases/(default)/documents`;
-
-/**
- * Vacía Firestore del emulador (API del emulador, sin reglas) y la caché local del
- * cliente: si no, el primer snapshot traería ítems de un test anterior.
- */
-async function clearFirestore() {
-  const res = await fetch(`${firestoreApi}/emulator/v1${documents}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`No se pudo vaciar Firestore: ${res.status}`);
-  await services.clearLocalData();
-}
-
-/** Lo que el autor hace a mano en la consola: crear `admins/{uid}`. */
-async function markAdmin(uid: string) {
-  const res = await fetch(`${firestoreApi}/v1${documents}/admins/${uid}`, {
-    method: 'PATCH',
-    // «owner» saltea las reglas en el emulador (solo existe en el emulador).
-    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: {} }),
-  });
-  if (!res.ok) throw new Error(`No se pudo marcar admin: ${res.status}`);
-}
+const { clearFirestore, markAdmin, putCatalogItem } = emulatorAdmin(services);
 
 async function signUp(prefix: string) {
   await signOut(services.auth);
@@ -53,6 +33,7 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await clearFirestore();
   await deleteApp(services.app);
 });
 
@@ -110,5 +91,49 @@ describe('CatalogRepository sobre Firestore', () => {
     await enableNetwork(services.db);
     await synced;
     keepAlive();
+  });
+
+  it('lo que cambia el profe aparece en la lista abierta del atleta (CAT-A12)', async () => {
+    await clearFirestore();
+    await putCatalogItem({
+      id: 'back-sq',
+      name: 'Back SQ',
+      gimnastico: false,
+      observacion: null,
+      deleted: false,
+    });
+    const uid = await signUp('atleta');
+    const exercises = createExercisesRepository(services, uid);
+    await nextEmission<ExerciseListItem[]>(
+      (d, e) => exercises.watchList(d, e),
+      (items) => items.length === 1,
+    );
+
+    // El atleta tiene la lista abierta; el profe edita desde otro dispositivo y da de alta otro.
+    const changed = nextEmission<ExerciseListItem[]>(
+      (d, e) => exercises.watchList(d, e),
+      (items) => items.length === 2 && items[0]?.name === 'Back Squat',
+    );
+    await putCatalogItem({
+      id: 'back-sq',
+      name: 'Back Squat',
+      gimnastico: true,
+      observacion: 'Barra alta',
+      deleted: false,
+    });
+    await putCatalogItem({
+      id: 'snatch',
+      name: 'Snatch',
+      gimnastico: false,
+      observacion: null,
+      deleted: false,
+    });
+    const { value } = await changed;
+    expect(value[0]).toMatchObject({
+      gimnastico: true,
+      observacion: 'Barra alta',
+      source: 'catalog',
+    });
+    expect(value[1]).toMatchObject({ id: 'snatch', source: 'catalog' });
   });
 });

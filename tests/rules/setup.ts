@@ -90,6 +90,9 @@ export function setupRulesEnv() {
     });
   });
   afterAll(async () => {
+    // El catálogo es global: sin vaciar, `catalog/back-sq` aparecería en la lista de
+    // los tests de integración que corren después contra el mismo emulador.
+    await env?.clearFirestore();
     await env?.cleanup();
   });
 }

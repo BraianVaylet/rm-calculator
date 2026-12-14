@@ -18,6 +18,8 @@ const base: ExerciseListItem = {
   dolor: false,
   currentRm: { rmKg: 112.5, date: '2026-06-10' },
   currentReps: null,
+  source: 'own',
+  orphaned: false,
 };
 
 describe('ExerciseRow', () => {

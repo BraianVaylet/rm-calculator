@@ -7,7 +7,12 @@ import { MemoryBackend } from './memoryRepositories';
 
 runDataContract('fake en memoria', async () => {
   const backend = new MemoryBackend();
-  return { account: backend.account, exercises: backend.exercisesFor('u1'), uid: 'u1' };
+  return {
+    account: backend.account,
+    exercises: backend.exercisesFor('u1'),
+    uid: 'u1',
+    putCatalogItem: async (item) => backend.putCatalogItem(item),
+  };
 });
 
 runCatalogContract('fake en memoria', async () => {

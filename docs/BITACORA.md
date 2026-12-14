@@ -14,9 +14,36 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
-## 2026-12-13 · `DATA-9` — Repositorio del catálogo y rol de admin
+## 2026-12-14 · `DATA-10` — La lista del atleta suma el catálogo del profe
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+
+`ExercisesRepository` ya devuelve los ejercicios del catálogo junto con los propios, con `source` y `orphaned`, y sabe registrar marcas en uno del catálogo (creando el vínculo), borrar la última, conservar un huérfano y negarse a renombrar o editar uno del profe. La UI todavía no lo aprovecha (`FE-12`).
+
+**Decisiones:**
+- **La fusión es una función pura de dominio, `mergeExercises`.** La usan el adaptador y el fake: las reglas de huérfanos (CAT-A13, A14) quedan en un solo lugar y se prueban sin emulador.
+- **Las lecturas previas a escribir son consultas por `documentId()`, no `getDoc`.** Para saber si un id es propio o del catálogo hay que leer el vínculo, que puede no existir; sin señal `getDoc` rechaza un documento que nunca estuvo en la caché, y la consulta responde vacía desde la caché. Una mutación lo confirmó: con `getDoc`, registrar sin red en uno del catálogo falla.
+- **`keepOrphan` solo sobre un huérfano de verdad** (vínculo existente y ítem borrado); si no, `ERROR`. Convertir uno del catálogo vigente dejaría dos filas con el mismo id.
+- **`toExerciseListItem` del adaptador desaparece:** la lista la arma `mergeExercises`.
+
+**Desvíos:**
+- **`rename`/`updateMeta` ahora leen antes de escribir** (para decidir `CATALOG_READ_ONLY`). Siguen andando sin señal por la consulta a la caché. Efecto: renombrar un id inexistente rechaza con `ERROR` antes de escribir en vez de fallar en `synced`; el test de `SYNC_FAILED` pasa a escribir en la cuenta de otro.
+
+**Tests:** 13 casos nuevos en el contrato compartido (fusión, cambio del profe, detalle sin marcas, registrar/editar/borrar, borrar el único, gimnástico, borrado sin y con marcas, huérfano que pierde su última marca, `keepOrphan` y su rechazo, `CATALOG_READ_ONLY`, `remove` sin tocar el catálogo) + 5 de `mergeExercises` + `toCatalogDetail`; integración: primer registro sin red (CAT-A9), Conservar sin red y lista abierta que ve el cambio del profe (CAT-A12). Se vieron fallar 11 contra el adaptador viejo. Mutaciones: 3 en dominio, 5 en el fake y 6 en el adaptador, todas detectadas; la de no borrar el vínculo sin marcas sobrevivió al principio y agregó el caso del huérfano.
+
+**Infra de tests:**
+- **Los tests de reglas vacían el emulador al terminar.** Sembraban `catalog/back-sq` en el mismo proyecto demo y, según el orden de archivos, ese ítem aparecía en la lista de los tests de integración (fallos intermitentes a los 4 s).
+- **`clearFirestore` (helper compartido `tests/integration/emulatorAdmin.ts`) cierra el cliente antes de vaciar.** En el orden inverso, el borrado le llegaba con los streams abiertos y el SDK fallaba con `INTERNAL ASSERTION c050`, colgando el resto del archivo. `waitForPendingWrites` antes de cerrar lo empeoraba (c050 siempre).
+- **`nextEmission` dice cuántas emisiones vio y cuál fue la última** cuando vence: así se encontró la fuga del catálogo.
+
+**Deuda:**
+- La precarga concurrente del catálogo entre **dos dispositivos** se prueba solo con dos llamadas del mismo cliente; un test con dos instancias de Firebase queda para `TEST-3`.
+
+---
+
+## 2026-12-13 · `DATA-9` — Repositorio del catálogo y rol de admin
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `c94618b`.
 
 Existe el puerto del catálogo del profe con su adaptador Firebase y su fake, y la sesión puede preguntar si la cuenta es admin. Todavía nadie lo usa desde la UI (`FE-12`, `FE-13`).
 

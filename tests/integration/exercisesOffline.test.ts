@@ -8,6 +8,7 @@ import { createExercisesRepository } from '../../src/data/firebase/exercisesRepo
 import type { ExerciseDetail, ExercisesRepository, Unsubscribe } from '../../src/data/ports';
 import type { ExerciseListItem } from '../../src/domain/models';
 import { nextEmission } from '../../src/test/contracts/dataContract';
+import { emulatorAdmin } from './emulatorAdmin';
 
 // 006 tech §2: ninguna escritura espera al servidor. Sin red, `value` llega
 // igual, los observadores ven el cambio con `pending: true` y `synced` resuelve
@@ -16,6 +17,7 @@ const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
   { cache: 'memory' },
 );
+const admin = emulatorAdmin(services);
 
 let repo: ExercisesRepository;
 let keepAlive: Unsubscribe[] = [];
@@ -33,6 +35,7 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await admin.clearFirestore();
   await deleteApp(services.app);
 });
 
@@ -127,5 +130,63 @@ describe('ExercisesRepository sin conexión', () => {
       (items) => items[0]?.currentRm?.rmKg === 80,
     );
     expect(back.value[0]?.currentRm).toEqual({ rmKg: 80, date: '2026-01-10' });
+  });
+});
+
+describe('Ejercicios del catálogo sin conexión (DATA-10)', () => {
+  const backSq = { id: 'back-sq', name: 'Back SQ', gimnastico: false, observacion: null };
+
+  /** Solo la lista abierta: el vínculo nunca estuvo en la caché. */
+  const openListOffline = async (predicate: (items: ExerciseListItem[]) => boolean) => {
+    keepAlive.push(
+      repo.watchList(
+        () => {},
+        () => {},
+      ),
+    );
+    await nextEmission<ExerciseListItem[]>((d, e) => repo.watchList(d, e), predicate);
+    await disableNetwork(services.db);
+  };
+
+  beforeEach(async () => {
+    await admin.clearFirestore();
+  });
+
+  it('el primer registro sin red crea el vínculo: value al instante y sincroniza (CAT-A9)', async () => {
+    await admin.putCatalogItem({ ...backSq, deleted: false });
+    await openListOffline((items) => items.length === 1);
+
+    const { value: entryId, synced } = await repo.addEntry('back-sq', {
+      rmKg: 100,
+      date: '2026-06-10',
+    });
+    expect(entryId).not.toBe('');
+    const pending = await nextEmission<ExerciseListItem[]>(
+      (d, e) => repo.watchList(d, e),
+      (items) => items[0]?.currentRm?.rmKg === 100,
+    );
+    expect(pending.meta.pending).toBe(true);
+    expect(pending.value[0]).toMatchObject({ id: 'back-sq', source: 'catalog' });
+
+    await enableNetwork(services.db);
+    await expect(synced).resolves.toBeUndefined();
+  });
+
+  it('Conservar un huérfano funciona sin red (DATA-10)', async () => {
+    await admin.putCatalogItem({ ...backSq, deleted: false });
+    const { synced: first } = await repo.addEntry('back-sq', { rmKg: 100, date: '2026-06-10' });
+    await first;
+    await admin.putCatalogItem({ ...backSq, deleted: true });
+    await openListOffline((items) => items[0]?.orphaned === true);
+
+    const { synced } = await repo.keepOrphan('back-sq');
+    const own = await nextEmission<ExerciseListItem[]>(
+      (d, e) => repo.watchList(d, e),
+      (items) => items[0]?.source === 'own',
+    );
+    expect(own.value[0]).toMatchObject({ name: 'Back SQ', currentRm: { rmKg: 100 } });
+
+    await enableNetwork(services.db);
+    await expect(synced).resolves.toBeUndefined();
   });
 });

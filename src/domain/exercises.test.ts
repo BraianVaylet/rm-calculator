@@ -5,6 +5,7 @@ import {
   DEFAULT_SORT,
   defaultSeed,
   filterByQuery,
+  mergeExercises,
   parseSortOption,
   SORT_OPTIONS,
   slugify,
@@ -12,7 +13,7 @@ import {
   sortExercises,
   toListItem,
 } from './exercises';
-import type { Exercise, ExerciseListItem } from './models';
+import type { CatalogItem, Exercise, ExerciseListItem } from './models';
 
 /** Fila de la Home con lo mínimo; el resto, por parámetro. */
 function row(name: string, extra: Partial<ExerciseListItem> = {}): ExerciseListItem {
@@ -24,6 +25,8 @@ function row(name: string, extra: Partial<ExerciseListItem> = {}): ExerciseListI
     dolor: false,
     currentRm: null,
     currentReps: null,
+    source: 'own',
+    orphaned: false,
     ...extra,
   };
 }
@@ -111,7 +114,90 @@ describe('toListItem', () => {
       dolor: false,
       currentRm: null,
       currentReps: null,
+      source: 'own',
+      orphaned: false,
     });
+  });
+});
+
+describe('mergeExercises (009 tech §3, DATA-10)', () => {
+  const cat = (id: string, name: string, extra: Partial<CatalogItem> = {}): CatalogItem => ({
+    id,
+    name,
+    gimnastico: false,
+    observacion: null,
+    deleted: false,
+    ...extra,
+  });
+  const own: Exercise = {
+    id: 'mio',
+    name: 'Curl',
+    gimnastico: false,
+    observacion: 'Con barra',
+    dolor: true,
+    current: { rmKg: 30, reps: null, date: '2026-05-01' },
+  };
+
+  it('un ejercicio del catálogo sin marcas aparece sin vigente y sin dolor', () => {
+    const [item] = mergeExercises(
+      [cat('back-sq', 'Back SQ', { observacion: 'Barra alta' })],
+      [],
+      [],
+    );
+    expect(item).toEqual({
+      id: 'back-sq',
+      name: 'Back SQ',
+      gimnastico: false,
+      observacion: 'Barra alta',
+      dolor: false,
+      currentRm: null,
+      currentReps: null,
+      source: 'catalog',
+      orphaned: false,
+    });
+  });
+
+  it('el vigente sale del vínculo del atleta; nombre y modo, del catálogo', () => {
+    const [item] = mergeExercises(
+      [cat('dominadas', 'Dominadas', { gimnastico: true })],
+      [],
+      [{ id: 'dominadas', current: { rmKg: null, reps: 12, date: '2026-06-01' } }],
+    );
+    expect(item).toMatchObject({
+      name: 'Dominadas',
+      gimnastico: true,
+      currentReps: { reps: 12, date: '2026-06-01' },
+      source: 'catalog',
+      orphaned: false,
+    });
+  });
+
+  it('borrado por el profe: sin marcas no aparece; con marcas queda huérfano', () => {
+    const items = mergeExercises(
+      [cat('snatch', 'Snatch', { deleted: true }), cat('clean', 'Clean', { deleted: true })],
+      [],
+      [{ id: 'clean', current: { rmKg: 80, reps: null, date: '2026-04-01' } }],
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: 'clean',
+      orphaned: true,
+      currentRm: { rmKg: 80, date: '2026-04-01' },
+    });
+  });
+
+  it('un vínculo sin documento del catálogo se omite', () => {
+    expect(mergeExercises([], [], [{ id: 'fantasma', current: null }])).toEqual([]);
+  });
+
+  it('propios y del catálogo en una sola lista por nombre, aunque se repita el nombre', () => {
+    const items = mergeExercises([cat('thruster', 'Thruster'), cat('curl', 'Curl')], [own], []);
+    expect(items.map((i) => [i.name, i.source])).toEqual([
+      ['Curl', 'catalog'],
+      ['Curl', 'own'],
+      ['Thruster', 'catalog'],
+    ]);
+    expect(items[1]).toMatchObject({ id: 'mio', dolor: true, orphaned: false });
   });
 });
 

@@ -1,4 +1,11 @@
-import type { EntryData, Exercise, ExerciseListItem, IsoDate } from './models';
+import type {
+  CatalogItem,
+  CatalogLink,
+  EntryData,
+  Exercise,
+  ExerciseListItem,
+  IsoDate,
+} from './models';
 
 // Spec 003 tech §1, §2 y §5.
 
@@ -97,11 +104,42 @@ export function sortExercises<T extends SortableItem>(
   return keyed.map(({ item }) => item);
 }
 
-export function toListItem(exercise: Exercise): ExerciseListItem {
+export function toListItem(
+  exercise: Exercise,
+  origin: Pick<ExerciseListItem, 'source' | 'orphaned'> = { source: 'own', orphaned: false },
+): ExerciseListItem {
   const { current, ...rest } = exercise;
   return {
     ...rest,
     currentRm: current?.rmKg != null ? { rmKg: current.rmKg, date: current.date } : null,
     currentReps: current?.reps != null ? { reps: current.reps, date: current.date } : null,
+    ...origin,
   };
+}
+
+/**
+ * Lista de la Home: catálogo del profe + vínculos y propios del atleta (009 tech §3).
+ * Un ejercicio del catálogo borrado sigue solo si el atleta tiene marcas (huérfano,
+ * CAT-A14); un vínculo sin documento del catálogo se omite. Ordenada por nombre.
+ */
+export function mergeExercises(
+  catalog: readonly CatalogItem[],
+  own: readonly Exercise[],
+  links: readonly CatalogLink[],
+): ExerciseListItem[] {
+  const linkById = new Map(links.map((link) => [link.id, link]));
+  const fromCatalog = catalog.flatMap((item) => {
+    const link = linkById.get(item.id);
+    if (item.deleted && !link) return [];
+    const exercise: Exercise = {
+      id: item.id,
+      name: item.name,
+      gimnastico: item.gimnastico,
+      observacion: item.observacion,
+      dolor: false,
+      current: link?.current ?? null,
+    };
+    return [toListItem(exercise, { source: 'catalog', orphaned: item.deleted })];
+  });
+  return sortByName([...fromCatalog, ...own.map((e) => toListItem(e))]);
 }
