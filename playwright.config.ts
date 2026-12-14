@@ -18,9 +18,15 @@ export default defineConfig({
     serviceWorkers: 'allow',
   },
   projects: [
-    { name: 'pixel-7', use: { ...devices['Pixel 7'] } },
+    // Una vez antes de todo: el profe precarga el catálogo (v2, TEST-3).
+    { name: 'setup', testMatch: /\.setup\.ts$/, use: { ...devices['Pixel 7'] } },
+    { name: 'pixel-7', use: { ...devices['Pixel 7'] }, dependencies: ['setup'] },
     // Viewport y táctil de iPhone sobre Chromium: WebKit en Windows no es Safari (decisión 5).
-    { name: 'iphone', use: { ...devices['iPhone 15'], browserName: 'chromium' } },
+    {
+      name: 'iphone',
+      use: { ...devices['iPhone 15'], browserName: 'chromium' },
+      dependencies: ['setup'],
+    },
   ],
   webServer: {
     command: 'pnpm build && pnpm preview',
