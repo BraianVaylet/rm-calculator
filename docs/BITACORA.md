@@ -14,9 +14,30 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `SEC-2` — Revisión de seguridad del catálogo
+
+**Autor:** Claude Opus 5.5 (coordinación) y un subagente revisor nuevo · **Estado:** completado en la rama `chore/fundaciones`.
+
+Revisión de seguridad de todo lo del catálogo (`DATA-8` a `FE-13`, `8f26d82^..HEAD`). Sin hallazgos altos ni medios. No hubo que cambiar código.
+
+**Qué se revisó:**
+- **`admins/{uid}`:** solo `get` del propio; `list` y toda escritura negadas. Nadie se hace admin desde el cliente ni enumera admins; ser admin no da acceso a `users/{otro}`.
+- **`catalog/{id}`:** lee solo quien tiene sesión; crea y edita solo el admin; `exactly(...)` con los límites de `limits.ts`, `request.time` en las fechas, `deleted: false` al crear y sin `delete` (reglas separadas, no `allow write`).
+- **`users/{uid}/exercises`:** todo atado a `signedInAs(uid)`; el vínculo exige `exists()` del ítem; vínculo → propio sí, propio → vínculo no; un `set` sobre uno existente cuenta como update y no saltea la validación.
+- **Cliente:** sin `dangerouslySetInnerHTML`, `innerHTML` ni `eval`; ninguna URL armada con datos del catálogo; `isAdmin` y `roleKnown` solo deciden qué se muestra.
+- **Aikido** (`aikido_scan_paths`): 0 hallazgos SAST y de secretos en 18 archivos (reglas, adaptadores, sesión, pantallas y dominio del catálogo).
+
+**Decisiones:**
+- **Se acepta crear un vínculo a un ítem ya borrado por el profe.** `exists()` no mira `deleted`; solo afecta los datos del propio atleta (aparece como huérfano) y no expone nada que no sea legible. Chequear `deleted` costaría un `get()` en vez de `exists()` sin ganar seguridad.
+
+**Deuda:**
+- El análisis IaC de Aikido no corrió: falta el binario de Checkov en la instalación local del MCP. Las reglas de Firestore no son IaC que Checkov analice, así que no cambia el resultado; reinstalar si se quiere el análisis completo.
+
+---
+
 ## 2026-12-14 · `FE-13` — Las pantallas del profe
 
-**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, sin commit.
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `chore/fundaciones`, commit `fb6817c`.
 
 El profe crea ejercicios en el catálogo, los renombra, cambia modo y observación, y los borra para todos desde el detalle o desde editar. Sus marcas las registra como cualquier atleta.
 

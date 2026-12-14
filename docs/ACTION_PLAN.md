@@ -450,7 +450,8 @@ _(Hecho. «Nuevo ejercicio» del profe crea en el catálogo; editar sin «Genera
 **Cómo:** con `isAdmin`, «Nuevo ejercicio» crea en el catálogo (nombre, modo, observación; sin RM obligatorio). Editar y borrar ejercicios del catálogo; el borrado explica en la confirmación que quien tenga datos podrá conservarlos. El admin registra sus propias marcas como cualquier usuario.
 **DoD:** criterios `CAT-An` de admin con test · un usuario común que entra a la URL de edición de un ejercicio del catálogo ve el detalle, no el formulario · verificado contra emuladores.
 
-### `[ ] SEC-2` · Revisión de seguridad del catálogo
+### `[x] SEC-2` · Revisión de seguridad del catálogo
+_(Hecho. `/security-review` de `8f26d82^..HEAD` con un revisor nuevo: sin hallazgos altos ni medios; `isAdmin` solo decide qué se muestra. Aikido: 0 hallazgos SAST y de secretos en 18 archivos; IaC no corrió (falta Checkov local). Sin cambios de código. Ver BITACORA.md.)_
 **Cómo:** `/security-review` de la rama · `aikido:scan` · revisar con un revisor nuevo que ningún camino de la UI dependa de `isAdmin` para autorizar (solo para mostrar).
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 
