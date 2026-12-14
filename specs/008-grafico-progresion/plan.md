@@ -16,7 +16,7 @@ El de [`000/plan.md`](../000-fundaciones/plan.md). **Sin dependencias nuevas** (
 2. **Alto fijo 160 px, padding 24 px** (rótulos de min/max y de fechas dentro del padding).
 3. **Selección por defecto: el último punto** (el vigente si no hay empate de fecha). El estado es local del componente; cambiar de ejercicio lo reinicia (`key={exercise.id}`).
 4. **Toque con `pointerdown`/`pointermove`** y `setPointerCapture` sobre un `<rect>` transparente que cubre el área de trazado; `touch-action: pan-y` para no bloquear el scroll vertical de la página.
-5. **Teclado:** el contenedor con `role="img"` no es interactivo; el foco va a un `<div tabIndex=0 role="group" aria-label="Seleccionar punto del gráfico">` que envuelve el SVG y escucha ← / →. El detalle del punto va en `aria-live="polite"`.
+5. **Teclado:** el resumen de GRA-A8 va en un `<figure aria-label>`; el foco va a un `<div role="slider" tabIndex=0 aria-label="Seleccionar punto del gráfico">` (`aria-valuenow` 1..n, `aria-valuetext` «90 kg, 01/06/2026») que envuelve el SVG `aria-hidden` y escucha ← / →. El detalle del punto va en `aria-live="polite"`. _(Enmienda FE-15: `role="group"` con `tabIndex` no es un patrón interactivo válido, y un `role="img"` o un slider vuelven presentacional lo que contienen.)_
 6. **Colores solo por clase** en `src/styles/app.css` (`.bv-chart__line`, `__dot`, `__dot--selected`, `__label`) con tokens; el SVG no lleva `fill`/`stroke` literales.
 
 ## Archivos

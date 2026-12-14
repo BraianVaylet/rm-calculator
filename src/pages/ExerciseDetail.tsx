@@ -22,6 +22,7 @@ import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
 import { OrphanNotice } from '../ui/OrphanNotice';
+import { ProgressChart } from '../ui/ProgressChart';
 import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { RmEstimate } from '../ui/RmEstimate';
 import { Skeleton } from '../ui/Skeleton';
@@ -219,6 +220,8 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
             </h2>
             <p className="caption">Tocá uno para usarlo de base</p>
           </div>
+          {/* GRA-A1, A2: solo con 2 marcas o más. */}
+          <ProgressChart entries={entries} gimnastico={gimnastico} />
           <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={historyId}>
             {entries.map((entry, index) => {
               const row = (

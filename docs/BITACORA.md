@@ -14,6 +14,29 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-14 · `FE-15` — Gráfico de progreso en el detalle
+
+**Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).
+
+Con 2 marcas o más, el historial muestra un gráfico de línea valor contra fecha en tiempo real. Tocar o mover ← / → elige un punto y muestra su valor, fecha y comentario. Es SVG propio con la geometría en el dominio; sin librerías.
+
+**Decisiones:**
+- **Accesibilidad: `figure` con el resumen y `slider` para elegir punto.** El plan decía `role="group"` con `tabIndex`, que Biome rechaza con razón: no es un patrón interactivo. Un `slider` (posición 1..n, `aria-valuetext` con valor y fecha) es lo que hacen las flechas, y el resumen de GRA-A8 va en un `figure` porque un `img` o un slider esconden lo que contienen. Se enmendó la decisión 5 del plan 008.
+- **Marcas según la skill `dataviz`.** Línea de 2 px con uniones redondas, puntos de 8 px con anillo de la superficie, guías hairline sólidas, una serie sin leyenda. El acento solo en el punto elegido, más una guía vertical. Los rótulos llevan un halo del color de la superficie para leerse si cruzan la línea.
+- **El margen Y es `max(10 % del rango, mínimo / 2)`**, tal como dice 008 tech. Con 80–100 kg manda el mínimo (2,5 por lado), no el 10 %.
+- **El mouse elige punto al pasar por encima** (`pointermove` sin botón). Es la capa de hover de `dataviz`; en táctil solo cuenta mientras el dedo está apoyado.
+
+**Desvíos:** `design-system/01-paginas.md` suma el gráfico al ítem 7 del detalle.
+
+**Tests:** 31 nuevos (13 de dominio, 15 de componente, 3 de detalle). El componente se escribió antes de correr su primer test: el rojo inicial fue por import faltante, no por comportamiento, y lo suplieron las mutaciones. 26 mutaciones detectadas; dos sobrevivían (pasarse del borde con →, y la conversión del toque a la escala del SVG) y sumaron su caso. Pasarse del borde rompía el handler sin cambiar nada visible: se detecta escuchando `error` en `window`, porque React lo reporta ahí y no al test. E2E 9/9.
+
+**Verificación en navegador:** 360 px claro y 320 px oscuro con 4 marcas: eje X proporcional, rótulos sin cortes, toque y flechas, anillo de foco, sin scroll horizontal. El scroll vertical con el dedo encima del gráfico (`touch-action: pan-y`) no se pudo probar con toque real en el panel: queda para el teléfono (`REL-2`).
+
+**Deuda:**
+- Probar en un teléfono que arrastrar en vertical sobre el gráfico hace scroll (`REL-2`).
+
+---
+
 ## 2026-12-14 · `FE-14` — Estimación de RM en el detalle
 
 **Autor:** Claude Opus 5.5 (implementación, tests y verificación en navegador) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).

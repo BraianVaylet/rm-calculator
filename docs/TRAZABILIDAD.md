@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-143 criterios, 6 con una parte manual, 9 pendientes de implementar.
+143 criterios, 6 con una parte manual, 1 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -160,14 +160,14 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 
 | Criterio | Tests | Manual |
 | --- | --- | --- |
-| GRA-A1 | _pendiente: FE-15_ |  |
-| GRA-A2 | _pendiente: FE-15_ |  |
-| GRA-A3 | _pendiente: FE-15_ |  |
-| GRA-A4 | _pendiente: FE-15_ |  |
-| GRA-A5 | _pendiente: FE-15_ |  |
-| GRA-A6 | _pendiente: FE-15_ |  |
-| GRA-A7 | _pendiente: FE-15_ |  |
-| GRA-A8 | _pendiente: FE-15_ |  |
+| GRA-A1 | `src/domain/chart.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A2 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A3 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A4 | `src/ui/ProgressChart.test.tsx` |  |
+| GRA-A5 | `src/ui/ProgressChart.test.tsx` |  |
+| GRA-A6 | `src/ui/ProgressChart.test.tsx` |  |
+| GRA-A7 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A8 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
 
 ## Spec 009 — Catálogo del profe
 
@@ -180,7 +180,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CAT-A5 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A6 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A7 | `src/pages/Home.test.tsx` |  |
-| CAT-A8 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| CAT-A8 | `e2e/critical-path.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
 | CAT-A9 | `src/pages/ExerciseDetail.test.tsx`<br>`tests/integration/exercisesOffline.test.ts` |  |
 | CAT-A10 | `src/pages/ExerciseDetail.test.tsx` |  |
 | CAT-A11 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |

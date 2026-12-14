@@ -473,7 +473,8 @@ _(Hecho. `RmEstimate` en el detalle de los comunes, abierta sin RM y cerrada con
 **Cómo:** campos «Peso levantado (kg)» y «Repeticiones», resultado en vivo. **Abierta** si el ejercicio no tiene RM; **cerrada** (botón con `aria-expanded`) si ya tiene, y se abre o cierra al tocarla. «Guardar como RM» abre el formulario de registro con el valor estimado y la fecha de hoy. No aparece en gimnásticos.
 **DoD:** criterios `EST-An` con test · al guardar el primer RM la sección pasa a cerrada · 320/360 px, claro y oscuro.
 
-### `[ ] FE-15` · Gráfico de progreso del RM (spec 008)
+### `[x] FE-15` · Gráfico de progreso del RM (spec 008)
+_(Hecho. `src/domain/chart.ts` (puntos, días, layout, punto más cercano, resumen) y `ProgressChart` en el historial del detalle. 31 tests nuevos (13 de dominio, 15 de componente, 3 de detalle), 1248 en el gate, 26 mutaciones detectadas, E2E en verde. GRA-A1–A8 con test. 320/360 px, claro y oscuro. Ver BITACORA.md.)_
 _(Reemplaza a `BK-1`.)_
 **Archivos:** `src/ui/ProgressChart.tsx` + test, `src/domain/chart.ts` (escalas puras) + test, `src/pages/ExerciseDetail.tsx`
 **Cómo:** SVG propio, sin librerías (GRA-A6). Eje X proporcional a los días; Y en kg (reps en gimnásticos) con rango mínimo para no colapsar. Tocar un punto muestra valor, fecha y comentario. Solo con ≥ 2 registros. Skill `dataviz` antes de escribirlo.

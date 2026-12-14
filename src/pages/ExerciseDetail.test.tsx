@@ -728,3 +728,38 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
     expect((await detail(repo, 'snatch'))?.entries[0]?.rmKg).toBe(112.51);
   });
 });
+
+describe('Gráfico de progreso en el detalle (spec 008)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const progress = () => screen.queryByRole('figure', { name: /^Progreso/ });
+
+  it('GRA-A1: con 2 registros va en la sección del historial, arriba de la lista', async () => {
+    await setup(
+      catalogSnatch([
+        [80, '2026-02-01'],
+        [100, '2026-12-01'],
+      ]),
+    );
+    await title('Snatch');
+    const figure = progress();
+    expect(figure).toHaveAccessibleName('Progreso: de 80 kg el 01/02/2026 a 100 kg el 01/12/2026');
+    expect(historyList().closest('section')).toContainElement(figure);
+    expect(figure?.compareDocumentPosition(historyList())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('GRA-A2: con un registro no hay gráfico', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(progress()).toBeNull();
+  });
+
+  it('se redibuja al sumar un registro', async () => {
+    const { repo, id } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await act(() => repo.addEntry(id, { rmKg: 80, reps: null, date: '2026-12-12', comment: null }));
+    expect(
+      await screen.findByRole('figure', { name: /^Progreso: de 72,5 kg/ }),
+    ).toBeInTheDocument();
+  });
+});
