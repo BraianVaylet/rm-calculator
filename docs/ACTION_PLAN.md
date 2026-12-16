@@ -55,11 +55,10 @@ Orden de features según `specs/README.md`: **000 → 007 (tema/acento) → 001 
 - `design-system/` es **canónico** y manda sobre `specs/design-system.md` donde difieran.
 - Región Firestore propuesta: `southamerica-east1` (São Paulo) — **irreversible**, se confirma en `INF-3`.
 
-### `[ ] DEC-2` · Nombre y marca del producto · P1
-_(2026-12-16: nombre «RM-DQ». Se implementa en el bloque G, spec 011.)_
+### `[x] DEC-2` · Nombre y marca del producto · P1
+_(Hecho. Nombre «RM-DQ» (2026-12-16) en `brand.ts`, manifest (`name` y `short_name`), `<title>`, header y `<title>` de los SVG; el dibujo del ícono no cambia y no hay wordmark. APA-A10 enmendado con test. Ver BITACORA.md.)_
 **Objetivo:** definir nombre, wordmark, ícono y acento por defecto.
 **Referencia:** `design-system/assets/Brand/`, `specs/007-apariencia-instalable/spec.md` (APA-A10).
-**Mientras tanto:** se usa "BV Cross" como placeholder en logo y manifest; los textos de producto viven en un único módulo (`src/domain/brand.ts`) para cambiarlos en un lugar.
 **DoD:** nombre decidido · `brand.ts`, `manifest`, `<title>` y logo actualizados · entrada en la bitácora.
 
 ### `[x] DEC-3` · Enmienda v2 de la constitución
@@ -503,17 +502,20 @@ Pedido del autor del 2026-12-16. `specs/011-estadisticas/{spec,tech,plan,tasks}.
 DEC-2 (nombre) ;  FE-18 (versión) ;  DOM-12 ─► FE-19 (estadísticas)
 ```
 
-### `[ ] FE-18` · Versión de la app en «Tu cuenta»
+### `[x] FE-18` · Versión de la app en «Tu cuenta»
+_(Hecho. `package.json` en 0.1.0, `define: { __APP_VERSION__ }` y `src/app/version.ts`; «Versión 0.1.0» al pie de la cuenta. 3 tests nuevos vistos fallar primero; el build lleva `0.1.0`. Ver BITACORA.md.)_
 **Archivos:** `package.json`, `vite.config.ts`, `src/app/version.ts` + test, `src/pages/Account.tsx` + test
 **Cómo:** `version` de `package.json` (arranca en `0.1.0`) inyectada con `define: { __APP_VERSION__ }`; «Versión 0.1.0» al pie de la cuenta.
 **DoD:** CTA-A11 con test · `APP_VERSION` = `package.json` con test de repo.
 
-### `[ ] DOM-12` · Dominio de estadísticas
+### `[x] DOM-12` · Dominio de estadísticas
+_(Hecho. `periodStart`, `evolution`, `summarize` y `formatPercent` en `src/domain/stats.ts`, más `hasShownMark` en `exercises.ts`. 29 tests de tablas en tres ciclos rojo → verde. Ver BITACORA.md.)_
 **Archivos:** `src/domain/stats.ts` + test
 **Cómo:** `periodStart`, `evolution`, `summarize`, `formatPercent` de 011 tech §1, sobre `progressPoints` de 008.
 **DoD:** STA-A3..A7 y A10 con test de tablas (meses sin el día, año bisiesto, base vigente al inicio, gimnástico en reps, −0 → «0 %»).
 
-### `[ ] FE-19` · Pantalla «Estadísticas» desde «Tu cuenta»
+### `[~] FE-19` · Pantalla «Estadísticas» desde «Tu cuenta»
+_(Hecho salvo una verificación visual. `useStats` (5 tests), `StatsPage` en `/estadisticas` (11 tests), ruta (2) y link en la cuenta (1). Gate 1362 tests, trazabilidad 155 criterios y 0 pendientes. Verificado en navegador a 360 y 320 px en oscuro con datos; en claro solo con la pantalla vacía, porque otra sesión vació el emulador compartido. Falta: claro con datos. Ver BITACORA.md.)_
 **Archivos:** `src/hooks/useStats.ts`, `src/pages/Stats.tsx`, `src/app/router.tsx`, `src/pages/Account.tsx` + tests, `src/styles/app.css`, `design-system/01-paginas.md`
 **Cómo:** `useStats` compone `watchList` con un `watchDetail` por ejercicio con marca (sin método nuevo en el puerto). Selector de período, promedio, filas con % y «base → vigente», y «RM por ejercicio» con `ExerciseRow`.
 **DoD:** STA-A1, A2, A8, A9 y CTA-A12 con test · 320/360 px, claro y oscuro · sin errores de consola.

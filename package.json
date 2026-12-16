@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Registro de RMs y cálculo de cargas para CrossFit (nombre provisorio)",
+  "description": "RM-DQ: registro de RMs y cálculo de cargas para CrossFit",
   "packageManager": "pnpm@11.7.0",
   "engines": {
     "node": ">=24"

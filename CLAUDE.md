@@ -6,7 +6,7 @@ Instrucciones para modelos de IA que trabajen en este repositorio. **Leer esto a
 
 ## Qué es esto
 
-Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calculen en segundos el peso a cargar para un porcentaje. Derivada de bv-cross pero escrita **desde cero** sobre **Firebase** (Auth con Google + email/contraseña, Firestore accedido desde el cliente, Hosting). Nombre definitivo pendiente (`DEC-2`); placeholder "BV Cross".
+Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calculen en segundos el peso a cargar para un porcentaje. Derivada de bv-cross pero escrita **desde cero** sobre **Firebase** (Auth con Google + email/contraseña, Firestore accedido desde el cliente, Hosting). Se llama **RM-DQ** (`DEC-2`, 2026-12-16); el nombre vive solo en `src/domain/brand.ts`.
 
 **El requisito duro: se usa de pie, con una mano, entre series, en un box con señal mala.** Abrís el ejercicio, tocás el porcentaje y ves el peso. Si una decisión técnica choca con eso, gana el requisito.
 
