@@ -77,6 +77,17 @@ describe('bundle.css', () => {
     expect(rule).toMatch(/flex:\s*0 1 auto/);
     expect(rule).toMatch(/max-width:\s*45%/);
     expect(rule).not.toMatch(/nowrap/);
+  it('el botón soft se pinta igual que el chip de carga elegido (decisión 2026-12-16)', () => {
+    const pick = (selector: string) =>
+      bundle.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    const chip = pick('\\.bv-pct\\[aria-pressed="true"\\]');
+    const soft = pick('\\.bv-button\\[data-variant="soft"\\]');
+    for (const decl of [/border-color:\s*var\(--accent\)/, /background:\s*var\(--accent-soft\)/]) {
+      expect(chip).toMatch(decl);
+      expect(soft).toMatch(decl);
+    }
+    // Como texto nunca `accent` (regla 7): tinta normal, igual que el chip.
+    expect(soft).toMatch(/color:\s*var\(--ink\)/);
   });
 
   it('la pastilla del selector de acento llega al mínimo táctil (decisión UI-3)', () => {

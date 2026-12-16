@@ -60,6 +60,8 @@
 .bv-button[data-variant="primary"]:hover { background: var(--accent-strong); }
 .bv-button[data-variant="secondary"] { background: var(--surface); color: var(--ink); border-color: var(--line-control); }
 .bv-button[data-variant="secondary"]:hover { background: var(--raised); }
+/* Acento suave: el mismo look que el chip de carga elegido (.bv-pct[aria-pressed="true"]), que tampoco cambia en hover. */
+.bv-button[data-variant="soft"] { background: var(--accent-soft); color: var(--ink); border-color: var(--accent); }
 .bv-button[data-variant="ghost"] { background: transparent; color: var(--ink-muted); }
 .bv-button[data-variant="ghost"]:hover { background: var(--raised); color: var(--ink); }
 .bv-button[data-variant="danger"] { background: var(--danger); color: var(--on-danger); }
