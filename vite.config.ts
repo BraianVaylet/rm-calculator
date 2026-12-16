@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import firebaseJson from './firebase.json' with { type: 'json' };
+import pkg from './package.json' with { type: 'json' };
 import { brandHtml } from './src/build/brandHtml.ts';
 import {
   globalHeaders,
@@ -15,6 +16,8 @@ function brandName(): Plugin {
 }
 
 export default defineConfig({
+  // Versión visible en «Tu cuenta» (CTA-A11); se lee solo en src/app/version.ts.
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     brandName(),

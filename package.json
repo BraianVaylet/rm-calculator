@@ -1,6 +1,6 @@
 {
   "name": "rm-calculator",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Registro de RMs y cálculo de cargas para CrossFit (nombre provisorio)",

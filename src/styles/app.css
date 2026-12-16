@@ -507,6 +507,13 @@
   overflow-wrap: anywhere;
 }
 
+/* FE-18 · Versión de la app al pie de la cuenta (CTA-A11). */
+.bv-account__version {
+  margin: 0;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
 /* FE-7 · Estado de sincronización (006 plan, decisiones 2–4). La región vacía no ocupa lugar. */
 .bv-sync {
   display: flex;

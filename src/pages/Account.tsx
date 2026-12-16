@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { type SessionUser, useSession } from '../app/session';
+import { APP_VERSION } from '../app/version';
 import { useRepositories } from '../data/RepositoriesContext';
 import { type AccountDeletion, useAccountDeletion } from '../hooks/useAccountDeletion';
 import { useAction } from '../hooks/useAction';
@@ -68,6 +69,8 @@ function AccountScreen({ user }: { user: SessionUser }) {
           Eliminar cuenta
         </Button>
       </section>
+
+      <p className="caption bv-account__version">Versión {APP_VERSION}</p>
 
       <ConfirmDialog
         open={askLogout}
