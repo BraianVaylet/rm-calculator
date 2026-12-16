@@ -111,6 +111,19 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 
 **Cambia:** la zona destructiva pasa a `Card --danger` con borde `danger` pleno (antes `border-danger/30`); los botones de guardado de cada card quedan `secondary` para que el único primario de la pantalla sea el que el usuario busca.
 
+## `/cuenta` — Tu cuenta (agregados de la spec 011)
+
+1. Debajo de la card de alias y email: `ButtonLink` `secondary` a ancho completo «Estadísticas» (CTA-A12).
+2. Al pie, después de la zona de peligro: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
+
+## `/estadisticas` — Estadísticas
+
+1. `BackLink` «Tu cuenta» y `h1` `title-xl` «Estadísticas».
+2. `Alert` si falló la carga.
+3. Sección **Evolución** (`title-md`): `Segmented` «Período» a ancho completo con 3 meses / 6 meses / 1 año / Todo. Debajo, una `Card` centrada con `caption` «Promedio», la cifra en `display-lg` `font-mono` («+8,3 %») y `caption` «en {n} ejercicios», ambos en `ink-muted`. Después, una fila por ejercicio con el mismo `.bv-row` de la Home: nombre, debajo «100 → 112,5 kg» en `ink-dim`, y a la derecha el % en `font-mono`; sin % va «Una sola marca» o «Sin marcas en el período» en `caption` `ink-dim`. El % no lleva color: el signo dice la dirección (el acento queda para la selección). Sin ningún %: «Todavía no hay marcas para comparar en este período.» en `ink-muted`.
+4. Sección **RM por ejercicio** (`title-md`): `ExerciseRow` de la Home para cada ejercicio con marca, por nombre.
+5. Primera carga: dos `Skeleton` de 81 px por sección.
+
 ## `*` — No encontrada
 
 Columna centrada vertical: `404` en `display-xl` y `accent-ink`, `h1` `title-md` «Esta página no existe», una línea en `ink-muted` y `ButtonLink` `secondary` «Ir al inicio».

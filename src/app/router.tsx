@@ -8,6 +8,7 @@ import { NewExercise } from '../pages/NewExercise';
 import { NotFound } from '../pages/NotFound';
 import { Recover } from '../pages/Recover';
 import { Register } from '../pages/Register';
+import { StatsPage } from '../pages/Stats';
 import { AppLayout } from './AppLayout';
 import { RequireAuth, RequireGuest } from './guards';
 
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
           { path: '/exercises/:id', element: <ExerciseDetailPage /> },
           { path: '/exercises/:id/edit', element: <EditExercisePage /> },
           { path: '/cuenta', element: <AccountPage /> },
+          { path: '/estadisticas', element: <StatsPage /> },
         ],
       },
     ],

@@ -45,13 +45,17 @@ describe('mientras se resuelve la sesión (FUN-A3)', () => {
 });
 
 describe('rutas privadas sin sesión (FUN-A4)', () => {
-  it.each(['/', '/exercises/new', '/exercises/abc', '/exercises/abc/edit', '/cuenta'])(
-    '%s redirige a /login',
-    (path) => {
-      const router = renderAt(path, new FakeAuthService(null));
-      expect(at(router)).toBe('/login');
-    },
-  );
+  it.each([
+    '/',
+    '/exercises/new',
+    '/exercises/abc',
+    '/exercises/abc/edit',
+    '/cuenta',
+    '/estadisticas',
+  ])('%s redirige a /login', (path) => {
+    const router = renderAt(path, new FakeAuthService(null));
+    expect(at(router)).toBe('/login');
+  });
 
   it('tras iniciar sesión vuelve al destino recordado, con su query', async () => {
     const auth = new FakeAuthService();
@@ -153,6 +157,13 @@ describe('tu cuenta (FE-6)', () => {
     renderAt('/cuenta', new FakeAuthService(makeUser()));
     expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
     expect(screen.queryByText(/en construcción/)).toBeNull();
+  });
+});
+
+describe('estadísticas (FE-19)', () => {
+  it('STA-A1: /estadisticas monta la pantalla con sesión', async () => {
+    renderAt('/estadisticas', new FakeAuthService(makeUser()));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Estadísticas' })).toBeVisible();
   });
 });
 

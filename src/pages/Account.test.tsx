@@ -124,6 +124,16 @@ describe('Versión de la app (CTA-A11)', () => {
   });
 });
 
+describe('Estadísticas (CTA-A12)', () => {
+  it('CTA-A12: link «Estadísticas» a /estadisticas', async () => {
+    await setup();
+    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      '/estadisticas',
+    );
+  });
+});
+
 describe('Cerrar sesión (CTA-A2, A3, A4)', () => {
   it('sin pendientes cierra directo y vuelve al login', async () => {
     const { user, signOut } = await setup();

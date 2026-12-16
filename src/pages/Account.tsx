@@ -8,6 +8,7 @@ import { usePendingWrites } from '../hooks/usePendingWrites';
 import { Alert } from '../ui/Alert';
 import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
+import { ButtonLink } from '../ui/ButtonLink';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
@@ -42,6 +43,10 @@ function AccountScreen({ user }: { user: SessionUser }) {
         <p className="title-lg bv-identity__alias">{user.alias}</p>
         {user.email && <p className="bv-identity__email">{user.email}</p>}
       </section>
+
+      <ButtonLink to="/estadisticas" full>
+        Estadísticas
+      </ButtonLink>
 
       <Button
         full

@@ -1,0 +1,160 @@
+import { useId, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { type SessionUser, useSession } from '../app/session';
+import { formatNumber, todayLocal } from '../domain/format';
+import type { ExerciseListItem } from '../domain/models';
+import {
+  evolution,
+  formatPercent,
+  PERIODS,
+  type Period,
+  periodStart,
+  type StatsRow,
+  summarize,
+} from '../domain/stats';
+import { useStats } from '../hooks/useStats';
+import { Alert } from '../ui/Alert';
+import { BackLink } from '../ui/BackLink';
+import { ExerciseRow } from '../ui/ExerciseRow';
+import { Icon } from '../ui/Icons';
+import { Segmented } from '../ui/Segmented';
+import { Skeleton } from '../ui/Skeleton';
+
+/** `/estadisticas` — evolución por período y RM por ejercicio (spec 011). */
+export function StatsPage() {
+  const { user } = useSession();
+  // RequireAuth no deja llegar sin sesión; el chequeo es para el tipo.
+  return user ? <StatsContent user={user} /> : null;
+}
+
+function StatsContent({ user }: { user: SessionUser }) {
+  const { items, details, loading, error } = useStats(user.uid);
+  // STA-A2: «Todo» por defecto, no se recuerda entre visitas.
+  const [period, setPeriod] = useState<Period>('all');
+  const evolutionId = useId();
+  const rmId = useId();
+
+  const marked = useMemo(
+    () => (items ?? []).filter((item) => item.currentRm !== null || item.currentReps !== null),
+    [items],
+  );
+  const summary = useMemo(() => {
+    const start = periodStart(todayLocal(), period);
+    const rows: StatsRow[] = marked.flatMap((item) => {
+      const detail = details[item.id];
+      if (!detail) return [];
+      return [
+        {
+          id: item.id,
+          name: item.name,
+          gimnastico: detail.gimnastico,
+          evolution: evolution(detail.entries, detail.gimnastico, start),
+        },
+      ];
+    });
+    return summarize(rows);
+  }, [marked, details, period]);
+
+  // Esqueletos solo en la primera carga: sumar un ejercicio no vuelve a mostrarlos.
+  const firstLoad = loading && Object.keys(details).length === 0;
+
+  return (
+    <div className="bv-stack">
+      <BackLink to="/cuenta">Tu cuenta</BackLink>
+      <h1 className="title-xl">Estadísticas</h1>
+      {error && <Alert announce>{error.message}</Alert>}
+
+      <section className="bv-stack bv-stack--tight" aria-labelledby={evolutionId}>
+        <h2 className="title-md bv-stats__heading" id={evolutionId}>
+          Evolución
+        </h2>
+        <div className="bv-stats__period">
+          <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} full />
+        </div>
+        {firstLoad ? (
+          !error && <Loading />
+        ) : summary.average === null ? (
+          <p className="bv-stats__empty">Todavía no hay marcas para comparar en este período.</p>
+        ) : (
+          <>
+            <div className="bv-card bv-stats__summary">
+              <p className="caption bv-stats__caption">Promedio</p>
+              <p className="display-lg bv-num bv-stats__average">
+                {formatPercent(summary.average)}
+              </p>
+              <p className="caption bv-stats__caption">
+                en {summary.count} {summary.count === 1 ? 'ejercicio' : 'ejercicios'}
+              </p>
+            </div>
+            <ul className="bv-stack bv-stack--tight bv-list">
+              {summary.rows.map((row) => (
+                <li key={row.id}>
+                  <EvolutionRow row={row} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="bv-stack bv-stack--tight" aria-labelledby={rmId}>
+        <h2 className="title-md bv-stats__heading" id={rmId}>
+          RM por ejercicio
+        </h2>
+        {items === undefined ? (
+          !error && <Loading />
+        ) : marked.length === 0 ? (
+          <p className="bv-stats__empty">Todavía no registraste ningún RM.</p>
+        ) : (
+          <ul className="bv-stack bv-stack--tight bv-list">
+            {marked.map((item: ExerciseListItem) => (
+              <li key={item.id}>
+                <ExerciseRow item={item} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const STATUS_TEXT = {
+  single: 'Una sola marca',
+  stale: 'Sin marcas en el período',
+} as const;
+
+/** STA-A4, A5: nombre, % con signo y «base → vigente»; toda la fila lleva al detalle. */
+function EvolutionRow({ row }: { row: StatsRow }) {
+  const { evolution: evo } = row;
+  const unit = row.gimnastico ? 'reps' : 'kg';
+  return (
+    <Link className="bv-row" to={`/exercises/${encodeURIComponent(row.id)}`}>
+      <span className="bv-row__main">
+        <span className="bv-row__name">
+          <span>{row.name}</span>
+        </span>
+        {evo.status === 'ok' && (
+          <span className="bv-row__meta bv-num">
+            {formatNumber(evo.base)} → {formatNumber(evo.current)} {unit}
+          </span>
+        )}
+      </span>
+      {evo.status === 'ok' ? (
+        <span className="bv-row__value bv-num">{formatPercent(evo.percent)}</span>
+      ) : (
+        evo.status !== 'none' && <span className="bv-row__empty">{STATUS_TEXT[evo.status]}</span>
+      )}
+      <Icon name="chevron-right" className="bv-row__chevron" />
+    </Link>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="bv-stack bv-stack--tight" aria-busy="true">
+      <Skeleton height={81} radius="lg" />
+      <Skeleton height={81} radius="lg" />
+    </div>
+  );
+}
