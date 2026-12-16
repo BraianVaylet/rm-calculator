@@ -364,6 +364,54 @@
   overflow-wrap: anywhere;
 }
 
+/* Observación plegable (EJE-A19): encabezado de 44 px y el texto debajo. */
+.bv-note--toggle {
+  flex-direction: column;
+  gap: 0;
+  padding-block: 0;
+}
+
+.bv-note__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bv-note__toggle span {
+  flex: 1 1 auto;
+}
+
+.bv-note__toggle svg {
+  margin-top: 0;
+}
+
+.bv-note__chevron {
+  transition: transform 0.15s ease;
+}
+
+.bv-note__toggle[aria-expanded="true"] .bv-note__chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-note__chevron {
+    transition: none;
+  }
+}
+
+.bv-note--toggle p {
+  padding-bottom: var(--space-3);
+}
+
 /* Encabezado del historial: título y ayuda juntos. */
 .bv-section-head > * {
   margin: 0;

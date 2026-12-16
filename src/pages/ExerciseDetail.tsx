@@ -191,16 +191,31 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
         <BaseCard base={base} gimnastico={gimnastico} current={base === entries[0]} />
       )}
 
-      {observacion && (
-        <div className="bv-note">
-          <Icon name="message-square" />
-          <p>{observacion}</p>
-        </div>
-      )}
+      {observacion && <Observation text={observacion} />}
       {dolor && <Alert icon="zap">Genera dolor</Alert>}
 
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
       {!gimnastico && base?.rmKg != null && <Calculator rmKg={base.rmKg} />}
+
+      {/* El registro va antes de la estimación (EST-A1). */}
+      {registering ? (
+        <EntryForm
+          key={registering.key}
+          title={registerLabel}
+          gimnastico={gimnastico}
+          initial={registering.initial}
+          save={async (input) => {
+            // Resuelve con el id local sin esperar al servidor (spec 006).
+            const { value: entryId } = await exercises(uid).addEntry(id, input);
+            closeForm(entryId);
+          }}
+          onCancel={() => closeForm()}
+        />
+      ) : (
+        <Button ref={registerButton} full onClick={() => openForm(emptyEntryValues(todayLocal()))}>
+          {registerLabel}
+        </Button>
+      )}
 
       {/* EST-A1; «RM vigente» es el registro más nuevo (EST-A4). */}
       {!gimnastico && (
@@ -247,25 +262,6 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
         </section>
       )}
 
-      {registering ? (
-        <EntryForm
-          key={registering.key}
-          title={registerLabel}
-          gimnastico={gimnastico}
-          initial={registering.initial}
-          save={async (input) => {
-            // Resuelve con el id local sin esperar al servidor (spec 006).
-            const { value: entryId } = await exercises(uid).addEntry(id, input);
-            closeForm(entryId);
-          }}
-          onCancel={() => closeForm()}
-        />
-      ) : (
-        <Button ref={registerButton} full onClick={() => openForm(emptyEntryValues(todayLocal()))}>
-          {registerLabel}
-        </Button>
-      )}
-
       {!own && <ConfirmDialog {...editor.dialog} />}
     </>
   );
@@ -310,6 +306,31 @@ function EditableRow({ editor, entry, gimnastico, row }: EditableRowProps) {
       >
         <Icon name="trash" />
       </IconButton>
+    </div>
+  );
+}
+
+/** Observación del ejercicio (EJE-A19): arranca oculta y el encabezado la muestra. */
+function Observation({ text }: { text: string }) {
+  const panelId = useId();
+  // No se recuerda entre visitas, como la estimación (EST-A4).
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="bv-note bv-note--toggle">
+      <button
+        type="button"
+        className="bv-note__toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <Icon name="message-square" />
+        <span>Observación</span>
+        <Icon name="chevron-right" className="bv-note__chevron" />
+      </button>
+      <p id={panelId} hidden={!open}>
+        {text}
+      </p>
     </div>
   );
 }

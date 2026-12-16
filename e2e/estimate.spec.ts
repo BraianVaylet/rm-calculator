@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { exerciseRows, registerNewUser } from './helpers';
 
-// EST-A1, EST-A3, EST-A4, EST-A5: sin RM la sección arranca abierta; el estimado
+// EST-A1, EST-A3, EST-A4, EST-A5: la sección arranca cerrada y se abre; el estimado
 // precarga el registro con el comentario y, guardado, pasa a ser el RM vigente.
 test('estimar el RM y guardarlo como RM', async ({ page }) => {
   await registerNewUser(page);
@@ -9,6 +9,8 @@ test('estimar el RM y guardarlo como RM', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Snatch' })).toBeVisible();
 
   const toggle = page.getByRole('button', { name: 'Estimación de RM' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await page.getByLabel('Peso levantado (kg)').fill('100');
   await page.getByLabel('Repeticiones').fill('5');

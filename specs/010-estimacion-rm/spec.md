@@ -14,10 +14,10 @@ Muchos atletas nunca probaron un 1RM real de un ejercicio, o no quieren probarlo
 
 ## Criterios de aceptación
 
-- **EST-A1** — En el detalle de los ejercicios **comunes** (propios o del catálogo) hay una sección "Estimación de RM", debajo de la calculadora (o del aviso "Todavía no registraste tu RM…" de CAT-A8) y antes del historial. En gimnásticos no aparece.
+- **EST-A1** — En el detalle de los ejercicios **comunes** (propios o del catálogo) hay una sección "Estimación de RM", debajo de la calculadora (o del aviso "Todavía no registraste tu RM…" de CAT-A8) y del botón o formulario de registro, y antes del historial _(enmienda 2026-12-16: el registro va primero)_. En gimnásticos no aparece.
 - **EST-A2** — Campos "Peso levantado (kg)" (placeholder "Ej: 80", acepta coma o punto) y "Repeticiones" (placeholder "Ej: 5", entero).
 - **EST-A3** — Con los dos campos válidos se muestra "RM estimado" y el resultado de `peso / (1,0278 − 0,0278 × repeticiones)` con hasta 2 decimales ("112,51 kg"). Si falta un dato o es inválido, el resultado muestra "—". Errores, bajo el campo al salir de él: peso "Ingresá un número mayor a 0" (> 0 y ≤ 1000); repeticiones "Ingresá un número entero entre 1 y 20".
-- **EST-A4** — Si el ejercicio no tiene RM vigente, la sección arranca **abierta**. Si tiene, arranca **cerrada**: se ve solo el encabezado "Estimación de RM" con un chevron, y tocarlo la abre o la cierra. Al registrar el primer RM la sección se cierra. Abierta o cerrada no se recuerda entre visitas.
+- **EST-A4** _(enmienda 2026-12-16)_ — La sección arranca siempre **cerrada**, tenga o no RM vigente: se ve solo el encabezado "Estimación de RM" con un chevron, y tocarlo la abre o la cierra. Si estaba abierta, al registrar el primer RM se cierra. Abierta o cerrada no se recuerda entre visitas.
 - **EST-A5** — El botón "Guardar como RM" (deshabilitado sin resultado) abre el formulario de registro de REG-A10 con RM = el estimado, fecha = hoy y comentario "Estimado con {peso} kg × {reps} reps", todo editable. Recién "Guardar" del formulario crea el registro; "Cancelar" no guarda nada.
 - **EST-A6** — Valores de referencia: 100 kg × 1 = 100; 100 kg × 5 = 112,51; 60 kg × 10 = 80,02.
 - **EST-A7** — Funciona sin conexión.
@@ -28,7 +28,7 @@ Muchos atletas nunca probaron un 1RM real de un ejercicio, o no quieren probarlo
 - Peso con decimales (72,5) → se acepta.
 - El resultado supera 1000 kg (p. ej. 990 kg × 10) → se muestra, pero "Guardar como RM" queda deshabilitado con el texto "El RM estimado supera los 1000 kg.".
 - El ejercicio cambia a gimnástico con la sección abierta → la sección desaparece (EST-A1).
-- Se borra la única marca de un ejercicio del catálogo (CAT-A10) → vuelve a no tener RM, pero la sección no se reabre sola hasta la próxima visita.
+- Se borra la única marca de un ejercicio del catálogo (CAT-A10) → vuelve a no tener RM; la sección no se reabre sola.
 
 ## Fuera de alcance
 

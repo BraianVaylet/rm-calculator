@@ -4,10 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { todayLocal } from '../domain/format';
 import { RmEstimate } from './RmEstimate';
 
-function setup({ hasRm = false } = {}) {
+/** `open`: abre la sección con su encabezado, que siempre arranca cerrada (EST-A4). */
+async function setup({ hasRm = false, open = true } = {}) {
   const onSaveAsRm = vi.fn();
+  const user = userEvent.setup();
   const view = render(<RmEstimate hasRm={hasRm} onSaveAsRm={onSaveAsRm} />);
-  return { user: userEvent.setup(), onSaveAsRm, view };
+  if (open) await user.click(screen.getByRole('button', { name: 'Estimación de RM' }));
+  return { user, onSaveAsRm, view };
 }
 
 const kgField = () => screen.getByLabelText('Peso levantado (kg)');
@@ -15,8 +18,8 @@ const repsField = () => screen.getByLabelText('Repeticiones');
 const result = () => screen.getByRole('status', { name: 'RM estimado' });
 
 describe('RmEstimate (EST-A2, EST-A3)', () => {
-  it('EST-A2: campos con sus placeholders y teclado numérico', () => {
-    setup();
+  it('EST-A2: campos con sus placeholders y teclado numérico', async () => {
+    await setup();
     expect(kgField()).toHaveAttribute('placeholder', 'Ej: 80');
     expect(kgField()).toHaveAttribute('inputmode', 'decimal');
     expect(repsField()).toHaveAttribute('placeholder', 'Ej: 5');
@@ -24,7 +27,7 @@ describe('RmEstimate (EST-A2, EST-A3)', () => {
   });
 
   it('EST-A3: «—» sin datos y el RM estimado en vivo, con coma decimal', async () => {
-    const { user } = setup();
+    const { user } = await setup();
     expect(result()).toHaveTextContent('—');
     await user.type(kgField(), '100');
     expect(result()).toHaveTextContent('—');
@@ -40,7 +43,7 @@ describe('RmEstimate (EST-A2, EST-A3)', () => {
 
 describe('RmEstimate: errores al salir del campo (EST-A3)', () => {
   it('EST-A3: el error aparece al salir del campo, con el texto de la spec', async () => {
-    const { user } = setup();
+    const { user } = await setup();
     await user.type(kgField(), '0');
     expect(screen.queryByText('Ingresá un número mayor a 0')).not.toBeInTheDocument();
     await user.tab();
@@ -55,7 +58,7 @@ describe('RmEstimate: errores al salir del campo (EST-A3)', () => {
   });
 
   it('EST-A3: corregido el valor, el error se va sin volver a salir', async () => {
-    const { user } = setup();
+    const { user } = await setup();
     await user.type(kgField(), '1001');
     await user.tab();
     expect(kgField()).toHaveAccessibleDescription('Ingresá un número mayor a 0');
@@ -65,7 +68,7 @@ describe('RmEstimate: errores al salir del campo (EST-A3)', () => {
   });
 
   it('salir de un campo vacío no marca error', async () => {
-    const { user } = setup();
+    const { user } = await setup();
     await user.click(kgField());
     await user.tab();
     expect(kgField()).not.toHaveAttribute('aria-invalid');
@@ -75,14 +78,14 @@ describe('RmEstimate: errores al salir del campo (EST-A3)', () => {
 describe('RmEstimate: abierta o cerrada (EST-A4)', () => {
   const toggle = () => screen.getByRole('button', { name: 'Estimación de RM' });
 
-  it('EST-A4: sin RM arranca abierta', () => {
-    setup({ hasRm: false });
-    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
-    expect(kgField()).toBeVisible();
+  it('EST-A4: sin RM también arranca cerrada', async () => {
+    await setup({ hasRm: false, open: false });
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(kgField()).not.toBeVisible();
   });
 
   it('EST-A4: con RM arranca cerrada y el encabezado la abre y la cierra', async () => {
-    const { user } = setup({ hasRm: true });
+    const { user } = await setup({ hasRm: true, open: false });
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
     expect(kgField()).not.toBeVisible();
 
@@ -103,8 +106,9 @@ describe('RmEstimate: abierta o cerrada (EST-A4)', () => {
     expect(kgField()).toHaveValue('80');
   });
 
-  it('EST-A4: al pasar a tener RM se cierra; al perderlo no se reabre sola', () => {
-    const { view, onSaveAsRm } = setup({ hasRm: false });
+  it('EST-A4: abierta, al pasar a tener RM se cierra; al perderlo no se reabre sola', async () => {
+    const { view, onSaveAsRm } = await setup({ hasRm: false });
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
     view.rerender(<RmEstimate hasRm onSaveAsRm={onSaveAsRm} />);
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
     view.rerender(<RmEstimate hasRm={false} onSaveAsRm={onSaveAsRm} />);
@@ -112,8 +116,7 @@ describe('RmEstimate: abierta o cerrada (EST-A4)', () => {
   });
 
   it('perder el RM no cierra la sección que el atleta abrió', async () => {
-    const { user, view, onSaveAsRm } = setup({ hasRm: true });
-    await user.click(toggle());
+    const { view, onSaveAsRm } = await setup({ hasRm: true });
     view.rerender(<RmEstimate hasRm={false} onSaveAsRm={onSaveAsRm} />);
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
   });
@@ -123,7 +126,7 @@ describe('RmEstimate: guardar como RM (EST-A5)', () => {
   const save = () => screen.getByRole('button', { name: 'Guardar como RM' });
 
   it('EST-A5: deshabilitado sin resultado', async () => {
-    const { user } = setup();
+    const { user } = await setup();
     expect(save()).toBeDisabled();
     expect(screen.queryByText('El RM estimado supera los 1000 kg.')).toBeNull();
     await user.type(kgField(), '100');
@@ -131,7 +134,7 @@ describe('RmEstimate: guardar como RM (EST-A5)', () => {
   });
 
   it('EST-A5: entrega RM estimado, fecha de hoy y comentario', async () => {
-    const { user, onSaveAsRm } = setup();
+    const { user, onSaveAsRm } = await setup();
     await user.type(kgField(), '100');
     await user.type(repsField(), '5');
     await user.click(save());
@@ -143,7 +146,7 @@ describe('RmEstimate: guardar como RM (EST-A5)', () => {
   });
 
   it('un estimado de más de 1000 kg se muestra pero no se guarda, con su aviso', async () => {
-    const { user } = setup();
+    const { user } = await setup();
     await user.type(kgField(), '990');
     await user.type(repsField(), '10');
     expect(result()).toHaveTextContent('1.320,35 kg');
