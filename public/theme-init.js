@@ -4,11 +4,11 @@
 // src/domain/accent.ts; src/app/themeInit.test.ts verifica la paridad.
 (() => {
   const ACCENTS = {
-    cyan: '#00d8ff',
-    green: '#00ff18',
-    magenta: '#ff00e1',
-    red: '#ff0000',
-    lime: '#d0ff00',
+    blue: '#33658a',
+    sky: '#86bbd8',
+    olive: '#758e4f',
+    amber: '#f6ae2d',
+    orange: '#f26419',
   };
   const THEME_COLOR = { light: '#ffffff', dark: '#0a0a0a' };
   const RAISED = { light: '#f4f4f5', dark: '#1e1e21' };
@@ -62,7 +62,7 @@
   }
 
   // Sin almacenamiento (modo privado estricto) no hay preferencia confiable:
-  // claro y cian, como el HTML servido.
+  // claro y azul, como el HTML servido.
   const storedTheme = read('bv-theme');
   const storedAccent = read('bv-accent');
   let theme = 'light';
@@ -73,7 +73,7 @@
   }
   const light = theme === 'light';
 
-  const base = Object.hasOwn(ACCENTS, storedAccent) ? ACCENTS[storedAccent] : ACCENTS.cyan;
+  const base = Object.hasOwn(ACCENTS, storedAccent) ? ACCENTS[storedAccent] : ACCENTS.blue;
   const accent = light ? base : mix(base, '#ffffff', 0.1);
   const softAlpha = Math.round((light ? 0.16 : 0.2) * 255)
     .toString(16)

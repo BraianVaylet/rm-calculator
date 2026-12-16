@@ -54,24 +54,24 @@ describe('AccentPicker', () => {
       .getAllByRole('button', { pressed: false })
       .concat(screen.getAllByRole('button', { pressed: true }));
     expect(swatches.map((s) => s.getAttribute('aria-label')).sort()).toEqual(
-      ['Cian', 'Lima', 'Magenta', 'Rojo', 'Verde'].sort(),
+      ['Azul', 'Celeste', 'Oliva', 'Ámbar', 'Naranja'].sort(),
     );
-    expect(screen.getByRole('button', { name: 'Cian' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Cian' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Azul' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Azul' })).toHaveFocus();
   });
 
   it('elegir aplica el color, lo marca, cierra y devuelve el foco al botón (APA-A4, A6)', async () => {
     withTheme(<AccentPicker />);
     await userEvent.click(trigger());
-    await userEvent.click(screen.getByRole('button', { name: 'Verde' }));
-    expect(localStorage.getItem('bv-accent')).toBe('green');
-    expect(root.style.getPropertyValue('--accent')).toBe('#00ff18');
+    await userEvent.click(screen.getByRole('button', { name: 'Celeste' }));
+    expect(localStorage.getItem('bv-accent')).toBe('sky');
+    expect(root.style.getPropertyValue('--accent')).toBe('#86bbd8');
     expect(screen.queryByRole('group', { name: 'Color de la app' })).toBeNull();
     expect(trigger()).toHaveFocus();
 
     await userEvent.click(trigger());
-    expect(screen.getByRole('button', { name: 'Verde' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Cian' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Celeste' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Azul' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('Escape cierra y devuelve el foco al botón (APA-A5)', async () => {

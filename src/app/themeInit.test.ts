@@ -88,20 +88,20 @@ describe('theme-init.js', () => {
     );
   });
 
-  it.each(['orange', 'CYAN', ''])('un acento guardado inválido (%s) cae en cian', (value) => {
+  it.each(['blue', 'BLUE', ''])('un acento guardado inválido (%s) cae en azul', (value) => {
     localStorage.setItem('bv-theme', 'light');
     localStorage.setItem('bv-accent', value);
     runScript();
-    expect(appliedAccent()).toEqual(deriveAccent('cyan', 'light'));
+    expect(appliedAccent()).toEqual(deriveAccent('blue', 'light'));
   });
 
-  it('sin almacenamiento disponible usa claro y cian sin romper', () => {
+  it('sin almacenamiento disponible usa claro y azul sin romper', () => {
     setSystemTheme('dark');
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError');
     });
     expect(runScript).not.toThrow();
     expect(root.dataset.theme).toBe('light');
-    expect(appliedAccent()).toEqual(deriveAccent('cyan', 'light'));
+    expect(appliedAccent()).toEqual(deriveAccent('blue', 'light'));
   });
 });

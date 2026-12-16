@@ -13,8 +13,8 @@ function Probe() {
       <button type="button" onClick={toggle}>
         alternar
       </button>
-      <button type="button" onClick={() => setAccent('magenta')}>
-        magenta
+      <button type="button" onClick={() => setAccent('olive')}>
+        olive
       </button>
     </>
   );
@@ -56,16 +56,16 @@ afterEach(() => {
 describe('ThemeProvider', () => {
   it('arranca con el tema que ya aplicó theme-init.js y el acento guardado', () => {
     root.dataset.theme = 'dark';
-    localStorage.setItem('bv-accent', 'lime');
+    localStorage.setItem('bv-accent', 'amber');
     renderTheme();
-    expect(screen.getByLabelText('estado')).toHaveTextContent('dark/lime');
+    expect(screen.getByLabelText('estado')).toHaveTextContent('dark/amber');
   });
 
-  it('sin acento guardado (o inválido) arranca en cian', () => {
+  it('sin acento guardado (o inválido) arranca en azul', () => {
     root.dataset.theme = 'light';
-    localStorage.setItem('bv-accent', 'orange');
+    localStorage.setItem('bv-accent', 'cyan');
     renderTheme();
-    expect(screen.getByLabelText('estado')).toHaveTextContent('light/cyan');
+    expect(screen.getByLabelText('estado')).toHaveTextContent('light/blue');
   });
 
   it('montar no guarda nada: sin elección, el tema sigue al sistema (APA-A1)', () => {
@@ -90,19 +90,19 @@ describe('ThemeProvider', () => {
 
   it('alternar re-deriva el acento para el tema nuevo', () => {
     root.dataset.theme = 'light';
-    localStorage.setItem('bv-accent', 'red');
+    localStorage.setItem('bv-accent', 'orange');
     renderTheme();
     act(() => screen.getByRole('button', { name: 'alternar' }).click());
-    expect(appliedAccent()).toEqual(deriveAccent('red', 'dark'));
+    expect(appliedAccent()).toEqual(deriveAccent('orange', 'dark'));
   });
 
   it('elegir acento aplica las 5 variables derivadas y lo recuerda (APA-A6)', () => {
     root.dataset.theme = 'dark';
     renderTheme();
-    act(() => screen.getByRole('button', { name: 'magenta' }).click());
-    expect(screen.getByLabelText('estado')).toHaveTextContent('dark/magenta');
-    expect(appliedAccent()).toEqual(deriveAccent('magenta', 'dark'));
-    expect(localStorage.getItem('bv-accent')).toBe('magenta');
+    act(() => screen.getByRole('button', { name: 'olive' }).click());
+    expect(screen.getByLabelText('estado')).toHaveTextContent('dark/olive');
+    expect(appliedAccent()).toEqual(deriveAccent('olive', 'dark'));
+    expect(localStorage.getItem('bv-accent')).toBe('olive');
   });
 
   it('sin almacenamiento disponible sigue funcionando en memoria', () => {
@@ -115,8 +115,8 @@ describe('ThemeProvider', () => {
     });
     renderTheme();
     act(() => screen.getByRole('button', { name: 'alternar' }).click());
-    act(() => screen.getByRole('button', { name: 'magenta' }).click());
-    expect(screen.getByLabelText('estado')).toHaveTextContent('dark/magenta');
+    act(() => screen.getByRole('button', { name: 'olive' }).click());
+    expect(screen.getByLabelText('estado')).toHaveTextContent('dark/olive');
     expect(root.dataset.theme).toBe('dark');
   });
 

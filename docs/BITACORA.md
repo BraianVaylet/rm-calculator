@@ -14,6 +14,20 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-16 · Decisión — Paleta de acento v3
+
+**Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** completado en la rama `feat/paleta-acento-v3`.
+
+Los cinco acentos neón (cian, verde, magenta, rojo, lima) se reemplazan por la paleta que eligió el autor: azul `#33658a`, celeste `#86bbd8`, oliva `#758e4f`, ámbar `#f6ae2d` y naranja `#f26419`. Cambian `design-system/` (tokens, `02-acento.md`, `AccentPicker`), APA-A4 y la tabla de `bv-accent` de la spec 007, el catálogo de `src/domain/accent.ts` y el script anti-parpadeo.
+
+**Decisiones:**
+- **Azul por defecto**, el primero de la lista del autor, como antes cian. Es lo que pinta el primer paint sin preferencia guardada.
+- **Ids nuevos** (`blue`, `sky`, `olive`, `amber`, `orange`) y nombres Azul, Celeste, Oliva, Ámbar, Naranja. Un id v2 guardado en un dispositivo cae en el default por `parseAccentId`, sin migración: es una preferencia visual.
+- **La derivación no cambia.** Los cinco pasan la checklist de «Agregar un acento»: `accent-ink` ≥ 4,5:1 sobre `base`, `surface` y `raised` en los dos temas, y `on-accent` ≥ 4,5:1 sobre el relleno. Los márgenes más finos son el oliva en claro (4,51:1 sobre `raised`) y el azul en oscuro (4,54:1).
+- **`on-accent` deja de ser siempre tinta oscura.** El azul es el primer acento oscuro y pide tinta blanca (6,23:1 en claro, 4,99:1 en oscuro). El cálculo ya elegía la tinta de más contraste. El test que fijaba `#0a0a0a` para los cinco ahora compara contra la tabla.
+
+**Desvíos:** ninguno respecto de la regla de derivación. La tabla de `02-acento.md` sigue siendo la salida exacta de `deriveAccent` (lo verifica `accent.test.ts`).
+
 ## 2026-12-14 · `TEST-3` — E2E y trazabilidad de la v2
 
 **Autor:** Claude Opus 5.5 (specs E2E y verificación) · **Estado:** completado en la rama `chore/fundaciones` (PR #5, borrador).

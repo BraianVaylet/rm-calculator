@@ -42,7 +42,7 @@ describe('tokens.css', () => {
     'el acento por defecto en %s coincide con deriveAccent (lo que pinta el primer paint sin preferencia)',
     (theme) => {
       const vars = themeBlock(tokens, theme);
-      const derived = deriveAccent('cyan', theme);
+      const derived = deriveAccent('blue', theme);
       expect({
         accent: vars['--accent'],
         strong: vars['--accent-strong'],
