@@ -1,4 +1,4 @@
-/* BV Cross — generated from tokens.json */
+/* RM-DQ — generated from tokens.json */
 :root, [data-theme="light"] {
   --base: #ffffff; /* Fondo de la app (body). Blanco puro en claro, negro casi puro en oscuro: es la mitad de la identidad. */
   --surface: #ffffff; /* Cards, inputs, filas de lista, header, panel de modal. En claro coincide con base: la separación la da line, no un gris. */
