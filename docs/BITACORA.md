@@ -14,6 +14,22 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-16 · Decisión — Nombre «RM-DQ», versión visible y spec 011 de estadísticas
+
+**Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** spec y plan listos; implementación en la rama `feat/rm-dq-estadisticas` (bloque G del plan).
+
+El autor pidió tres cosas: que la app se llame «RM-DQ» (también instalada), que el menú del usuario muestre la versión y que tenga estadísticas con el % de evolución en el tiempo y el RM de cada ejercicio. Se escribe la spec 011 y se enmiendan APA-A10 (007) y la spec 002 con CTA-A11 (versión) y CTA-A12 (link a estadísticas).
+
+**Decisiones** (propuestas al autor y aprobadas):
+- **Nombre:** `BRAND.name = 'RM-DQ'` (manifest `name` y `short_name`, `<title>`, header, `<title>` de los SVG). El ícono gráfico no cambia. Cierra el nombre de `DEC-2`. Las instalaciones existentes pueden tardar en tomar el nombre nuevo; en iPhone hay que reinstalar.
+- **Versión:** la de `package.json`, que arranca en `0.1.0`, inyectada en el build; se lee en un solo módulo (`src/app/version.ts`).
+- **"Menú del usuario" = pantalla «Tu cuenta»** (ícono de persona del header). Las estadísticas van en una pantalla propia, `/estadisticas`, con un link desde ahí.
+- **% de evolución:** por ejercicio, entre la marca vigente al inicio del período y la vigente hoy; períodos 3 meses, 6 meses, 1 año y Todo (por defecto). Promedio simple arriba. Gimnásticos en reps.
+- **Sin método nuevo en el puerto:** `useStats` compone `watchList` con un `watchDetail` por ejercicio con marca. No cambian reglas ni modelo, y anda offline con la caché. Un `collectionGroup` pediría un campo `uid` en cada registro, reglas e índice nuevos.
+- **El % no lleva color:** el signo dice la dirección; el acento sigue reservado a la selección.
+
+---
+
 ## 2026-12-16 · Decisión — Detalle: registro antes de la estimación, estimación y observación plegadas
 
 **Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** completado en la rama `feat/detalle-registro-plegables`.

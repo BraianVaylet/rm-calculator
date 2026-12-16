@@ -26,8 +26,9 @@ Especificaciones **funcionales** (`spec.md`: qué y por qué) y **técnicas agn�
 | [`008-grafico-progresion/`](008-grafico-progresion/) | Gráfico de progresión en el detalle (v2) |
 | [`009-catalogo/`](009-catalogo/) | Admin (profe), catálogo compartido, ejercicios huérfanos (v2) |
 | [`010-estimacion-rm/`](010-estimacion-rm/) | Estimación de RM con peso × repeticiones (v2) |
+| [`011-estadisticas/`](011-estadisticas/) | Estadísticas: % de evolución por período y RM por ejercicio, desde «Tu cuenta» |
 
-Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010).
+Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011).
 
 ## Orden de implementación sugerido
 
@@ -39,7 +40,7 @@ Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG`
 
 ## Decisiones abiertas para el `plan.md` de fundaciones
 
-- [ ] **Nombre y marca del producto** (logo, ícono de dominio, acento por defecto). Las specs usan textos de bv-cross ("BV Cross", "Tus RMs y cargas…"); ajustar si cambia.
+- [x] **Nombre y marca del producto** (2026-12-16: «RM-DQ», `DEC-2`) (logo, ícono de dominio, acento por defecto). Las specs usan textos de bv-cross ("BV Cross", "Tus RMs y cargas…"); ajustar si cambia.
 - [ ] **Plataforma de identidad + datos + hosting** que cumpla: Google + email/contraseña, una cuenta por email, anti-enumeración, reglas de autorización declarativas o capa de servidor equivalente, offline-first (006 tech §1), emuladores locales.
 - [ ] **Acceso a datos:** cliente directo bajo reglas de la plataforma vs. API propia. Cualquiera sirve si cumple Art. IV y 006.
 - [ ] **Región** de los datos (cercana a Sudamérica; suele ser irreversible).

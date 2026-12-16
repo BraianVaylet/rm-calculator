@@ -56,6 +56,7 @@ Orden de features según `specs/README.md`: **000 → 007 (tema/acento) → 001 
 - Región Firestore propuesta: `southamerica-east1` (São Paulo) — **irreversible**, se confirma en `INF-3`.
 
 ### `[ ] DEC-2` · Nombre y marca del producto · P1
+_(2026-12-16: nombre «RM-DQ». Se implementa en el bloque G, spec 011.)_
 **Objetivo:** definir nombre, wordmark, ícono y acento por defecto.
 **Referencia:** `design-system/assets/Brand/`, `specs/007-apariencia-instalable/spec.md` (APA-A10).
 **Mientras tanto:** se usa "BV Cross" como placeholder en logo y manifest; los textos de producto viven en un único módulo (`src/domain/brand.ts`) para cambiarlos en un lugar.
@@ -493,6 +494,29 @@ _(Hecho. `registerType: 'prompt'` con `injectRegister: false`; `updateProgress.t
 **Archivos:** `src/build/pwaOptions.ts`, `src/ui/UpdateNotice.tsx`, `src/app/updateRegistration.tsx`, `src/lib/updateProgress.ts` + tests, doble de `virtual:pwa-register/react` en `vitest.config.ts`
 **Cómo:** `registerType: 'prompt'`, sin `skipWaiting`/`clientsClaim` automáticos. Port de `AvisoDeVersion` + `registroDeVersion` + `progresoDeActualizacion` de bv-bahia-archers-league: fases oferta → instalando (2,5 s ease-out) → listo → recarga → «App actualizada» (5 s), con «fallo» a los 8 s y «Reintentar»; huella por el `src` del script de entrada. «Ahora no» primero y con el mismo peso. Barra inferior `role="status"` que no tapa el CTA de la Home (offset o z-index decidido en la spec).
 **DoD:** APA-A11 enmendado con test · máquina de estados y `progresoSimulado` con test · verificado con `vite preview`: dos builds seguidos muestran el aviso, actualizan y confirman.
+
+## Bloque G — RM-DQ, versión y estadísticas (spec 011)
+
+Pedido del autor del 2026-12-16. `specs/011-estadisticas/{spec,tech,plan,tasks}.md` y enmiendas APA-A10 (007), CTA-A11 y CTA-A12 (002).
+
+```
+DEC-2 (nombre) ;  FE-18 (versión) ;  DOM-12 ─► FE-19 (estadísticas)
+```
+
+### `[ ] FE-18` · Versión de la app en «Tu cuenta»
+**Archivos:** `package.json`, `vite.config.ts`, `src/app/version.ts` + test, `src/pages/Account.tsx` + test
+**Cómo:** `version` de `package.json` (arranca en `0.1.0`) inyectada con `define: { __APP_VERSION__ }`; «Versión 0.1.0» al pie de la cuenta.
+**DoD:** CTA-A11 con test · `APP_VERSION` = `package.json` con test de repo.
+
+### `[ ] DOM-12` · Dominio de estadísticas
+**Archivos:** `src/domain/stats.ts` + test
+**Cómo:** `periodStart`, `evolution`, `summarize`, `formatPercent` de 011 tech §1, sobre `progressPoints` de 008.
+**DoD:** STA-A3..A7 y A10 con test de tablas (meses sin el día, año bisiesto, base vigente al inicio, gimnástico en reps, −0 → «0 %»).
+
+### `[ ] FE-19` · Pantalla «Estadísticas» desde «Tu cuenta»
+**Archivos:** `src/hooks/useStats.ts`, `src/pages/Stats.tsx`, `src/app/router.tsx`, `src/pages/Account.tsx` + tests, `src/styles/app.css`, `design-system/01-paginas.md`
+**Cómo:** `useStats` compone `watchList` con un `watchDetail` por ejercicio con marca (sin método nuevo en el puerto). Selector de período, promedio, filas con % y «base → vigente», y «RM por ejercicio» con `ExerciseRow`.
+**DoD:** STA-A1, A2, A8, A9 y CTA-A12 con test · 320/360 px, claro y oscuro · sin errores de consola.
 
 ## Cierre
 
