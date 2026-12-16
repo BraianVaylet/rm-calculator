@@ -28,8 +28,8 @@ const referenced = new Set(
 );
 
 describe('trazabilidad (000 tech §11)', () => {
-  it('lee los criterios de las once specs activas', () => {
-    expect(specFiles).toHaveLength(11);
+  it('lee los criterios de las doce specs activas', () => {
+    expect(specFiles).toHaveLength(12);
     expect(criteria.length).toBeGreaterThanOrEqual(100);
   });
 

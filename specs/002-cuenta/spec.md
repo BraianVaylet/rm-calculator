@@ -24,6 +24,8 @@ La persona tiene que poder ver con qué cuenta está, salir de forma segura (sin
 - **CTA-A8** — Con cambios pendientes, el texto de la zona de peligro dice "Esperá a que se sincronicen tus cambios para poder eliminarla." y el botón queda deshabilitado. Sin pendientes dice "Se borran tu cuenta y todos tus RMs.".
 - **CTA-A9** — Eliminar la cuenta requiere conexión; sin señal muestra el mensaje de conexión.
 - **CTA-A10** — Cancelar la reautenticación de Google no muestra error.
+- **CTA-A11** _(enmienda 2026-12-16, spec 011)_ — Al pie de "Tu cuenta", en `caption` `ink-muted`, "Versión {versión}" con la versión de la app (`package.json`, p. ej. "Versión 0.1.0").
+- **CTA-A12** _(enmienda 2026-12-16, spec 011)_ — Debajo de la card de alias y email, un botón-link "Estadísticas" a ancho completo que lleva a `/estadisticas` (STA-A1).
 
 ## Edge cases
 

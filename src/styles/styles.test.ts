@@ -72,6 +72,13 @@ describe('bundle.css', () => {
     expect(bundle).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
   });
 
+  it('el estado de una fila de estadísticas se encoge y parte en vez de aplastar el nombre (FE-19)', () => {
+    const rule = app.match(/\.bv-stats__status\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toMatch(/flex:\s*0 1 auto/);
+    expect(rule).toMatch(/max-width:\s*45%/);
+    expect(rule).not.toMatch(/nowrap/);
+  });
+
   it('el botón soft se pinta igual que el chip de carga elegido (decisión 2026-12-16)', () => {
     const pick = (selector: string) =>
       bundle.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? '';

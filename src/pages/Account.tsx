@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { type SessionUser, useSession } from '../app/session';
+import { APP_VERSION } from '../app/version';
 import { useRepositories } from '../data/RepositoriesContext';
 import { type AccountDeletion, useAccountDeletion } from '../hooks/useAccountDeletion';
 import { useAction } from '../hooks/useAction';
@@ -7,6 +8,7 @@ import { usePendingWrites } from '../hooks/usePendingWrites';
 import { Alert } from '../ui/Alert';
 import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
+import { ButtonLink } from '../ui/ButtonLink';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
@@ -42,6 +44,10 @@ function AccountScreen({ user }: { user: SessionUser }) {
         {user.email && <p className="bv-identity__email">{user.email}</p>}
       </section>
 
+      <ButtonLink to="/estadisticas" full>
+        Estadísticas
+      </ButtonLink>
+
       <Button
         full
         loading={logout.busy === 'logout' && !askLogout}
@@ -68,6 +74,8 @@ function AccountScreen({ user }: { user: SessionUser }) {
           Eliminar cuenta
         </Button>
       </section>
+
+      <p className="caption bv-account__version">Versión {APP_VERSION}</p>
 
       <ConfirmDialog
         open={askLogout}

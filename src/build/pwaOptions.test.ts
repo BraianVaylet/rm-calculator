@@ -52,4 +52,9 @@ describe('pwaOptions', () => {
       ['/icons/icon-maskable-512.png', '512x512', 'maskable'],
     ]);
   });
+
+  // APA-A10 (enmienda 2026-12-16, DEC-2): el nombre que se ve instalada.
+  it('APA-A10: la app instalada se llama «RM-DQ»', () => {
+    expect(pwaOptions.manifest).toMatchObject({ name: 'RM-DQ', short_name: 'RM-DQ' });
+  });
 });

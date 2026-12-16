@@ -1,4 +1,4 @@
-# Bitácora — RM Calculator (nombre provisorio)
+# Bitácora — RM-DQ
 
 Registro de avance. **Se actualiza al terminar cada tarea de [`ACTION_PLAN.md`](ACTION_PLAN.md)** (skill de proyecto `/cerrar-tarea`).
 
@@ -11,6 +11,46 @@ Qué anotar en cada entrada:
 Qué **no** anotar: el detalle de la implementación (para eso está el código), ni el listado de archivos tocados (para eso está el commit).
 
 Formato: entradas nuevas **arriba**.
+
+---
+
+## 2026-12-16 · `DEC-2`, `FE-18`, `DOM-12`, `FE-19` — La app pasa a llamarse RM-DQ, muestra su versión y suma estadísticas
+
+**Autor:** Claude Opus 5.5 (implementación en línea con TDD), más un revisor Opus aparte para la revisión final de la rama · **Estado:** completado en la rama `feat/rm-dq-estadisticas`; falta verificar el tema claro con datos (`FE-19`).
+
+«RM-DQ» es el nombre en el manifest, el `<title>`, el header y los íconos. «Tu cuenta» muestra «Versión 0.1.0» y tiene un botón «Estadísticas» que lleva a `/estadisticas`. Esa pantalla muestra el % de evolución por período (3 meses, 6 meses, 1 año o Todo), el promedio y el RM de cada ejercicio.
+
+**Decisiones:**
+- **Marca del modo actual en todas las estadísticas.** Un gimnástico que solo tiene marcas en kg no aparece en ninguna de las dos secciones. Es la misma regla de la fila de la Home (`hasShownMark`). La revisión final lo marcó como menor y se subió a importante, porque la sección mostraba «Sin marca» bajo el título «RM por ejercicio» (STA-A8).
+- **El estado («Una sola marca», «Sin marcas en el período») ocupa como máximo el 45 % de la fila y se parte en dos líneas.** En una línea, a 320 px, el nombre quedaba en tres letras.
+- **Selector de período sin cortes a 320 px.** Las opciones van en una línea, con menos padding que el `Segmented` de serie, solo dentro de esta pantalla. El design system no cambia.
+- **Las filas de evolución llevan el chevron**, como las de la Home: toda la fila es un link.
+- **«+10 %» y no «+10,0 %».** «Un decimal» es el máximo, igual que el resto de los números de la app en es-AR.
+
+**Desvíos:** el plan sacaba los criterios de `PENDING_CRITERIA` al final; se fueron sacando a medida que cada uno tuvo su primer test, porque el gate lo exige.
+
+**Tests:** 50 nuevos, todos vistos fallar primero (dominio 29, hook 5, página 11, cuenta 2, ruta 2, guarda de CSS 1). Gate verde con emuladores y trazabilidad con 155 criterios y 0 pendientes. No se corrieron mutaciones.
+
+**Deuda:**
+- 👤 Verificar `/estadisticas` en tema claro con datos, a 320 y 360 px (`FE-19`). El emulador es compartido y otra sesión lo vació a mitad de la prueba.
+- Menores de la revisión, sin arreglar: el redondeo de ±x,x5 no es simétrico (+2,25 → +2,3; −2,25 → −2,2); el lector de pantalla lee «→» tal cual; `useStats` recalcula el resumen en cada render.
+- 👤 Las instalaciones que ya existen toman el nombre nuevo cuando el navegador actualiza el manifest; en iPhone hay que reinstalar.
+
+---
+
+## 2026-12-16 · Decisión — Nombre «RM-DQ», versión visible y spec 011 de estadísticas
+
+**Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** spec y plan listos; implementación en la rama `feat/rm-dq-estadisticas` (bloque G del plan).
+
+El autor pidió tres cosas: que la app se llame «RM-DQ» (también instalada), que el menú del usuario muestre la versión y que tenga estadísticas con el % de evolución en el tiempo y el RM de cada ejercicio. Se escribe la spec 011 y se enmiendan APA-A10 (007) y la spec 002 con CTA-A11 (versión) y CTA-A12 (link a estadísticas).
+
+**Decisiones** (propuestas al autor y aprobadas):
+- **Nombre:** `BRAND.name = 'RM-DQ'` (manifest `name` y `short_name`, `<title>`, header, `<title>` de los SVG). El ícono gráfico no cambia. Cierra el nombre de `DEC-2`. Las instalaciones existentes pueden tardar en tomar el nombre nuevo; en iPhone hay que reinstalar.
+- **Versión:** la de `package.json`, que arranca en `0.1.0`, inyectada en el build; se lee en un solo módulo (`src/app/version.ts`).
+- **"Menú del usuario" = pantalla «Tu cuenta»** (ícono de persona del header). Las estadísticas van en una pantalla propia, `/estadisticas`, con un link desde ahí.
+- **% de evolución:** por ejercicio, entre la marca vigente al inicio del período y la vigente hoy; períodos 3 meses, 6 meses, 1 año y Todo (por defecto). Promedio simple arriba. Gimnásticos en reps.
+- **Sin método nuevo en el puerto:** `useStats` compone `watchList` con un `watchDetail` por ejercicio con marca. No cambian reglas ni modelo, y anda offline con la caché. Un `collectionGroup` pediría un campo `uid` en cada registro, reglas e índice nuevos.
+- **El % no lleva color:** el signo dice la dirección; el acento sigue reservado a la selección.
 
 ---
 

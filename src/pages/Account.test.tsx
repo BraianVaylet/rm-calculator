@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequireAuth, RequireGuest } from '../app/guards';
 import { SessionProvider } from '../app/session';
+import { APP_VERSION } from '../app/version';
 import type { AuthUser } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
@@ -113,6 +114,23 @@ describe('Tu cuenta (CTA-A1)', () => {
     expect(
       within(dangerZone()).getByRole('heading', { level: 2, name: 'Borrar mi cuenta' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Versión de la app (CTA-A11)', () => {
+  it('CTA-A11: muestra la versión al pie de la cuenta', async () => {
+    await setup();
+    expect(screen.getByText(`Versión ${APP_VERSION}`)).toBeVisible();
+  });
+});
+
+describe('Estadísticas (CTA-A12)', () => {
+  it('CTA-A12: link «Estadísticas» a /estadisticas', async () => {
+    await setup();
+    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      '/estadisticas',
+    );
   });
 });
 

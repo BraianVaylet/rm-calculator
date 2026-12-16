@@ -1,4 +1,4 @@
-BV Cross calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una mano, entre series, en un gimnasio con luz de más o de menos. Todo el diseño sale de ahí: una columna, cifras grandes, blanco y negro, y color sólo donde significa algo.
+RM-DQ calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una mano, entre series, en un gimnasio con luz de más o de menos. Todo el diseño sale de ahí: una columna, cifras grandes, blanco y negro, y color sólo donde significa algo.
 
 ## Principios
 

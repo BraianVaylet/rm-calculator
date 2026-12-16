@@ -507,6 +507,13 @@
   overflow-wrap: anywhere;
 }
 
+/* FE-18 · Versión de la app al pie de la cuenta (CTA-A11). */
+.bv-account__version {
+  margin: 0;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
 /* FE-7 · Estado de sincronización (006 plan, decisiones 2–4). La región vacía no ocupa lugar. */
 .bv-sync {
   display: flex;
@@ -854,4 +861,43 @@ body {
   .bv-update-bar__fill {
     transition: none;
   }
+}
+
+/* FE-19 · Estadísticas (spec 011). El % no lleva color: el signo dice la dirección. */
+.bv-stats__heading {
+  margin: 0;
+}
+
+/* Cuatro opciones a 320 px: «6 meses» en mono no entra con el padding de serie. */
+.bv-stats__period .bv-segmented label {
+  padding-inline: var(--space-1);
+  white-space: nowrap;
+}
+
+/* Revisión final: a 320 px «Sin marcas en el período» se parte en dos líneas y deja lugar al nombre. */
+.bv-stats__status {
+  flex: 0 1 auto;
+  max-width: 45%;
+  text-align: end;
+}
+
+.bv-stats__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.bv-stats__summary > p {
+  margin: 0;
+}
+
+.bv-stats__caption {
+  color: var(--ink-muted);
+}
+
+.bv-stats__empty {
+  margin: 0;
+  color: var(--ink-muted);
 }

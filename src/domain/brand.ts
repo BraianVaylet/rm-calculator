@@ -1,6 +1,6 @@
-// Textos de marca en un único lugar. El nombre definitivo está pendiente
-// (DEC-2): "BV Cross" es un placeholder y se cambia solo acá.
+// Textos de marca en un único lugar (DEC-2, 2026-12-16: «RM-DQ»). El manifest,
+// el <title> y el header salen de acá.
 export const BRAND = {
-  name: 'BV Cross',
+  name: 'RM-DQ',
   tagline: 'Tus RMs y cargas, listos para entrenar.',
 } as const;
