@@ -72,6 +72,13 @@ describe('bundle.css', () => {
     expect(bundle).toMatch(/\.bv-button \.bv-spinner\s*\{[^}]*color:\s*inherit/);
   });
 
+  it('el estado de una fila de estadísticas se encoge y parte en vez de aplastar el nombre (FE-19)', () => {
+    const rule = app.match(/\.bv-stats__status\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toMatch(/flex:\s*0 1 auto/);
+    expect(rule).toMatch(/max-width:\s*45%/);
+    expect(rule).not.toMatch(/nowrap/);
+  });
+
   it('la pastilla del selector de acento llega al mínimo táctil (decisión UI-3)', () => {
     const rule = bundle.match(/\.bv-swatch\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/width:\s*var\(--size-control-md\)/);

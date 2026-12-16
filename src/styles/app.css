@@ -874,6 +874,13 @@ body {
   white-space: nowrap;
 }
 
+/* Revisión final: a 320 px «Sin marcas en el período» se parte en dos líneas y deja lugar al nombre. */
+.bv-stats__status {
+  flex: 0 1 auto;
+  max-width: 45%;
+  text-align: end;
+}
+
 .bv-stats__summary {
   display: flex;
   flex-direction: column;

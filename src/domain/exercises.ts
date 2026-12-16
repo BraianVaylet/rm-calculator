@@ -68,6 +68,11 @@ function shownMark(item: SortableItem): { value: number; date: IsoDate; group: 0
   return item.currentRm && { value: item.currentRm.rmKg, date: item.currentRm.date, group: 0 };
 }
 
+/** Tiene marca en su modo actual (EJE-A16): la que muestra ExerciseRow. */
+export function hasShownMark(item: SortableItem): boolean {
+  return shownMark(item) !== null;
+}
+
 /**
  * Orden de la Home (003 tech, filtro y orden). Carga: kg desc, después gimnásticos por reps desc, sin marca al
  * final. Actualización: fecha de la marca vigente desc, sin marca al final. Empates por nombre.

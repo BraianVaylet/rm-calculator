@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
 import type { AppError } from '../domain/errors';
+import { hasShownMark } from '../domain/exercises';
 import type { ExerciseListItem } from '../domain/models';
 import { useExercises } from './useExercises';
 
 type Details = Readonly<Record<string, ExerciseDetail | null>>;
 
 type DetailsState = { key: string; details: Details; error: AppError | null };
-
-const hasMark = (item: ExerciseListItem) => item.currentRm !== null || item.currentReps !== null;
 
 /**
  * Spec 011 tech §2: la lista (`watchList`) más el historial (`watchDetail`) de cada
@@ -26,7 +25,7 @@ export function useStats(uid: string): {
   const { exercises } = useRepositories();
   const { items, error: listError } = useExercises(uid);
   const ids = (items ?? [])
-    .filter(hasMark)
+    .filter(hasShownMark)
     .map((item) => item.id)
     .sort();
   // Clave estable mientras no cambie el conjunto de ejercicios con marca.

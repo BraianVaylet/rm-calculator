@@ -11,7 +11,13 @@ import { StatsPage } from './Stats';
 
 // Spec 011 (STA-A1..A9) con los datos en memoria; «hoy» fijo en 16/12/2026.
 
-type Seed = { name: string; gimnastico?: boolean; marks: [date: string, value: number][] };
+type Seed = {
+  name: string;
+  gimnastico?: boolean;
+  /** Pasa a gimnástico después de cargar marcas en kg (EJE-A16: los registros no cambian). */
+  toGimnastico?: boolean;
+  marks: [date: string, value: number][];
+};
 
 async function renderStats(
   seeds: Seed[] = [],
@@ -23,7 +29,7 @@ async function renderStats(
   await backend.account.ensureSeeded('ana', 'Ana', '2026-12-01');
   const repo = backend.exercisesFor('ana');
   const ids: Record<string, string> = {};
-  for (const { name, gimnastico = false, marks } of seeds) {
+  for (const { name, gimnastico = false, toGimnastico = false, marks } of seeds) {
     const mark = ([date, value]: [string, number]) => ({
       rmKg: gimnastico ? null : value,
       reps: gimnastico ? value : null,
@@ -35,6 +41,8 @@ async function renderStats(
       await repo.create({ name, gimnastico, observacion: null, dolor: false, entry: mark(first) })
     ).value;
     for (const next of rest) await repo.addEntry(id, mark(next));
+    if (toGimnastico)
+      await repo.updateMeta(id, { gimnastico: true, observacion: null, dolor: false });
     ids[name] = id;
   }
   const exercises = (uid: string): ExercisesRepository => {
@@ -148,7 +156,10 @@ describe('Evolución (STA-A4, A5, A7)', () => {
         ],
       },
     ]);
-    expect(await evolutionRow('Snatch')).toHaveTextContent('Una sola marca');
+    const snatch = await evolutionRow('Snatch');
+    expect(snatch).toHaveTextContent('Una sola marca');
+    // Revisión final: el estado puede partirse en dos líneas y no aplasta el nombre a 320 px.
+    expect(within(snatch).getByText('Una sola marca')).toHaveClass('bv-stats__status');
     expect(screen.getByText('en 1 ejercicio')).toBeVisible();
     expect(screen.getByText('+25 %', { selector: '.bv-stats__average' })).toBeVisible();
   });
@@ -201,6 +212,16 @@ describe('RM por ejercicio (STA-A8)', () => {
     ]);
     expect(rows[0]).toHaveTextContent('RM del 01/09/2026');
     expect(rows[0]).toHaveTextContent('90 kg');
+  });
+
+  it('STA-A8: un gimnástico con marcas solo en kg no aparece (no tiene marca en su modo)', async () => {
+    await renderStats([
+      { name: 'Clean', marks: [['2026-09-01', 90]] },
+      { name: 'Muscle-up', toGimnastico: true, marks: [['2026-09-01', 50]] },
+    ]);
+    const rows = await within(rmSection()).findAllByRole('link');
+    expect(rows.map((row) => row.querySelector('.bv-row__name')?.textContent)).toEqual(['Clean']);
+    expect(within(rmSection()).queryByText('Sin marca')).toBeNull();
   });
 
   it('STA-A8: sin marcas → «Todavía no registraste ningún RM.»', async () => {

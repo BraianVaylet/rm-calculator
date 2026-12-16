@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
+import { hasShownMark } from '../domain/exercises';
 import { formatNumber, todayLocal } from '../domain/format';
 import type { ExerciseListItem } from '../domain/models';
 import {
@@ -34,10 +35,7 @@ function StatsContent({ user }: { user: SessionUser }) {
   const evolutionId = useId();
   const rmId = useId();
 
-  const marked = useMemo(
-    () => (items ?? []).filter((item) => item.currentRm !== null || item.currentReps !== null),
-    [items],
-  );
+  const marked = useMemo(() => (items ?? []).filter(hasShownMark), [items]);
   const summary = useMemo(() => {
     const start = periodStart(todayLocal(), period);
     const rows: StatsRow[] = marked.flatMap((item) => {
@@ -143,7 +141,9 @@ function EvolutionRow({ row }: { row: StatsRow }) {
       {evo.status === 'ok' ? (
         <span className="bv-row__value bv-num">{formatPercent(evo.percent)}</span>
       ) : (
-        evo.status !== 'none' && <span className="bv-row__empty">{STATUS_TEXT[evo.status]}</span>
+        evo.status !== 'none' && (
+          <span className="bv-row__empty bv-stats__status">{STATUS_TEXT[evo.status]}</span>
+        )
       )}
       <Icon name="chevron-right" className="bv-row__chevron" />
     </Link>
