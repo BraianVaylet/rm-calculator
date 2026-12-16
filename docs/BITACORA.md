@@ -14,6 +14,19 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-16 · Decisión — Detalle: registro antes de la estimación, estimación y observación plegadas
+
+**Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** completado en la rama `feat/detalle-registro-plegables`.
+
+En el detalle del ejercicio, el botón o formulario de registro ("Registrar RM" / "Registrar marca") sube por encima de la "Estimación de RM", y los dos quedan antes del historial. La estimación arranca siempre cerrada y la observación pasa a ser plegable, también cerrada. Se enmiendan EST-A1 y EST-A4 (spec 010), EJE-A19 (spec 003) y el orden del detalle en `design-system/01-paginas.md`.
+
+**Decisiones:**
+- **El reorden vale para todos los ejercicios**, con o sin marcas y también gimnásticos: registrar es la acción principal y queda más cerca del pulgar que el historial. «Guardar como RM» abre el formulario arriba de la estimación; el formulario ya enfoca su primer campo, así que el navegador lo lleva a la vista.
+- **Observación con el mismo patrón que la estimación**: botón con `aria-expanded`/`aria-controls`, chevron que rota y texto con `hidden` (no `<details>`), para que los dos plegables se comporten y se testeen igual. El encabezado mide 44 px. "Observación" es el término de la spec (el autor la llamó descripción).
+- **`hasRm` sigue en `RmEstimate`** solo para cerrarla si estaba abierta al registrar el primer RM.
+
+**Desvíos:** ninguno pendiente; las specs quedan enmendadas.
+
 ## 2026-12-16 · Decisión — Paleta de acento v3
 
 **Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** completado en la rama `feat/paleta-acento-v3`.

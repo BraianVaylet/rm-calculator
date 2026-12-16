@@ -26,7 +26,7 @@ estimateComment(kg, reps) = `Estimado con ${formatNumber(kg)} kg × ${reps} reps
 
 ```
 RmEstimate({ hasRm: boolean, onSaveAsRm(prefill: { rmKg, date, comment }) })
-  open inicial = !hasRm
+  open inicial = false (enmienda 2026-12-16)
   al pasar hasRm de false a true → open = false (EST-A4)
   encabezado: <button aria-expanded aria-controls> con chevron
   campos: Field con inputMode decimal / numeric; errores al blur (useFocusFirstInvalid no aplica: no hay submit)
@@ -42,7 +42,7 @@ RmEstimate({ hasRm: boolean, onSaveAsRm(prefill: { rmKg, date, comment }) })
 | --- | --- | --- |
 | EST-A1 | Componente | Común → se ve; gimnástico → no |
 | EST-A2, A3 | Unit + componente | Coma y punto; errores con texto literal; "—" sin datos |
-| EST-A4 | Componente | Sin RM abierta; con RM cerrada; toggle con `aria-expanded`; `hasRm` false → true la cierra |
+| EST-A4 | Componente | Con y sin RM arranca cerrada; toggle con `aria-expanded`; `hasRm` false → true la cierra |
 | EST-A5 | Componente | "Guardar como RM" abre el formulario con valor, fecha de hoy y comentario; deshabilitado sin resultado o > 1000 |
 | EST-A6 | Unit | 100×1 = 100; 100×5 = 112,51; 60×10 = 80,02; 21 reps → error |
 | EST-A7 | Componente | Sin red simulada en el fake: calcula igual (no hay I/O) |

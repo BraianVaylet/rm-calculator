@@ -61,7 +61,7 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 ### Detalle (cabecera)
 
-- **EJE-A19** _(enmienda v2)_ — Link "Ejercicios"; acciones: editar, eliminar (solo en ejercicios propios, CAT-A11). Título con el nombre; badge "Gimnástico" si corresponde. Si tiene observación, se muestra en una caja con ícono de mensaje; si genera dolor, caja roja "Genera dolor".
+- **EJE-A19** _(enmienda v2)_ — Link "Ejercicios"; acciones: editar, eliminar (solo en ejercicios propios, CAT-A11). Título con el nombre; badge "Gimnástico" si corresponde. Si tiene observación, se muestra en una caja con ícono de mensaje, **plegada** por defecto: se ve el encabezado "Observación" con un chevron y tocarlo muestra u oculta el texto; no se recuerda entre visitas _(enmienda 2026-12-16)_. Si genera dolor, caja roja "Genera dolor". El botón "Registrar RM" / "Registrar marca" (o su formulario) va debajo de la calculadora y antes de la estimación (spec 010) y del historial.
 - **EJE-A20** — Ejercicio inexistente (o eliminado) en detalle o edición: estado vacío "No encontramos ese ejercicio" / "Puede que lo hayas eliminado." / "Ir a mis ejercicios".
 
 ### Imagen de técnica

@@ -6,7 +6,7 @@ import { Field } from './Field';
 import { Icon } from './Icons';
 
 type RmEstimateProps = {
-  /** El ejercicio ya tiene RM vigente: la sección arranca cerrada (EST-A4). */
+  /** El ejercicio tiene RM vigente: al registrar el primero, la sección se cierra (EST-A4). */
   hasRm: boolean;
   onSaveAsRm: (prefill: { rmKg: number; date: string; comment: string }) => void;
 };
@@ -17,8 +17,8 @@ export function RmEstimate({ hasRm, onSaveAsRm }: RmEstimateProps) {
   const panelId = useId();
   const resultId = useId();
   const tooHeavyId = useId();
-  // EST-A4: abierta sin RM vigente; no se recuerda entre visitas.
-  const [open, setOpen] = useState(!hasRm);
+  // EST-A4: siempre arranca cerrada; no se recuerda entre visitas.
+  const [open, setOpen] = useState(false);
   // Al registrar el primer RM se cierra. Perderlo no la reabre (edge case de CAT-A10).
   const [hadRm, setHadRm] = useState(hasRm);
   if (hasRm !== hadRm) {

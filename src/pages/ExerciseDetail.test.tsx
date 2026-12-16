@@ -104,6 +104,29 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
     expect(screen.getByText('Genera dolor')).toBeInTheDocument();
   });
 
+  it('EJE-A19: la observación arranca oculta y su encabezado la muestra y la oculta', async () => {
+    const { user } = await setup((repo) => create(repo, common({ observacion: 'Agarre ancho' })));
+    await title('Clean & Jerk');
+    const toggle = screen.getByRole('button', { name: 'Observación' });
+    const note = screen.getByText('Agarre ancho');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', note.id);
+    expect(note).not.toBeVisible();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(note).toBeVisible();
+
+    await user.click(toggle);
+    expect(note).not.toBeVisible();
+  });
+
+  it('sin observación no hay encabezado «Observación»', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(screen.queryByRole('button', { name: 'Observación' })).toBeNull();
+  });
+
   it('sin observación ni dolor no muestra sus cajas', async () => {
     await setup((repo) => create(repo));
     await title('Clean & Jerk');
@@ -630,16 +653,23 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
   const historyHeading = () => screen.getByRole('heading', { name: 'Historial' });
 
   async function estimateFor(user: ReturnType<typeof userEvent.setup>, kg: string, reps: string) {
+    // EST-A4: siempre arranca cerrada.
+    if (toggle().getAttribute('aria-expanded') === 'false') await user.click(toggle());
     await user.type(screen.getByLabelText('Peso levantado (kg)'), kg);
     await user.type(screen.getByLabelText('Repeticiones'), reps);
   }
 
-  it('EST-A1: en uno común va debajo de la calculadora y antes del historial, cerrada con RM', async () => {
+  const registerButton = (name = 'Registrar nuevo RM') => screen.getByRole('button', { name });
+
+  it('EST-A1: en uno común va debajo de la calculadora y del registro, antes del historial, cerrada con RM', async () => {
     await setup((repo) => create(repo));
     await title('Clean & Jerk');
     const section = estimate();
     expect(section).not.toBeNull();
-    expect(calculator()?.compareDocumentPosition(section as Node)).toBe(
+    expect(calculator()?.compareDocumentPosition(registerButton())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(registerButton().compareDocumentPosition(section as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(section?.compareDocumentPosition(historyHeading())).toBe(
@@ -648,14 +678,17 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('EST-A1: sin marcas va debajo del aviso, abierta', async () => {
+  it('EST-A1: sin marcas va debajo del aviso y de «Registrar RM», también cerrada', async () => {
     await setup(catalogSnatch());
     await title('Snatch');
     const notice = screen.getByText('Todavía no registraste tu RM en este ejercicio.');
-    expect(notice.compareDocumentPosition(estimate() as Node)).toBe(
+    expect(notice.compareDocumentPosition(registerButton('Registrar RM'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(registerButton('Registrar RM').compareDocumentPosition(estimate() as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('EST-A1: en gimnásticos no aparece', async () => {
