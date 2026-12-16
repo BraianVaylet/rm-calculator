@@ -54,6 +54,19 @@ El autor pidió tres cosas: que la app se llame «RM-DQ» (también instalada), 
 
 ---
 
+## 2026-12-16 · Decisión — «Registrar nuevo RM» con acento suave (variante `soft`)
+
+**Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** completado en la rama `feat/detalle-registro-plegables`.
+
+El botón de registro del detalle («Registrar RM» / «Registrar nuevo RM» / sus versiones de marca) deja de ser `secondary` y toma el look del chip de carga elegido: borde `accent`, fondo `accent-soft`, texto `ink`. Se agrega la variante `soft` a `Button` en `design-system/components/bundle.css` (copiada con `pnpm sync:ds`), su README y preview, y se enmienda el paso 7 del detalle en `design-system/01-paginas.md`.
+
+**Decisiones:**
+- **Variante nueva y no `primary`**: el pedido es el mismo color y estilo que la selección de carga, que es acento suave, no relleno. Así sigue valiendo «un solo primario por pantalla» y el acento como relleno se sigue gastando poco (regla 7).
+- **Texto en `ink`, no en `accent`**: igual que el chip, y como texto el acento solo va por `accent-ink`.
+- **Sin cambio en hover**, como el chip elegido. Un test de `styles.test.ts` fija que las dos reglas compartan borde y fondo.
+
+**Desvíos:** `specs/design-system.md` sigue listando cuatro variantes; manda `design-system/` (decisión 2026-12-12).
+
 ## 2026-12-16 · Decisión — Detalle: registro antes de la estimación, estimación y observación plegadas
 
 **Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** completado en la rama `feat/detalle-registro-plegables`.

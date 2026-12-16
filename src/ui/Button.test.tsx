@@ -28,6 +28,11 @@ describe('Button', () => {
     expect(button).toHaveClass('bv-button--full');
   });
 
+  it('acepta la variante soft (acento suave)', () => {
+    render(<Button variant="soft">Registrar nuevo RM</Button>);
+    expect(screen.getByRole('button')).toHaveAttribute('data-variant', 'soft');
+  });
+
   it('dispara onClick', async () => {
     const onClick = vi.fn();
     render(<Button onClick={onClick}>Guardar</Button>);
