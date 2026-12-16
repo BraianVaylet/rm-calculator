@@ -22,7 +22,7 @@ Se usa en gimnasios con luz muy variable y a toda hora: el tema oscuro es necesa
 
 ### Color de acento
 
-- **APA-A4** — Botón de paleta en el header ("Cambiar color de la app") que abre un menú "Color de la app" con 5 opciones _(enmienda v2)_, cada una con muestra de color y nombre: Cian (por defecto), Verde, Magenta, Rojo, Lima. La elegida tiene un check. Elegir cierra el menú.
+- **APA-A4** — Botón de paleta en el header ("Cambiar color de la app") que abre un menú "Color de la app" con 5 opciones _(enmienda v2; paleta v3 del 2026-12-16)_, cada una con muestra de color y nombre: Azul (por defecto), Celeste, Oliva, Ámbar, Naranja. La elegida tiene un check. Elegir cierra el menú.
 - **APA-A5** — El menú se cierra tocando afuera o con Escape.
 - **APA-A6** — El color se aplica a botones primarios, links, chips activos, foco y badges, manteniendo texto legible sobre el acento en ambos temas. Se recuerda en el dispositivo.
 
@@ -37,7 +37,7 @@ Se usa en gimnasios con luz muy variable y a toda hora: el tema oscuro es necesa
 
 ## Edge cases
 
-- Almacenamiento local bloqueado (modo privado estricto) → tema claro + naranja, sin errores.
+- Almacenamiento local bloqueado (modo privado estricto) → tema claro + azul, sin errores.
 - Cambiar el tema con un acento claro (amarillo) → el texto sobre el acento cambia a oscuro si da mejor contraste.
 - Preferencia guardada inválida → valores por defecto.
 

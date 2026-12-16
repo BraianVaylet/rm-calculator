@@ -49,26 +49,26 @@ color: #0a0a0a;
 
 ```css
 /* in a page’s CSS, in the light theme: the token’s name, with its value from the same row of the table below as the fallback, so the page draws whether or not it links tokens.css */
-color: var(--accent-strong, #00b5d6);
+color: var(--accent-strong, #2b5574);
 /* a page in another theme: link or inline tokens.css, put data-theme="dark" on the element that wraps the page, and take each fallback from the dark column; where tokens.css cannot be linked, the value alone, from that theme’s column */
-color: var(--accent-strong, #43e2ff);
+color: var(--accent-strong, #688da9);
 /* on a slide, in a chart’s options, or anywhere else var() cannot go, and in an SVG attribute such as fill, which not every browser reads var() in: the value alone, from the column of the theme it is in */
-color: #00b5d6;
+color: #2b5574;
 ```
 
 ### Tokens (12)
 
 | token | light | dark | usage |
 | --- | --- | --- | --- |
-| `--accent-strong` | #00b5d6 | #43e2ff | Hover/active del relleno de acento. |
-| `--accent-ink` | #007a90 | #1adcff | El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre base, surface y raised (5.0:1 y 4.6:1 en claro; 12.0:1 y 11.2:1 en oscuro). |
-| `--accent-soft` | #00d8ff29 | #1adcff33 | Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Con texto ink da 17.8:1 en claro y 11.6:1 en oscuro. |
-| `--on-accent` | #0a0a0a | #0a0a0a | Texto e íconos sobre accent. Siempre tinta oscura: los cinco acentos son claros (4.95:1 el peor, el rojo). |
-| `--accent-cyan` | #00d8ff | #00d8ff | Opción 1 del selector de acento — cian. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
-| `--accent-green` | #00ff18 | #00ff18 | Opción 2 del selector de acento — verde. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
-| `--accent-magenta` | #ff00e1 | #ff00e1 | Opción 3 del selector de acento — magenta. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
-| `--accent-red` | #ff0000 | #ff0000 | Opción 4 del selector de acento — rojo. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
-| `--accent-lime` | #d0ff00 | #d0ff00 | Opción 5 del selector de acento — lima. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
+| `--accent-strong` | #2b5574 | #688da9 | Hover/active del relleno de acento. |
+| `--accent-ink` | #33658a | #648aa7 | El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre raised, el peor fondo de cada tema (el azul por defecto ya llega en claro: 6.23:1 sobre base y 5.67:1 sobre raised; en oscuro 5.41:1 y 4.54:1). |
+| `--accent-soft` | #33658a29 | #47749633 | Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Se usa con texto ink. |
+| `--on-accent` | #ffffff | #ffffff | Texto e íconos sobre accent: la tinta (#0a0a0a o #ffffff) que más contraste da. Blanca sólo sobre el azul, el único acento oscuro (4.99:1 en oscuro, el peor de los cinco). |
+| `--accent-blue` | #33658a | #33658a | Opción 1 del selector de acento — azul. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
+| `--accent-sky` | #86bbd8 | #86bbd8 | Opción 2 del selector de acento — celeste. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
+| `--accent-olive` | #758e4f | #758e4f | Opción 3 del selector de acento — oliva. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
+| `--accent-amber` | #f6ae2d | #f6ae2d | Opción 4 del selector de acento — ámbar. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
+| `--accent-orange` | #f26419 | #f26419 | Opción 5 del selector de acento — naranja. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
 | `--on-load` | #0a0a0a | #0a0a0a | Texto sobre un relleno load-1 a load-4 (6.5:1 el peor, el naranja). |
 | `--on-load-5` | #ffffff | #ffffff | Texto sobre un relleno load-5: el rojo es el único nivel que pide tinta clara (5.2:1). |
 | `--on-danger` | #ffffff | #ffffff | Texto sobre un relleno danger (5.4:1). |
@@ -95,9 +95,9 @@ color: #ffffff;
 | `--line` | #e4e4e7 | #27272b | Hairline decorativo: divisores, borde de card y de fila. No transporta significado, por eso puede quedar por debajo de 3:1. |
 | `--line-strong` | #c4c4cc | #3f3f46 | Hairline con más presencia: separador de secciones, borde de card sobre raised, grilla del dial. |
 | `--line-control` | #8a8a93 | #6b6b75 | Borde de todo control interactivo (input, select, textarea, botón secundario, checkbox): 3.1:1 mínimo sobre base, surface y raised, el piso para una marca con significado. |
-| `--focus` | #0a0a0a | #fafafa | Anillo de foco visible, 2px sólido + 2px de offset. Es monocromo a propósito: ningún acento neón llega a 3:1 sobre blanco. |
+| `--focus` | #0a0a0a | #fafafa | Anillo de foco visible, 2px sólido + 2px de offset. Es monocromo a propósito: el acento cambia según la elección del usuario y no todos llegan a 3:1 sobre blanco. |
 | `--overlay` | #0a0a0a99 | #0a0a0ad6 | Velo detrás de modal y confirm dialog. |
-| `--accent` | #00d8ff | #1adcff | Acento activo, SOLO como relleno o trazo grueso: botón primario, chip de % activo, borde de fila seleccionada, platos del logo. Nunca como texto. Lo sobrescribe en runtime el acento elegido. |
+| `--accent` | #33658a | #477496 | Acento activo, SOLO como relleno o trazo grueso: botón primario, chip de % activo, borde de fila seleccionada, platos del logo. Nunca como texto. Lo sobrescribe en runtime el acento elegido. |
 | `--load-1-ink` | #1c7f23 | #2dc937 | Nivel 1 como texto, sobre base, surface, raised y load-1-soft (4.5:1 mínimo). |
 | `--load-2-ink` | #5f7828 | #99c140 | Nivel 2 como texto, sobre base, surface, raised y load-2-soft (4.5:1 mínimo). |
 | `--load-3-ink` | #8b6c0d | #e7b416 | Nivel 3 como texto, sobre base, surface, raised y load-3-soft (4.5:1 mínimo). |

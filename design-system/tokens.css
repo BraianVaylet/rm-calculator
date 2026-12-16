@@ -9,18 +9,18 @@
   --line: #e4e4e7; /* Hairline decorativo: divisores, borde de card y de fila. No transporta significado, por eso puede quedar por debajo de 3:1. */
   --line-strong: #c4c4cc; /* Hairline con más presencia: separador de secciones, borde de card sobre raised, grilla del dial. */
   --line-control: #8a8a93; /* Borde de todo control interactivo (input, select, textarea, botón secundario, checkbox): 3.1:1 mínimo sobre base, surface y raised, el piso para una marca con significado. */
-  --focus: #0a0a0a; /* Anillo de foco visible, 2px sólido + 2px de offset. Es monocromo a propósito: ningún acento neón llega a 3:1 sobre blanco. */
+  --focus: #0a0a0a; /* Anillo de foco visible, 2px sólido + 2px de offset. Es monocromo a propósito: el acento cambia según la elección del usuario y no todos llegan a 3:1 sobre blanco. */
   --overlay: #0a0a0a99; /* Velo detrás de modal y confirm dialog. */
-  --accent: #00d8ff; /* Acento activo, SOLO como relleno o trazo grueso: botón primario, chip de % activo, borde de fila seleccionada, platos del logo. Nunca como texto. Lo sobrescribe en runtime el acento elegido. */
-  --accent-strong: #00b5d6; /* Hover/active del relleno de acento. */
-  --accent-ink: #007b91; /* El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre raised, el peor fondo de cada tema (4.95:1 sobre base y 4.50:1 sobre raised en claro; 12.0:1 y 10.1:1 en oscuro). */
-  --accent-soft: #00d8ff29; /* Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Con texto ink da 17.8:1 en claro y 11.6:1 en oscuro. */
-  --on-accent: #0a0a0a; /* Texto e íconos sobre accent. Siempre tinta oscura: los cinco acentos son claros (4.95:1 el peor, el rojo). */
-  --accent-cyan: #00d8ff; /* Opción 1 del selector de acento — cian. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
-  --accent-green: #00ff18; /* Opción 2 del selector de acento — verde. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
-  --accent-magenta: #ff00e1; /* Opción 3 del selector de acento — magenta. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
-  --accent-red: #ff0000; /* Opción 4 del selector de acento — rojo. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
-  --accent-lime: #d0ff00; /* Opción 5 del selector de acento — lima. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent: #33658a; /* Acento activo, SOLO como relleno o trazo grueso: botón primario, chip de % activo, borde de fila seleccionada, platos del logo. Nunca como texto. Lo sobrescribe en runtime el acento elegido. */
+  --accent-strong: #2b5574; /* Hover/active del relleno de acento. */
+  --accent-ink: #33658a; /* El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre raised, el peor fondo de cada tema (el azul por defecto ya llega en claro: 6.23:1 sobre base y 5.67:1 sobre raised; en oscuro 5.41:1 y 4.54:1). */
+  --accent-soft: #33658a29; /* Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Se usa con texto ink. */
+  --on-accent: #ffffff; /* Texto e íconos sobre accent: la tinta (#0a0a0a o #ffffff) que más contraste da. Blanca sólo sobre el azul, el único acento oscuro (4.99:1 en oscuro, el peor de los cinco). */
+  --accent-blue: #33658a; /* Opción 1 del selector de acento — azul. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-sky: #86bbd8; /* Opción 2 del selector de acento — celeste. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-olive: #758e4f; /* Opción 3 del selector de acento — oliva. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-amber: #f6ae2d; /* Opción 4 del selector de acento — ámbar. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-orange: #f26419; /* Opción 5 del selector de acento — naranja. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
   --load-1: #2dc937; /* Nivel 1 — Óptimo / completado. Relleno de barra, arco del dial o punto. Valor exacto de la escala, igual en ambos temas. */
   --load-2: #99c140; /* Nivel 2 — En buen camino. Relleno; mismo valor en ambos temas. */
   --load-3: #e7b416; /* Nivel 3 — Precaución / medio. Relleno; mismo valor en ambos temas. */
@@ -58,16 +58,16 @@
   --line-control: #6b6b75;
   --focus: #fafafa;
   --overlay: #0a0a0ad6;
-  --accent: #1adcff;
-  --accent-strong: #43e2ff;
-  --accent-ink: #1adcff;
-  --accent-soft: #1adcff33;
-  --on-accent: #0a0a0a;
-  --accent-cyan: #00d8ff;
-  --accent-green: #00ff18;
-  --accent-magenta: #ff00e1;
-  --accent-red: #ff0000;
-  --accent-lime: #d0ff00;
+  --accent: #477496;
+  --accent-strong: #688da9;
+  --accent-ink: #648aa7;
+  --accent-soft: #47749633;
+  --on-accent: #ffffff;
+  --accent-blue: #33658a;
+  --accent-sky: #86bbd8;
+  --accent-olive: #758e4f;
+  --accent-amber: #f6ae2d;
+  --accent-orange: #f26419;
   --load-1: #2dc937;
   --load-2: #99c140;
   --load-3: #e7b416;

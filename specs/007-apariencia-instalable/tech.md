@@ -5,7 +5,7 @@
 | Clave (almacenamiento local) | Valores | Default |
 | --- | --- | --- |
 | `bv-theme` | `light` \| `dark` | `prefers-color-scheme` |
-| `bv-accent` _(enmienda v2)_ | `cyan` \| `green` \| `magenta` \| `red` \| `lime` | `cyan` |
+| `bv-accent` _(enmienda v2, paleta v3)_ | `blue` \| `sky` \| `olive` \| `amber` \| `orange` (un id v2 guardado cae en el default) | `blue` |
 | `bv-round` (spec 005, v2) | `exact` \| `approx` (los valores de la v1 se leen como `approx`) | `approx` |
 | `bv-sort` (spec 003, v2) | `name` \| `load` \| `updated` | `name` |
 | `bv-install-dismissed` (APA-A12, v2) | instante de «Ahora no» en ms (texto) | sin valor: no silenciado |

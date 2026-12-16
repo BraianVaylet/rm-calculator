@@ -96,18 +96,18 @@ En `client/src/lib/theme.tsx` y en `client/public/theme-init.js` (los dos, con l
 
 ```ts
 export const ACCENTS = [
-  { id: 'cyan',    label: 'Cian',    base: '#00d8ff' },
-  { id: 'green',   label: 'Verde',   base: '#00ff18' },
-  { id: 'magenta', label: 'Magenta', base: '#ff00e1' },
-  { id: 'red',     label: 'Rojo',    base: '#ff0000' },
-  { id: 'lime',    label: 'Lima',    base: '#d0ff00' },
+  { id: 'blue',    label: 'Azul',    base: '#33658a' },
+  { id: 'sky',     label: 'Celeste', base: '#86bbd8' },
+  { id: 'olive',   label: 'Oliva',   base: '#758e4f' },
+  { id: 'amber',   label: 'Ámbar',   base: '#f6ae2d' },
+  { id: 'orange',  label: 'Naranja', base: '#f26419' },
 ];
 ```
 
 `applyAccent` escribe cinco propiedades en el `<html>`: `--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft` y `--on-accent`, con la derivación de la sección **Acento**. Dos diferencias con la implementación actual:
 
 - `accent-ink` se busca **iterando** hacia negro (claro) o hacia blanco (oscuro) hasta cruzar 4,5:1 contra `raised` en los dos temas (el peor fondo), en lugar de un `mix` fijo de 0,30/0,35. Con neones, un mix fijo no alcanza: el verde necesita bajar casi la mitad.
-- `on-accent` queda en `#0a0a0a` para los cinco; la rama que elegía blanco ya no se usa, pero conviene dejar el cálculo para cuando entre un acento nuevo.
+- `on-accent` sale del cálculo: `#0a0a0a` para cuatro de los cinco y `#ffffff` para el azul, el único acento oscuro de la paleta v3.
 
 Si se sigue usando `@medano-ui/react`, mantené también la escritura de `--medano-accent-*` apuntando a los mismos valores; si se retira, borrá ese bloque junto con los tres `@import` de medano.
 

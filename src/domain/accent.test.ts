@@ -11,19 +11,20 @@ import {
 } from './accent';
 
 describe('catálogo', () => {
-  it('cinco acentos con cian por defecto (APA-A4, enmienda v2)', () => {
+  it('cinco acentos con azul por defecto (APA-A4, enmienda v3)', () => {
     expect(ACCENTS.map((a) => [a.id, a.label, a.base])).toEqual([
-      ['cyan', 'Cian', '#00d8ff'],
-      ['green', 'Verde', '#00ff18'],
-      ['magenta', 'Magenta', '#ff00e1'],
-      ['red', 'Rojo', '#ff0000'],
-      ['lime', 'Lima', '#d0ff00'],
+      ['blue', 'Azul', '#33658a'],
+      ['sky', 'Celeste', '#86bbd8'],
+      ['olive', 'Oliva', '#758e4f'],
+      ['amber', 'Ámbar', '#f6ae2d'],
+      ['orange', 'Naranja', '#f26419'],
     ]);
-    expect(DEFAULT_ACCENT).toBe('cyan');
+    expect(DEFAULT_ACCENT).toBe('blue');
   });
 
-  it.each([null, '', 'orange', 'CYAN'])('un id guardado inválido (%s) cae en cian', (value) => {
-    expect(parseAccentId(value)).toBe('cyan');
+  // Un id de la paleta v2 guardado en el dispositivo cae en el default sin romper.
+  it.each([null, '', 'cyan', 'BLUE'])('un id guardado inválido (%s) cae en azul', (value) => {
+    expect(parseAccentId(value)).toBe('blue');
   });
 });
 
@@ -34,26 +35,24 @@ describe('contrastRatio (WCAG 2.x)', () => {
   });
 });
 
-// `accent` y `accent-strong` de la tabla de design-system/02-acento.md. `accent-ink`
-// no se compara contra la tabla: sus hex no salen de la regla escrita (verde y
-// magenta no se alcanzan mezclando hacia negro) y el rojo en oscuro no llega a
-// 4,5:1 sobre raised. Se prueban los invariantes de la regla (ver BITACORA, DOM-8).
+// `accent`, `accent-strong` y `on-accent` de la paleta v3. `accent-ink` se prueba
+// por los invariantes de la regla (ver BITACORA, DOM-8); la tabla del doc, abajo.
+// El azul es el único acento oscuro: pide tinta clara encima.
 const TABLE: Record<AccentId, { light: string[]; dark: string[] }> = {
-  cyan: { light: ['#00d8ff', '#00b5d6'], dark: ['#1adcff', '#43e2ff'] },
-  green: { light: ['#00ff18', '#00d614'], dark: ['#1aff2f', '#43ff54'] },
-  magenta: { light: ['#ff00e1', '#d600bd'], dark: ['#ff1ae4', '#ff43e9'] },
-  red: { light: ['#ff0000', '#d60000'], dark: ['#ff1a1a', '#ff4343'] },
-  lime: { light: ['#d0ff00', '#afd600'], dark: ['#d5ff1a', '#ddff43'] },
+  blue: { light: ['#33658a', '#2b5574', '#ffffff'], dark: ['#477496', '#688da9', '#ffffff'] },
+  sky: { light: ['#86bbd8', '#719db5', '#0a0a0a'], dark: ['#92c2dc', '#a6cde2', '#0a0a0a'] },
+  olive: { light: ['#758e4f', '#627742', '#0a0a0a'], dark: ['#839961', '#99ab7d', '#0a0a0a'] },
+  amber: { light: ['#f6ae2d', '#cf9226', '#0a0a0a'], dark: ['#f7b642', '#f8c364', '#0a0a0a'] },
+  orange: { light: ['#f26419', '#cb5415', '#0a0a0a'], dark: ['#f37430', '#f58d55', '#0a0a0a'] },
 };
 
 describe('deriveAccent', () => {
   describe.each(Object.keys(TABLE) as AccentId[])('%s', (id) => {
     it.each(['light', 'dark'] as const)(
-      'reproduce accent y accent-strong de la tabla en %s',
+      'reproduce accent, accent-strong y on-accent de la tabla en %s',
       (theme) => {
         const derived = deriveAccent(id, theme);
-        expect([derived.accent, derived.accentStrong]).toEqual(TABLE[id][theme]);
-        expect(derived.onAccent).toBe('#0a0a0a');
+        expect([derived.accent, derived.accentStrong, derived.onAccent]).toEqual(TABLE[id][theme]);
       },
     );
 
@@ -83,8 +82,8 @@ describe('deriveAccent', () => {
   });
 
   it('accent-soft es el acento al 16 % en claro y al 20 % en oscuro', () => {
-    expect(deriveAccent('cyan', 'light').accentSoft).toBe('#00d8ff29');
-    expect(deriveAccent('cyan', 'dark').accentSoft).toBe('#1adcff33');
+    expect(deriveAccent('blue', 'light').accentSoft).toBe('#33658a29');
+    expect(deriveAccent('blue', 'dark').accentSoft).toBe('#47749633');
   });
 });
 
@@ -92,7 +91,7 @@ describe('documentación del design system', () => {
   it('la tabla de design-system/02-acento.md es la salida exacta de deriveAccent', () => {
     const rows = doc
       .split('\n')
-      .filter((line) => /^\| (Cian|Verde|Magenta|Rojo|Lima) \| `accent-/.test(line))
+      .filter((line) => /^\| (Azul|Celeste|Oliva|Ámbar|Naranja) \| `accent-/.test(line))
       .map((line) => [...line.matchAll(/`(#[0-9a-f]{6})`/g)].map((m) => m[1]));
 
     expect(rows).toHaveLength(ACCENTS.length);

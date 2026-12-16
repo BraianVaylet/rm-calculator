@@ -4,15 +4,15 @@
 export type Theme = 'light' | 'dark';
 
 export const ACCENTS = [
-  { id: 'cyan', label: 'Cian', base: '#00d8ff' },
-  { id: 'green', label: 'Verde', base: '#00ff18' },
-  { id: 'magenta', label: 'Magenta', base: '#ff00e1' },
-  { id: 'red', label: 'Rojo', base: '#ff0000' },
-  { id: 'lime', label: 'Lima', base: '#d0ff00' },
+  { id: 'blue', label: 'Azul', base: '#33658a' },
+  { id: 'sky', label: 'Celeste', base: '#86bbd8' },
+  { id: 'olive', label: 'Oliva', base: '#758e4f' },
+  { id: 'amber', label: 'Ámbar', base: '#f6ae2d' },
+  { id: 'orange', label: 'Naranja', base: '#f26419' },
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]['id'];
-export const DEFAULT_ACCENT: AccentId = 'cyan';
+export const DEFAULT_ACCENT: AccentId = 'blue';
 
 /** Superficies de tokens.css por tema. `accent-ink` se mide contra la peor (`raised`). */
 export const THEME_SURFACES = {
