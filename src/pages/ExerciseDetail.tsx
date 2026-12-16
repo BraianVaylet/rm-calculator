@@ -212,7 +212,12 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
           onCancel={() => closeForm()}
         />
       ) : (
-        <Button ref={registerButton} full onClick={() => openForm(emptyEntryValues(todayLocal()))}>
+        <Button
+          ref={registerButton}
+          variant="soft"
+          full
+          onClick={() => openForm(emptyEntryValues(todayLocal()))}
+        >
           {registerLabel}
         </Button>
       )}

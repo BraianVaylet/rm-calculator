@@ -319,6 +319,15 @@ describe('Historial y base (REG-A9, CAL-A8)', () => {
 });
 
 describe('Registrar nueva marca (REG-A10)', () => {
+  it('el botón usa el acento suave del chip de carga elegido (variante soft)', async () => {
+    await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toHaveAttribute(
+      'data-variant',
+      'soft',
+    );
+  });
+
   it('guardar crea el registro, lo hace base y cierra el formulario vacío', async () => {
     const { user, repo, id } = await setup((repo) =>
       create(repo, common({ entry: { rmKg: 72.5, reps: null, date: '2026-01-10', comment: '' } })),
