@@ -27,8 +27,9 @@ Especificaciones **funcionales** (`spec.md`: qué y por qué) y **técnicas agn�
 | [`009-catalogo/`](009-catalogo/) | Admin (profe), catálogo compartido, ejercicios huérfanos (v2) |
 | [`010-estimacion-rm/`](010-estimacion-rm/) | Estimación de RM con peso × repeticiones (v2) |
 | [`011-estadisticas/`](011-estadisticas/) | Estadísticas: % de evolución por período y RM por ejercicio, desde «Tu cuenta» |
+| [`012-profe-y-arranque/`](012-profe-y-arranque/) | Rol del profe visible, ejercicio público o privado, estadísticas de atletas, ícono, barras del sistema y arranque instantáneo |
 
-Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011).
+Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011), `MEJ` (012).
 
 ## Orden de implementación sugerido
 

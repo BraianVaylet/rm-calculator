@@ -520,6 +520,58 @@ _(Hecho salvo una verificación visual. `useStats` (5 tests), `StatsPage` en `/e
 **Cómo:** `useStats` compone `watchList` con un `watchDetail` por ejercicio con marca (sin método nuevo en el puerto). Selector de período, promedio, filas con % y «base → vigente», y «RM por ejercicio» con `ExerciseRow`.
 **DoD:** STA-A1, A2, A8, A9 y CTA-A12 con test · 320/360 px, claro y oscuro · sin errores de consola.
 
+## Bloque H — Profe visible, ícono, barras y arranque instantáneo (spec 012)
+
+Pedido del autor del 2026-12-17. `specs/012-profe-y-arranque/{spec,plan}.md`; enmiendas CAT-A3, CAT-A11 (009) y APA-A10 (007).
+
+```
+FE-20 (tag y «Recomendado») ; FE-21 (ícono y barras) ; FE-22 (público/privado)
+DATA-12 (Auth sin iframe) ─► DATA-13 (copia local) ─► FE-23 (arranque)
+DATA-14 (reglas + AthletesRepository) ─► DOM-13 ─► FE-24 (estadísticas de atletas) ─► SEC-3
+```
+
+### `[ ] FE-20` · Tag «ADMINISTRADOR» y badge «Recomendado»
+**Archivos:** `src/ui/Badge.tsx`, `src/styles/bundle.css` (+ `design-system/components/bundle.css`), `src/pages/Home.tsx`, `src/pages/ExerciseDetail.tsx` + tests, `specs/009-catalogo/spec.md`, `e2e/orphan.spec.ts`
+**DoD:** MEJ-A1, MEJ-A2 con test · 320/360 px claro y oscuro.
+
+### `[ ] FE-21` · Ícono blanco y negro y barras del sistema con el tema
+**Archivos:** `public/icons/*.png`, `public/theme-init.js`, `index.html`, `src/app/theme.tsx` + tests, `src/styles/app.css`
+**DoD:** MEJ-A3, MEJ-A4 con test · verificación manual en Android e iPhone (👤).
+
+### `[ ] FE-22` · Ejercicio público o privado al crearlo el admin
+**Archivos:** `src/pages/NewExercise.tsx` + test, `specs/009-catalogo/spec.md`
+**DoD:** MEJ-A5 con test (marcada por defecto → catálogo; desmarcada → propio con primera marca).
+
+### `[ ] DATA-12` · Auth sin iframe ni redirect al arrancar
+**Archivos:** `src/data/firebase/app.ts`, `src/data/firebase/authService.ts` + tests
+**DoD:** MEJ-A6 con test · login con Google por popup y redirect sigue andando (emulador).
+
+### `[ ] DATA-13` · Copia local de sesión y datos (stale-while-revalidate)
+**Archivos:** `src/data/localSnapshot.ts` + test, `src/data/firebase/repositories.ts`
+**DoD:** MEJ-A7 (emite la copia y después lo nuevo), MEJ-A8 (se borra en logout, baja y otro uid) con test.
+
+### `[ ] FE-23` · Sesión optimista al arrancar
+**Archivos:** `src/app/session.tsx` + test
+**DoD:** MEJ-A7, MEJ-A8 con test · verificación en navegador con red lenta.
+
+### `[ ] DATA-14` · Reglas y `AthletesRepository` para el admin
+**Archivos:** `firestore.rules`, `tests/rules/*`, `src/data/ports.ts`, `src/data/firebase/athletesRepository.ts` + test de emulador
+**DoD:** MEJ-A11 con test del permitido y del denegado.
+
+### `[ ] DOM-13` · Unión de atletas activos
+**Archivos:** `src/domain/athletes.ts` + test
+**DoD:** MEJ-A10 (activos, sin el admin, nombres del catálogo, orden) con test de tablas.
+
+### `[ ] FE-24` · «Mías» / «Atletas» en Estadísticas
+**Archivos:** `src/hooks/useAthletes.ts`, `src/pages/Stats.tsx` + tests, `src/styles/app.css`
+**DoD:** MEJ-A9, MEJ-A10, MEJ-A12 con test · 320/360 px claro y oscuro.
+
+### `[ ] SEC-3` · Revisión de seguridad de la lectura del admin
+**Cómo:** `/security-review` y `aikido:scan` sobre reglas, `AthletesRepository` y copia local.
+
+### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
+**Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
+
 ## Cierre
 
 ### `[x] TEST-3` · E2E y trazabilidad de la v2
