@@ -591,7 +591,8 @@ _(Hecho 2026-12-17. Sin hallazgos explotables. Aikido marca `TEST_PASSWORD` de `
 
 Pedido del autor del 2026-12-17. `specs/013-aviso-instalar/{spec,plan,tasks}.md`; enmienda APA-A12 (007).
 
-### `[ ] FE-25` · «Cancelar», «No volver a preguntar» y abrirla con Chrome
+### `[x] FE-25` · «Cancelar», «No volver a preguntar» y abrirla con Chrome
+_(Hecho. Estado `open-in-chrome` por detección de `BeforeInstallPromptEvent`, una vez por ingreso sin silencio de 7 días, casilla en `bv-install-never` que sobrevive al cierre de sesión, vistas oferta → pasos con foco en «Listo». 35 tests nuevos o reescritos (26 de componente, 8 de lib, 1 de copia local), gate 1426, E2E 18 + 2 salteados. Verificado en el navegador integrado a 360 px claro y 320 px oscuro en los tres caminos. Ver BITACORA.md.)_
 **Archivos:** `src/lib/pwaInstall.ts`, `src/app/storage.ts`, `src/ui/InstallPrompt.tsx`, `src/ui/ChromeInstallSteps.tsx` + tests, `e2e/fixtures.ts`, `e2e/install.spec.ts`
 **Cómo:** reescribe el aviso de FE-16. Estado nuevo `open-in-chrome` (navegador sin `BeforeInstallPromptEvent`), una vez por ingreso sin silencio de 7 días, casilla guardada en `bv-install-never` (fuera de `rmdq:v1:`, sobrevive al cierre de sesión), vistas «oferta» y «pasos» con foco en «Listo».
 **DoD:** INS-A1..A8 con test · E2E de iPhone actualizado · 320/360 px, claro y oscuro, emulando celular.

@@ -29,7 +29,9 @@ test('en iPhone: con «No volver a preguntar» no vuelve en el siguiente ingreso
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'iphone', 'solo con UA de iPhone');
   await registerNewUser(page);
-  await offer(page).getByRole('checkbox', { name: 'No volver a preguntar' }).check();
+  // Se toca la fila, como el usuario: el input real es invisible (bv-check) y la caja lo tapa.
+  await offer(page).getByText('No volver a preguntar').click();
+  await expect(offer(page).getByRole('checkbox', { name: 'No volver a preguntar' })).toBeChecked();
   await offer(page).getByRole('button', { name: 'Cancelar' }).click();
   await expect(offer(page)).toBeHidden();
   await page.reload();
