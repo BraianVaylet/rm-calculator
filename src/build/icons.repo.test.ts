@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { LOGO } from '../domain/brand';
 
-// MEJ-A3: el ícono de la app instalada es la mancuerna completamente negra sobre
-// fondo blanco. Se decodifican los PNG de verdad: un cambio de color en el SVG que
+// MEJ-A3, MEJ-A13: el ícono de la app instalada es el logo (los dedos cruzados)
+// completamente negro sobre fondo blanco. Se decodifican los PNG de verdad: un cambio de color en el SVG que
 // no se regeneró también falla.
 
 type Image = { width: number; height: number; channels: number; pixels: Uint8Array };
@@ -78,8 +79,30 @@ const PNGS = [
   ['public/icons/icon-maskable-512.png', 512],
 ] as const;
 
-describe('ícono de la app instalada (MEJ-A3)', () => {
-  it.each(PNGS)('MEJ-A3: %s es la mancuerna negra sobre blanco', (path, size) => {
+/** Fracción de píxeles con tinta (más oscuros que el gris medio). */
+function inkRatio(image: Image): number {
+  let ink = 0;
+  for (let i = 0; i < image.pixels.length; i += image.channels) {
+    if ((image.pixels[i] ?? 255) < 128) ink++;
+  }
+  return ink / (image.width * image.height);
+}
+
+/** Tinta solo dentro del círculo seguro del maskable (80 % del lado). */
+function inkInsideSafeZone(image: Image): boolean {
+  const center = image.width / 2;
+  const radius = image.width * 0.4;
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      const dark = (pixel(image, x, y)[0] ?? 255) < 255;
+      if (dark && Math.hypot(x + 0.5 - center, y + 0.5 - center) > radius) return false;
+    }
+  }
+  return true;
+}
+
+describe('ícono de la app instalada (MEJ-A3, MEJ-A13)', () => {
+  it.each(PNGS)('MEJ-A3: %s es el logo negro sobre blanco', (path, size) => {
     const image = decodePng(path);
     expect([image.width, image.height]).toEqual([size, size]);
     expect(isGrayOpaque(image)).toBe(true);
@@ -87,19 +110,35 @@ describe('ícono de la app instalada (MEJ-A3)', () => {
     // Fondo blanco hasta las esquinas (sin redondeo propio: lo pone el sistema).
     expect(at(2, 2)).toBe(255);
     expect(at(509, 509)).toBe(255);
-    // Barra y discos en negro; entre los discos, fondo.
-    expect(at(256, 256)).toBe(0);
-    expect(at(168, 200)).toBe(0);
-    expect(at(110, 256)).toBe(0);
-    expect(at(256, 180)).toBe(255);
+    // Un contorno: poca tinta, pero tinta de verdad (no un ícono vacío ni relleno).
+    const ratio = inkRatio(image);
+    expect(ratio).toBeGreaterThan(0.03);
+    expect(ratio).toBeLessThan(0.2);
+    expect(inkInsideSafeZone(image)).toBe(true);
   });
 
-  it('MEJ-A3: el SVG del manifest tiene fondo blanco y trazos solo negros', () => {
+  it('MEJ-A13: el SVG del manifest es el logo, con fondo blanco y trazos solo negros', () => {
     const svg = readFileSync('public/icons/icon.svg', 'utf8');
     expect(svg).toMatch(/<rect[^>]*fill="#ffffff"/i);
+    for (const d of LOGO.paths) expect(svg).toContain(`d="${d}"`);
     const colors = [...svg.matchAll(/(?:stroke|fill)="(#[0-9a-f]{6})"/gi)].map((m) =>
       m[1]?.toLowerCase(),
     );
     expect(new Set(colors)).toEqual(new Set(['#ffffff', '#000000']));
+  });
+
+  it.each([
+    ['logo-light.svg', '#ffffff', '#000000'],
+    ['logo-dark.svg', '#000000', '#ffffff'],
+  ])('MEJ-A13: %s es la versión con fondo %s y trazo %s', (file, background, stroke) => {
+    const svg = readFileSync(`design-system/assets/Brand/${file}`, 'utf8');
+    expect(svg).toMatch(new RegExp(`<rect[^>]*fill="${background}"`, 'i'));
+    expect(svg).toMatch(new RegExp(`stroke="${stroke}"`, 'i'));
+    for (const d of LOGO.paths) expect(svg).toContain(`d="${d}"`);
+  });
+
+  it('MEJ-A13: el favicon también es el logo', () => {
+    const svg = readFileSync('public/icons/favicon.svg', 'utf8');
+    for (const d of LOGO.paths) expect(svg).toContain(`d="${d}"`);
   });
 });
