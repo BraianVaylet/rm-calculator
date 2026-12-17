@@ -14,6 +14,45 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `FE-27` — La barra de navegación de Android sigue el tema del teléfono
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `fix/logo-y-barra`; falta verlo en el celular (`REL-3`).
+
+Instalada en Android y con el tema oscuro, la barra de navegación seguía blanca. Chrome la pinta con el `theme_color` del manifest, que estaba fijo en `#ffffff`; el `<meta name="theme-color">` que alterna el tema solo mueve la barra de estado.
+
+**Decisiones:**
+- **Sin `theme_color` en el manifest** (elección del autor entre seguir al teléfono, siempre oscura o dejarla blanca). La barra queda clara u oscura según el modo del teléfono: coincide con la app cuando el tema sigue al sistema, no cuando se eligió otro a mano. Que siga al toggle de la app no es posible desde la web.
+- **La clave queda con `undefined`**, no ausente: vite-plugin-pwa completa el manifest con un default `#42b883`. Su aviso de «no se va a poder instalar» no aplica: Chrome no pide `theme_color` para instalar.
+
+**Desvíos:** enmienda MEJ-A4 (spec 012). Además, `FE-26` no había llegado a `main`: #12 se mergeó en `feat/aviso-instalar` después de que #11 ya estaba en `main`. Esta rama lo lleva.
+
+**Tests:** `pwaOptions.test.ts` (sin `theme_color`, y el JSON emitido sobre el default del plugin tampoco lo trae); se vio fallar primero. Build revisado: `dist/manifest.webmanifest` sin la clave.
+
+**Deuda:**
+- Ver la barra en el celular: la WebAPK toma el manifest nuevo cuando Chrome la actualiza (hasta un día) o al reinstalar; `chrome://webapks` muestra el color que usa. Hay reportes de que en algunos Samsung, sin `theme_color`, la barra toma `background_color` (blanco): si pasa, la alternativa es la barra siempre oscura (`REL-3`).
+
+## 2026-12-17 · `FE-26` — Logo de los dedos cruzados y pantalla de inicio
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado; llega a `main` por la rama `fix/logo-y-barra` (ver `FE-27`). Gate con emuladores: 1432 tests en verde.
+
+El logo pasa a ser los dedos cruzados en contorno (MEJ-A13) en header, auth, favicon e íconos de la PWA, y la app abre con una pantalla de inicio: logo al 20 % del alto, «RM-DQ» y «ES UNA PROMESA» (MEJ-A14).
+
+**Decisiones:**
+- **Reemplaza a la mancuerna en toda la app** (respuesta del autor). Enmienda MEJ-A3 y la regla de `design-system/components/Logo`: el logo ya no lleva acento.
+- **Dos versiones por tema, no por archivo.** El componente pinta el trazo en `ink` sobre `base`: negro sobre blanco en claro, blanco sobre negro en oscuro (respuesta del autor: la pantalla de inicio sigue el tema). Para usos fuera de la app, `logo-light.svg` y `logo-dark.svg` en Brand.
+- **Primer renglón «RM-DQ», no «DQ - RM».** El autor eligió el nombre de la marca (`BRAND.name`); el lema vive en `BRAND.motto`.
+- **La pantalla de inicio está en `index.html`.** Con la sesión optimista (MEJ-A7) el `Splash` de React casi no se ve; el mismo marcado dentro de `#root` se pinta antes del JavaScript y React lo reemplaza al montar. No hay espera mínima: frenar la entrada iría contra el requisito duro. Un test compara los dos marcados.
+- **Una sola geometría.** `LOGO` en `src/domain/brand.ts`; `generate-icons.mjs` lo importa directo (Node 24 corre `.ts` sin compilar) y aplana las curvas en cápsulas para los PNG.
+- **Trazo de los íconos más grueso (3 en vez de 2,2; favicon 4)** para que aguante 48 y 16 px.
+
+**Desvíos:** `FullScreenSpinner` se borró: la pantalla de inicio la reemplaza. `crossed-fingers.svg` se movió de la raíz a `design-system/assets/Brand/` (rompía `pnpm lint`). La otra sesión commiteó por error esta tarea como `FE-25` en `63c9aa8`; se renombró a `FE-26`.
+
+**Tests:** Logo (geometría, sin acento ni colores), Splash (textos y mismo marcado que `index.html`), brandHtml (#root pre-JS) e íconos (PNG decodificados: fondo blanco, proporción de tinta, todo dentro de la zona segura del maskable; SVG, favicon y versiones clara/oscura). Se vieron fallar primero por `LOGO`, `Splash` y `splashHtml` inexistentes.
+
+**Deuda:**
+- Atribución de EmojiOne (CC BY 4.0) solo en los SVG y en el README de Brand; falta decidir si va un crédito visible en «Tu cuenta».
+- Ver la pantalla de inicio y el ícono instalados en Android e iPhone (`REL-3`). El splash del sistema en Android solo muestra ícono y nombre: el lema aparece después, con la de `index.html`.
+
 ## 2026-12-17 · `FE-25` — Aviso para instalar: «Cancelar», «No volver a preguntar» y abrirla con Chrome
 
 **Autor:** Claude Opus 5.5 (spec, plan, TDD y verificación) · **Estado:** completado en la rama `feat/aviso-instalar`. Gate 1426 tests, E2E 18 pasan y 2 se saltean.

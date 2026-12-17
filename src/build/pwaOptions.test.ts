@@ -29,6 +29,20 @@ describe('pwaOptions', () => {
     expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,woff2}']);
   });
 
+  // MEJ-A4 (enmienda 2026-12-17): Chrome pinta la barra de navegación de la app
+  // instalada con el `theme_color` del manifest, fijo; la web no la puede cambiar al
+  // alternar el tema. Sin `theme_color`, la barra sigue el tema del teléfono.
+  it('MEJ-A4: el manifest no fija theme_color, ni el default del plugin', () => {
+    const manifest = pwaOptions.manifest;
+    if (!manifest) throw new Error('sin manifest');
+    expect(manifest.theme_color).toBeUndefined();
+    // vite-plugin-pwa completa con `Object.assign(default, manifest)` y su default trae
+    // `theme_color: '#42b883'`: la clave tiene que estar, con `undefined`, para pisarlo.
+    expect('theme_color' in manifest).toBe(true);
+    const emitted = JSON.parse(JSON.stringify({ theme_color: '#42b883', ...manifest }));
+    expect(emitted).not.toHaveProperty('theme_color');
+  });
+
   // APA-A10 (lo que se ve instalada en un dispositivo es manual).
   it('manifest de 007 tech §5 con el nombre de brand.ts y el fondo claro del design system', () => {
     const manifest = pwaOptions.manifest;
@@ -41,7 +55,6 @@ describe('pwaOptions', () => {
       display: 'standalone',
       orientation: 'portrait',
       background_color: '#ffffff',
-      theme_color: '#ffffff',
     });
     // `manifest` es `false | ManifestOptions`: `?.` no descarta el `false`.
     if (!manifest) throw new Error('sin manifest');

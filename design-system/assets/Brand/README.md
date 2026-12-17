@@ -1,12 +1,15 @@
 # Brand
 
-La marca tal como está en el repo: el tile cuadrado con la barra y los dos pares de discos.
+La marca desde el 2026-12-17 (MEJ-A13): los **dedos cruzados** en contorno, negro sobre blanco o blanco sobre negro. Reemplaza a la mancuerna.
 
-- `icon.svg` — 512×512, el ícono de la PWA: desde el 2026-12-17 (MEJ-A3), la mancuerna toda en `#000000` sobre fondo `#ffffff` a sangre (sin redondeo: lo pone el sistema). Los `icon-192/512.png` y el maskable los genera `node scripts/generate-icons.mjs` con la misma geometría.
-- `favicon.svg` — 64×64, la misma geometría con los trazos engrosados para que aguante el tamaño de pestaña.
+- `crossed-fingers.svg` — el dibujo fuente: «crossed fingers» de **EmojiOne Monotone** (JoyPixels), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificado (espejado, girado -15° y contorno unificado de un solo grosor). La atribución es obligatoria: va en cada SVG generado.
+- `logo-light.svg` — versión clara: fondo `#ffffff`, trazo `#000000`.
+- `logo-dark.svg` — versión oscura: fondo `#000000`, trazo `#ffffff`.
+- `icon.svg` — 512×512, el ícono de la PWA (MEJ-A3): la versión clara a sangre (sin redondeo: lo pone el sistema), con el trazo un poco más grueso para que aguante 48 px.
+- `favicon.svg` — 64×64, tile blanco redondeado (se ve en pestañas claras y oscuras) con el trazo engrosado para 16 px.
 
-El favicon conserva las tintas de la etapa anterior: tile `#191b16`, barra `#f7f8f3`, discos `#c96442` y centro `#2f9e6f`. **No lo repintamos**: es el archivo que el navegador ya tiene cacheado, y no puede seguir al tema ni al acento del usuario.
+Todos salen de `LOGO` en `src/domain/brand.ts` con `node scripts/generate-icons.mjs`, que también escribe `public/icons/` (SVG, `icon-192/512.png` y el maskable). **No se editan a mano.**
 
-En la interfaz la marca no usa estos archivos: usa el componente `Logo`, que es el mismo dibujo en SVG inline con cada parte atada a un token (`ink` el tile, `base` la barra y el centro, `accent` los discos), así se invierte con el tema y cambia con el acento elegido.
+En la interfaz la marca no usa estos archivos: usa el componente `Logo`, el mismo dibujo en SVG inline con el trazo en `ink` sobre el `base` de la pantalla, así las dos versiones salen solas del tema.
 
-No hay wordmark: «RM-DQ» se escribe con la tipografía `sans` en 600 al lado del tile.
+No hay wordmark: «RM-DQ» se escribe con la tipografía `sans` en 600.

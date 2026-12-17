@@ -1,40 +1,37 @@
-import { BRAND } from '../domain/brand';
+import { BRAND, LOGO } from '../domain/brand';
 
 type LogoProps = {
-  /** `md` (36px, header) o `lg` (52px, auth). */
+  /** `md` (36px, header) o `lg` (52px, auth). La pantalla de inicio lo agranda por CSS. */
   size?: 'md' | 'lg';
   /** Ocultarlo a lectores de pantalla cuando el nombre ya está escrito al lado. */
   decorative?: boolean;
 };
 
-// design-system/components/Logo: geometría fija, cada parte atada a un token por
-// clase (tile `ink`, barra y centro `base`, discos `accent`).
+// design-system/components/Logo (MEJ-A13): los dedos cruzados en contorno. El trazo
+// es `ink` y el fondo es el `base` de la pantalla, así hay dos versiones solas: negro
+// sobre blanco en claro y blanco sobre negro en oscuro.
 export function Logo({ size = 'md', decorative = false }: LogoProps) {
   return (
     <svg
       className={size === 'lg' ? 'bv-logo bv-logo--lg' : 'bv-logo'}
-      viewBox="0 0 512 512"
+      viewBox={LOGO.viewBox}
       focusable="false"
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : BRAND.name}
       aria-hidden={decorative ? true : undefined}
     >
-      <rect className="bv-logo__tile" width="512" height="512" rx="112" />
-      <path
-        className="bv-logo__bar"
-        d="M168 256 L344 256"
+      <g
+        className="bv-logo__hand"
+        transform={LOGO.transform}
         fill="none"
-        strokeWidth="30"
+        strokeWidth={LOGO.strokeWidth}
         strokeLinecap="round"
-      />
-      <path
-        className="bv-logo__plate"
-        d="M168 156 L168 356 M344 156 L344 356 M110 206 L110 306 M402 206 L402 306"
-        fill="none"
-        strokeWidth="38"
-        strokeLinecap="round"
-      />
-      <circle className="bv-logo__core" cx="256" cy="256" r="22" />
+        strokeLinejoin="round"
+      >
+        {LOGO.paths.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
     </svg>
   );
 }
