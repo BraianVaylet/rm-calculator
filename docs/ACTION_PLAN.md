@@ -530,39 +530,48 @@ DATA-12 (Auth sin iframe) ─► DATA-13 (copia local) ─► FE-23 (arranque)
 DATA-14 (reglas + AthletesRepository) ─► DOM-13 ─► FE-24 (estadísticas de atletas) ─► SEC-3
 ```
 
-### `[ ] FE-20` · Tag «ADMINISTRADOR» y badge «Recomendado»
+### `[x] FE-20` · Tag «ADMINISTRADOR» y badge «Recomendado»
+_(Hecho, `79b9181`. Tono `selected` de Badge (look del chip de carga elegido) en la línea del saludo; «Recomendado» en el detalle y en el E2E del huérfano. Verificado a 360 px en oscuro.)_
 **Archivos:** `src/ui/Badge.tsx`, `src/styles/bundle.css` (+ `design-system/components/bundle.css`), `src/pages/Home.tsx`, `src/pages/ExerciseDetail.tsx` + tests, `specs/009-catalogo/spec.md`, `e2e/orphan.spec.ts`
 **DoD:** MEJ-A1, MEJ-A2 con test · 320/360 px claro y oscuro.
 
-### `[ ] FE-21` · Ícono blanco y negro y barras del sistema con el tema
+### `[~] FE-21` · Ícono blanco y negro y barras del sistema con el tema
+_(Hecho salvo celulares, `bb31d08`. `scripts/generate-icons.mjs` genera SVG y PNG sin dependencias; un test decodifica los PNG. `color-scheme` y barra del iPhone `default`/`black` desde `theme-init.js` y al alternar. Falta: verlo instalada en Android e iPhone (REL-3).)_
 **Archivos:** `public/icons/*.png`, `public/theme-init.js`, `index.html`, `src/app/theme.tsx` + tests, `src/styles/app.css`
 **DoD:** MEJ-A3, MEJ-A4 con test · verificación manual en Android e iPhone (👤).
 
-### `[ ] FE-22` · Ejercicio público o privado al crearlo el admin
+### `[x] FE-22` · Ejercicio público o privado al crearlo el admin
+_(Hecho, `5d571c2`. Una sola pantalla de alta; la casilla no borra lo tipeado. Verificado a 320 px en claro.)_
 **Archivos:** `src/pages/NewExercise.tsx` + test, `specs/009-catalogo/spec.md`
 **DoD:** MEJ-A5 con test (marcada por defecto → catálogo; desmarcada → propio con primera marca).
 
-### `[ ] DATA-12` · Auth sin iframe ni redirect al arrancar
+### `[x] DATA-12` · Auth sin iframe ni redirect al arrancar
+_(Hecho, `4479d84`. `initializeAuth` sin resolver; marca en `sessionStorage` para `getRedirectResult`. Gate con emuladores en verde.)_
 **Archivos:** `src/data/firebase/app.ts`, `src/data/firebase/authService.ts` + tests
 **DoD:** MEJ-A6 con test · login con Google por popup y redirect sigue andando (emulador).
 
-### `[ ] DATA-13` · Copia local de sesión y datos (stale-while-revalidate)
+### `[x] DATA-13` · Copia local de sesión y datos (stale-while-revalidate)
+_(Hecho, `3419017`. `src/data/localSnapshot.ts`, decorador de `ExercisesRepository` y `clear()` dentro de `clearLocalData`.)_
 **Archivos:** `src/data/localSnapshot.ts` + test, `src/data/firebase/repositories.ts`
 **DoD:** MEJ-A7 (emite la copia y después lo nuevo), MEJ-A8 (se borra en logout, baja y otro uid) con test.
 
-### `[ ] FE-23` · Sesión optimista al arrancar
+### `[x] FE-23` · Sesión optimista al arrancar
+_(Hecho, `da78031`. Verificado en navegador: al recargar, la Home tiene las 13 filas a los 300 ms, sin esqueletos ni spinner.)_
 **Archivos:** `src/app/session.tsx` + test
 **DoD:** MEJ-A7, MEJ-A8 con test · verificación en navegador con red lenta.
 
-### `[ ] DATA-14` · Reglas y `AthletesRepository` para el admin
+### `[x] DATA-14` · Reglas y `AthletesRepository` para el admin
+_(Hecho, `1ad3abc`. `list` del admin sobre `users` y collection group de `exercises`/`entries`; tests del permitido y del denegado, e integración con emuladores.)_
 **Archivos:** `firestore.rules`, `tests/rules/*`, `src/data/ports.ts`, `src/data/firebase/athletesRepository.ts` + test de emulador
 **DoD:** MEJ-A11 con test del permitido y del denegado.
 
-### `[ ] DOM-13` · Unión de atletas activos
+### `[x] DOM-13` · Unión de atletas activos
+_(Hecho, `1ad3abc`. `buildAthletes` con 7 tests de tablas.)_
 **Archivos:** `src/domain/athletes.ts` + test
 **DoD:** MEJ-A10 (activos, sin el admin, nombres del catálogo, orden) con test de tablas.
 
-### `[ ] FE-24` · «Mías» / «Atletas» en Estadísticas
+### `[x] FE-24` · «Mías» / «Atletas» en Estadísticas
+_(Hecho, `d007b22`. Verificado con `scripts/seed-emulator.mjs` a 360 px en oscuro y 320 px en claro, sin desborde.)_
 **Archivos:** `src/hooks/useAthletes.ts`, `src/pages/Stats.tsx` + tests, `src/styles/app.css`
 **DoD:** MEJ-A9, MEJ-A10, MEJ-A12 con test · 320/360 px claro y oscuro.
 

@@ -14,6 +14,24 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `FE-20`..`FE-24`, `DATA-12`..`DATA-14`, `DOM-13` — Profe visible, ícono, barras, arranque instantáneo y estadísticas de atletas
+
+**Autor:** Claude Opus 5.5 · **Estado:** hecho en `feat/admin-y-cache` salvo `FE-21` en celulares, `SEC-3` y `REL-3`. Gate con emuladores: 1421 tests en verde.
+
+- **Arranque:** la demora era de Auth (ver la decisión de abajo). `initializeAuth` sin resolver saca el iframe y la búsqueda de redirect; la copia local (`localStorage`) hace que la Home salga al instante y se renueve sola. En el navegador, al recargar, la lista está completa a los 300 ms.
+- **Estadísticas de atletas:** el profe elige «Mías» o «Atletas»; los datos salen de una tanda de consultas (`AthletesRepository.load`) y no se escuchan en vivo: es consulta.
+
+**Desvíos:**
+- El selector de atleta usa «▾» como sufijo del `Field` en lugar de un ícono: agregar `chevron-down` obligaba a sumar un ícono al set del design system por un solo uso.
+- `scripts/seed-emulator.mjs` (nuevo) carga cuentas de prueba en los emuladores para verificar a mano; las contraseñas son de prueba y solo existen ahí.
+
+**Deuda:**
+- `FE-21`/`REL-3`: ver instalada en Android e iPhone que el ícono cambió (en iPhone hay que reinstalar) y que las barras siguen al tema. En iPhone el estilo de la barra se lee al abrir la app: alternar el tema se ve en la próxima apertura.
+- `SEC-3`: `/security-review` y Aikido sobre reglas, `AthletesRepository` y copia local.
+- `REL-3`: deploy de reglas y hosting (pedido explícito del autor). Si producción pidiera un índice para los collection group, el error trae el link.
+
+---
+
 ## 2026-12-17 · Decisión — Profe visible, ícono, barras del sistema y arranque instantáneo (spec 012)
 
 **Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** spec y plan listos; implementación en la rama `feat/admin-y-cache` (bloque H del plan).
