@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext } from 'react';
+import type { LocalSnapshot } from './localSnapshot';
 import type { PendingTracker } from './pendingTracker';
 import type {
   AccountRepository,
@@ -17,6 +18,8 @@ export type Repositories = {
   catalog: CatalogRepository;
   /** Escrituras sin confirmar de toda la app (006 tech §3). */
   pending: PendingTracker;
+  /** Copia local de la sesión y de lo último visto, para entrar al instante (MEJ-A7). */
+  snapshot: LocalSnapshot;
 };
 
 const RepositoriesContext = createContext<Repositories | null>(null);

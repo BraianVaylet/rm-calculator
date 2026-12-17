@@ -1,3 +1,4 @@
+import { createLocalSnapshot, createMemoryStorage } from '../data/localSnapshot';
 import { createPendingTracker } from '../data/pendingTracker';
 import type { AuthService, AuthUser, RegisterWithEmailInput } from '../data/ports';
 import type { Repositories } from '../data/RepositoriesContext';
@@ -95,6 +96,8 @@ export function fakeRepositories(auth: AuthService = new FakeAuthService(null)) 
     exercises: (uid) => trackWrites(backend.exercisesFor(uid), pending),
     catalog: trackCatalogWrites(backend.catalog, pending),
     pending,
+    // En memoria y vacía en cada test; los ejercicios no se envuelven (lo prueba localSnapshot.test).
+    snapshot: createLocalSnapshot(createMemoryStorage()),
   };
   return { repositories, backend };
 }
