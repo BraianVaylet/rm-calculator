@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../domain/brand';
-import { brandHtml } from './brandHtml';
+import { brandHtml, splashHtml } from './brandHtml';
 
 const indexHtml = readFileSync('index.html', 'utf8');
 
@@ -18,6 +18,17 @@ describe('index.html con la marca', () => {
     expect(brandHtml(indexHtml)).toContain(
       `<meta name="description" content="${BRAND.tagline}" />`,
     );
+  });
+});
+
+describe('pantalla de inicio en el primer pintado', () => {
+  it('MEJ-A14: #root trae la pantalla de inicio antes de que cargue el JavaScript', () => {
+    const html = brandHtml(indexHtml);
+    expect(html).toContain(`<div id="root">${splashHtml()}</div>`);
+    expect(splashHtml()).toContain(BRAND.name);
+    expect(splashHtml()).toContain('ES UNA PROMESA');
+    // Sin colores escritos: fondo y trazo salen de los tokens, así sigue el tema.
+    expect(splashHtml()).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 });
 

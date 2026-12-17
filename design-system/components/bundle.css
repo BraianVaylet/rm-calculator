@@ -477,8 +477,6 @@
 /* ───────────────────────── Logo ───────────────────────── */
 .bv-logo { display: block; width: 36px; height: 36px; color: var(--ink); }
 .bv-logo--lg { width: 52px; height: 52px; }
-.bv-logo__tile { fill: var(--ink); }
-.bv-logo__bar { stroke: var(--base); }
-.bv-logo__plate { stroke: var(--accent); }
-.bv-logo__core { fill: var(--base); }
+/* Dedos cruzados en contorno (MEJ-A13): trazo `ink` sobre el `base` de la pantalla. */
+.bv-logo__hand { stroke: var(--ink); }
 
