@@ -1,5 +1,6 @@
 import {
   type Auth,
+  browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
   deleteUser,
   EmailAuthProvider,
@@ -30,6 +31,35 @@ export type AuthServiceDeps = {
   clearLocalData: () => Promise<void>;
   /** La app corre instalada (display-mode standalone): Google va por redirect. */
   isStandalone: () => boolean;
+  /**
+   * Marca de "esta pestaña salió a Google por redirect" (MEJ-A6). Sin ella no se
+   * llama a `getRedirectResult`, que carga el iframe de Google en cada arranque.
+   */
+  redirectMark?: RedirectMark;
+};
+
+export type RedirectMark = { mark(): void; consume(): boolean };
+
+const REDIRECT_KEY = 'rmdq-google-redirect';
+
+/** En la app: sessionStorage, que sobrevive al ida y vuelta a Google en la misma pestaña. */
+export const sessionRedirectMark: RedirectMark = {
+  mark() {
+    try {
+      sessionStorage.setItem(REDIRECT_KEY, '1');
+    } catch {
+      // Sin almacenamiento: a la vuelta no se busca el resultado y se entra de nuevo.
+    }
+  },
+  consume() {
+    try {
+      const started = sessionStorage.getItem(REDIRECT_KEY) === '1';
+      sessionStorage.removeItem(REDIRECT_KEY);
+      return started;
+    } catch {
+      return false;
+    }
+  },
 };
 
 const CANCEL_CODES = new Set([
@@ -67,6 +97,7 @@ export function createAuthService({
   auth,
   clearLocalData,
   isStandalone,
+  redirectMark = sessionRedirectMark,
 }: AuthServiceDeps): AuthService {
   const currentUser = (): User => {
     const user = auth.currentUser;
@@ -75,7 +106,11 @@ export function createAuthService({
   };
 
   const redirectToGoogle = async (): Promise<null> => {
-    await mapped(() => signInWithRedirect(auth, new GoogleAuthProvider()));
+    // La marca va antes: signInWithRedirect saca a la persona de la app.
+    redirectMark.mark();
+    await mapped(() =>
+      signInWithRedirect(auth, new GoogleAuthProvider(), browserPopupRedirectResolver),
+    );
     return null;
   };
 
@@ -109,7 +144,11 @@ export function createAuthService({
         return redirectToGoogle();
       }
       try {
-        const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+        const { user } = await signInWithPopup(
+          auth,
+          new GoogleAuthProvider(),
+          browserPopupRedirectResolver,
+        );
         return toAuthUser(user);
       } catch (error) {
         const code = errorCodeOf(error);
@@ -120,8 +159,10 @@ export function createAuthService({
     },
 
     async completeGoogleRedirect() {
+      // MEJ-A6: solo si esta pestaña salió a Google; si no, ni se carga el iframe.
+      if (!redirectMark.consume()) return null;
       try {
-        const result = await getRedirectResult(auth);
+        const result = await getRedirectResult(auth, browserPopupRedirectResolver);
         return result ? toAuthUser(result.user) : null;
       } catch (error) {
         const code = errorCodeOf(error);
@@ -144,7 +185,11 @@ export function createAuthService({
       const user = currentUser();
       await mapped(async () => {
         if (password === undefined) {
-          await reauthenticateWithPopup(user, new GoogleAuthProvider());
+          await reauthenticateWithPopup(
+            user,
+            new GoogleAuthProvider(),
+            browserPopupRedirectResolver,
+          );
         } else {
           await reauthenticateWithCredential(
             user,
