@@ -5,7 +5,7 @@
 // Offline-first (spec 006): una escritura resuelve su promesa apenas queda
 // aplicada en el dispositivo; `synced` dice cuándo la confirmó el servidor.
 
-import type { Athlete } from '../domain/athletes';
+import type { AthleteExercise, AthleteSummary } from '../domain/athletes';
 import type { AppError } from '../domain/errors';
 import type {
   CatalogItem,
@@ -156,13 +156,15 @@ export interface ExercisesRepository {
   keepOrphan(id: string): Promise<WriteResult>;
 }
 
-export type { Athlete };
+export type { AthleteExercise, AthleteSummary };
 
 /**
- * Estadísticas de los atletas para el profe (spec 012, MEJ-A10, A11). Solo lee, con
+ * Estadísticas de los atletas para el profe (spec 012, MEJ-A10, A11, A13). Solo lee, con
  * una tanda de consultas por pedido; las reglas niegan todo a quien no es admin.
  */
 export interface AthletesRepository {
-  /** Atletas activos sin `adminUid`, por alias. Rechaza con AppError. */
-  load(adminUid: string): Promise<Athlete[]>;
+  /** Atletas activos sin `adminUid`, por alias. No lee registros (MEJ-A13). Rechaza con AppError. */
+  list(adminUid: string): Promise<AthleteSummary[]>;
+  /** Ejercicios con marca del atleta `uid`, con sus registros. Rechaza con AppError. */
+  load(uid: string): Promise<AthleteExercise[]>;
 }

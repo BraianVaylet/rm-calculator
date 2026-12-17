@@ -591,6 +591,24 @@ _(Hecho, `d007b22`. Verificado con `scripts/seed-emulator.mjs` a 360 px en oscur
 **Cómo:** `/security-review` y `aikido:scan` sobre reglas, `AthletesRepository` y copia local.
 _(Hecho 2026-12-17. Sin hallazgos explotables. Aikido marca `TEST_PASSWORD` de `scripts/seed-emulator.mjs`: falso positivo, solo existe en el emulador. Se corrigió el comentario de `users` en `firestore.rules`, que seguía diciendo que `list` estaba negado.)_
 
+### `[x] DOM-14` · Atletas activos sin leer registros
+_(Hecho, `50e2ccd`. `listActiveAthletes` y `buildAthleteExercises` reemplazan a `buildAthletes`; 8 tests de tablas. Ver BITACORA.md.)_
+**Cómo:** `src/domain/athletes.ts` se parte en `listActiveAthletes` (perfiles + ejercicios con `current` + catálogo) y `buildAthleteExercises` (un atleta, con sus registros). Plan 012, decisión 9.
+**Archivos:** `src/domain/athletes.ts` + test
+**DoD:** MEJ-A10, MEJ-A13 con test de tablas.
+
+### `[x] DATA-15` · `AthletesRepository.list` + `load(uid)`
+_(Hecho, `dda7f12`. Sin `collectionGroup('entries')`; integración con emuladores: lista y marcas de uno, y atleta que no puede ni listar ni cargar. Reglas sin cambios. Ver BITACORA.md.)_
+**Cómo:** el adaptador deja de leer `collectionGroup('entries')`; `load(uid)` lee solo los registros de los ejercicios con marca de ese atleta. Fake en memoria igual.
+**Archivos:** `src/data/ports.ts`, `src/data/firebase/athletesRepository.ts`, `src/test/memoryRepositories.ts`, `tests/integration/athletesRepository.test.ts`
+**DoD:** MEJ-A13 con test de integración (lista sin registros; registros de uno solo).
+
+### `[x] FE-28` · «Atletas» carga al elegir
+_(Hecho, `6b9e1f8` (commit con el ID provisorio `FE-27`, que en `main` quedó para la barra de Android). 3 tests nuevos; sacar la caché por atleta hace fallar MEJ-A13. Verificado con la semilla a 360 px en oscuro y 320 px en claro, sin errores de consola. Gate 1425. Ver BITACORA.md.)_
+**Cómo:** `useAthletes` trae la lista; `useAthleteExercises(uid)` carga y recuerda por uid. Esqueletos al cambiar de atleta.
+**Archivos:** `src/hooks/useAthletes.ts`, `src/pages/Stats.tsx` + tests
+**DoD:** MEJ-A12, MEJ-A13 con test · 320/360 px claro y oscuro.
+
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
 

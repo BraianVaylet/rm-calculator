@@ -45,13 +45,15 @@
 - **MEJ-A9** — En «Estadísticas», el admin ve un selector «Mías» / «Atletas» arriba; «Mías» (por defecto) es la pantalla de 011 tal cual. Un atleta no ve el selector.
 - **MEJ-A10** — «Atletas» lista en un selector «Atleta» a cada atleta activo (al menos una marca), por alias, sin el propio admin. Del elegido, por cada ejercicio con marca, ordenados por nombre: el nombre, el RM vigente («RM del {fecha}» o «Marca del {fecha}» con el valor), el % de evolución del período elegido (mismo selector y reglas de STA-A2..A5) y el gráfico de progreso de 008 (con 2 marcas o más).
 - **MEJ-A11** — Las reglas dejan al admin **solo leer** los perfiles, ejercicios y registros de todos los atletas; un atleta sigue sin poder leer nada de otro.
-- **MEJ-A12** — Mientras carga, esqueletos; si falla, el `Alert` del catálogo de errores. Sin atletas activos: «Todavía ningún atleta registró marcas.».
+- **MEJ-A12** — Mientras carga, esqueletos; si falla, el `Alert` del catálogo de errores. Sin atletas activos: «Todavía ningún atleta registró marcas.» Al elegir otro atleta, esqueletos de sus ejercicios mientras cargan.
+- **MEJ-A13** — Abrir «Atletas» no lee los registros de todos (cuota del plan gratis: 50.000 lecturas por día). La lista sale de perfiles, ejercicios y catálogo; los registros se leen solo del atleta elegido, una vez por atleta mientras la pantalla está abierta. _(Enmienda del 2026-12-17: 8 turnos de 22 personas por día; con meses de datos, una sola apertura leía más que la cuota.)_
 
 ## Edge cases
 
 - Admin sin señal al crear un ejercicio privado: anda igual que el alta de un atleta (OFF).
 - Sesión local de una cuenta y Auth resuelve otra (otra persona entró en el mismo navegador): se descarta la copia local antes de mostrar nada de la cuenta nueva.
 - Copia local corrupta o de otra versión: se ignora y se arranca como hoy.
+- Atleta que cambió el modo de un ejercicio y cuya última marca quedó en el otro modo: ese ejercicio no lo hace «activo» (se decide por la marca vigente, `current`). Si es su único ejercicio con marca, no aparece en la lista (MEJ-A13).
 - Admin que también registra marcas propias: aparecen en «Mías», no en «Atletas».
 - Vínculo a un ejercicio del catálogo borrado (huérfano) con marcas: aparece con el nombre del catálogo.
 

@@ -14,6 +14,26 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `DOM-14`, `DATA-15`, `FE-28` — «Atletas» ya no lee toda la base
+
+**Autor:** Claude Opus 5.5 (análisis de cuota, spec y TDD) · **Estado:** completado en la rama `feat/atletas-lectura-acotada`.
+
+El box tiene 8 turnos de 22 personas por día (176 ingresos). En el plan Spark los atletas gastan ~16.000 de 50.000 lecturas diarias, pero cada apertura de «Atletas» leía todos los perfiles, ejercicios y registros: con meses de datos, una sola apertura pasaba la cuota. Ahora la lista sale sin registros y los registros se piden solo del atleta elegido (MEJ-A13).
+
+**Decisiones:**
+- **Carga por atleta y lista filtrada por ejercicios** (elección del autor). La lista lee perfiles, `collectionGroup('exercises')` y catálogo (~2.800 lecturas con 176 atletas), y cada atleta elegido ~100. No crece con el historial. Se descartaron una caché diaria (la lectura diaria sigue creciendo) y un resumen en el perfil (más escrituras y reglas).
+- **«Activo» sale del `current` del ejercicio en su modo**, no de los registros. Se anotó el caso borde en la spec: si la última marca quedó en el otro modo después de cambiarlo, ese ejercicio no hace activo al atleta.
+- **Cada atleta se pide una vez mientras la pantalla está abierta.** Si falla, se reintenta al volver a elegirlo.
+- **Reglas sin cambios.** El `list` del admin sobre `{path=**}/exercises` y `entries` ya cubre la ruta de un atleta; lo prueba `adminRead.test.ts`.
+
+**Desvíos:** spec 012 suma MEJ-A13, un caso borde y esqueletos al cambiar de atleta (MEJ-A12); el plan suma la decisión 9, que reemplaza a la 5 en lo que se lee.
+
+**Tests:** dominio 8 (4 de la lista, 4 de los ejercicios de un atleta), integración 2 con emuladores, pantalla 3 nuevos (carga una vez por atleta, esqueletos, error del atleta). Se vieron fallar primero: función inexistente en dominio, `repo.list is not a function` en integración, y la pantalla con el puerto viejo. Mutación: sin la caché por atleta falla MEJ-A13. Gate 1425.
+
+**Deuda:**
+- Con muchos más atletas, la lista igual lee un documento por ejercicio de cada uno. Si hiciera falta, un resumen por atleta en su perfil (sin ID todavía).
+- Desplegar con `REL-3`.
+
 ## 2026-12-17 · `FE-27` — La barra de navegación de Android sigue el tema del teléfono
 
 **Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `fix/logo-y-barra`; falta verlo en el celular (`REL-3`).
