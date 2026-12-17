@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { SessionSnapshot } from '../data/localSnapshot';
 import type { AuthUser, Profile } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
 import { aliasFromProfile } from '../domain/alias';
@@ -50,13 +51,27 @@ const TIMED_OUT = Symbol('timeout');
 /** `read: false` = no se pudo leer (sin red); `profile: null` con `read` = no existe. */
 type ProfileLookup = { read: boolean; profile: Profile | null };
 
-function withAlias(user: AuthUser, profile: Profile | null, role: AdminLookup): SessionUser {
+/**
+ * `saved` es la copia local de la misma cuenta (MEJ-A7): mientras el perfil o el
+ * rol no llegan, manda lo que se sabía en el arranque anterior y no el provisorio.
+ */
+function withAlias(
+  user: AuthUser,
+  profile: Profile | null,
+  role: AdminLookup,
+  saved: SessionSnapshot | null,
+): SessionUser {
   return {
     ...user,
-    alias: profile?.alias ?? aliasFromProfile(user.displayName, user.email),
-    isAdmin: role.known ?? false,
-    roleKnown: role.known !== null,
+    alias: profile?.alias ?? saved?.alias ?? aliasFromProfile(user.displayName, user.email),
+    isAdmin: role.known ?? saved?.isAdmin ?? false,
+    roleKnown: role.known !== null || saved !== null,
   };
+}
+
+function toSnapshot(user: SessionUser): SessionSnapshot {
+  const { uid, email, emailVerified, displayName, provider, alias, isAdmin } = user;
+  return { uid, email, emailVerified, displayName, provider, alias, isAdmin };
 }
 
 /** Lo que se sabe del rol en este login: se pregunta una vez por uid (009 tech §2). */
@@ -64,8 +79,16 @@ type AdminLookup = { uid: string; known: boolean | null; ready: Promise<boolean>
 
 // Una sola suscripción a AuthService para toda la app (001 tech §2).
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { auth, account, catalog } = useRepositories();
-  const [session, setSession] = useState<Session>({ status: 'loading', user: null });
+  const { auth, account, catalog, snapshot } = useRepositories();
+  // MEJ-A7: con la copia de un arranque anterior se entra sin esperar a Auth, que
+  // valida la cuenta contra la red antes de emitir. Si después dice otra cosa, se corrige.
+  const saved = useRef<SessionSnapshot | null | undefined>(undefined);
+  if (saved.current === undefined) saved.current = snapshot.readSession();
+  const [session, setSession] = useState<Session>(() =>
+    saved.current
+      ? { status: 'signedIn', user: { ...saved.current, roleKnown: true } }
+      : { status: 'loading', user: null },
+  );
   const [redirectError, setRedirectError] = useState<AppError | null>(null);
   const sequence = useRef(0);
   const currentUser = useRef<AuthUser | null>(null);
@@ -101,15 +124,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       currentUser.current = user;
       if (!user) {
         admin.current = null;
+        // MEJ-A8: sin sesión no queda nada de la cuenta en el dispositivo.
+        saved.current = null;
+        snapshot.clear();
         setSession({ status: 'signedOut', user: null });
         return;
       }
+      if (saved.current && saved.current.uid !== user.uid) {
+        // MEJ-A8: otra cuenta. La copia ajena se borra antes de mostrar nada.
+        saved.current = null;
+        snapshot.clear();
+        setSession({ status: 'loading', user: null });
+      }
+      const fallback = saved.current ?? null;
       const role = lookupAdmin(user.uid);
-      // Si el rol llega después de entrar, la sesión se corrige sin esperar al perfil.
+      // Si el rol llega después de entrar, la sesión se corrige sin esperar al perfil;
+      // también si difiere del de la copia local (le sacaron o le dieron el rol).
       void role.ready.then((isAdmin) => {
         if (!isCurrent()) return;
         setSession((prev) =>
-          prev.status === 'signedIn' && !prev.user.roleKnown
+          prev.status === 'signedIn' &&
+          prev.user.uid === user.uid &&
+          (!prev.user.roleKnown || prev.user.isAdmin !== isAdmin)
             ? { status: 'signedIn', user: { ...prev.user, isAdmin, roleKnown: true } }
             : prev,
         );
@@ -126,12 +162,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       if (!isCurrent()) return;
       if (first === TIMED_OUT) {
-        setSession({ status: 'signedIn', user: withAlias(user, null, role) });
+        setSession({ status: 'signedIn', user: withAlias(user, null, role, fallback) });
       }
       const result = first === TIMED_OUT ? await lookup : first;
       if (!isCurrent()) return;
       if (result.profile || first !== TIMED_OUT) {
-        setSession({ status: 'signedIn', user: withAlias(user, result.profile, role) });
+        setSession({ status: 'signedIn', user: withAlias(user, result.profile, role, fallback) });
       }
       // Revisión final FE-1 (I1): la cuenta existe en Auth pero sin perfil (la
       // precarga falló con señal mala). Se completa en segundo plano, una vez por
@@ -144,10 +180,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           .catch(() => {});
       }
     },
-    [account, lookupAdmin],
+    [account, lookupAdmin, snapshot],
   );
 
   useEffect(() => auth.onChange((user) => void resolve(user)), [auth, resolve]);
+
+  // MEJ-A7: con el rol conocido, la sesión queda guardada para el próximo arranque.
+  useEffect(() => {
+    if (session.status !== 'signedIn' || !session.user.roleKnown) return;
+    const next = toSnapshot(session.user);
+    saved.current = next;
+    snapshot.writeSession(next);
+  }, [session, snapshot]);
 
   // La vuelta de un redirect de Google se procesa al arrancar (001 tech §4). Sin
   // guarda de desmontaje: el resultado lo consume la primera llamada (StrictMode
