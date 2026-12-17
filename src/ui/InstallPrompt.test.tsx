@@ -5,15 +5,15 @@ import { createInstallPromptStore } from '../lib/pwaInstall';
 import { pressEscape } from '../test/dialog';
 import { InstallPrompt, type InstallPromptSession } from './InstallPrompt';
 
-// APA-A12 (007 tech §5.2): store sobre un EventTarget propio, detección, reloj y
-// sesión inyectados; el silencio vive en localStorage (`bv-install-dismissed`).
-const NOW = Date.UTC(2026, 11, 14, 12);
-const DAY = 86_400_000;
-const KEY = 'bv-install-dismissed';
+// APA-A12 (007) enmendado por la spec 013 (INS): store sobre un EventTarget propio,
+// detección y sesión inyectadas; «No volver a preguntar» vive en localStorage.
+const KEY = 'bv-install-never';
+const HOST = 'rm-dq.web.app';
 
 function setup({
   standalone = false,
   ios = false,
+  installable = true,
   session = { shown: false } as InstallPromptSession,
 } = {}) {
   const target = new EventTarget() as Window;
@@ -23,7 +23,8 @@ function setup({
       store={store}
       standalone={standalone}
       ios={ios}
-      now={() => NOW}
+      installable={installable}
+      host={HOST}
       session={session}
     />,
   );
@@ -45,134 +46,200 @@ function firePrompt(target: Window) {
   return { event, choose };
 }
 
-const dialog = () => screen.queryByRole('dialog', { name: 'Instalá la app' });
+const offer = () => screen.queryByRole('dialog', { name: 'Instalá la app' });
 const MESSAGE =
   'Se agrega al celular como una app más y funciona sin señal: abrís el ejercicio y ves el peso aunque en el box no haya conexión.';
+
+/** Los tres caminos con algo que ofrecer (INS-A1). */
+const WAYS = {
+  prompt: () => firePrompt(setup().target),
+  iphone: () => setup({ ios: true }),
+  firefox: () => setup({ installable: false }),
+};
 
 beforeEach(() => localStorage.clear());
 afterEach(() => localStorage.clear());
 
-describe('InstallPrompt con prompt nativo (APA-A12)', () => {
-  it('se abre al llegar el prompt, con el texto y «Ahora no» antes de «Instalar»', () => {
-    const { target } = setup();
-    expect(dialog()).toBeNull();
-    firePrompt(target);
-    const open = dialog() as HTMLElement;
-    expect(open).toHaveAccessibleDescription(MESSAGE);
-    const buttons = within(open)
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    expect(buttons).toEqual(['Cerrar', 'Ahora no', 'Instalar']);
-    expect(within(open).queryByRole('list')).toBeNull();
-  });
+describe('InstallPrompt: la oferta (INS-A4, APA-A12)', () => {
+  it.each(Object.keys(WAYS) as (keyof typeof WAYS)[])(
+    '%s: texto, casilla sin marcar y «Cancelar» antes de «Instalar», con el foco',
+    (way) => {
+      WAYS[way]();
+      const open = offer() as HTMLElement;
+      expect(open).toHaveAccessibleDescription(MESSAGE);
+      const buttons = within(open)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+      expect(buttons).toEqual(['Cerrar', 'Cancelar', 'Instalar']);
+      expect(
+        within(open).getByRole('checkbox', { name: 'No volver a preguntar' }),
+      ).not.toBeChecked();
+      expect(within(open).queryByRole('list')).toBeNull();
+      expect(within(open).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    },
+  );
 });
 
-describe('InstallPrompt: instalar y descartar (APA-A12)', () => {
-  it('«Instalar» cierra, abre el diálogo nativo, silencia y limpia el prompt al elegir', async () => {
+describe('InstallPrompt: «Instalar» (INS-A5)', () => {
+  it('con prompt: cierra, abre el diálogo nativo y limpia el prompt al elegir', async () => {
     const { target, store } = setup();
     const { event, choose } = firePrompt(target);
     await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
-    expect(dialog()).toBeNull();
+    expect(offer()).toBeNull();
     expect(event.prompt).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(KEY)).toBe(String(NOW));
     expect(store.get()).not.toBeNull();
     await act(async () => choose());
+    // El mismo evento no se puede volver a usar.
     expect(store.get()).toBeNull();
   });
 
-  it.each(['Ahora no', 'Cerrar'])('«%s» cierra y silencia desde ahora', async (name) => {
+  it('en iPhone/iPad: pasa a los pasos de Safari (APA-A8) con «Listo» enfocado', async () => {
+    setup({ ios: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
+    const steps = screen.getByRole('dialog', { name: 'Instalar en tu iPhone' });
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(steps).getByText('Compartir').tagName).toBe('STRONG');
+    expect(within(steps).queryByRole('checkbox')).toBeNull();
+    expect(within(steps).queryByRole('button', { name: 'Instalar' })).toBeNull();
+    expect(within(steps).getByRole('button', { name: 'Listo' })).toHaveFocus();
+  });
+
+  it('en un navegador que no instala: pasa a «Abrila en Chrome» con la dirección', async () => {
+    setup({ installable: false });
+    await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
+    const steps = screen.getByRole('dialog', { name: 'Abrila en Chrome' });
+    expect(steps).toHaveAccessibleDescription('Este navegador no permite instalar apps.');
+    const items = within(steps)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(items).toEqual([
+      'Abrí Chrome.',
+      `Entrá a ${HOST}.`,
+      'Tocá Instalar en el aviso que aparece.',
+    ]);
+    expect(within(steps).getByText(HOST).tagName).toBe('STRONG');
+    expect(within(steps).getByRole('button', { name: 'Listo' })).toHaveFocus();
+  });
+});
+
+const dialogs = () => screen.queryAllByRole('dialog');
+
+/** Cada salida del diálogo (INS-A6), desde la oferta o desde los pasos. */
+const EXITS: Record<string, () => Promise<void>> = {
+  Cancelar: () => userEvent.click(screen.getByRole('button', { name: 'Cancelar' })),
+  Cerrar: () => userEvent.click(screen.getByRole('button', { name: 'Cerrar' })),
+  Escape: async () => act(() => pressEscape(screen.getByRole('dialog') as HTMLDialogElement)),
+  'Instalar → Listo': async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Listo' }));
+  },
+  'Instalar → Escape': async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
+    act(() => pressEscape(screen.getByRole('dialog') as HTMLDialogElement));
+  },
+};
+
+describe('InstallPrompt: salidas y «No volver a preguntar» (INS-A6, INS-A7)', () => {
+  it.each(Object.keys(EXITS))(
+    '«%s» cierra sin guardar nada con la casilla sin marcar',
+    async (exit) => {
+      setup({ ios: true });
+      await EXITS[exit]?.();
+      expect(dialogs()).toEqual([]);
+      expect(localStorage.getItem(KEY)).toBeNull();
+    },
+  );
+
+  it.each(Object.keys(EXITS))('«%s» con la casilla marcada la guarda', async (exit) => {
+    setup({ installable: false });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'No volver a preguntar' }));
+    await EXITS[exit]?.();
+    expect(dialogs()).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBe('1');
+  });
+
+  it('«Instalar» con prompt y la casilla marcada también la guarda', async () => {
+    const { target } = setup();
+    firePrompt(target);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'No volver a preguntar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
+    expect(localStorage.getItem(KEY)).toBe('1');
+  });
+
+  it('cerrar sin instalar no gasta el prompt: el botón del header sigue sirviendo', async () => {
     const { target, store } = setup();
     firePrompt(target);
-    await userEvent.click(screen.getByRole('button', { name }));
-    expect(dialog()).toBeNull();
-    expect(localStorage.getItem(KEY)).toBe(String(NOW));
-    // Descartar el aviso no gasta el prompt: el botón del header sigue sirviendo.
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(store.get()).not.toBeNull();
   });
-
-  it('Escape también lo silencia', () => {
-    const { target } = setup();
-    firePrompt(target);
-    act(() => pressEscape(dialog() as HTMLDialogElement));
-    expect(dialog()).toBeNull();
-    expect(localStorage.getItem(KEY)).toBe(String(NOW));
-  });
-
-  it('el foco arranca en «Ahora no»', () => {
-    const { target } = setup();
-    firePrompt(target);
-    expect(screen.getByRole('button', { name: 'Ahora no' })).toHaveFocus();
-  });
-
-  it('si el prompt se va con el aviso abierto (instalada por otro lado), se cierra sin silenciar', () => {
-    const { target } = setup();
-    firePrompt(target);
-    act(() => {
-      target.dispatchEvent(new Event('appinstalled'));
-    });
-    expect(dialog()).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull();
-  });
 });
 
-describe('InstallPrompt en iPhone/iPad (APA-A12 con los pasos de APA-A8)', () => {
-  it('se abre al entrar con los pasos y solo «Ahora no»', () => {
-    setup({ ios: true });
-    const open = dialog() as HTMLElement;
-    expect(open).toHaveAccessibleDescription(MESSAGE);
-    expect(within(open).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(open).getByText('Compartir').tagName).toBe('STRONG');
-    expect(within(open).queryByRole('button', { name: 'Instalar' })).toBeNull();
-    expect(within(open).getByRole('button', { name: 'Ahora no' })).toBeInTheDocument();
-  });
-});
-
-describe('InstallPrompt: cuándo no aparece (APA-A12)', () => {
+describe('InstallPrompt: cuándo aparece (INS-A1)', () => {
   it('nunca en la app instalada, aunque haya prompt y sea iOS', () => {
     const { target } = setup({ standalone: true, ios: true });
     firePrompt(target);
-    expect(dialog()).toBeNull();
+    expect(dialogs()).toEqual([]);
   });
 
-  it('nunca en navegadores sin instalación', () => {
-    setup();
-    expect(dialog()).toBeNull();
-  });
-
-  it.each([
-    ['hace 6 días', String(NOW - 6 * DAY), false],
-    ['hace 8 días', String(NOW - 8 * DAY), true],
-    ['con un valor inválido', 'nunca', true],
-  ])('silenciado %s → aparece: %s', (_label, stored, shows) => {
-    localStorage.setItem(KEY, stored);
-    setup({ ios: true });
-    expect(dialog() !== null).toBe(shows);
+  it('en un navegador que instala pero todavía no ofreció, no; al llegar el prompt, sí', () => {
+    const { target } = setup();
+    expect(dialogs()).toEqual([]);
+    firePrompt(target);
+    expect(offer()).not.toBeNull();
   });
 });
 
-describe('InstallPrompt: una vez por sesión (APA-A12)', () => {
-  it('al mostrarse marca la sesión; con la sesión marcada no vuelve', () => {
+describe('InstallPrompt: una vez por ingreso (INS-A2)', () => {
+  it('«Cancelar» no lo silencia: en el siguiente ingreso vuelve', async () => {
+    const { view } = setup({ ios: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    view.unmount();
+    // Ingreso nuevo = carga nueva de la app = sesión del aviso nueva.
+    setup({ ios: true });
+    expect(offer()).not.toBeNull();
+  });
+
+  it('en el mismo ingreso no vuelve (salir y entrar sin recargar)', () => {
     const { session, view } = setup({ ios: true });
     expect(session.shown).toBe(true);
     view.unmount();
-    // Sin almacenamiento (el silencio no se guardó), la sesión lo frena igual.
-    localStorage.clear();
     setup({ ios: true, session });
-    expect(dialog()).toBeNull();
-  });
-
-  it('silenciado no gasta la sesión', () => {
-    localStorage.setItem(KEY, String(NOW - DAY));
-    const { session } = setup({ ios: true });
-    expect(session.shown).toBe(false);
+    expect(dialogs()).toEqual([]);
   });
 
   it('un segundo prompt en la misma carga no lo reabre', async () => {
     const { target } = setup();
     firePrompt(target);
     await userEvent.click(screen.getByRole('button', { name: 'Instalar' }));
-    localStorage.clear();
     firePrompt(target);
-    expect(dialog()).toBeNull();
+    expect(dialogs()).toEqual([]);
+  });
+});
+
+describe('InstallPrompt: «No volver a preguntar» guardado (INS-A3)', () => {
+  it('no aparece y no gasta el ingreso', () => {
+    localStorage.setItem(KEY, '1');
+    const { session } = setup({ ios: true });
+    expect(dialogs()).toEqual([]);
+    expect(session.shown).toBe(false);
+  });
+
+  it('el «Ahora no» viejo de FE-16 no cuenta', () => {
+    localStorage.setItem('bv-install-dismissed', String(Date.now()));
+    setup({ ios: true });
+    expect(offer()).not.toBeNull();
+  });
+});
+
+describe('InstallPrompt: instalada por otro lado (INS-A8)', () => {
+  it('con el diálogo abierto se cierra solo, sin guardar la casilla', async () => {
+    const { target } = setup();
+    firePrompt(target);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'No volver a preguntar' }));
+    act(() => {
+      target.dispatchEvent(new Event('appinstalled'));
+    });
+    expect(dialogs()).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 });

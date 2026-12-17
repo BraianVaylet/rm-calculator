@@ -2,9 +2,9 @@ import { test as base, type ConsoleMessage, expect, type Page } from '@playwrigh
 
 type Options = {
   /**
-   * APA-A12 (FE-16): con UA de iPhone el aviso «Instalá la app» se abre al
+   * INS-A1 (FE-25): con UA de iPhone el aviso «Instalá la app» se abre al
    * entrar y deja la página inerte. Los specs que no tratan de eso lo arrancan
-   * silenciado, como quien ya tocó «Ahora no»; install.spec.ts lo deja salir.
+   * silenciado, como quien marcó «No volver a preguntar»; install.spec.ts lo deja salir.
    */
   silenceInstallPrompt: boolean;
 };
@@ -16,7 +16,7 @@ export const test = base.extend<Options>({
   page: async ({ page, silenceInstallPrompt }, use) => {
     if (silenceInstallPrompt) {
       await page.context().addInitScript(() => {
-        localStorage.setItem('bv-install-dismissed', String(Date.now()));
+        localStorage.setItem('bv-install-never', '1');
       });
     }
     const violations: string[] = [];
