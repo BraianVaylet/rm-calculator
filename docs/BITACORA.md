@@ -14,6 +14,17 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `SEC-3` — Revisión de seguridad de la lectura del admin
+
+**Autor:** Claude Opus 5.5 · **Estado:** hecho en `feat/admin-y-cache`.
+
+- `/security-review` sobre el diff de la rama: reglas nuevas (`list` del admin en `users` y collection group de `exercises`/`entries`), `AthletesRepository`, copia local, sesión optimista, `initializeAuth` y marca de redirect. **Sin hallazgos explotables:** el admin solo lista (ni `get` ni escritura), las consultas cruzadas de un atleta siguen negadas, los perfiles solo tienen alias y el `isAdmin` de la copia local solo cambia la UI (las reglas preguntan por `admins/{uid}`).
+- `aikido:scan` (27 archivos): un aviso de secreto genérico en `TEST_PASSWORD` de `scripts/seed-emulator.mjs`. Falso positivo: es la contraseña de prueba del emulador de Auth (`127.0.0.1:9099`, `demo-rm-calculator`), sin forma de apuntar a producción. El escaneo de IaC no corrió (falta Checkov localmente).
+
+**Desvíos:** se corrigió el comentario de `match /users/{uid}` en `firestore.rules`, que seguía diciendo que `list` estaba negado. Sin cambio de comportamiento.
+
+**Deuda:** `REL-3` (deploy de reglas y hosting con pedido explícito, verificación en celulares).
+
 ## 2026-12-17 · `FE-20`..`FE-24`, `DATA-12`..`DATA-14`, `DOM-13` — Profe visible, ícono, barras, arranque instantáneo y estadísticas de atletas
 
 **Autor:** Claude Opus 5.5 · **Estado:** hecho en `feat/admin-y-cache` salvo `FE-21` en celulares, `SEC-3` y `REL-3`. Gate con emuladores: 1421 tests en verde.

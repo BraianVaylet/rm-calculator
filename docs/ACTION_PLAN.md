@@ -575,8 +575,9 @@ _(Hecho, `d007b22`. Verificado con `scripts/seed-emulator.mjs` a 360 px en oscur
 **Archivos:** `src/hooks/useAthletes.ts`, `src/pages/Stats.tsx` + tests, `src/styles/app.css`
 **DoD:** MEJ-A9, MEJ-A10, MEJ-A12 con test · 320/360 px claro y oscuro.
 
-### `[ ] SEC-3` · Revisión de seguridad de la lectura del admin
+### `[x] SEC-3` · Revisión de seguridad de la lectura del admin
 **Cómo:** `/security-review` y `aikido:scan` sobre reglas, `AthletesRepository` y copia local.
+_(Hecho 2026-12-17. Sin hallazgos explotables. Aikido marca `TEST_PASSWORD` de `scripts/seed-emulator.mjs`: falso positivo, solo existe en el emulador. Se corrigió el comentario de `users` en `firestore.rules`, que seguía diciendo que `list` estaba negado.)_
 
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.

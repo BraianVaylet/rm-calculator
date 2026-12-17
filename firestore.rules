@@ -137,7 +137,7 @@ service cloud.firestore {
       // MEJ-A11: el admin lista los perfiles (alias) para elegir atleta. Solo consulta.
       allow list: if isAdmin();
       allow create: if signedInAs(uid) && validNewUser(request.resource.data);
-      // Editar el perfil está fuera de alcance: update y list quedan negados.
+      // Editar el perfil está fuera de alcance: update queda negado.
 
       match /exercises/{exerciseId} {
         allow get, list, delete: if signedInAs(uid);
