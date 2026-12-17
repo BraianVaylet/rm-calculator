@@ -25,7 +25,7 @@
 - **INS-A5** — «Instalar»:
   - Si el navegador permite instalar: cierra el diálogo y abre el diálogo nativo de instalación.
   - En iPhone/iPad: el diálogo pasa a «Instalar en tu iPhone» con los pasos de APA-A8 y el botón «Listo» (con el foco).
-  - En un navegador que no permite instalar apps: el diálogo pasa a «Abrila en Chrome» con «Este navegador no permite instalar apps.», los pasos 1. Abrí **Chrome**. 2. Entrá a **{dirección de la app}**. 3. Tocá **Instalar** en el aviso que aparece. y el botón «Listo» (con el foco).
+  - En un navegador que no permite instalar apps: el diálogo pasa a «Abrila en Chrome» con los pasos 1. Abrí **Chrome**. 2. Entrá a **{dirección de la app}**. 3. Tocá **Instalar** en el aviso que aparece., la nota «Este navegador no permite instalar apps.» y el botón «Listo» (con el foco).
 - **INS-A6** — «Cancelar», «Listo», «Cerrar», Escape o tocar afuera cierran el diálogo.
 
 ### No volver a preguntar
