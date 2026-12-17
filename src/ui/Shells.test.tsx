@@ -13,7 +13,7 @@ import { fakeRepositories } from '../test/fakes';
 import { AppHeader } from './AppHeader';
 import { AuthLayout } from './AuthLayout';
 import { ButtonLink } from './ButtonLink';
-import { FullScreenSpinner } from './Spinner';
+import { Splash } from './Splash';
 
 function inRouter(element: ReactNode, path = '/') {
   const router = createMemoryRouter([{ path: '*', element }], { initialEntries: [path] });
@@ -38,9 +38,9 @@ describe('ButtonLink', () => {
   });
 });
 
-describe('FullScreenSpinner', () => {
+describe('Splash', () => {
   it('anuncia que está cargando (FUN-A3)', () => {
-    render(<FullScreenSpinner />);
+    render(<Splash />);
     expect(screen.getByRole('status', { name: 'Cargando' })).toBeInTheDocument();
   });
 });

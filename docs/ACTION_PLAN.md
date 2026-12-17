@@ -540,7 +540,8 @@ _(Hecho salvo celulares, `bb31d08`. `scripts/generate-icons.mjs` genera SVG y PN
 **Archivos:** `public/icons/*.png`, `public/theme-init.js`, `index.html`, `src/app/theme.tsx` + tests, `src/styles/app.css`
 **DoD:** MEJ-A3, MEJ-A4 con test · verificación manual en Android e iPhone (👤).
 
-### `[ ] FE-25` · Logo «dedos cruzados» y pantalla de inicio
+### `[x] FE-26` · Logo «dedos cruzados» y pantalla de inicio
+_(Hecho. `LOGO` en `brand.ts` es la única geometría: la usan `Logo`, `Splash`, la pantalla de inicio estática de `index.html` y `generate-icons.mjs` (íconos PNG/SVG, favicon y versiones clara/oscura en Brand). Logo al 20 % del alto verificado a 360 px en claro y oscuro, header a 320 px. Gate con emuladores: 1432 tests en verde. Ver BITACORA.md.)_
 Pedido del autor del 2026-12-17: el logo nuevo (`crossed-fingers.svg`, EmojiOne Monotone, CC BY 4.0) reemplaza a la mancuerna en toda la app, en versión clara y oscura, y la app abre con una pantalla de inicio con el logo al 20 % de alto, «RM-DQ» y «ES UNA PROMESA».
 **Archivos:** `src/domain/brand.ts`, `src/ui/Logo.tsx`, `src/ui/Splash.tsx`, `src/app/guards.tsx`, `src/build/brandHtml.ts`, `index.html`, `scripts/generate-icons.mjs`, `public/icons/*`, `design-system/components/Logo/README.md`, `design-system/assets/Brand/*`, `src/styles/bundle.css` (+ `design-system/components/bundle.css`) + tests
 **DoD:** MEJ-A3, MEJ-A13, MEJ-A14 con test · 320/360 px claro y oscuro · atribución de EmojiOne.

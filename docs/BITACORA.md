@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `FE-26` — Logo de los dedos cruzados y pantalla de inicio
+
+**Autor:** Claude Opus 5.5 · **Estado:** completado en la rama `feat/logo-inicio`. Gate con emuladores: 1432 tests en verde.
+
+El logo pasa a ser los dedos cruzados en contorno (MEJ-A13) en header, auth, favicon e íconos de la PWA, y la app abre con una pantalla de inicio: logo al 20 % del alto, «RM-DQ» y «ES UNA PROMESA» (MEJ-A14).
+
+**Decisiones:**
+- **Reemplaza a la mancuerna en toda la app** (respuesta del autor). Enmienda MEJ-A3 y la regla de `design-system/components/Logo`: el logo ya no lleva acento.
+- **Dos versiones por tema, no por archivo.** El componente pinta el trazo en `ink` sobre `base`: negro sobre blanco en claro, blanco sobre negro en oscuro (respuesta del autor: la pantalla de inicio sigue el tema). Para usos fuera de la app, `logo-light.svg` y `logo-dark.svg` en Brand.
+- **Primer renglón «RM-DQ», no «DQ - RM».** El autor eligió el nombre de la marca (`BRAND.name`); el lema vive en `BRAND.motto`.
+- **La pantalla de inicio está en `index.html`.** Con la sesión optimista (MEJ-A7) el `Splash` de React casi no se ve; el mismo marcado dentro de `#root` se pinta antes del JavaScript y React lo reemplaza al montar. No hay espera mínima: frenar la entrada iría contra el requisito duro. Un test compara los dos marcados.
+- **Una sola geometría.** `LOGO` en `src/domain/brand.ts`; `generate-icons.mjs` lo importa directo (Node 24 corre `.ts` sin compilar) y aplana las curvas en cápsulas para los PNG.
+- **Trazo de los íconos más grueso (3 en vez de 2,2; favicon 4)** para que aguante 48 y 16 px.
+
+**Desvíos:** `FullScreenSpinner` se borró: la pantalla de inicio la reemplaza. `crossed-fingers.svg` se movió de la raíz a `design-system/assets/Brand/` (rompía `pnpm lint`). La otra sesión commiteó por error esta tarea como `FE-25` en `63c9aa8`; se renombró a `FE-26`.
+
+**Tests:** Logo (geometría, sin acento ni colores), Splash (textos y mismo marcado que `index.html`), brandHtml (#root pre-JS) e íconos (PNG decodificados: fondo blanco, proporción de tinta, todo dentro de la zona segura del maskable; SVG, favicon y versiones clara/oscura). Se vieron fallar primero por `LOGO`, `Splash` y `splashHtml` inexistentes.
+
+**Deuda:**
+- Atribución de EmojiOne (CC BY 4.0) solo en los SVG y en el README de Brand; falta decidir si va un crédito visible en «Tu cuenta».
+- Ver la pantalla de inicio y el ícono instalados en Android e iPhone (`REL-3`). El splash del sistema en Android solo muestra ícono y nombre: el lema aparece después, con la de `index.html`.
+
 ## 2026-12-17 · `FE-25` — Aviso para instalar: «Cancelar», «No volver a preguntar» y abrirla con Chrome
 
 **Autor:** Claude Opus 5.5 (spec, plan, TDD y verificación) · **Estado:** completado en la rama `feat/aviso-instalar`. Gate 1426 tests, E2E 18 pasan y 2 se saltean.
