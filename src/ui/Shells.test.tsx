@@ -46,13 +46,12 @@ describe('Splash', () => {
 });
 
 describe('AuthLayout', () => {
-  it('logo grande, título, subtítulo, contenido y pie, sin header', () => {
+  it('título, subtítulo, contenido y pie, sin header', () => {
     inRouter(
       <AuthLayout title="Iniciá sesión" subtitle={BRAND.tagline} footer={<a href="/x">Creá una</a>}>
         <form aria-label="Entrar" />
       </AuthLayout>,
     );
-    expect(screen.getByRole('img', { name: BRAND.name })).toHaveClass('bv-logo--lg');
     expect(screen.getByRole('heading', { level: 1, name: 'Iniciá sesión' })).toHaveClass(
       'bv-auth__title',
     );
@@ -62,6 +61,26 @@ describe('AuthLayout', () => {
       screen.getByRole('link', { name: 'Creá una' }).closest('.bv-auth__footer'),
     ).not.toBeNull();
     expect(screen.queryByRole('banner')).toBeNull();
+  });
+
+  it('MEJ-A15: logo centrado y el nombre de la app debajo, arriba del título', () => {
+    inRouter(
+      <AuthLayout title="Iniciá sesión" subtitle={BRAND.tagline}>
+        <form aria-label="Entrar" />
+      </AuthLayout>,
+    );
+    const name = screen.getByText(BRAND.name);
+    const brand = name.closest('.bv-auth__brand');
+    expect(brand).not.toBeNull();
+    expect(name).toHaveClass('bv-auth__name');
+    // El nombre ya está escrito: el logo no se anuncia dos veces.
+    expect(screen.queryByRole('img', { name: BRAND.name })).toBeNull();
+    const logo = brand?.querySelector('svg.bv-logo');
+    expect(logo).toHaveAttribute('aria-hidden', 'true');
+    // Orden: logo, nombre y recién después el título.
+    expect(brand?.firstElementChild).toBe(logo);
+    const title = screen.getByRole('heading', { level: 1, name: 'Iniciá sesión' });
+    expect(brand?.compareDocumentPosition(title)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 

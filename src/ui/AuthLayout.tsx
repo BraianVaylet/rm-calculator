@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { BRAND } from '../domain/brand';
 import { Logo } from './Logo';
 
 type AuthLayoutProps = {
@@ -21,7 +22,11 @@ export function AuthLayout({ title, subtitle, footer, focusTitle, children }: Au
   return (
     <main className="bv-auth">
       <div className="bv-auth__head">
-        <Logo size="lg" />
+        {/* MEJ-A15: marca centrada como la pantalla de inicio; el nombre escrito vuelve decorativo al logo. */}
+        <div className="bv-auth__brand">
+          <Logo decorative />
+          <p className="bv-auth__name">{BRAND.name}</p>
+        </div>
         <h1 ref={titleRef} className="bv-auth__title" tabIndex={focusTitle ? -1 : undefined}>
           {title}
         </h1>

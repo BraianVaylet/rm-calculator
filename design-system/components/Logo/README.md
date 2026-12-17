@@ -1,6 +1,6 @@
 # Logo
 
-La marca en SVG inline (nunca `<img>`): los dedos cruzados en contorno (MEJ-A13), en dos tamaños — 52px para auth y 36px para el header. La pantalla de inicio (`Splash`) lo lleva al 20 % del alto de la pantalla.
+La marca en SVG inline (nunca `<img>`): los dedos cruzados en contorno (MEJ-A13), en dos tamaños — 52px (`lg`) y 36px para el header. La pantalla de inicio (`Splash`) lo lleva al 20 % del alto de la pantalla y las pantallas de auth a `clamp(80px, 14dvh, 120px)` (MEJ-A15), las dos por CSS.
 
 ## Lo que provee el consumidor
 - `size`: `md` (header) o `lg` (auth). Nada más: el color sale de los tokens.
