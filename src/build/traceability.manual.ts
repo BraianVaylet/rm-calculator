@@ -29,14 +29,16 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
     what: 'Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test.',
     when: 'REL-1',
   },
+  'MEJ-A4': {
+    what: 'Instalada en Android e iPhone, las barras de estado y navegación siguen el tema elegido. Las metas y color-scheme tienen test.',
+    when: 'REL-3',
+  },
 };
 
 // v2 (DEC-5): criterios que las specs ya fijan y su tarea de docs/ACTION_PLAN.md todavía no
 // implementó. Valen solo mientras la tarea siga abierta y ningún test los cite: al
 // escribir el primer test que nombra uno, se lo saca de acá (lo exige el gate).
 export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
-  'MEJ-A3': 'FE-21',
-  'MEJ-A4': 'FE-21',
   'MEJ-A5': 'FE-22',
   'MEJ-A6': 'DATA-12',
   'MEJ-A7': 'DATA-13',

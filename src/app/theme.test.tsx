@@ -88,6 +88,21 @@ describe('ThemeProvider', () => {
     expect(themeColor()).toBe('#ffffff');
   });
 
+  it('MEJ-A4: alternar también cambia color-scheme y la barra de estado del iPhone', () => {
+    root.dataset.theme = 'light';
+    renderTheme();
+    const statusBar = () =>
+      document
+        .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+        ?.getAttribute('content');
+    act(() => screen.getByRole('button', { name: 'alternar' }).click());
+    expect(root.style.colorScheme).toBe('dark');
+    expect(statusBar()).toBe('black');
+    act(() => screen.getByRole('button', { name: 'alternar' }).click());
+    expect(root.style.colorScheme).toBe('light');
+    expect(statusBar()).toBe('default');
+  });
+
   it('alternar re-deriva el acento para el tema nuevo', () => {
     root.dataset.theme = 'light';
     localStorage.setItem('bv-accent', 'orange');
