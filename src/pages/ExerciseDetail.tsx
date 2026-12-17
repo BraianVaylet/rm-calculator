@@ -172,7 +172,7 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
       <div className="bv-detail-title">
         <h1 className="title-xl">{name}</h1>
         {gimnastico && <Badge tone="accent">Gimnástico</Badge>}
-        {!own && <Badge>Del profe</Badge>}
+        {!own && <Badge>Recomendado</Badge>}
       </div>
 
       {orphaned && (

@@ -92,6 +92,15 @@ describe('bundle.css', () => {
     expect(soft).toMatch(/color:\s*var\(--ink\)/);
   });
 
+  it('MEJ-A1: el badge `selected` se pinta igual que el chip de carga elegido', () => {
+    const pick = (selector: string) =>
+      bundle.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    const badge = pick('\\.bv-badge\\[data-tone="selected"\\]');
+    expect(badge).toMatch(/border-color:\s*var\(--accent\)/);
+    expect(badge).toMatch(/background:\s*var\(--accent-soft\)/);
+    expect(badge).toMatch(/color:\s*var\(--ink\)/);
+  });
+
   it('la pastilla del selector de acento llega al mínimo táctil (decisión UI-3)', () => {
     const rule = bundle.match(/\.bv-swatch\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/width:\s*var\(--size-control-md\)/);

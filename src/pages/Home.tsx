@@ -4,6 +4,7 @@ import { filterByQuery, SORT_OPTIONS, type SortOption, sortExercises } from '../
 import { useExercises } from '../hooks/useExercises';
 import { useSort } from '../hooks/useSort';
 import { Alert } from '../ui/Alert';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ButtonLink } from '../ui/ButtonLink';
 import { EmptyState } from '../ui/EmptyState';
@@ -54,7 +55,11 @@ function HomeContent({ user }: { user: SessionUser }) {
   return (
     <div className="bv-stack">
       <div>
-        <p className="caption bv-greeting">Hola, {user.alias}</p>
+        <div className="bv-greeting">
+          <p className="caption bv-greeting__text">Hola, {user.alias}</p>
+          {/* MEJ-A1: solo con el rol confirmado; el `false` provisorio no lo muestra. */}
+          {user.isAdmin && <Badge tone="selected">ADMINISTRADOR</Badge>}
+        </div>
         <h1 className="title-xl">Tus ejercicios</h1>
       </div>
 

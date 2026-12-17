@@ -184,10 +184,19 @@
   border-top: var(--size-hairline) solid var(--line);
 }
 
-/* Saludo de la Home (IDN-A19), arriba del h1. */
+/* Saludo de la Home (IDN-A19), arriba del h1; el tag del rol va en la misma línea (MEJ-A1). */
 .bv-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   margin: 0 0 var(--space-1);
+}
+.bv-greeting__text {
+  margin: 0;
+  min-width: 0;
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Lista de ejercicios de la Home: <ul> semántica sin la sangría del navegador. */

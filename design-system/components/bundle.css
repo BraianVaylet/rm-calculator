@@ -202,6 +202,8 @@
 .bv-badge[data-tone="accent"] { background: var(--accent-soft); color: var(--accent-ink); }
 .bv-badge[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); }
 .bv-badge[data-tone="ok"] { background: var(--ok-soft); color: var(--ok); }
+/* Rol o elección: el mismo look que el chip de carga elegido (.bv-pct[aria-pressed="true"]). */
+.bv-badge[data-tone="selected"] { border: 1px solid; border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .bv-badge svg { width: 12px; height: 12px; }
 
 /* ───────────────── Escala de carga (1 → 5) ───────────────── */
