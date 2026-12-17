@@ -1,25 +1,10 @@
-// Spec 012, MEJ-A10: los atletas activos que ve el profe en «Estadísticas».
-// Pura: el adaptador trae los documentos tal cual y acá se unen.
+// Spec 012, MEJ-A10 y MEJ-A13: los atletas activos que ve el profe en «Estadísticas».
+// Pura: el adaptador trae los documentos tal cual y acá se unen. La lista no lee
+// registros; los del atleta elegido se piden aparte.
 import { progressPoints } from './chart';
 import { sortEntries } from './entries';
 import { sortByName } from './exercises';
-import type { CatalogItem, ExerciseSource, IsoDate, RmEntry } from './models';
-
-export type AthleteSources = {
-  /** El profe ve sus marcas en «Mías»: no se lista como atleta. */
-  adminUid: string;
-  profiles: readonly { uid: string; alias: string }[];
-  /** Un vínculo (`catalog`) no tiene nombre ni modo propios: salen del catálogo. */
-  exercises: readonly {
-    uid: string;
-    id: string;
-    source: ExerciseSource;
-    name: string | null;
-    gimnastico: boolean | null;
-  }[];
-  entries: readonly (RmEntry & { uid: string; exerciseId: string })[];
-  catalog: readonly CatalogItem[];
-};
+import type { CatalogItem, Current, ExerciseSource, IsoDate, RmEntry } from './models';
 
 export type AthleteExercise = {
   id: string;
@@ -31,52 +16,82 @@ export type AthleteExercise = {
   current: { value: number; date: IsoDate };
 };
 
-export type Athlete = { uid: string; alias: string; exercises: AthleteExercise[] };
-
 const NO_ALIAS = 'Sin alias';
 
+export type AthleteSummary = { uid: string; alias: string };
+
+export type ActiveAthleteSources = {
+  adminUid: string;
+  profiles: readonly { uid: string; alias: string }[];
+  /** Sin registros: alcanza con la marca vigente que guarda cada ejercicio (MEJ-A13). */
+  exercises: readonly {
+    uid: string;
+    id: string;
+    source: ExerciseSource;
+    gimnastico: boolean | null;
+    current: Current | null;
+  }[];
+  catalog: readonly CatalogItem[];
+};
+
 /**
- * Atleta activo = al menos un ejercicio con una marca en su modo (respuesta del autor,
- * 2026-12-17: sin importar la fecha). Atletas por alias y ejercicios por nombre.
+ * Lista de «Atletas» sin leer registros (MEJ-A13). Activo = algún ejercicio cuya marca
+ * vigente está en su modo: kg en común, reps en gimnástico. Por alias, sin el admin.
  */
-export function buildAthletes(sources: AthleteSources): Athlete[] {
+export function listActiveAthletes(sources: ActiveAthleteSources): AthleteSummary[] {
   const catalog = new Map(sources.catalog.map((item) => [item.id, item]));
   const aliases = new Map(sources.profiles.map((p) => [p.uid, p.alias]));
-  const entriesOf = new Map<string, RmEntry[]>();
-  for (const { uid, exerciseId, ...entry } of sources.entries) {
-    const key = `${uid}/${exerciseId}`;
-    entriesOf.set(key, [...(entriesOf.get(key) ?? []), entry]);
-  }
-
-  const byUid = new Map<string, AthleteExercise[]>();
+  const active = new Set<string>();
   for (const exercise of sources.exercises) {
-    if (exercise.uid === sources.adminUid) continue;
+    if (exercise.uid === sources.adminUid || !exercise.current) continue;
+    const gimnastico =
+      exercise.source === 'catalog' ? catalog.get(exercise.id)?.gimnastico : exercise.gimnastico;
+    if (gimnastico == null) continue;
+    const { rmKg, reps } = exercise.current;
+    if ((gimnastico ? reps : rmKg) != null) active.add(exercise.uid);
+  }
+  const athletes = [...active].map((uid) => ({ uid, alias: aliases.get(uid) ?? NO_ALIAS }));
+  return sortByName(athletes.map((a) => ({ ...a, name: a.alias }))).map(
+    ({ name: _name, ...athlete }) => athlete,
+  );
+}
+
+export type AthleteExerciseSources = {
+  /** Los ejercicios de un solo atleta. */
+  exercises: readonly {
+    id: string;
+    source: ExerciseSource;
+    name: string | null;
+    gimnastico: boolean | null;
+  }[];
+  entries: readonly (RmEntry & { exerciseId: string })[];
+  catalog: readonly CatalogItem[];
+};
+
+/** Ejercicios con marca en su modo de un atleta, por nombre (MEJ-A10). */
+export function buildAthleteExercises(sources: AthleteExerciseSources): AthleteExercise[] {
+  const catalog = new Map(sources.catalog.map((item) => [item.id, item]));
+  const entriesOf = new Map<string, RmEntry[]>();
+  for (const { exerciseId, ...entry } of sources.entries) {
+    entriesOf.set(exerciseId, [...(entriesOf.get(exerciseId) ?? []), entry]);
+  }
+  const result: AthleteExercise[] = [];
+  for (const exercise of sources.exercises) {
     const item = exercise.source === 'catalog' ? catalog.get(exercise.id) : undefined;
     const name = exercise.source === 'catalog' ? item?.name : exercise.name;
     const gimnastico = exercise.source === 'catalog' ? item?.gimnastico : exercise.gimnastico;
     // Un vínculo sin ítem en el catálogo no tiene nombre que mostrar.
     if (name == null || gimnastico == null) continue;
-    const entries = entriesOf.get(`${exercise.uid}/${exercise.id}`) ?? [];
+    const entries = entriesOf.get(exercise.id) ?? [];
     const last = progressPoints(entries, gimnastico).at(-1);
     if (!last) continue;
-    byUid.set(exercise.uid, [
-      ...(byUid.get(exercise.uid) ?? []),
-      {
-        id: exercise.id,
-        name,
-        gimnastico,
-        entries: sortEntries(entries),
-        current: { value: last.value, date: last.date },
-      },
-    ]);
+    result.push({
+      id: exercise.id,
+      name,
+      gimnastico,
+      entries: sortEntries(entries),
+      current: { value: last.value, date: last.date },
+    });
   }
-
-  const athletes = [...byUid].map(([uid, exercises]) => ({
-    uid,
-    alias: aliases.get(uid) ?? NO_ALIAS,
-    exercises: sortByName(exercises),
-  }));
-  return sortByName(athletes.map((a) => ({ ...a, name: a.alias }))).map(
-    ({ name: _name, ...athlete }) => athlete,
-  );
+  return sortByName(result);
 }
