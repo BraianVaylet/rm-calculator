@@ -14,7 +14,7 @@ import {
   type StatsRow,
   summarize,
 } from '../domain/stats';
-import { useAthletes } from '../hooks/useAthletes';
+import { useAthleteExercises, useAthletes } from '../hooks/useAthletes';
 import { useStats } from '../hooks/useStats';
 import { Alert } from '../ui/Alert';
 import { BackLink } from '../ui/BackLink';
@@ -143,17 +143,20 @@ function MyStats({ user }: { user: SessionUser }) {
   );
 }
 
-/** MEJ-A10, A12: un atleta activo a la vez, con el RM, el % y el gráfico de cada ejercicio. */
+/**
+ * MEJ-A10, A12, A13: un atleta activo a la vez, con el RM, el % y el gráfico de cada
+ * ejercicio. Los registros se piden recién al elegirlo.
+ */
 function AthletesStats({ adminUid }: { adminUid: string }) {
   const { athletes, error } = useAthletes(adminUid);
   const [chosen, setChosen] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('all');
+  const athlete = athletes?.find((a) => a.uid === chosen) ?? athletes?.[0];
+  const { exercises, error: loadError } = useAthleteExercises(athlete?.uid);
 
   if (error) return <Alert announce>{error.message}</Alert>;
   if (!athletes) return <Loading />;
-  const [first] = athletes;
-  if (!first) return <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>;
-  const athlete = athletes.find((a) => a.uid === chosen) ?? first;
+  if (!athlete) return <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>;
   const start = periodStart(todayLocal(), period);
 
   return (
@@ -177,13 +180,19 @@ function AthletesStats({ adminUid }: { adminUid: string }) {
       <div className="bv-stats__period">
         <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} full />
       </div>
-      <ul className="bv-stack bv-stack--tight bv-list">
-        {athlete.exercises.map((exercise) => (
-          <li key={exercise.id}>
-            <AthleteExerciseCard exercise={exercise} start={start} />
-          </li>
-        ))}
-      </ul>
+      {loadError ? (
+        <Alert announce>{loadError.message}</Alert>
+      ) : exercises ? (
+        <ul className="bv-stack bv-stack--tight bv-list">
+          {exercises.map((exercise) => (
+            <li key={exercise.id}>
+              <AthleteExerciseCard exercise={exercise} start={start} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Loading />
+      )}
     </>
   );
 }
