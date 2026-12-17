@@ -1,6 +1,6 @@
 # Plan 012 — Profe visible, ícono, barras del sistema y arranque instantáneo
 
-> Implementa [`spec.md`](spec.md). Tareas en `docs/ACTION_PLAN.md`, bloque H (FE-20..FE-24, DATA-12..DATA-14, DOM-13, SEC-3).
+> Implementa [`spec.md`](spec.md). Tareas en `docs/ACTION_PLAN.md`, bloque H (FE-20..FE-24, DATA-12..DATA-14, DOM-13, SEC-3; lectura acotada: DOM-14, DATA-15, FE-27).
 
 ## Diagnóstico de la demora al entrar (2026-12-17)
 
@@ -21,6 +21,7 @@ Se leyó el código de `@firebase/auth` 1.13.11 que usa la app (`getAuth` en `sr
 5. **Estadísticas de atletas por consultas de una vez** (MEJ-A10, A11): `users` + `collectionGroup('exercises')` + `collectionGroup('entries')` + catálogo, con `getDocs`. El uid y el id del ejercicio salen de la ruta del documento: no hace falta un campo `uid` nuevo. Reglas: `list` solo si `isAdmin()`. Un puerto nuevo `AthletesRepository.load()`; la unión es dominio puro (`src/domain/athletes.ts`).
 6. **Tag «ADMINISTRADOR»** = `Badge` con tono nuevo `selected`, mismos tokens que `.bv-pct[aria-pressed="true"]` (como la variante `soft` del botón, 2026-12-16).
 7. **Barras del sistema** (MEJ-A4): `theme-color` ya se actualizaba; se suma `color-scheme` en `<html>` (el fondo de `body` ya se propaga al lienzo, también detrás de la barra de navegación con edge-to-edge), y en iPhone `apple-mobile-web-app-status-bar-style` = `default`/`black` según el tema, escrito por `theme-init.js` antes del primer pintado. El manifest no puede depender de la preferencia de cada persona: queda en claro (splash).
+9. **Lectura acotada de «Atletas»** (MEJ-A13, reemplaza la decisión 5 en lo que lee): el puerto pasa a `list(adminUid)` + `load(uid)`. `list` lee `users`, `collectionGroup('exercises')` y el catálogo, y decide «activo» con el `current` de cada ejercicio en su modo (kg en común, reps en gimnástico), sin tocar `entries`. `load(uid)` lee `users/{uid}/exercises`, el catálogo y los `entries` solo de los ejercicios con `current`. `useAthleteExercises` guarda en memoria lo ya cargado por uid mientras la pantalla está abierta. Las reglas no cambian (el `list` del admin sobre `{path=**}/exercises` y `entries` ya cubre la ruta de un atleta). Costo con 176 atletas: ~2.800 lecturas al abrir (15 ejercicios c/u) + ~100 por atleta elegido; no crece con el historial.
 8. **Ícono**: PNG generados desde `icon.svg` con la mancuerna en `#000` sobre `#fff`; el maskable con margen de zona segura (80 %).
 
 ## Riesgos
