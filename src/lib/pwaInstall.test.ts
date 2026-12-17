@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createInstallPromptStore,
   installState,
-  isInstallSnoozed,
   isIos,
   isStandaloneDisplay,
+  supportsInstallPrompt,
 } from './pwaInstall';
 
 // 007 tech §5: el prompt se captura al arrancar y se guarda hasta usarlo.
@@ -102,34 +102,30 @@ describe('isStandaloneDisplay (001 spec: Google por redirect en la app instalada
   });
 });
 
-// APA-A12 (007 tech §5.2): estadoDeInstalacion, en ese orden de prioridad.
-describe('installState (APA-A12)', () => {
+// APA-A12 (007 tech §5.2) enmendado por INS-A1 (013): estadoDeInstalacion, en ese
+// orden de prioridad. `installable`: el navegador implementa el ofrecimiento.
+describe('installState (APA-A12, INS-A1)', () => {
   it.each([
-    [{ standalone: true, hasPrompt: true, ios: true }, 'installed'],
-    [{ standalone: false, hasPrompt: true, ios: true }, 'can-install'],
-    [{ standalone: false, hasPrompt: false, ios: true }, 'instructions'],
-    [{ standalone: false, hasPrompt: false, ios: false }, 'none'],
+    [{ standalone: true, hasPrompt: true, ios: true, installable: true }, 'installed'],
+    [{ standalone: true, hasPrompt: false, ios: false, installable: false }, 'installed'],
+    [{ standalone: false, hasPrompt: true, ios: true, installable: true }, 'can-install'],
+    [{ standalone: false, hasPrompt: false, ios: true, installable: false }, 'instructions'],
+    [{ standalone: false, hasPrompt: false, ios: false, installable: false }, 'open-in-chrome'],
+    // Chrome sin prompt: ya instalada o sin criterios cumplidos. No pedir Chrome en Chrome.
+    [{ standalone: false, hasPrompt: false, ios: false, installable: true }, 'none'],
   ] as const)('%o → %s', (input, expected) => {
     expect(installState(input)).toBe(expected);
   });
 });
 
-describe('isInstallSnoozed (APA-A12: «Ahora no» silencia 7 días)', () => {
-  const day = 86_400_000;
-  const now = Date.UTC(2026, 11, 14, 12);
+// INS-A1: se detecta la API, no el user agent (Firefox, Safari y webviews no la tienen).
+describe('supportsInstallPrompt (INS-A1)', () => {
+  it('con BeforeInstallPromptEvent en la ventana → true', () => {
+    const win = { BeforeInstallPromptEvent: class {} } as unknown as Window;
+    expect(supportsInstallPrompt(win)).toBe(true);
+  });
 
-  it.each([
-    ['sin marca', null, false],
-    ['hace 6 días', String(now - 6 * day), true],
-    ['hace 7 días menos 1 ms', String(now - 7 * day + 1), true],
-    ['hace 7 días justos', String(now - 7 * day), false],
-    ['hace 8 días', String(now - 8 * day), false],
-    ['valor inválido', 'mañana', false],
-    ['vacío', '', false],
-    ['con decimales', `${now - 6 * day}.5`, false],
-    ['con espacios', ` ${now - 6 * day}`, false],
-    ['en el futuro (reloj atrasado)', String(now + day), false],
-  ])('%s → %s', (_label, raw, expected) => {
-    expect(isInstallSnoozed(raw, now)).toBe(expected);
+  it('sin BeforeInstallPromptEvent → false', () => {
+    expect(supportsInstallPrompt({} as Window)).toBe(false);
   });
 });

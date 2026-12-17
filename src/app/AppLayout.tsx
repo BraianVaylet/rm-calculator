@@ -9,7 +9,7 @@ import { SyncStatus } from '../ui/SyncStatus';
 // Shell de las rutas con sesión: header sticky y la columna de 448 px. Arriba
 // del contenido, el estado de sincronización de spec 006 (OFF-A4, OFF-A5): el
 // rechazo primero porque pide acción; el aviso de pendientes es informativo.
-// Al entrar, el aviso para instalar la app (APA-A12), como mucho una vez.
+// Al entrar, el aviso para instalar la app (APA-A12, spec 013), una vez por ingreso.
 export function AppLayout() {
   const { count, error, dismissError } = usePendingWrites();
   return (
