@@ -67,9 +67,9 @@ describe('catalog: matriz admin / atleta / anónimo (CAT-A17)', () => {
     await assertSucceeds(updateAsAdmin({ deleted: true }));
   });
 
-  it('el admin no lee las marcas de un atleta', async () => {
+  // Desde MEJ-A11 el admin lista (solo lee) los datos de los atletas: ver adminRead.test.ts.
+  it('el admin no lee el perfil de un atleta documento por documento', async () => {
     await assertFails(getDoc(doc(dbFor(ADMIN), USER_PATH)));
-    await assertFails(getDocs(collection(dbFor(ADMIN), `${USER_PATH}/exercises`)));
   });
 });
 

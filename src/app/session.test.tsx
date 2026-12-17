@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SessionSnapshot } from '../data/localSnapshot';
 import type { AccountRepository, CatalogRepository, Profile } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
@@ -38,8 +39,11 @@ function setup(
   auth = new FakeAuthService(),
   patch: (account: AccountRepository) => Partial<AccountRepository> = () => ({}),
   patchCatalog: (catalog: CatalogRepository) => Partial<CatalogRepository> = () => ({}),
+  /** Copia local de un arranque anterior (MEJ-A7). */
+  saved?: SessionSnapshot,
 ) {
   const { repositories, backend } = fakeRepositories(auth);
+  if (saved) repositories.snapshot.writeSession(saved);
   const account = { ...repositories.account, ...patch(repositories.account) };
   const catalog = { ...repositories.catalog, ...patchCatalog(repositories.catalog) };
   const spies = {
@@ -54,7 +58,7 @@ function setup(
       </SessionProvider>
     </RepositoriesProvider>,
   );
-  return { auth, account, backend, spies };
+  return { auth, account, backend, spies, snapshot: repositories.snapshot };
 }
 
 const text = (id: string) => screen.getByTestId(id).textContent;
@@ -430,5 +434,60 @@ describe('isAdmin y precarga del catálogo (DATA-11)', () => {
     act(() => auth.emit(makeUser({ uid: 'atleta' })));
     await waitFor(() => expect(text('admin')).toBe('false'));
     expect(isAdmin).toHaveBeenCalledWith('atleta');
+  });
+});
+
+describe('arranque instantáneo con la copia local (MEJ-A7, A8)', () => {
+  const saved: SessionSnapshot = { ...makeUser({ uid: 'ana' }), alias: 'Anita', isAdmin: true };
+
+  it('MEJ-A7: con copia arranca adentro con su alias y rol, sin esperar a Auth', () => {
+    setup(new FakeAuthService(), undefined, undefined, saved);
+    expect(text('status')).toBe('signedIn');
+    expect(text('alias')).toBe('Anita');
+    expect(text('admin')).toBe('true');
+    expect(text('role-known')).toBe('true');
+  });
+
+  it('MEJ-A7: Auth confirma la misma cuenta y, sin perfil a tiempo, sigue con el alias y rol de la copia', async () => {
+    vi.useFakeTimers();
+    const never = new Promise<never>(() => {});
+    const { auth } = setup(
+      new FakeAuthService(),
+      () => ({ getProfile: () => never, isAdmin: () => never }),
+      undefined,
+      saved,
+    );
+    act(() => auth.emit(makeUser({ uid: 'ana', displayName: 'Provisorio' })));
+    await act(async () => vi.advanceTimersByTime(PROFILE_TIMEOUT_MS));
+    expect(text('status')).toBe('signedIn');
+    expect(text('alias')).toBe('Anita');
+    expect(text('admin')).toBe('true');
+  });
+
+  it('MEJ-A8: si Auth dice que no hay sesión, sale y borra la copia', () => {
+    const { auth, snapshot } = setup(new FakeAuthService(), undefined, undefined, saved);
+    act(() => auth.emit(null));
+    expect(text('status')).toBe('signedOut');
+    expect(snapshot.readSession()).toBeNull();
+  });
+
+  it('MEJ-A8: si Auth resuelve otra cuenta, borra la copia antes de mostrarla', async () => {
+    const { auth, snapshot } = setup(new FakeAuthService(), undefined, undefined, saved);
+    const clear = vi.spyOn(snapshot, 'clear');
+    act(() => auth.emit(makeUser({ uid: 'beto', displayName: 'Beto' })));
+    expect(clear).toHaveBeenCalled();
+    expect(text('alias')).not.toBe('Anita');
+    await waitFor(() => expect(text('alias')).toBe('Beto'));
+    expect(text('admin')).toBe('false');
+  });
+
+  it('MEJ-A7: al conocer perfil y rol guarda la copia para el próximo arranque', async () => {
+    const { auth, backend, snapshot } = setup();
+    await backend.account.ensureSeeded('profe', 'Profe', '2026-12-01');
+    backend.setAdmin('profe');
+    act(() => auth.emit(makeUser({ uid: 'profe' })));
+    await waitFor(() =>
+      expect(snapshot.readSession()).toMatchObject({ uid: 'profe', alias: 'Profe', isAdmin: true }),
+    );
   });
 });

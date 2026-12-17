@@ -88,6 +88,25 @@ describe('theme-init.js', () => {
     );
   });
 
+  it('MEJ-A4: color-scheme y barra de estado del iPhone según el tema guardado', () => {
+    const statusBar = () =>
+      document
+        .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+        ?.getAttribute('content');
+    localStorage.setItem('bv-theme', 'dark');
+    runScript();
+    expect(root.style.colorScheme).toBe('dark');
+    expect(statusBar()).toBe('black');
+    localStorage.setItem('bv-theme', 'light');
+    runScript();
+    expect(root.style.colorScheme).toBe('light');
+    expect(statusBar()).toBe('default');
+    // Una sola meta aunque el script corra dos veces.
+    expect(
+      document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]'),
+    ).toHaveLength(1);
+  });
+
   it.each(['blue', 'BLUE', ''])('un acento guardado inválido (%s) cae en azul', (value) => {
     localStorage.setItem('bv-theme', 'light');
     localStorage.setItem('bv-accent', value);

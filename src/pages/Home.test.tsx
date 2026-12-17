@@ -22,6 +22,7 @@ async function renderHome({
   names = [],
   catalog = [],
   watchList,
+  admin = false,
 }: {
   displayName?: string;
   profile?: boolean;
@@ -29,10 +30,13 @@ async function renderHome({
   /** Ítems del catálogo del profe (comunes, sin observación). */
   catalog?: { id: string; name: string; deleted?: boolean }[];
   watchList?: ListOverride;
+  /** La cuenta es la del profe (`admins/{uid}`). */
+  admin?: boolean;
 } = {}) {
   const user = makeUser({ uid: 'ana', displayName });
   const { repositories, backend } = fakeRepositories(new FakeAuthService(user));
   const repo = backend.exercisesFor('ana');
+  if (admin) backend.setAdmin('ana');
   if (profile) {
     await backend.account.ensureSeeded('ana', 'Anita', '2026-12-01');
   }
@@ -77,6 +81,21 @@ describe('Home (EJE-A3..A8)', () => {
     await renderHome();
     expect(await screen.findByText('Hola, Anita')).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
+  });
+
+  it('MEJ-A1: la cuenta del profe ve el tag «ADMINISTRADOR» en la línea del saludo', async () => {
+    await renderHome({ admin: true });
+    const tag = await screen.findByText('ADMINISTRADOR');
+    expect(tag).toHaveClass('bv-badge');
+    expect(tag).toHaveAttribute('data-tone', 'selected');
+    // Misma línea que el saludo: comparten el contenedor.
+    expect(tag.parentElement).toBe(screen.getByText('Hola, Anita').parentElement);
+  });
+
+  it('MEJ-A1: un atleta no ve el tag «ADMINISTRADOR»', async () => {
+    await renderHome();
+    await screen.findByText('Hola, Anita');
+    expect(screen.queryByText('ADMINISTRADOR')).toBeNull();
   });
 
   it('EJE-A3: sin perfil todavía, saluda con el alias provisorio', async () => {

@@ -38,7 +38,7 @@ Popover anclado al botón, ancho ~224 px, título "Color de la app", lista de op
 ## 5. Instalación (PWA)
 
 - **Manifest:** `name`/`short_name` del producto, `lang: es`, `start_url: /`, `scope: /`, `display: standalone`, `orientation: portrait`, `background_color` y `theme_color` `#ffffff` (`base` claro de `design-system/`, FE-8); íconos: SVG `any`, PNG 192 y 512 `any`, PNG 512 `maskable`.
-- `index.html`: `apple-touch-icon` 192, metas `apple-mobile-web-app-capable`, `mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style: black-translucent`, `apple-mobile-web-app-title`, `viewport-fit=cover`.
+- `index.html`: `apple-touch-icon` 192, metas `apple-mobile-web-app-capable`, `mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` (`black-translucent` hasta el 2026-12-17; desde MEJ-A4, `default`/`black` según el tema, lo escribe `theme-init.js`), `apple-mobile-web-app-title`, `viewport-fit=cover`.
 - **Captura del prompt:** escuchar `beforeinstallprompt` **a nivel de módulo al arrancar** (se emite una sola vez, antes de montar el botón), `preventDefault()` y guardarlo; `appinstalled` lo limpia. Store mínimo con `get`, `clear`, `subscribe`.
 - **Detección:** standalone = media query `(display-mode: standalone)` o `navigator.standalone`; iOS = user agent iPhone/iPad/iPod.
 - Botón visible ⇔ `!standalone && (prompt || iOS)`. Click: con prompt → `prompt()` y esperar `userChoice`, luego limpiar; en iOS → modal de ayuda.

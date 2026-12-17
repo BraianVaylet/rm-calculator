@@ -253,6 +253,54 @@ describe('Nuevo ejercicio del profe (CAT-A3, A1)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Nuevo ejercicio' })).toBeVisible();
   });
 
+  it('MEJ-A5: la casilla «Ejercicio público» arranca marcada, con su ayuda', async () => {
+    await setup({ admin: true });
+    const check = screen.getByRole('checkbox', { name: /Ejercicio público/ });
+    expect(check).toBeChecked();
+    expect(check).toHaveAccessibleName(expect.stringContaining('Ejercicio público'));
+    expect(screen.getAllByText(CATALOG_HINT)).toHaveLength(1);
+  });
+
+  it('MEJ-A5: desmarcada pide la primera marca y crea un ejercicio propio del profe', async () => {
+    const { user, repo, createSpy, catalogSpy } = await setup({ admin: true });
+    await user.type(screen.getByLabelText('Nombre'), 'Zercher squat');
+    await user.click(screen.getByRole('checkbox', { name: /Ejercicio público/ }));
+    // El nombre tipeado no se pierde al cambiar de formulario.
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Zercher squat');
+    expect(screen.getByRole('checkbox', { name: 'Genera dolor' })).toBeVisible();
+    await user.type(screen.getByLabelText('RM (kg)'), '90');
+    await user.click(save());
+
+    const probe = await screen.findByText(/^Detalle /);
+    const id = probe.textContent?.replace('Detalle ', '') ?? '';
+    expect(catalogSpy).not.toHaveBeenCalled();
+    expect(createSpy).toHaveBeenCalledOnce();
+    expect(await detail(repo, id)).toMatchObject({
+      name: 'Zercher squat',
+      source: 'own',
+      entries: [{ rmKg: 90, date: todayLocal() }],
+    });
+  });
+
+  it('MEJ-A5: desmarcada y vuelta a marcar, guarda en el catálogo sin pedir marca', async () => {
+    const { user, createSpy, catalogSpy } = await setup({ admin: true });
+    const check = screen.getByRole('checkbox', { name: /Ejercicio público/ });
+    await user.click(check);
+    expect(screen.getByLabelText('RM (kg)')).toBeVisible();
+    await user.click(check);
+    expect(screen.queryByLabelText('RM (kg)')).toBeNull();
+    await user.type(screen.getByLabelText('Nombre'), 'Clean');
+    await user.click(save());
+    await screen.findByText(/^Detalle /);
+    expect(catalogSpy).toHaveBeenCalledOnce();
+    expect(createSpy).not.toHaveBeenCalled();
+  });
+
+  it('MEJ-A5: un atleta no ve la casilla «Ejercicio público»', async () => {
+    await setup();
+    expect(screen.queryByRole('checkbox', { name: /Ejercicio público/ })).toBeNull();
+  });
+
   it('CAT-A1: un atleta no ve la variante del profe', async () => {
     const { user, catalogSpy } = await setup();
     expect(screen.queryByText(CATALOG_HINT)).toBeNull();

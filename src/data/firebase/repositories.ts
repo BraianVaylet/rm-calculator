@@ -1,9 +1,11 @@
 import { isStandaloneDisplay } from '../../lib/pwaInstall';
+import { browserStorage, createLocalSnapshot } from '../localSnapshot';
 import { createPendingTracker } from '../pendingTracker';
 import type { Repositories } from '../RepositoriesContext';
 import { trackCatalogWrites, trackWrites } from '../trackWrites';
 import { createAccountRepository } from './accountRepository';
 import { type FirebaseServices, getFirebase } from './app';
+import { createAthletesRepository } from './athletesRepository';
 import { createAuthService } from './authService';
 import { createCatalogRepository } from './catalogRepository';
 import { createExercisesRepository } from './exercisesRepository';
@@ -14,6 +16,7 @@ export function createFirebaseRepositories(
   services: FirebaseServices = getFirebase(),
 ): Repositories {
   const pending = createPendingTracker();
+  const snapshot = createLocalSnapshot(browserStorage());
   return {
     auth: createAuthService({
       auth: services.auth,
@@ -23,13 +26,19 @@ export function createFirebaseRepositories(
           await services.clearLocalData();
         } finally {
           pending.reset();
+          // MEJ-A8: tampoco queda la copia local de la sesión ni de los datos.
+          snapshot.clear();
         }
       },
       isStandalone: isStandaloneDisplay,
     }),
     account: createAccountRepository(services),
-    exercises: (uid) => trackWrites(createExercisesRepository(services, uid), pending),
+    // MEJ-A7: la copia local va debajo del tracker; solo intercepta lecturas.
+    exercises: (uid) =>
+      trackWrites(snapshot.wrapExercises(uid, createExercisesRepository(services, uid)), pending),
     catalog: trackCatalogWrites(createCatalogRepository(services), pending),
+    athletes: createAthletesRepository(services),
     pending,
+    snapshot,
   };
 }

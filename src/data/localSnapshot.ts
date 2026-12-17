@@ -1,0 +1,150 @@
+import type { ExerciseListItem } from '../domain/models';
+import type { AuthUser, ExerciseDetail, ExercisesRepository } from './ports';
+
+// Copia local de la sesión y de lo último visto (spec 012, MEJ-A7, A8).
+//
+// Al abrir la app, Auth valida la cuenta contra la red antes de emitir el usuario
+// y Firestore no sirve su caché hasta conocerlo: con señal mala, segundos de
+// spinner. Con esta copia la app entra al instante con lo último que vio y se
+// actualiza sola cuando llega lo nuevo (stale-while-revalidate). Sin Firebase: es
+// un decorador del puerto, la UI no se entera.
+
+/** Lo que hace falta para entrar sin esperar a Auth: la `SessionUser` sin `roleKnown`. */
+export type SessionSnapshot = AuthUser & { alias: string; isAdmin: boolean };
+
+export interface LocalSnapshot {
+  readSession(): SessionSnapshot | null;
+  writeSession(session: SessionSnapshot): void;
+  /** `watchList` y `watchDetail` emiten primero la copia, si hay, y la renuevan. */
+  wrapExercises(uid: string, repo: ExercisesRepository): ExercisesRepository;
+  /** Borra la sesión y todas las copias (logout, baja, otra cuenta). Deja las preferencias. */
+  clear(): void;
+}
+
+/** Subconjunto de `Storage` que se usa: `localStorage` en la app, memoria en tests. */
+export type SnapshotStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key'> & {
+  readonly length: number;
+};
+
+// La versión va en la clave: si cambia la forma, las copias viejas se ignoran.
+const PREFIX = 'rmdq:v1:';
+const SESSION_KEY = `${PREFIX}session`;
+const listKey = (uid: string) => `${PREFIX}${uid}:list`;
+const detailKey = (uid: string, id: string) => `${PREFIX}${uid}:detail:${id}`;
+
+function isSession(value: unknown): value is SessionSnapshot {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const nullableString = (x: unknown) => x === null || typeof x === 'string';
+  return (
+    typeof v.uid === 'string' &&
+    typeof v.alias === 'string' &&
+    typeof v.isAdmin === 'boolean' &&
+    typeof v.emailVerified === 'boolean' &&
+    (v.provider === 'google' || v.provider === 'password') &&
+    nullableString(v.email) &&
+    nullableString(v.displayName)
+  );
+}
+
+export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnapshot {
+  // Todo acceso va en try/catch: sin almacenamiento (modo privado, cuota) la app
+  // arranca como siempre, esperando a Auth.
+  function read(key: string): unknown {
+    try {
+      const raw = storage?.getItem(key);
+      return raw == null ? undefined : JSON.parse(raw);
+    } catch {
+      return undefined;
+    }
+  }
+
+  function write(key: string, value: unknown) {
+    try {
+      if (value === null) storage?.removeItem(key);
+      else storage?.setItem(key, JSON.stringify(value));
+    } catch {
+      // Sin copia, el próximo arranque espera a la red: se pierde velocidad, no datos.
+    }
+  }
+
+  return {
+    readSession() {
+      const value = read(SESSION_KEY);
+      return isSession(value) ? value : null;
+    },
+
+    writeSession(session) {
+      write(SESSION_KEY, session);
+    },
+
+    wrapExercises(uid, repo) {
+      return {
+        ...repo,
+        watchList(onData, onError) {
+          const cached = read(listKey(uid));
+          if (Array.isArray(cached)) onData(cached as ExerciseListItem[], { pending: false });
+          return repo.watchList((items, meta) => {
+            write(listKey(uid), items);
+            onData(items, meta);
+          }, onError);
+        },
+        watchDetail(id, onData, onError) {
+          const cached = read(detailKey(uid, id));
+          if (typeof cached === 'object' && cached !== null) {
+            onData(cached as ExerciseDetail, { pending: false });
+          }
+          return repo.watchDetail(
+            id,
+            (detail, meta) => {
+              write(detailKey(uid, id), detail);
+              onData(detail, meta);
+            },
+            onError,
+          );
+        },
+      };
+    },
+
+    clear() {
+      try {
+        if (!storage) return;
+        const keys: string[] = [];
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i);
+          if (key?.startsWith(PREFIX)) keys.push(key);
+        }
+        for (const key of keys) storage.removeItem(key);
+      } catch {
+        // Sin almacenamiento no había nada guardado.
+      }
+    },
+  };
+}
+
+/** `localStorage` si se puede usar; si no, `null` (la app anda igual, sin copia). */
+export function browserStorage(): SnapshotStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** `Storage` en memoria, para tests. */
+export function createMemoryStorage(): SnapshotStorage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    key: (index) => [...map.keys()][index] ?? null,
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, String(value));
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}

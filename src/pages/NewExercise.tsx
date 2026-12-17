@@ -15,73 +15,19 @@ import { Button } from '../ui/Button';
 import { EntryFields, entryErrorsFrom } from '../ui/EntryFields';
 import { Check, Field } from '../ui/Field';
 
-/** `/exercises/new` — alta con su primera marca (EJE-A9..A11); la del profe va al catálogo (CAT-A3). */
+/**
+ * `/exercises/new` — alta con su primera marca (EJE-A9..A11). El profe elige con
+ * «Ejercicio público» si va al catálogo (CAT-A3) o queda como propio (MEJ-A5).
+ */
 export function NewExercise() {
   const { user } = useSession();
   // RequireAuth no deja llegar sin sesión; el chequeo es para el tipo.
   if (!user) return null;
-  // CAT-A3: lo que crea el profe va siempre al catálogo (DEC-4).
-  return user.isAdmin ? <NewCatalogScreen /> : <NewExerciseScreen user={user} />;
-}
-
-/** Alta del profe en el catálogo (CAT-A3): sin registro ni «Genera dolor». */
-function NewCatalogScreen() {
-  const { catalog } = useRepositories();
-  const navigate = useNavigate();
-  const action = useAction<'save'>();
-  const formRef = useFocusFirstInvalid(action.fields);
-  const created = useRef(false);
-  const [form, setForm] = useState({ name: '', gimnastico: false, observacion: '' });
-  const set = (patch: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...patch }));
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (created.current) return;
-    void action.run('save', async () => {
-      // El repositorio recorta y valida; resuelve con el id local sin esperar al servidor.
-      const { value: id } = await catalog.create(form);
-      created.current = true;
-      navigate(`/exercises/${encodeURIComponent(id)}`);
-    });
-  }
-
-  return (
-    <div className="bv-stack">
-      <BackLink to="/">Ejercicios</BackLink>
-      <div className="bv-stack bv-stack--tight">
-        <h1 className="title-xl">Nuevo ejercicio</h1>
-        <p className="bv-page-hint">Lo ven todos los atletas de la app.</p>
-      </div>
-      {action.error && <Alert announce>{action.error.message}</Alert>}
-
-      <form
-        ref={formRef}
-        className="bv-stack bv-stack--form"
-        noValidate
-        onSubmit={handleSubmit}
-        onKeyDown={advanceOnEnter}
-      >
-        <NameField
-          error={action.fields.name}
-          value={form.name}
-          onChange={(name) => set({ name })}
-        />
-        <GimnasticoCheck checked={form.gimnastico} onChange={(gimnastico) => set({ gimnastico })} />
-        <ObservacionField
-          error={action.fields.observacion}
-          value={form.observacion}
-          onChange={(observacion) => set({ observacion })}
-        />
-        <Button type="submit" variant="primary" size="lg" full loading={action.busy === 'save'}>
-          Guardar ejercicio
-        </Button>
-      </form>
-    </div>
-  );
+  return <NewExerciseScreen user={user} />;
 }
 
 function NewExerciseScreen({ user }: { user: SessionUser }) {
-  const { exercises } = useRepositories();
+  const { exercises, catalog } = useRepositories();
   const navigate = useNavigate();
   const action = useAction<'save'>();
   const formRef = useFocusFirstInvalid(action.fields);
@@ -96,6 +42,10 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
     dolor: false,
     entry: { rm: '', reps: '', date: todayLocal(), comment: '' },
   }));
+  // MEJ-A5: marcada por defecto. El estado vive acá: cambiarla no borra lo tipeado.
+  const [isPublic, setIsPublic] = useState(true);
+  // El rol llega después del primer render (sesión, DATA-11): un atleta nunca publica.
+  const toCatalog = user.isAdmin && isPublic;
   const errors = useMemo(() => entryErrorsFrom(action.fields, 'entry.'), [action.fields]);
 
   const set = (patch: Partial<NewExerciseForm>) => setForm((prev) => ({ ...prev, ...patch }));
@@ -106,8 +56,15 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
     event.preventDefault();
     if (created.current) return;
     void action.run('save', async () => {
-      // Resuelve con el id local sin esperar al servidor (EJE-A11, spec 006).
-      const { value: id } = await exercises(user.uid).create(exerciseFormToInput(form));
+      // Los repositorios recortan y validan; resuelven con el id local sin esperar
+      // al servidor (EJE-A11, CAT-A3, spec 006).
+      const { value: id } = toCatalog
+        ? await catalog.create({
+            name: form.name,
+            gimnastico: form.gimnastico,
+            observacion: form.observacion,
+          })
+        : await exercises(user.uid).create(exerciseFormToInput(form));
       created.current = true;
       navigate(`/exercises/${encodeURIComponent(id)}`);
     });
@@ -126,6 +83,17 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
         onSubmit={handleSubmit}
         onKeyDown={advanceOnEnter}
       >
+        {/* Primero: decide qué campos siguen abajo (MEJ-A5). */}
+        {user.isAdmin && (
+          <Check
+            boxed
+            title="Ejercicio público"
+            hint="Lo ven todos los atletas de la app."
+            checked={isPublic}
+            onChange={(event) => setIsPublic(event.target.checked)}
+          />
+        )}
+
         <NameField
           error={action.fields.name}
           value={form.name}
@@ -133,12 +101,15 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
         />
         <GimnasticoCheck checked={form.gimnastico} onChange={(gimnastico) => set({ gimnastico })} />
 
-        <EntryFields
-          gimnastico={form.gimnastico}
-          values={form.entry}
-          errors={errors}
-          onChange={setEntry}
-        />
+        {/* CAT-A3: el del catálogo no lleva registro ni «Genera dolor». */}
+        {!toCatalog && (
+          <EntryFields
+            gimnastico={form.gimnastico}
+            values={form.entry}
+            errors={errors}
+            onChange={setEntry}
+          />
+        )}
 
         <ObservacionField
           error={action.fields.observacion}
@@ -146,13 +117,15 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
           onChange={(observacion) => set({ observacion })}
         />
 
-        <Check
-          tone="danger"
-          title="Genera dolor"
-          hint="(lesión o molestia)"
-          checked={form.dolor}
-          onChange={(event) => set({ dolor: event.target.checked })}
-        />
+        {!toCatalog && (
+          <Check
+            tone="danger"
+            title="Genera dolor"
+            hint="(lesión o molestia)"
+            checked={form.dolor}
+            onChange={(event) => set({ dolor: event.target.checked })}
+          />
+        )}
 
         <Button type="submit" variant="primary" size="lg" full loading={action.busy === 'save'}>
           Guardar ejercicio

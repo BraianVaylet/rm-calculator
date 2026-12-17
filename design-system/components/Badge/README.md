@@ -6,7 +6,7 @@ Usala para «Vigente» / «Histórico» sobre el RM base, para marcar un ejercic
 
 ## Lo que provee el consumidor
 - El texto, siempre una palabra o dos; y un ícono opcional de 12px.
-- `data-tone`: sin atributo = neutro (`raised` + `ink-muted`), `accent` (`accent-soft` + `accent-ink`), `danger`, `ok`.
+- `data-tone`: sin atributo = neutro (`raised` + `ink-muted`), `accent` (`accent-soft` + `accent-ink`), `danger`, `ok`, `selected` (borde `accent`, fondo `accent-soft`, texto `ink`: el look del chip de carga elegido; para el rol «ADMINISTRADOR» de la Home, decisión 2026-12-17).
 
 ## Reglas
 - El badge **dice** su estado: nunca comuniques estado sólo con el color del badge.

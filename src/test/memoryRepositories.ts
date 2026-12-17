@@ -1,5 +1,6 @@
 import type {
   AccountRepository,
+  AthletesRepository,
   CatalogRepository,
   ErrorCallback,
   ExerciseDetail,
@@ -7,6 +8,7 @@ import type {
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
+import { buildAthletes } from '../domain/athletes';
 import {
   prepareCatalogInput,
   prepareCatalogUpdate,
@@ -133,6 +135,35 @@ export class MemoryBackend {
       }
       this.notify();
       return 'created';
+    },
+  };
+
+  /** MEJ-A10, A11: el profe lee a los atletas; quien no es admin, como las reglas, falla. */
+  readonly athletes: AthletesRepository = {
+    load: async (adminUid) => {
+      if (!this.admins.has(adminUid)) throw new AppError('ERROR');
+      const users = [...this.users];
+      return buildAthletes({
+        adminUid,
+        profiles: users.flatMap(([uid, user]) =>
+          user.alias == null ? [] : [{ uid, alias: user.alias }],
+        ),
+        exercises: users.flatMap(([uid, user]) =>
+          [...user.exercises.values()].map((e) => ({
+            uid,
+            id: e.id,
+            source: e.source,
+            name: e.source === 'own' ? e.name : null,
+            gimnastico: e.source === 'own' ? e.gimnastico : null,
+          })),
+        ),
+        entries: users.flatMap(([uid, user]) =>
+          [...user.exercises.values()].flatMap((e) =>
+            [...e.entries.values()].map((entry) => ({ ...entry, uid, exerciseId: e.id })),
+          ),
+        ),
+        catalog: [...this.catalogItems.values()].map(toCatalogItem),
+      });
     },
   };
 

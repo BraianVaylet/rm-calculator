@@ -1,6 +1,12 @@
 import { type FirebaseApp, initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { type Auth, connectAuthEmulator, getAuth } from 'firebase/auth';
+import {
+  type Auth,
+  browserLocalPersistence,
+  connectAuthEmulator,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
 import {
   clearIndexedDbPersistence,
   connectFirestoreEmulator,
@@ -57,7 +63,13 @@ export function initFirebase(
     });
   }
 
-  const auth = getAuth(app);
+  // MEJ-A6 (plan 012): sin `popupRedirectResolver`. Con `getAuth`, en celulares la
+  // inicialización espera a cargar el iframe de Google y a buscar un redirect antes
+  // de emitir el usuario: segundos con señal mala. El resolver lo reciben a mano
+  // el popup, el redirect y `getRedirectResult` (authService.ts).
+  const auth = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  });
   if (env.mode === 'emulators') {
     connectAuthEmulator(auth, EMULATORS.auth, { disableWarnings: true });
   }

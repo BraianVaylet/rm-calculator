@@ -60,14 +60,14 @@ test('el profe borra un ejercicio con marcas y el atleta lo conserva', async ({
     await expect(
       page.getByRole('heading', { name: 'El profe eliminó este ejercicio' }),
     ).toBeVisible();
-    await expect(page.getByText('Del profe')).toBeVisible();
+    await expect(page.getByText('Recomendado')).toBeVisible();
     await page.getByRole('button', { name: 'Conservar' }).click();
 
     // CAT-A15: pasa a ser propio, con su marca y sin aviso.
     await expect(
       page.getByRole('heading', { name: 'El profe eliminó este ejercicio' }),
     ).toBeHidden();
-    await expect(page.getByText('Del profe')).toBeHidden();
+    await expect(page.getByText('Recomendado')).toBeHidden();
     await expect(page.getByRole('img', { name: /de 60 kg/ })).toBeVisible();
     await page.getByRole('link', { name: 'Ejercicios' }).click();
     await expect(exerciseRows(page).filter({ hasText: name })).not.toContainText(

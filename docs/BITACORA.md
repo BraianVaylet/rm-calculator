@@ -14,6 +14,52 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `SEC-3` — Revisión de seguridad de la lectura del admin
+
+**Autor:** Claude Opus 5.5 · **Estado:** hecho en `feat/admin-y-cache`.
+
+- `/security-review` sobre el diff de la rama: reglas nuevas (`list` del admin en `users` y collection group de `exercises`/`entries`), `AthletesRepository`, copia local, sesión optimista, `initializeAuth` y marca de redirect. **Sin hallazgos explotables:** el admin solo lista (ni `get` ni escritura), las consultas cruzadas de un atleta siguen negadas, los perfiles solo tienen alias y el `isAdmin` de la copia local solo cambia la UI (las reglas preguntan por `admins/{uid}`).
+- `aikido:scan` (27 archivos): un aviso de secreto genérico en `TEST_PASSWORD` de `scripts/seed-emulator.mjs`. Falso positivo: es la contraseña de prueba del emulador de Auth (`127.0.0.1:9099`, `demo-rm-calculator`), sin forma de apuntar a producción. El escaneo de IaC no corrió (falta Checkov localmente).
+
+**Desvíos:** se corrigió el comentario de `match /users/{uid}` en `firestore.rules`, que seguía diciendo que `list` estaba negado. Sin cambio de comportamiento.
+
+**Deuda:** `REL-3` (deploy de reglas y hosting con pedido explícito, verificación en celulares).
+
+## 2026-12-17 · `FE-20`..`FE-24`, `DATA-12`..`DATA-14`, `DOM-13` — Profe visible, ícono, barras, arranque instantáneo y estadísticas de atletas
+
+**Autor:** Claude Opus 5.5 · **Estado:** hecho en `feat/admin-y-cache` salvo `FE-21` en celulares, `SEC-3` y `REL-3`. Gate con emuladores: 1421 tests en verde.
+
+- **Arranque:** la demora era de Auth (ver la decisión de abajo). `initializeAuth` sin resolver saca el iframe y la búsqueda de redirect; la copia local (`localStorage`) hace que la Home salga al instante y se renueve sola. En el navegador, al recargar, la lista está completa a los 300 ms.
+- **Estadísticas de atletas:** el profe elige «Mías» o «Atletas»; los datos salen de una tanda de consultas (`AthletesRepository.load`) y no se escuchan en vivo: es consulta.
+
+**Desvíos:**
+- El selector de atleta usa «▾» como sufijo del `Field` en lugar de un ícono: agregar `chevron-down` obligaba a sumar un ícono al set del design system por un solo uso.
+- `scripts/seed-emulator.mjs` (nuevo) carga cuentas de prueba en los emuladores para verificar a mano; las contraseñas son de prueba y solo existen ahí.
+
+**Deuda:**
+- `FE-21`/`REL-3`: ver instalada en Android e iPhone que el ícono cambió (en iPhone hay que reinstalar) y que las barras siguen al tema. En iPhone el estilo de la barra se lee al abrir la app: alternar el tema se ve en la próxima apertura.
+- `SEC-3`: `/security-review` y Aikido sobre reglas, `AthletesRepository` y copia local.
+- `REL-3`: deploy de reglas y hosting (pedido explícito del autor). Si producción pidiera un índice para los collection group, el error trae el link.
+
+---
+
+## 2026-12-17 · Decisión — Profe visible, ícono, barras del sistema y arranque instantáneo (spec 012)
+
+**Autor:** Claude Opus 5.5, a pedido del autor · **Estado:** spec y plan listos; implementación en la rama `feat/admin-y-cache` (bloque H del plan).
+
+El autor pidió siete cambios: tag «ADMINISTRADOR» en la Home, ícono blanco con la mancuerna negra, casilla «público» al crear el admin un ejercicio, «Recomendado» en lugar de «Del profe», barras del sistema con el tema, entrar más rápido y estadísticas de los atletas para el admin. Se escribe la spec 012 y se enmiendan CAT-A3, CAT-A11 (009).
+
+**Diagnóstico de la demora:** es Auth, no los datos. En celulares `getAuth()` espera a cargar el iframe de Google y a buscar un redirect antes de emitir el usuario, y después valida la cuenta contra la red; Firestore no sirve su caché hasta conocer el usuario. Detalle en `specs/012-profe-y-arranque/plan.md`.
+
+**Decisiones** (respuestas del autor del 2026-12-17):
+- **Usuario activo** = atleta con al menos una marca, sin importar la fecha.
+- **Ejercicio privado del admin** = ejercicio propio con primera marca, como el de un atleta. La casilla «Ejercicio público» arranca marcada.
+- **Tag y acento:** el tag usa el look del chip de carga elegido (borde `accent`, fondo `accent-soft`, texto `ink`), igual que la variante `soft` del botón. Es un uso más del acento fuera de la selección, aprobado por el autor.
+- **El profe lee (solo lee) los datos de todos los atletas.** Cambia R2 de 000 tech §6: `users`, `collectionGroup('exercises')` y `collectionGroup('entries')` pasan a tener `list` para el admin. Los atletas siguen sin ver nada ajeno.
+- **Copia local en `localStorage`** de la sesión y de lo último que se vio, para entrar sin esperar a Auth. Se borra en logout, baja y cambio de cuenta (001 tech §7 sigue valiendo).
+
+---
+
 ## 2026-12-16 · `DEC-2`, `FE-18`, `DOM-12`, `FE-19` — La app pasa a llamarse RM-DQ, muestra su versión y suma estadísticas
 
 **Autor:** Claude Opus 5.5 (implementación en línea con TDD), más un revisor Opus aparte para la revisión final de la rama · **Estado:** completado en la rama `feat/rm-dq-estadisticas`; falta verificar el tema claro con datos (`FE-19`).

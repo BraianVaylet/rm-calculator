@@ -1,9 +1,9 @@
 rules_version = '2';
 
 // Security Rules (DATA-3, DATA-8): 000 tech §6 (R1–R5), 004 tech §3, 009 tech §4 (R6, R7, R4', R3').
-// Deny-by-default: lo que no está permitido acá se niega (R1). No hay reglas
-// sobre {path=**}, así que las consultas que cruzan usuarios (collection
-// group) quedan negadas (R2).
+// Deny-by-default: lo que no está permitido acá se niega (R1). Las consultas
+// que cruzan usuarios (collection group) quedan negadas (R2), salvo las de solo
+// lectura del admin para las estadísticas de atletas (MEJ-A11, spec 012).
 //
 // Los números son los de src/domain/limits.ts; tests/rules los importan de
 // ahí: si un límite cambia en un solo lado, falla el gate.
@@ -21,7 +21,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    // Una lectura por evaluación: solo se usa en escrituras del catálogo.
+    // Una lectura por evaluación: escrituras del catálogo y consultas del admin (MEJ-A11).
     function isAdmin() {
       return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
@@ -134,8 +134,10 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow get, delete: if signedInAs(uid);
+      // MEJ-A11: el admin lista los perfiles (alias) para elegir atleta. Solo consulta.
+      allow list: if isAdmin();
       allow create: if signedInAs(uid) && validNewUser(request.resource.data);
-      // Editar el perfil está fuera de alcance: update y list quedan negados.
+      // Editar el perfil está fuera de alcance: update queda negado.
 
       match /exercises/{exerciseId} {
         allow get, list, delete: if signedInAs(uid);
@@ -161,6 +163,17 @@ service cloud.firestore {
             && request.resource.data.createdAt == resource.data.createdAt;
         }
       }
+    }
+
+    // ─────────────── MEJ-A11: lectura del admin (estadísticas) ───────────────
+    // Solo `list`: consultas de colección o collection group. Ninguna escritura,
+    // y para un atleta estas reglas no suman nada (R2 sigue valiendo).
+    match /{path=**}/exercises/{exerciseId} {
+      allow list: if isAdmin();
+    }
+
+    match /{path=**}/entries/{entryId} {
+      allow list: if isAdmin();
     }
 
     // ───────────────────────── R6: admins ─────────────────────────

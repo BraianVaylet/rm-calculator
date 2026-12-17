@@ -30,9 +30,23 @@ function applyAccent(id: AccentId, theme: Theme) {
   style.setProperty('--on-accent', derived.onAccent);
 }
 
+/** Estilo de la barra de estado del iPhone instalado (MEJ-A4): la lee al abrir la app. */
+const IOS_STATUS_BAR: Record<Theme, string> = { light: 'default', dark: 'black' };
+const IOS_STATUS_BAR_META = 'apple-mobile-web-app-status-bar-style';
+
 function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  // MEJ-A4: theme-color (barras de Android) y color-scheme siguen al tema elegido.
+  root.style.colorScheme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
+  let bar = document.querySelector(`meta[name="${IOS_STATUS_BAR_META}"]`);
+  if (!bar) {
+    bar = document.createElement('meta');
+    bar.setAttribute('name', IOS_STATUS_BAR_META);
+    document.head.append(bar);
+  }
+  bar.setAttribute('content', IOS_STATUS_BAR[theme]);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

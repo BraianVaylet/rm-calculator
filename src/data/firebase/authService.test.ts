@@ -21,8 +21,11 @@ const fa = vi.hoisted(() => ({
   credential: vi.fn((email: string, password: string) => ({ email, password })),
 }));
 
+const resolver = vi.hoisted(() => ({ name: 'browserPopupRedirectResolver' }));
+
 vi.mock('firebase/auth', () => ({
   ...fa,
+  browserPopupRedirectResolver: resolver,
   GoogleAuthProvider: class {},
   EmailAuthProvider: { credential: fa.credential },
 }));
@@ -37,11 +40,36 @@ const user = {
 
 const fbError = (code: string) => Object.assign(new Error(code), { code });
 
-function setup({ standalone = false, currentUser = user as User | null } = {}) {
+/** Marca de redirect en memoria (en la app, sessionStorage de la pestaña). */
+function memoryRedirectMark(started = false) {
+  let value = started;
+  return {
+    mark: vi.fn(() => {
+      value = true;
+    }),
+    consume: vi.fn(() => {
+      const was = value;
+      value = false;
+      return was;
+    }),
+  };
+}
+
+function setup({
+  standalone = false,
+  currentUser = user as User | null,
+  redirectStarted = true,
+} = {}) {
   const clearLocalData = vi.fn(async () => {});
   const auth = { currentUser } as Auth;
-  const service = createAuthService({ auth, clearLocalData, isStandalone: () => standalone });
-  return { service, clearLocalData, auth };
+  const redirectMark = memoryRedirectMark(redirectStarted);
+  const service = createAuthService({
+    auth,
+    clearLocalData,
+    isStandalone: () => standalone,
+    redirectMark,
+  });
+  return { service, clearLocalData, auth, redirectMark };
 }
 
 beforeEach(() => {
@@ -65,6 +93,20 @@ describe('completeGoogleRedirect (001 tech §4)', () => {
   it.each(['auth/user-cancelled', 'auth/popup-closed-by-user'])('%s → null', async (code) => {
     fa.getRedirectResult.mockRejectedValue(fbError(code));
     expect(await setup().service.completeGoogleRedirect()).toBeNull();
+  });
+
+  it('MEJ-A6: sin un redirect iniciado por la app no consulta a Google', async () => {
+    expect(await setup({ redirectStarted: false }).service.completeGoogleRedirect()).toBeNull();
+    expect(fa.getRedirectResult).not.toHaveBeenCalled();
+  });
+
+  it('MEJ-A6: con redirect iniciado lo consulta una sola vez, con el resolver explícito', async () => {
+    fa.getRedirectResult.mockResolvedValue(null);
+    const { service } = setup();
+    await service.completeGoogleRedirect();
+    await service.completeGoogleRedirect();
+    expect(fa.getRedirectResult).toHaveBeenCalledTimes(1);
+    expect(fa.getRedirectResult).toHaveBeenCalledWith(expect.anything(), resolver);
   });
 
   it('cuenta existente con otro método → USE_ORIGINAL_METHOD', async () => {
@@ -95,6 +137,27 @@ describe('signInWithGoogle (001 tech §4)', () => {
     expect(await setup({ standalone: true }).service.signInWithGoogle()).toBeNull();
     expect(fa.signInWithPopup).not.toHaveBeenCalled();
     expect(fa.signInWithRedirect).toHaveBeenCalledTimes(1);
+  });
+
+  it('MEJ-A6: el redirect marca la pestaña antes de salir y pasa el resolver', async () => {
+    fa.signInWithRedirect.mockResolvedValue(undefined);
+    const { service, redirectMark } = setup({ standalone: true, redirectStarted: false });
+    await service.signInWithGoogle();
+    expect(redirectMark.mark).toHaveBeenCalledOnce();
+    expect(redirectMark.mark.mock.invocationCallOrder[0]).toBeLessThan(
+      fa.signInWithRedirect.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(fa.signInWithRedirect).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      resolver,
+    );
+  });
+
+  it('MEJ-A6: el popup recibe el resolver explícito', async () => {
+    fa.signInWithPopup.mockResolvedValue({ user });
+    await setup().service.signInWithGoogle();
+    expect(fa.signInWithPopup).toHaveBeenCalledWith(expect.anything(), expect.anything(), resolver);
   });
 
   it('si el navegador bloquea el popup, cae a redirect', async () => {

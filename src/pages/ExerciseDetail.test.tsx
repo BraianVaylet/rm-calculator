@@ -420,20 +420,21 @@ const historyList = () => screen.getByRole('list', { name: 'Historial' });
 describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
   beforeEach(() => localStorage.clear());
 
-  it('CAT-A11: badge «Del profe» y observación, sin editar, eliminar ni «Genera dolor»', async () => {
+  it('CAT-A11, MEJ-A2: badge «Recomendado» y observación, sin editar, eliminar ni «Genera dolor»', async () => {
     await setup(catalogSnatch([[60, '2026-12-01']], { observacion: 'Agarre en gancho' }));
     await title('Snatch');
-    expect(screen.getByText('Del profe')).toHaveClass('bv-badge');
+    expect(screen.getByText('Recomendado')).toHaveClass('bv-badge');
+    expect(screen.queryByText('Del profe')).toBeNull();
     expect(screen.getByText('Agarre en gancho')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Eliminar ejercicio' })).toBeNull();
     expect(screen.queryByText('Genera dolor')).toBeNull();
   });
 
-  it('un ejercicio propio no lleva el badge «Del profe»', async () => {
+  it('un ejercicio propio no lleva el badge «Recomendado»', async () => {
     await setup((repo) => create(repo));
     await title('Clean & Jerk');
-    expect(screen.queryByText('Del profe')).toBeNull();
+    expect(screen.queryByText('Recomendado')).toBeNull();
   });
 
   it('CAT-A8: sin marcas, el texto y «Registrar RM»; sin base, calculadora ni historial', async () => {
@@ -552,7 +553,7 @@ describe('Ejercicio eliminado por el profe (CAT-A14..A16)', () => {
     await user.click(within(notice()).getByRole('button', { name: 'Conservar' }));
     expect(await screen.findByRole('link', { name: 'Editar ejercicio' })).toBeInTheDocument();
     expect(screen.queryByText('El profe eliminó este ejercicio')).toBeNull();
-    expect(screen.queryByText('Del profe')).toBeNull();
+    expect(screen.queryByText('Recomendado')).toBeNull();
     const kept = await detail(repo, 'snatch');
     expect(kept).toMatchObject({ source: 'own', orphaned: false, name: 'Snatch' });
     expect(kept?.entries).toHaveLength(1);

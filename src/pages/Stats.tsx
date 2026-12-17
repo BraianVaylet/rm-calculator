@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
+import type { AthleteExercise } from '../domain/athletes';
 import { hasShownMark } from '../domain/exercises';
-import { formatNumber, todayLocal } from '../domain/format';
+import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { ExerciseListItem } from '../domain/models';
 import {
   evolution,
@@ -13,11 +14,14 @@ import {
   type StatsRow,
   summarize,
 } from '../domain/stats';
+import { useAthletes } from '../hooks/useAthletes';
 import { useStats } from '../hooks/useStats';
 import { Alert } from '../ui/Alert';
 import { BackLink } from '../ui/BackLink';
 import { ExerciseRow } from '../ui/ExerciseRow';
+import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icons';
+import { ProgressChart } from '../ui/ProgressChart';
 import { Segmented } from '../ui/Segmented';
 import { Skeleton } from '../ui/Skeleton';
 
@@ -28,7 +32,31 @@ export function StatsPage() {
   return user ? <StatsContent user={user} /> : null;
 }
 
+type View = 'mine' | 'athletes';
+
+const VIEWS: readonly { value: View; label: string }[] = [
+  { value: 'mine', label: 'Mías' },
+  { value: 'athletes', label: 'Atletas' },
+];
+
 function StatsContent({ user }: { user: SessionUser }) {
+  // MEJ-A9: «Mías» por defecto; el selector es solo del profe.
+  const [view, setView] = useState<View>('mine');
+  const athletes = user.isAdmin && view === 'athletes';
+  return (
+    <div className="bv-stack">
+      <BackLink to="/cuenta">Tu cuenta</BackLink>
+      <h1 className="title-xl">Estadísticas</h1>
+      {user.isAdmin && (
+        <Segmented label="Estadísticas de" options={VIEWS} value={view} onChange={setView} full />
+      )}
+      {athletes ? <AthletesStats adminUid={user.uid} /> : <MyStats user={user} />}
+    </div>
+  );
+}
+
+/** Spec 011: las estadísticas propias. */
+function MyStats({ user }: { user: SessionUser }) {
   const { items, details, loading, error } = useStats(user.uid);
   // STA-A2: «Todo» por defecto, no se recuerda entre visitas.
   const [period, setPeriod] = useState<Period>('all');
@@ -57,9 +85,7 @@ function StatsContent({ user }: { user: SessionUser }) {
   const firstLoad = loading && Object.keys(details).length === 0;
 
   return (
-    <div className="bv-stack">
-      <BackLink to="/cuenta">Tu cuenta</BackLink>
-      <h1 className="title-xl">Estadísticas</h1>
+    <>
       {error && <Alert announce>{error.message}</Alert>}
 
       <section className="bv-stack bv-stack--tight" aria-labelledby={evolutionId}>
@@ -113,7 +139,89 @@ function StatsContent({ user }: { user: SessionUser }) {
           </ul>
         )}
       </section>
-    </div>
+    </>
+  );
+}
+
+/** MEJ-A10, A12: un atleta activo a la vez, con el RM, el % y el gráfico de cada ejercicio. */
+function AthletesStats({ adminUid }: { adminUid: string }) {
+  const { athletes, error } = useAthletes(adminUid);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>('all');
+
+  if (error) return <Alert announce>{error.message}</Alert>;
+  if (!athletes) return <Loading />;
+  const [first] = athletes;
+  if (!first) return <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>;
+  const athlete = athletes.find((a) => a.uid === chosen) ?? first;
+  const start = periodStart(todayLocal(), period);
+
+  return (
+    <>
+      <Field label="Atleta" suffix="▾">
+        {(control) => (
+          <select
+            {...control}
+            className={`${control.className} bv-field__select`}
+            value={athlete.uid}
+            onChange={(event) => setChosen(event.target.value)}
+          >
+            {athletes.map((a) => (
+              <option key={a.uid} value={a.uid}>
+                {a.alias}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <div className="bv-stats__period">
+        <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} full />
+      </div>
+      <ul className="bv-stack bv-stack--tight bv-list">
+        {athlete.exercises.map((exercise) => (
+          <li key={exercise.id}>
+            <AthleteExerciseCard exercise={exercise} start={start} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function AthleteExerciseCard({
+  exercise,
+  start,
+}: {
+  exercise: AthleteExercise;
+  start: ReturnType<typeof periodStart>;
+}) {
+  const { name, gimnastico, entries, current } = exercise;
+  const evo = evolution(entries, gimnastico, start);
+  return (
+    <article className="bv-card bv-stack bv-stack--tight bv-athlete">
+      <div className="bv-athlete__line">
+        <h3 className="bv-card__title bv-athlete__name">{name}</h3>
+        {evo.status === 'ok' ? (
+          <span className="bv-row__value bv-num">{formatPercent(evo.percent)}</span>
+        ) : (
+          evo.status !== 'none' && (
+            <span className="bv-row__empty bv-stats__status">{STATUS_TEXT[evo.status]}</span>
+          )
+        )}
+      </div>
+      <div className="bv-athlete__line">
+        <span className="bv-row__meta">
+          {gimnastico ? 'Marca del ' : 'RM del '}
+          {formatDate(current.date)}
+        </span>
+        <span className="bv-row__value bv-num">
+          <span>{formatNumber(current.value)}</span>
+          <span className="bv-row__unit">{gimnastico ? ' reps' : ' kg'}</span>
+        </span>
+      </div>
+      {/* GRA-A1: solo con 2 marcas o más. */}
+      <ProgressChart entries={entries} gimnastico={gimnastico} />
+    </article>
   );
 }
 

@@ -29,6 +29,10 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
     what: 'Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test.',
     when: 'REL-1',
   },
+  'MEJ-A4': {
+    what: 'Instalada en Android e iPhone, las barras de estado y navegación siguen el tema elegido. Las metas y color-scheme tienen test.',
+    when: 'REL-3',
+  },
 };
 
 // v2 (DEC-5): criterios que las specs ya fijan y su tarea de docs/ACTION_PLAN.md todavía no

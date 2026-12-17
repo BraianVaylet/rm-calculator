@@ -98,4 +98,17 @@
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLOR[theme]);
+
+  // Barras del sistema con el tema (MEJ-A4). `color-scheme` le dice al navegador
+  // (y a Android) qué tema usa la página. El iPhone instalado lee el estilo de su
+  // barra al abrir la app: `default` = barra clara, `black` = barra oscura.
+  root.style.colorScheme = theme;
+  const BAR = 'apple-mobile-web-app-status-bar-style';
+  let bar = document.querySelector(`meta[name="${BAR}"]`);
+  if (!bar) {
+    bar = document.createElement('meta');
+    bar.setAttribute('name', BAR);
+    document.head.appendChild(bar);
+  }
+  bar.setAttribute('content', light ? 'default' : 'black');
 })();

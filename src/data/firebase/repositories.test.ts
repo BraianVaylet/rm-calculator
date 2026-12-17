@@ -21,4 +21,19 @@ describe('createFirebaseRepositories: limpiar datos locales vacía el tracker', 
     expect(services.clearLocalData).toHaveBeenCalled();
     expect(repos.pending.count()).toBe(0);
   });
+
+  it('MEJ-A8: tras signOut no queda la copia local de la sesión', async () => {
+    const { repos } = setup();
+    repos.snapshot.writeSession({
+      uid: 'u1',
+      email: null,
+      emailVerified: false,
+      displayName: null,
+      provider: 'password',
+      alias: 'Ana',
+      isAdmin: false,
+    });
+    await repos.auth.signOut();
+    expect(repos.snapshot.readSession()).toBeNull();
+  });
 });
