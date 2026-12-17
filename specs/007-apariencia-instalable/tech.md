@@ -75,6 +75,8 @@ mostrar ⇔ estado ∈ { puede-instalar, instrucciones } && !silenciado && !most
 silenciado ⇔ ahora − localStorage['bv-install-dismissed'] < 7 días (valor inválido → no silenciado)
 ```
 
+> **Enmienda 2026-12-17 (spec 013, `FE-25`):** sin silencio de 7 días. Estado nuevo `abrir-en-chrome` (sin prompt, no iOS y el navegador no implementa `BeforeInstallPromptEvent`), entre `instrucciones` y `nada`. `mostrar ⇔ estado ∈ { puede-instalar, instrucciones, abrir-en-chrome } && localStorage['bv-install-never'] ≠ '1' && !mostradoEnEsteIngreso`. Ver `specs/013-aviso-instalar/plan.md`.
+
 - Reutiliza el store del prompt de §5 (no se escucha `beforeinstallprompt` dos veces). `Modal` del design system.
 - Se evalúa al montar el layout con sesión; si el `beforeinstallprompt` llega después, aparece en ese momento (una vez).
 

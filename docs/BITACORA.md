@@ -14,6 +14,27 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `FE-25` — Aviso para instalar: «Cancelar», «No volver a preguntar» y abrirla con Chrome
+
+**Autor:** Claude Opus 5.5 (spec, plan, TDD y verificación) · **Estado:** completado en la rama `feat/aviso-instalar`. Gate 1426 tests, E2E 18 pasan y 2 se saltean.
+
+El aviso de FE-16 (APA-A12) pasa a la spec 013: «Cancelar» en lugar de «Ahora no», casilla «No volver a preguntar», y en navegadores que no instalan, pasos para abrirla en Chrome.
+
+**Decisiones:**
+- **Vuelve en el siguiente ingreso, no a los 7 días** (respuesta del autor). La casilla cubre a quien no lo quiere ver más. Se borraron `isInstallSnoozed` y la clave `bv-install-dismissed`; un valor viejo se ignora.
+- **En todos los dispositivos, y en un navegador que no instala pide Chrome** (respuestas del autor, dadas en esta sesión). La sesión principal relayó después otra versión del punto 4 («que no salga nada»); se mantuvo la del autor y se le avisó. Revertirlo es borrar el estado `open-in-chrome`.
+- **Se detecta la API, no el user agent.** «No instala» = sin `BeforeInstallPromptEvent` (Firefox, Safari de escritorio, webviews). Chrome sin prompt queda en `none`: puede estar ya instalada y abierta en una pestaña, y pedirle Chrome a Chrome no ayuda.
+- **La casilla se guarda con cualquier salida** (respuesta del autor), «Instalar» incluida, en `bv-install-never` vía `writePref`: fuera de `rmdq:v1:`, sobrevive al cierre de sesión (verificado en el navegador).
+- **En iPhone, «Instalar» cambia el contenido del diálogo** a los pasos de Safari con «Listo», en vez de mostrarlos de entrada: los mismos tres controles en todas las plataformas. El foco pasa a «Listo» a mano, porque «Instalar» desaparece.
+
+**Desvíos:** la nota «Este navegador no permite instalar apps.» va debajo de los pasos, como en iPhone: arriba quedaba pegada a la lista y no hacía falta CSS nuevo. La spec se ajustó.
+
+**Tests:** cuatro ciclos rojo → verde en el componente (oferta, «Instalar», salidas con la casilla, cuándo aparece) y uno en la lib (`installState` con `installable`, `supportsInstallPrompt`). En el ciclo de «cuándo aparece» solo falló INS-A3; el resto ya lo cubría la lógica de FE-16. El test de copia local que confirma que `clear` no borra la preferencia pasó de entrada (es de regresión). E2E de iPhone reescrito: el primer intento hacía `check()` sobre el input invisible y la caja interceptaba el clic; ahora toca la fila, como el usuario.
+
+**Deuda:**
+- Probar en Android e iPhone reales, y en Firefox de celular el camino de Chrome (`REL-3` 👤).
+- Otra sesión trabajó en la misma carpeta y creó `feat/logo-inicio` (FE-26) desde esta rama: al mergear la segunda va a haber un conflicto chico en las entradas de arriba de esta bitácora y del plan.
+
 ## 2026-12-17 · `SEC-3` — Revisión de seguridad de la lectura del admin
 
 **Autor:** Claude Opus 5.5 · **Estado:** hecho en `feat/admin-y-cache`.

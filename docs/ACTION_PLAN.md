@@ -540,6 +540,11 @@ _(Hecho salvo celulares, `bb31d08`. `scripts/generate-icons.mjs` genera SVG y PN
 **Archivos:** `public/icons/*.png`, `public/theme-init.js`, `index.html`, `src/app/theme.tsx` + tests, `src/styles/app.css`
 **DoD:** MEJ-A3, MEJ-A4 con test · verificación manual en Android e iPhone (👤).
 
+### `[ ] FE-25` · Logo «dedos cruzados» y pantalla de inicio
+Pedido del autor del 2026-12-17: el logo nuevo (`crossed-fingers.svg`, EmojiOne Monotone, CC BY 4.0) reemplaza a la mancuerna en toda la app, en versión clara y oscura, y la app abre con una pantalla de inicio con el logo al 20 % de alto, «RM-DQ» y «ES UNA PROMESA».
+**Archivos:** `src/domain/brand.ts`, `src/ui/Logo.tsx`, `src/ui/Splash.tsx`, `src/app/guards.tsx`, `src/build/brandHtml.ts`, `index.html`, `scripts/generate-icons.mjs`, `public/icons/*`, `design-system/components/Logo/README.md`, `design-system/assets/Brand/*`, `src/styles/bundle.css` (+ `design-system/components/bundle.css`) + tests
+**DoD:** MEJ-A3, MEJ-A13, MEJ-A14 con test · 320/360 px claro y oscuro · atribución de EmojiOne.
+
 ### `[x] FE-22` · Ejercicio público o privado al crearlo el admin
 _(Hecho, `5d571c2`. Una sola pantalla de alta; la casilla no borra lo tipeado. Verificado a 320 px en claro.)_
 **Archivos:** `src/pages/NewExercise.tsx` + test, `specs/009-catalogo/spec.md`
@@ -581,6 +586,16 @@ _(Hecho 2026-12-17. Sin hallazgos explotables. Aikido marca `TEST_PASSWORD` de `
 
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
+
+## Bloque I — Aviso para instalar la app (spec 013)
+
+Pedido del autor del 2026-12-17. `specs/013-aviso-instalar/{spec,plan,tasks}.md`; enmienda APA-A12 (007).
+
+### `[x] FE-25` · «Cancelar», «No volver a preguntar» y abrirla con Chrome
+_(Hecho. Estado `open-in-chrome` por detección de `BeforeInstallPromptEvent`, una vez por ingreso sin silencio de 7 días, casilla en `bv-install-never` que sobrevive al cierre de sesión, vistas oferta → pasos con foco en «Listo». 35 tests nuevos o reescritos (26 de componente, 8 de lib, 1 de copia local), gate 1426, E2E 18 + 2 salteados. Verificado en el navegador integrado a 360 px claro y 320 px oscuro en los tres caminos. Ver BITACORA.md.)_
+**Archivos:** `src/lib/pwaInstall.ts`, `src/app/storage.ts`, `src/ui/InstallPrompt.tsx`, `src/ui/ChromeInstallSteps.tsx` + tests, `e2e/fixtures.ts`, `e2e/install.spec.ts`
+**Cómo:** reescribe el aviso de FE-16. Estado nuevo `open-in-chrome` (navegador sin `BeforeInstallPromptEvent`), una vez por ingreso sin silencio de 7 días, casilla guardada en `bv-install-never` (fuera de `rmdq:v1:`, sobrevive al cierre de sesión), vistas «oferta» y «pasos» con foco en «Listo».
+**DoD:** INS-A1..A8 con test · E2E de iPhone actualizado · 320/360 px, claro y oscuro, emulando celular.
 
 ## Cierre
 

@@ -65,33 +65,33 @@ export function isIos(
   return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
 }
 
-/** `estadoDeInstalacion` de 007 tech §5.2, en ese orden de prioridad. */
-export type InstallState = 'installed' | 'can-install' | 'instructions' | 'none';
+/**
+ * INS-A1: el navegador implementa el ofrecimiento de instalación (Chromium). Se
+ * detecta la API, no el user agent: Firefox, Safari y los webviews no la tienen.
+ */
+export function supportsInstallPrompt(win: Window = window): boolean {
+  return 'BeforeInstallPromptEvent' in win;
+}
+
+/** `estadoDeInstalacion` de 007 tech §5.2 (enmienda 013), en ese orden de prioridad. */
+export type InstallState = 'installed' | 'can-install' | 'instructions' | 'open-in-chrome' | 'none';
 
 export function installState({
   standalone,
   hasPrompt,
   ios,
+  installable,
 }: {
   standalone: boolean;
   hasPrompt: boolean;
   ios: boolean;
+  /** `supportsInstallPrompt()`. */
+  installable: boolean;
 }): InstallState {
   if (standalone) return 'installed';
   if (hasPrompt) return 'can-install';
   if (ios) return 'instructions';
+  // Chromium sin prompt: ya instalada o sin criterios cumplidos; pedir Chrome no ayuda.
+  if (!installable) return 'open-in-chrome';
   return 'none';
-}
-
-const INSTALL_SNOOZE_MS = 7 * 86_400_000;
-
-/**
- * APA-A12: «Ahora no» silencia el aviso 7 días. `raw` es el instante guardado
- * (ms epoch en texto). Inválido o en el futuro (reloj que volvió atrás) no
- * silencia: si no, un valor raro lo apagaría para siempre.
- */
-export function isInstallSnoozed(raw: string | null, now: number): boolean {
-  if (raw === null || !/^\d+$/.test(raw)) return false;
-  const elapsed = now - Number(raw);
-  return elapsed >= 0 && elapsed < INSTALL_SNOOZE_MS;
 }

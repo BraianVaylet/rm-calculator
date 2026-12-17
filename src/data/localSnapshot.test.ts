@@ -170,4 +170,13 @@ describe('localSnapshot.clear (MEJ-A8)', () => {
     expect(onData).not.toHaveBeenCalled();
     expect(storage.getItem('bv-theme')).toBe('dark');
   });
+
+  it('INS-A3: «No volver a preguntar» (instalar la app) sobrevive al cierre de sesión', () => {
+    const storage = createMemoryStorage();
+    storage.setItem('bv-install-never', '1');
+    const snapshot = createLocalSnapshot(storage);
+    snapshot.writeSession(session);
+    snapshot.clear();
+    expect(storage.getItem('bv-install-never')).toBe('1');
+  });
 });
