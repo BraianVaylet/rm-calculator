@@ -101,6 +101,23 @@ describe('bundle.css', () => {
     expect(badge).toMatch(/color:\s*var\(--ink\)/);
   });
 
+  it('MEJ-A15: en auth el logo va centrado, más grande que `lg` y con el nombre debajo', () => {
+    const pick = (selector: string) =>
+      bundle.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    const brand = pick('\\.bv-auth__brand');
+    expect(brand).toMatch(/flex-direction:\s*column/);
+    expect(brand).toMatch(/align-items:\s*center/);
+    // Alto que acompaña la pantalla, con piso por encima de los 52px de `bv-logo--lg`.
+    const logo = pick('\\.bv-auth__brand \\.bv-logo');
+    const floor = Number(logo.match(/height:\s*clamp\((\d+)px/)?.[1]);
+    expect(floor).toBeGreaterThan(52);
+    expect(logo).toMatch(/width:\s*auto/);
+    // El nombre como en la pantalla de inicio: sans 600.
+    const name = pick('\\.bv-auth__name');
+    expect(name).toMatch(/font-weight:\s*600/);
+    expect(name).toMatch(/color:\s*var\(--ink\)/);
+  });
+
   it('la pastilla del selector de acento llega al mínimo táctil (decisión UI-3)', () => {
     const rule = bundle.match(/\.bv-swatch\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/width:\s*var\(--size-control-md\)/);

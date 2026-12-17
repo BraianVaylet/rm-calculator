@@ -13,7 +13,8 @@ afterEach(() => {
 describe('App', () => {
   it('sin sesión arranca en el login con la marca', async () => {
     render(<App repositories={fakeRepositories(new FakeAuthService(null)).repositories} />);
-    expect(await screen.findByRole('img', { name: BRAND.name })).toBeInTheDocument();
+    // MEJ-A15: en auth la marca es el nombre escrito debajo del logo.
+    expect(await screen.findByText(BRAND.name, { selector: '.bv-auth__name' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
   });
 
