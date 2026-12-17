@@ -546,6 +546,12 @@ Pedido del autor del 2026-12-17: el logo nuevo (`crossed-fingers.svg`, EmojiOne 
 **Archivos:** `src/domain/brand.ts`, `src/ui/Logo.tsx`, `src/ui/Splash.tsx`, `src/app/guards.tsx`, `src/build/brandHtml.ts`, `index.html`, `scripts/generate-icons.mjs`, `public/icons/*`, `design-system/components/Logo/README.md`, `design-system/assets/Brand/*`, `src/styles/bundle.css` (+ `design-system/components/bundle.css`) + tests
 **DoD:** MEJ-A3, MEJ-A13, MEJ-A14 con test · 320/360 px claro y oscuro · atribución de EmojiOne.
 
+### `[x] FE-27` · Barra de navegación de Android con el tema del teléfono
+_(Hecho. El manifest emitido ya no trae `theme_color` (se pisa el default `#42b883` de vite-plugin-pwa); test en `pwaOptions.test.ts` y verificado en `dist/manifest.webmanifest`. Falta verlo en el celular tras la actualización de la WebAPK (`REL-3`). Ver BITACORA.md.)_
+Pedido del autor del 2026-12-17: en Android, instalada y en oscuro, la barra de navegación seguía blanca.
+**Archivos:** `src/build/pwaOptions.ts` + test, `specs/012-profe-y-arranque/spec.md`
+**DoD:** MEJ-A4 (enmienda) con test · verificación en Android (👤, `REL-3`).
+
 ### `[x] FE-22` · Ejercicio público o privado al crearlo el admin
 _(Hecho, `5d571c2`. Una sola pantalla de alta; la casilla no borra lo tipeado. Verificado a 320 px en claro.)_
 **Archivos:** `src/pages/NewExercise.tsx` + test, `specs/009-catalogo/spec.md`

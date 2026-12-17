@@ -23,7 +23,7 @@
 ### App instalada
 
 - **MEJ-A3** — El ícono de la app instalada (192, 512, maskable y `apple-touch-icon`) es el logo completamente negro sobre fondo blanco. _(Enmienda 2026-12-17: el logo pasa a ser los dedos cruzados de MEJ-A13; antes, la mancuerna.)_
-- **MEJ-A4** — Instalada, la barra de estado y la de navegación siguen el tema elegido en la app (claro u oscuro), también la preferencia guardada al abrirla: `theme-color` y `color-scheme` según el tema en el primer pintado y en cada cambio; en iPhone, estilo de barra `default` en claro y `black` en oscuro (el sistema lo lee al abrir la app).
+- **MEJ-A4** — Instalada, la barra de estado sigue el tema elegido en la app (claro u oscuro), también la preferencia guardada al abrirla: `theme-color` y `color-scheme` según el tema en el primer pintado y en cada cambio; en iPhone, estilo de barra `default` en claro y `black` en oscuro (el sistema lo lee al abrir la app). _(Enmienda 2026-12-17: la barra de navegación de Android la pinta Chrome con el `theme_color` del manifest, fijo, y la web no la puede cambiar al alternar el tema. El manifest no lleva `theme_color`, así esa barra sigue el tema del teléfono.)_
 
 ### Logo y pantalla de inicio
 

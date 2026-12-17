@@ -25,7 +25,11 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     display: 'standalone',
     orientation: 'portrait',
     background_color: BASE_LIGHT,
-    theme_color: BASE_LIGHT,
+    // MEJ-A4 (enmienda 2026-12-17): Chrome pinta la barra de navegación de la app instalada
+    // con `theme_color`, fijo (el <meta> que alterna el tema solo mueve la barra de estado).
+    // Sin él, la barra sigue el tema del teléfono. `undefined` y no ausente: el plugin
+    // completa con un default (`#42b883`) por `Object.assign`.
+    theme_color: undefined as unknown as string,
     icons: [
       { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
