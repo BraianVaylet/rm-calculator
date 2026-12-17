@@ -8,7 +8,8 @@ import { DEMO_PROJECT_ID } from '../../src/data/firebase/config';
 import { createExercisesRepository } from '../../src/data/firebase/exercisesRepository';
 import { emulatorAdmin } from './emulatorAdmin';
 
-// DATA-14, MEJ-A10, A11: el profe lee los datos de los atletas con las reglas reales.
+// DATA-14, DATA-15, MEJ-A10, A11, A13: el profe lee los datos de los atletas con las
+// reglas reales: la lista sin registros y los registros de uno solo.
 // Los atletas escriben con su sesión; después entra el profe y consulta.
 const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
@@ -35,8 +36,8 @@ afterAll(async () => {
   await deleteApp(services.app);
 });
 
-describe('AthletesRepository sobre Firestore (MEJ-A10, A11)', () => {
-  it('MEJ-A10: el profe ve a los atletas activos con sus marcas y nombres del catálogo', async () => {
+describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
+  it('MEJ-A13: el profe lista a los activos y carga las marcas de uno con nombres del catálogo', async () => {
     await clearFirestore();
     await putCatalogItem({
       id: 'back-squat',
@@ -70,10 +71,11 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11)', () => {
 
     const profe = await signUp('profe');
     await markAdmin(profe);
-    const athletes = await createAthletesRepository(services).load(profe);
+    const repo = createAthletesRepository(services);
 
-    expect(athletes.map((a) => [a.uid, a.alias])).toEqual([[ana, 'Ana']]);
-    expect(athletes[0]?.exercises.map((e) => [e.name, e.current.value, e.entries.length])).toEqual([
+    expect(await repo.list(profe)).toEqual([{ uid: ana, alias: 'Ana' }]);
+    const exercises = await repo.load(ana);
+    expect(exercises.map((e) => [e.name, e.current.value, e.entries.length])).toEqual([
       ['Back squat', 120, 1],
       ['Zercher', 90, 2],
     ]);
@@ -81,9 +83,10 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11)', () => {
 
   it('MEJ-A11: un atleta no puede cargar las estadísticas de otros', async () => {
     await clearFirestore();
+    const other = await athleteWith('Ana', async () => {});
     const uid = await signUp('atleta');
-    await expect(createAthletesRepository(services).load(uid)).rejects.toMatchObject({
-      code: expect.any(String),
-    });
+    const repo = createAthletesRepository(services);
+    await expect(repo.list(uid)).rejects.toMatchObject({ code: expect.any(String) });
+    await expect(repo.load(other)).rejects.toMatchObject({ code: expect.any(String) });
   });
 });

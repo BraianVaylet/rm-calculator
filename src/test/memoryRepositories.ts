@@ -8,7 +8,7 @@ import type {
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
-import { buildAthletes } from '../domain/athletes';
+import { buildAthleteExercises, listActiveAthletes } from '../domain/athletes';
 import {
   prepareCatalogInput,
   prepareCatalogUpdate,
@@ -138,12 +138,12 @@ export class MemoryBackend {
     },
   };
 
-  /** MEJ-A10, A11: el profe lee a los atletas; quien no es admin, como las reglas, falla. */
+  /** MEJ-A10, A11, A13: el profe lee a los atletas; quien no es admin, como las reglas, falla. */
   readonly athletes: AthletesRepository = {
-    load: async (adminUid) => {
+    list: async (adminUid) => {
       if (!this.admins.has(adminUid)) throw new AppError('ERROR');
       const users = [...this.users];
-      return buildAthletes({
+      return listActiveAthletes({
         adminUid,
         profiles: users.flatMap(([uid, user]) =>
           user.alias == null ? [] : [{ uid, alias: user.alias }],
@@ -153,14 +153,24 @@ export class MemoryBackend {
             uid,
             id: e.id,
             source: e.source,
-            name: e.source === 'own' ? e.name : null,
             gimnastico: e.source === 'own' ? e.gimnastico : null,
+            current: e.current,
           })),
         ),
-        entries: users.flatMap(([uid, user]) =>
-          [...user.exercises.values()].flatMap((e) =>
-            [...e.entries.values()].map((entry) => ({ ...entry, uid, exerciseId: e.id })),
-          ),
+        catalog: [...this.catalogItems.values()].map(toCatalogItem),
+      });
+    },
+    load: async (uid) => {
+      const user = this.users.get(uid);
+      return buildAthleteExercises({
+        exercises: [...(user?.exercises.values() ?? [])].map((e) => ({
+          id: e.id,
+          source: e.source,
+          name: e.source === 'own' ? e.name : null,
+          gimnastico: e.source === 'own' ? e.gimnastico : null,
+        })),
+        entries: [...(user?.exercises.values() ?? [])].flatMap((e) =>
+          [...e.entries.values()].map((entry) => ({ ...entry, exerciseId: e.id })),
         ),
         catalog: [...this.catalogItems.values()].map(toCatalogItem),
       });
