@@ -1,6 +1,6 @@
 # Plan 012 — Profe visible, ícono, barras del sistema y arranque instantáneo
 
-> Implementa [`spec.md`](spec.md). Tareas en `docs/ACTION_PLAN.md`, bloque H (FE-20..FE-24, DATA-12..DATA-14, DOM-13, SEC-3; lectura acotada: DOM-14, DATA-15, FE-27).
+> Implementa [`spec.md`](spec.md). Tareas en `docs/ACTION_PLAN.md`, bloque H (FE-20..FE-24, DATA-12..DATA-14, DOM-13, SEC-3; lectura acotada: DOM-14, DATA-15, FE-28).
 
 ## Diagnóstico de la demora al entrar (2026-12-17)
 

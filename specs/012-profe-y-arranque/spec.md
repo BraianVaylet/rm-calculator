@@ -22,8 +22,13 @@
 
 ### App instalada
 
-- **MEJ-A3** — El ícono de la app instalada (192, 512, maskable y `apple-touch-icon`) es la mancuerna completamente negra sobre fondo blanco. El favicon no cambia.
-- **MEJ-A4** — Instalada, la barra de estado y la de navegación siguen el tema elegido en la app (claro u oscuro), también la preferencia guardada al abrirla: `theme-color` y `color-scheme` según el tema en el primer pintado y en cada cambio; en iPhone, estilo de barra `default` en claro y `black` en oscuro (el sistema lo lee al abrir la app).
+- **MEJ-A3** — El ícono de la app instalada (192, 512, maskable y `apple-touch-icon`) es el logo completamente negro sobre fondo blanco. _(Enmienda 2026-12-17: el logo pasa a ser los dedos cruzados de MEJ-A13; antes, la mancuerna.)_
+- **MEJ-A4** — Instalada, la barra de estado sigue el tema elegido en la app (claro u oscuro), también la preferencia guardada al abrirla: `theme-color` y `color-scheme` según el tema en el primer pintado y en cada cambio; en iPhone, estilo de barra `default` en claro y `black` en oscuro (el sistema lo lee al abrir la app). _(Enmienda 2026-12-17: la barra de navegación de Android la pinta Chrome con el `theme_color` del manifest, fijo, y la web no la puede cambiar al alternar el tema. El manifest no lleva `theme_color`, así esa barra sigue el tema del teléfono.)_
+
+### Logo y pantalla de inicio
+
+- **MEJ-A13** — El logo de la app son los **dedos cruzados** (contorno, sin acento) en todas partes: header, pantallas de auth, favicon e íconos de la app instalada. Tiene dos versiones: fondo blanco con trazo negro (tema claro) y fondo negro con trazo blanco (tema oscuro). Reemplaza a la mancuerna.
+- **MEJ-A14** — Al abrir la app, mientras carga, se ve la pantalla de inicio: fondo `base`, el logo centrado con un alto del **20 %** de la pantalla y debajo, en dos renglones, el nombre de la marca («RM-DQ») y «ES UNA PROMESA». Sigue el tema (claro: fondo blanco y trazo negro; oscuro: al revés) y aparece desde el primer pintado, antes de que cargue el JavaScript. No agrega espera: se va en cuanto la app puede mostrar la pantalla real.
 
 ### Ejercicio público o privado del admin
 

@@ -128,7 +128,8 @@ Mapa de equivalencias:
 | `Card` | Card | `.bv-card`, `.bv-card--danger` |
 | `ErrorBanner` | Alert | `.bv-alert[data-tone]` |
 | badges «Vigente» / «Gimnástico» / «Dolor» | Badge | `.bv-badge[data-tone]` |
-| `Spinner`, `FullScreenSpinner` | Spinner | `.bv-spinner` |
+| `Spinner` | Spinner | `.bv-spinner` |
+| `Splash` | Logo (pantalla de inicio, MEJ-A14) | `.bv-splash` (app.css) |
 | `Skeleton` | Skeleton | `.bv-skeleton` |
 | `EmptyState` | EmptyState | `.bv-empty` |
 | `Segmented` | Segmented | `.bv-segmented` |

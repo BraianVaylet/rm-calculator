@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { FullScreenSpinner } from '../ui/Spinner';
+import { Splash } from '../ui/Splash';
 import { useSession } from './session';
 
 const AUTH_PATHS = ['/login', '/register', '/recover'];
@@ -22,7 +22,7 @@ export function safeRedirect(state: unknown): string {
 export function RequireAuth() {
   const session = useSession();
   const location = useLocation();
-  if (session.status === 'loading') return <FullScreenSpinner />;
+  if (session.status === 'loading') return <Splash />;
   if (session.status === 'signedOut') {
     const from = location.pathname + location.search + location.hash;
     return <Navigate to="/login" replace state={{ from }} />;
@@ -34,7 +34,7 @@ export function RequireAuth() {
 export function RequireGuest() {
   const session = useSession();
   const location = useLocation();
-  if (session.status === 'loading') return <FullScreenSpinner />;
+  if (session.status === 'loading') return <Splash />;
   if (session.status === 'signedIn') return <Navigate to={safeRedirect(location.state)} replace />;
   return <Outlet />;
 }
