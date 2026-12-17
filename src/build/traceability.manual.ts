@@ -40,7 +40,5 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
 // escribir el primer test que nombra uno, se lo saca de acá (lo exige el gate).
 export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
   'MEJ-A9': 'FE-24',
-  'MEJ-A10': 'DOM-13',
-  'MEJ-A11': 'DATA-14',
   'MEJ-A12': 'FE-24',
 };

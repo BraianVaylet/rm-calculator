@@ -95,6 +95,7 @@ export function fakeRepositories(auth: AuthService = new FakeAuthService(null)) 
     account: backend.account,
     exercises: (uid) => trackWrites(backend.exercisesFor(uid), pending),
     catalog: trackCatalogWrites(backend.catalog, pending),
+    athletes: backend.athletes,
     pending,
     // En memoria y vacía en cada test; los ejercicios no se envuelven (lo prueba localSnapshot.test).
     snapshot: createLocalSnapshot(createMemoryStorage()),

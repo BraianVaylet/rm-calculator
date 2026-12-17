@@ -5,6 +5,7 @@ import type { Repositories } from '../RepositoriesContext';
 import { trackCatalogWrites, trackWrites } from '../trackWrites';
 import { createAccountRepository } from './accountRepository';
 import { type FirebaseServices, getFirebase } from './app';
+import { createAthletesRepository } from './athletesRepository';
 import { createAuthService } from './authService';
 import { createCatalogRepository } from './catalogRepository';
 import { createExercisesRepository } from './exercisesRepository';
@@ -36,6 +37,7 @@ export function createFirebaseRepositories(
     exercises: (uid) =>
       trackWrites(snapshot.wrapExercises(uid, createExercisesRepository(services, uid)), pending),
     catalog: trackCatalogWrites(createCatalogRepository(services), pending),
+    athletes: createAthletesRepository(services),
     pending,
     snapshot,
   };

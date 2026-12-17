@@ -3,6 +3,7 @@ import type { LocalSnapshot } from './localSnapshot';
 import type { PendingTracker } from './pendingTracker';
 import type {
   AccountRepository,
+  AthletesRepository,
   AuthService,
   CatalogRepository,
   ExercisesRepository,
@@ -16,6 +17,8 @@ export type Repositories = {
   exercises: (uid: string) => ExercisesRepository;
   /** Catálogo del profe (009): uno solo para toda la app. */
   catalog: CatalogRepository;
+  /** Estadísticas de los atletas, solo para el profe (MEJ-A10). */
+  athletes: AthletesRepository;
   /** Escrituras sin confirmar de toda la app (006 tech §3). */
   pending: PendingTracker;
   /** Copia local de la sesión y de lo último visto, para entrar al instante (MEJ-A7). */
