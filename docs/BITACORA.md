@@ -14,6 +14,23 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-17 · `FE-29` — Logo centrado y con el nombre en login y registro
+
+**Autor:** Claude Opus 5.5 (sesión lateral: spec, TDD y verificación en navegador) · **Estado:** completado en la rama `feat/login-logo-centrado`.
+
+En login, registro y recuperación el logo estaba chico (52 px) y a la izquierda. Ahora va centrado, más grande y con «RM-DQ» debajo, como la pantalla de inicio (MEJ-A15, enmienda de la spec 012).
+
+**Decisiones:**
+- **Alto `clamp(80px, 14dvh, 120px)`, no el 20 % del splash.** En auth el formulario tiene que seguir entrando en pantallas bajas; a 640 px de alto el logo mide 90 px.
+- **Solo la marca se centra.** Título, subtítulo y formulario siguen a la izquierda: el pedido era no tocar el resto.
+- **El logo pasa a decorativo.** El nombre ya está escrito; anunciar «RM-DQ» dos veces molesta con lector de pantalla (regla del README de Logo).
+- **Regla en `design-system/components/bundle.css`** junto a `.bv-auth__head`, con su preview y README actualizados, en vez de `app.css`: cambia la regla visual del componente.
+
+**Tests:** 2 nuevos (Shells: nombre debajo del logo y antes del título, logo oculto; styles: centrado, piso de alto mayor a 52 px y nombre `ink` 600). Los dos se vieron fallar primero. Ajustados el test viejo de `AuthLayout` y el de `App` que buscaban el logo como imagen.
+
+**Deuda:**
+- El id `MEJ-A13` está repetido en la spec 012 (logo y lectura de «Atletas»). Renumerar uno queda para una tarea de docs.
+
 ## 2026-12-17 · `DOM-14`, `DATA-15`, `FE-28` — «Atletas» ya no lee toda la base
 
 **Autor:** Claude Opus 5.5 (análisis de cuota, spec y TDD) · **Estado:** completado en la rama `feat/atletas-lectura-acotada`.

@@ -552,7 +552,8 @@ Pedido del autor del 2026-12-17: en Android, instalada y en oscuro, la barra de 
 **Archivos:** `src/build/pwaOptions.ts` + test, `specs/012-profe-y-arranque/spec.md`
 **DoD:** MEJ-A4 (enmienda) con test · verificación en Android (👤, `REL-3`).
 
-### `[ ] FE-29` · Marca centrada en las pantallas de auth
+### `[x] FE-29` · Marca centrada en las pantallas de auth
+_(Hecho, `7dc7dab`. Logo a `clamp(80px, 14dvh, 120px)` y «RM-DQ» debajo, centrados, en login, registro y recuperación; logo decorativo. 2 tests nuevos (componente y regla CSS), 2 ajustados; gate 1439. Verificado en el navegador integrado: login a 360 px claro y 320 px oscuro (logo 90 px, centrado exacto, sin desborde), registro a 320 px claro, sin errores de consola. Ver BITACORA.md.)_
 Pedido del autor del 2026-12-17: en el login el logo es chico y está a la izquierda sobre «Iniciá sesión»; tiene que ir centrado, más grande y con «RM-DQ» debajo, como la pantalla de inicio. Lo comparten registro y recuperación (`AuthLayout`).
 **Archivos:** `src/ui/AuthLayout.tsx`, `src/ui/Shells.test.tsx`, `design-system/components/bundle.css` (+ `src/styles/bundle.css`), `src/styles/styles.test.ts`, `design-system/components/{AuthLayout,Logo}/*`, `specs/012-profe-y-arranque/spec.md`
 **DoD:** MEJ-A15 con test · 320/360 px claro y oscuro.
