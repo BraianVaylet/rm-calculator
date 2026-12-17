@@ -20,7 +20,11 @@ const PEOPLE = [
 const now = () => ({ timestampValue: new Date().toISOString() });
 const str = (v) => (v == null ? { nullValue: null } : { stringValue: v });
 const num = (v) =>
-  v == null ? { nullValue: null } : Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  v == null
+    ? { nullValue: null }
+    : Number.isInteger(v)
+      ? { integerValue: String(v) }
+      : { doubleValue: v };
 
 async function put(path, fields) {
   const res = await fetch(`${DOCS}/${path}`, {
@@ -115,12 +119,12 @@ await exercise(uids.ana, 'zercher', { name: 'Zercher squat' }, [
   ['2026-01-10', 80],
   ['2026-11-01', 90],
 ]);
-await exercise(uids.ana, 'muscle-up', { name: 'Muscle-up', gimnastico: true }, [
-  ['2026-11-20', 5],
-]);
+await exercise(uids.ana, 'muscle-up', { name: 'Muscle-up', gimnastico: true }, [['2026-11-20', 5]]);
 await exercise(uids.beto, 'clean', { name: 'Clean' }, [
   ['2026-06-01', 70],
   ['2026-12-01', 75],
 ]);
 
-console.log(`Listo. Cuentas: ${PEOPLE.map((p) => p.email).join(', ')} (contraseña en este archivo).`);
+console.log(
+  `Listo. Cuentas: ${PEOPLE.map((p) => p.email).join(', ')} (contraseña en este archivo).`,
+);
