@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type Ref, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   ATHLETE_SORTS,
@@ -41,8 +41,12 @@ export function AthletesStats({ adminUid }: { adminUid: string }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useAthleteSort();
   const [period, setPeriod] = useState<Period>('all');
-  // El último atleta abierto: al volver, su fila recibe el foco (ATL-A4).
+  // El último atleta abierto: al volver, su fila recibe el foco (ATL-A4). También al
+  // entrar directo a su dirección, que vuelve a la lista reemplazando (ATL-A5).
   const lastOpened = useRef<string | null>(null);
+  useEffect(() => {
+    if (openUid !== null) lastOpened.current = openUid;
+  }, [openUid]);
 
   if (error) return <Alert announce>{error.message}</Alert>;
   if (openUid !== null) {
@@ -83,12 +87,17 @@ function AthleteList({
   const searchRef = useRef<HTMLInputElement>(null);
   const rows = useRef(new Map<string, HTMLAnchorElement>());
 
-  // ATL-A4: al volver de un atleta, el foco queda en su fila y la fila a la vista.
+  // ATL-A4: al volver de un atleta, el foco queda en su fila y la fila a la vista. Si la
+  // fila no está (un uid ajeno a la lista), en el buscador: nunca en <body>.
   useEffect(() => {
     const uid = lastOpened.current;
     lastOpened.current = null;
-    const row = uid ? rows.current.get(uid) : undefined;
-    if (!row) return;
+    if (!uid) return;
+    const row = rows.current.get(uid);
+    if (!row) {
+      searchRef.current?.focus();
+      return;
+    }
     row.focus();
     // jsdom no lo implementa.
     row.scrollIntoView?.({ block: 'center' });
@@ -142,9 +151,6 @@ function AthleteList({
                 athlete={athlete}
                 to={{ search: athleteSearch(athlete.uid) }}
                 state={FROM_LIST}
-                onOpen={() => {
-                  lastOpened.current = athlete.uid;
-                }}
                 ref={(node) => {
                   if (node) rows.current.set(athlete.uid, node);
                   return () => {
@@ -176,10 +182,22 @@ function AthleteView({
   onPeriodChange: (period: Period) => void;
 }) {
   const start = periodStart(todayLocal(), period);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const hasTitle = athlete !== undefined;
+  // La vista reemplaza a la lista: el foco va al título (como `focusTitle` de AuthLayout),
+  // que además queda a la vista. Sin título, a «Todos los atletas».
+  useEffect(() => {
+    (hasTitle ? titleRef : backRef).current?.focus();
+  }, [hasTitle]);
   return (
     <>
-      <AllAthletesButton />
-      {athlete && <h2 className="title-md bv-stats__heading">{athlete.alias}</h2>}
+      <AllAthletesButton ref={backRef} />
+      {athlete && (
+        <h2 ref={titleRef} className="title-md bv-stats__heading" tabIndex={-1}>
+          {athlete.alias}
+        </h2>
+      )}
       {!athlete ? (
         <NoMarks />
       ) : error ? (
@@ -220,12 +238,13 @@ type ListState = { fromList?: boolean } | null;
  * orden. Si se entró directo a la dirección del atleta, reemplaza por la lista: un atrás
  * sacaría de la app.
  */
-function AllAthletesButton() {
+function AllAthletesButton({ ref }: { ref: Ref<HTMLButtonElement> }) {
   const navigate = useNavigate();
   const location = useLocation();
   const fromList = (location.state as ListState)?.fromList === true;
   return (
     <Button
+      ref={ref}
       variant="ghost"
       onClick={() =>
         fromList ? navigate(-1) : navigate({ search: '?vista=atletas' }, { replace: true })

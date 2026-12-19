@@ -9,15 +9,14 @@ type AthleteRowProps = {
   to: To;
   /** Estado del historial al abrirlo (ATL-A4: «Todos los atletas» vuelve con atrás). */
   state?: unknown;
-  onOpen?: () => void;
   ref?: Ref<HTMLAnchorElement>;
 };
 
 /** Fila de «Atletas» (ATL-A1): toda la fila abre al atleta, como `ExerciseRow`. */
-export function AthleteRow({ athlete, to, state, onOpen, ref }: AthleteRowProps) {
+export function AthleteRow({ athlete, to, state, ref }: AthleteRowProps) {
   const { alias, lastMarkDate, exerciseCount } = athlete;
   return (
-    <Link ref={ref} className="bv-row" to={to} state={state} onClick={onOpen}>
+    <Link ref={ref} className="bv-row" to={to} state={state}>
       <span className="bv-row__main">
         <span className="bv-row__name">
           <span>{alias}</span>

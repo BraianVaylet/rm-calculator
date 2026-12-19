@@ -244,6 +244,34 @@ describe('Un atleta (ATL-A4)', () => {
   });
 });
 
+describe('Foco al abrir y cerrar un atleta (ATL-A4, ATL-A5)', () => {
+  it('ATL-A4: tocar una fila lleva el foco al título del atleta', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await openAthlete(user, 'Ana');
+    expect(screen.getByRole('heading', { level: 2, name: 'Ana' })).toHaveFocus();
+  });
+
+  it('ATL-A5: sin marcas el foco va a «Todos los atletas» y, al volver, al buscador', async () => {
+    const { user } = await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas&atleta=carla'],
+    });
+    await screen.findByText('Este atleta no tiene marcas.');
+    expect(screen.getByRole('button', { name: 'Todos los atletas' })).toHaveFocus();
+    await backToList(user);
+    expect(screen.getByRole('searchbox', { name: 'Buscar atleta' })).toHaveFocus();
+  });
+
+  it('ATL-A5: entrar directo a un atleta y volver con «Todos los atletas» enfoca su fila', async () => {
+    const { user } = await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
+    });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toHaveFocus();
+    await backToList(user);
+    expect(athleteRow('Ana')).toHaveFocus();
+  });
+});
+
 describe('Direcciones de «Atletas» (ATL-A5)', () => {
   function spying(base: AthletesRepository, load?: AthletesRepository['load']) {
     return { list: vi.fn(base.list), load: vi.fn(load ?? base.load) };
