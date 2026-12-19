@@ -200,12 +200,6 @@ function AthleteView({
       )}
       {!athlete ? (
         <NoMarks />
-      ) : error ? (
-        <Alert announce>{error.message}</Alert>
-      ) : !exercises ? (
-        <Loading />
-      ) : exercises.length === 0 ? (
-        <NoMarks />
       ) : (
         <>
           <div className="bv-stats__period">
@@ -217,13 +211,21 @@ function AthleteView({
               full
             />
           </div>
-          <ul className="bv-stack bv-stack--tight bv-list">
-            {exercises.map((exercise) => (
-              <li key={exercise.id}>
-                <AthleteExerciseCard exercise={exercise} start={start} />
-              </li>
-            ))}
-          </ul>
+          {error ? (
+            <Alert announce>{error.message}</Alert>
+          ) : !exercises ? (
+            <Loading />
+          ) : exercises.length === 0 ? (
+            <NoMarks />
+          ) : (
+            <ul className="bv-stack bv-stack--tight bv-list">
+              {exercises.map((exercise) => (
+                <li key={exercise.id}>
+                  <AthleteExerciseCard exercise={exercise} start={start} />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
     </>

@@ -56,6 +56,13 @@ export function useAthleteExercises(uid: string | undefined): {
   useEffect(() => {
     if (!uid || requested.current.has(uid)) return;
     requested.current.add(uid);
+    // Un reintento no muestra el error anterior: vuelven los esqueletos (ATL-A6).
+    setLoaded((map) => {
+      if (!map.has(uid)) return map;
+      const next = new Map(map);
+      next.delete(uid);
+      return next;
+    });
     repo.load(uid).then(
       (exercises) => setLoaded((map) => new Map(map).set(uid, { exercises })),
       (error: unknown) => {

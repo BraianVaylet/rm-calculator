@@ -228,6 +228,11 @@ describe('Un atleta (ATL-A4)', () => {
       },
     });
     await openAthletes(user);
+    await user.click(
+      within(await screen.findByRole('radiogroup', { name: 'Orden' })).getByRole('radio', {
+        name: 'A–Z',
+      }),
+    );
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar atleta' }), 'an');
     await openAthlete(user, 'Ana');
 
@@ -239,6 +244,9 @@ describe('Un atleta (ATL-A4)', () => {
     await backToList(user);
     expect(screen.getByRole('searchbox', { name: 'Buscar atleta' })).toHaveValue('an');
     expect(rowNames()).toEqual(['Ana']);
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Orden' })).getByRole('radio', { name: 'A–Z' }),
+    ).toBeChecked();
     expect(athleteRow('Ana')).toHaveFocus();
     expect(list).toHaveBeenCalledTimes(1);
   });
@@ -357,6 +365,27 @@ describe('Estados de «Atletas» (ATL-A6)', () => {
     });
     expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
     expect(busy()).not.toBeNull();
+    // ATL-A4: el período es parte de la vista del atleta aunque todavía no lleguen sus ejercicios.
+    expect(screen.getByRole('radiogroup', { name: 'Período' })).toBeVisible();
+  });
+
+  it('ATL-A6: al reabrir un atleta que falló se muestran esqueletos y no el aviso anterior', async () => {
+    const load = vi
+      .fn<AthletesRepository['load']>()
+      .mockRejectedValueOnce(new AppError('NETWORK'))
+      .mockImplementation(pending);
+    const { user } = await renderStats({
+      wrapAthletes: (athletes) => ({ ...athletes, load }),
+    });
+    await openAthletes(user);
+    await openAthlete(user, 'Ana');
+    expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
+
+    await backToList(user);
+    await openAthlete(user, 'Ana');
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(busy()).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('ATL-A6: sin señal la lista muestra el mensaje de NETWORK y no el texto vacío', async () => {
