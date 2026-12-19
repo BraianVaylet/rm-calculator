@@ -41,5 +41,4 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
 export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
   'ATL-A4': 'FE-30',
   'ATL-A5': 'FE-30',
-  'ATL-A6': 'FE-30',
 };

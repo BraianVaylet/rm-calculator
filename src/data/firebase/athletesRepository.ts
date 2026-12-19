@@ -3,7 +3,7 @@ import {
   collectionGroup,
   type DocumentSnapshot,
   type Firestore,
-  getDocs,
+  getDocsFromServer,
 } from 'firebase/firestore';
 import { buildAthleteExercises, listActiveAthletes } from '../../domain/athletes';
 import type { CatalogItem, Current, ExerciseSource } from '../../domain/models';
@@ -14,6 +14,8 @@ import { mapFirestoreError } from './firestoreErrors';
 // registros (MEJ-A13): perfiles, `collectionGroup` de ejercicios (con su `current`) y
 // el catálogo. Los registros se piden por atleta, solo de los ejercicios con marca.
 // El uid de cada ejercicio sale de su ruta (`users/{uid}/exercises/{id}`).
+// Lee siempre del servidor (`getDocsFromServer`): sin señal rechaza con NETWORK en lugar de
+// mostrar una caché parcial como si fuera la base completa (DATA-16, ATL-A6).
 
 export type AthletesRepositoryDeps = { readonly db: Firestore };
 
@@ -76,15 +78,15 @@ function toEntry(d: DocumentSnapshot, exerciseId: string) {
 
 export function createAthletesRepository(services: AthletesRepositoryDeps): AthletesRepository {
   const catalogItems = async () =>
-    (await getDocs(collection(services.db, 'catalog'))).docs.map(toCatalogItem);
+    (await getDocsFromServer(collection(services.db, 'catalog'))).docs.map(toCatalogItem);
 
   return {
     async list(adminUid) {
       const db = services.db;
       try {
         const [users, exercises, catalog] = await Promise.all([
-          getDocs(collection(db, 'users')),
-          getDocs(collectionGroup(db, 'exercises')),
+          getDocsFromServer(collection(db, 'users')),
+          getDocsFromServer(collectionGroup(db, 'exercises')),
           catalogItems(),
         ]);
         return listActiveAthletes({
@@ -106,12 +108,17 @@ export function createAthletesRepository(services: AthletesRepositoryDeps): Athl
     async load(uid) {
       const exercisesRef = collection(services.db, 'users', uid, 'exercises');
       try {
-        const [exercises, catalog] = await Promise.all([getDocs(exercisesRef), catalogItems()]);
+        const [exercises, catalog] = await Promise.all([
+          getDocsFromServer(exercisesRef),
+          catalogItems(),
+        ]);
         // Sin `current` no hay registros: esos ejercicios no gastan una consulta.
         const marked = exercises.docs.filter((d) => toCurrent(d) != null);
         const entries = await Promise.all(
           marked.map(async (d) =>
-            (await getDocs(collection(d.ref, 'entries'))).docs.flatMap((e) => toEntry(e, d.id)),
+            (await getDocsFromServer(collection(d.ref, 'entries'))).docs.flatMap((e) =>
+              toEntry(e, d.id),
+            ),
           ),
         );
         return buildAthleteExercises({

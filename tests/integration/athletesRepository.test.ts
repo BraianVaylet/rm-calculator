@@ -1,5 +1,6 @@
 import { deleteApp } from 'firebase/app';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { disableNetwork, enableNetwork } from 'firebase/firestore';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createAccountRepository } from '../../src/data/firebase/accountRepository';
 import { initFirebase } from '../../src/data/firebase/app';
@@ -81,6 +82,34 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
       ['Back squat', 120, 1],
       ['Zercher', 90, 2],
     ]);
+  });
+
+  it('ATL-A6: sin señal «Atletas» rechaza con NETWORK en lugar de devolver la caché', async () => {
+    await clearFirestore();
+    const ana = await athleteWith('Ana', async (uid) => {
+      const created = await createExercisesRepository(services, uid).create({
+        name: 'Zercher',
+        gimnastico: false,
+        observacion: null,
+        dolor: false,
+        entry: { rmKg: 80, reps: null, date: '2026-10-01', comment: null },
+      });
+      await created.synced;
+    });
+    const profe = await signUp('profe');
+    await markAdmin(profe);
+    const repo = createAthletesRepository(services);
+    // Con red: la caché queda con datos, que es justo lo que no debe mostrarse sin señal.
+    expect(await repo.list(profe)).toHaveLength(1);
+    await repo.load(ana);
+
+    await disableNetwork(services.db);
+    try {
+      await expect(repo.list(profe)).rejects.toMatchObject({ code: 'NETWORK' });
+      await expect(repo.load(ana)).rejects.toMatchObject({ code: 'NETWORK' });
+    } finally {
+      await enableNetwork(services.db);
+    }
   });
 
   it('MEJ-A11: un atleta no puede cargar las estadísticas de otros', async () => {
