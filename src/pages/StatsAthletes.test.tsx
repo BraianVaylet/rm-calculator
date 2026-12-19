@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { SessionProvider } from '../app/session';
 import type { AthletesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
@@ -47,8 +47,11 @@ async function renderStats({
   athletes,
   seed = true,
   wrapAthletes,
+  initialEntries = ['/estadisticas'],
 }: {
   admin?: boolean;
+  /** Dirección de entrada (ATL-A5). */
+  initialEntries?: string[];
   athletes?: AthletesRepository;
   seed?: boolean;
   /** Envuelve el repositorio en memoria (espías). */
@@ -82,7 +85,7 @@ async function renderStats({
       value={{ ...repositories, athletes: athletes ?? wrapped ?? repositories.athletes }}
     >
       <SessionProvider>
-        <MemoryRouter initialEntries={['/estadisticas']}>
+        <MemoryRouter initialEntries={initialEntries}>
           <Routes>
             <Route path="/estadisticas" element={<StatsPage />} />
           </Routes>
@@ -98,6 +101,15 @@ const viewSelector = () => screen.queryByRole('radiogroup', { name: 'Estadístic
 
 async function openAthletes(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('radio', { name: 'Atletas' }));
+}
+
+async function openAthlete(user: ReturnType<typeof userEvent.setup>, alias: string) {
+  await user.click(await screen.findByRole('link', { name: new RegExp(`^${alias}`) }));
+}
+
+async function backToList(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Todos los atletas' }));
+  await screen.findByRole('list', { name: 'Atletas' });
 }
 
 const card = (name: string) =>
@@ -129,24 +141,230 @@ describe('Estadísticas del profe (MEJ-A9)', () => {
   });
 });
 
-describe('Estadísticas de atletas (MEJ-A10)', () => {
-  it('MEJ-A10: lista solo atletas activos, sin el profe, y arranca con el primero', async () => {
+const athleteRow = (alias: string) => screen.getByRole('link', { name: new RegExp(`^${alias}`) });
+
+const rowNames = () =>
+  within(screen.getByRole('list', { name: 'Atletas' }))
+    .getAllByRole('link')
+    .map((link) => link.querySelector('.bv-row__name')?.textContent);
+
+describe('Lista de atletas (ATL-A1)', () => {
+  it('ATL-A1: cada fila muestra alias, última marca y cantidad de ejercicios', async () => {
     const { user } = await renderStats();
     await openAthletes(user);
-    const select = await screen.findByRole('combobox', { name: 'Atleta' });
+    await screen.findByRole('list', { name: 'Atletas' });
+    expect(rowNames()).toEqual(['Beto', 'Ana']);
+    const beto = athleteRow('Beto');
+    expect(within(beto).getByText('Última marca 01/12/2026')).toBeVisible();
+    expect(within(beto).getByText('1 ejercicio')).toBeVisible();
+    const ana = athleteRow('Ana');
+    expect(within(ana).getByText('Última marca 20/11/2026')).toBeVisible();
+    expect(within(ana).getByText('2 ejercicios')).toBeVisible();
+  });
+});
+
+describe('Buscar atletas (ATL-A2)', () => {
+  it('ATL-A2: filtra mientras se escribe y «Borrar búsqueda» vacía el campo y le devuelve el foco', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    const search = await screen.findByRole('searchbox', { name: 'Buscar atleta' });
+    expect(search).toHaveAttribute('placeholder', 'Buscar…');
+    expect(screen.queryByRole('button', { name: 'Borrar búsqueda' })).toBeNull();
+
+    await user.type(search, 'bet');
+    expect(rowNames()).toEqual(['Beto']);
+
+    await user.click(screen.getByRole('button', { name: 'Borrar búsqueda' }));
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(rowNames()).toEqual(['Beto', 'Ana']);
+  });
+
+  it('ATL-A2: sin coincidencias avisa y «Limpiar búsqueda» vuelve a mostrar todos', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar atleta' }), 'zz');
+    expect(screen.getByText('No hay atletas que coincidan con «zz».')).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Atletas' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
+    expect(screen.getByRole('searchbox', { name: 'Buscar atleta' })).toHaveValue('');
+    expect(rowNames()).toEqual(['Beto', 'Ana']);
+  });
+});
+
+describe('Ordenar atletas (ATL-A3)', () => {
+  it('ATL-A3: «Recientes» por defecto; «A–Z» ordena por alias y se recuerda en el dispositivo', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    const order = await screen.findByRole('radiogroup', { name: 'Orden' });
+    expect(within(order).getByRole('radio', { name: 'Recientes' })).toBeChecked();
+    expect(rowNames()).toEqual(['Beto', 'Ana']);
+
+    await user.click(within(order).getByRole('radio', { name: 'A–Z' }));
+    expect(rowNames()).toEqual(['Ana', 'Beto']);
+    expect(localStorage.getItem('bv-athletes-sort')).toBe('name');
+
+    // Al desmontar y volver a montar sigue «A–Z».
+    cleanup();
+    const again = await renderStats();
+    await openAthletes(again.user);
     expect(
-      within(select)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Ana', 'Beto']);
-    expect(select).toHaveValue('ana');
+      within(await screen.findByRole('radiogroup', { name: 'Orden' })).getByRole('radio', {
+        name: 'A–Z',
+      }),
+    ).toBeChecked();
+    expect(rowNames()).toEqual(['Ana', 'Beto']);
+  });
+});
+
+describe('Un atleta (ATL-A4)', () => {
+  it('ATL-A4: abre la vista del atleta y «Todos los atletas» vuelve con la búsqueda y el foco en su fila', async () => {
+    let list: Mock<AthletesRepository['list']> | undefined;
+    const { user } = await renderStats({
+      wrapAthletes: (athletes) => {
+        list = vi.fn(athletes.list);
+        return { ...athletes, list };
+      },
+    });
+    await openAthletes(user);
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar atleta' }), 'an');
+    await openAthlete(user, 'Ana');
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 3, name: 'Zercher' })).toBeVisible();
+    expect(screen.getByRole('radiogroup', { name: 'Período' })).toBeVisible();
+    expect(screen.queryByRole('searchbox', { name: 'Buscar atleta' })).toBeNull();
+
+    await backToList(user);
+    expect(screen.getByRole('searchbox', { name: 'Buscar atleta' })).toHaveValue('an');
+    expect(rowNames()).toEqual(['Ana']);
+    expect(athleteRow('Ana')).toHaveFocus();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Direcciones de «Atletas» (ATL-A5)', () => {
+  function spying(base: AthletesRepository, load?: AthletesRepository['load']) {
+    return { list: vi.fn(base.list), load: vi.fn(load ?? base.load) };
+  }
+
+  it('ATL-A5: la lista tiene dirección propia', async () => {
+    await renderStats({ initialEntries: ['/estadisticas?vista=atletas'] });
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Estadísticas de' })).getByRole('radio', {
+        name: 'Atletas',
+      }),
+    ).toBeChecked();
+    expect(await screen.findByRole('list', { name: 'Atletas' })).toBeVisible();
+  });
+
+  it('ATL-A5: entrar a la dirección de un atleta muestra su vista', async () => {
+    await renderStats({ initialEntries: ['/estadisticas?vista=atletas&atleta=ana'] });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 3, name: 'Zercher' })).toBeVisible();
+  });
+
+  it('ATL-A5: un atleta fuera de la lista no tiene marcas, no se lee y «Todos los atletas» muestra la lista', async () => {
+    let spy: ReturnType<typeof spying> | undefined;
+    const { user } = await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas&atleta=carla'],
+      wrapAthletes: (athletes) => {
+        spy = spying(athletes);
+        return spy;
+      },
+    });
+    expect(await screen.findByText('Este atleta no tiene marcas.')).toBeVisible();
+    expect(spy?.load).not.toHaveBeenCalled();
+
+    // Se entró directo: no hay lista atrás en el historial, se la reemplaza.
+    await backToList(user);
+    expect(rowNames()).toEqual(['Beto', 'Ana']);
+  });
+
+  it('ATL-A5: un atleta sin ejercicios con marca muestra el mismo texto', async () => {
+    const { user } = await renderStats({
+      wrapAthletes: (athletes) => spying(athletes, async () => []),
+    });
+    await openAthletes(user);
+    await openAthlete(user, 'Beto');
+    expect(await screen.findByText('Este atleta no tiene marcas.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Todos los atletas' })).toBeVisible();
+  });
+
+  it('MEJ-A9: un atleta en la dirección de «Atletas» ve «Mías» y no se lee la lista', async () => {
+    let spy: ReturnType<typeof spying> | undefined;
+    await renderStats({
+      admin: false,
+      initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
+      wrapAthletes: (athletes) => {
+        spy = spying(athletes);
+        return spy;
+      },
+    });
+    expect(await screen.findByRole('region', { name: 'Evolución' })).toBeVisible();
+    expect(viewSelector()).toBeNull();
+    expect(spy?.list).not.toHaveBeenCalled();
+  });
+});
+
+describe('Estados de «Atletas» (ATL-A6)', () => {
+  const pending = () => new Promise<never>(() => {});
+  const offline = async () => Promise.reject(new AppError('NETWORK'));
+  const busy = () => document.querySelector('[aria-busy="true"]');
+
+  it('ATL-A6: esqueletos mientras carga la lista, también al entrar por la dirección de un atleta', async () => {
+    await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
+      wrapAthletes: (athletes) => ({ ...athletes, list: pending }),
+    });
+    expect(busy()).not.toBeNull();
+    expect(screen.queryByText('Este atleta no tiene marcas.')).toBeNull();
+  });
+
+  it('ATL-A6: esqueletos mientras carga un atleta', async () => {
+    await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
+      wrapAthletes: (athletes) => ({ ...athletes, load: pending }),
+    });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+    expect(busy()).not.toBeNull();
+  });
+
+  it('ATL-A6: sin señal la lista muestra el mensaje de NETWORK y no el texto vacío', async () => {
+    await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas'],
+      wrapAthletes: (athletes) => ({ ...athletes, list: offline }),
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
+    expect(screen.queryByText('Todavía ningún atleta registró marcas.')).toBeNull();
+  });
+
+  it('ATL-A6: sin señal un atleta muestra el mensaje de NETWORK', async () => {
+    await renderStats({
+      initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
+      wrapAthletes: (athletes) => ({ ...athletes, load: offline }),
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
+    expect(screen.queryByText('Este atleta no tiene marcas.')).toBeNull();
+  });
+});
+
+describe('Estadísticas de atletas (MEJ-A10)', () => {
+  it('MEJ-A10: lista solo atletas activos, sin el profe, y no muestra ejercicios hasta abrir uno', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await screen.findByRole('list', { name: 'Atletas' });
+    expect(rowNames()).toEqual(['Beto', 'Ana']);
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
     expect(screen.queryByRole('region', { name: 'RM por ejercicio' })).toBeNull();
   });
 
   it('MEJ-A10: por ejercicio, RM vigente, % de evolución y gráfico; ordenados por nombre', async () => {
     const { user } = await renderStats();
     await openAthletes(user);
-    await screen.findByRole('combobox', { name: 'Atleta' });
+    await openAthlete(user, 'Ana');
+    await screen.findByRole('heading', { level: 3, name: 'Zercher' });
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(names).toEqual(['Muscle-up', 'Zercher']);
 
@@ -165,10 +383,11 @@ describe('Estadísticas de atletas (MEJ-A10)', () => {
     expect(within(muscleUp).queryByRole('slider')).toBeNull();
   });
 
-  it('MEJ-A10: elegir otro atleta muestra sus ejercicios', async () => {
+  it('MEJ-A10: abrir otro atleta muestra sus ejercicios', async () => {
     const { user } = await renderStats();
     await openAthletes(user);
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Atleta' }), 'beto');
+    await openAthlete(user, 'Beto');
+    await screen.findByRole('heading', { level: 3, name: 'Clean' });
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Clean',
     ]);
@@ -177,7 +396,8 @@ describe('Estadísticas de atletas (MEJ-A10)', () => {
   it('MEJ-A10: el período recalcula el % con las reglas de STA', async () => {
     const { user } = await renderStats();
     await openAthletes(user);
-    await screen.findByRole('combobox', { name: 'Atleta' });
+    await openAthlete(user, 'Ana');
+    await screen.findByRole('heading', { level: 3, name: 'Zercher' });
     await user.click(screen.getByRole('radio', { name: '3 meses' }));
     // Base = vigente al inicio del período (80, de enero) → 90: sigue +12,5 %.
     expect(within(card('Zercher')).getByText('+12,5 %')).toBeVisible();
@@ -217,7 +437,7 @@ describe('Estadísticas de atletas: lectura acotada (MEJ-A13)', () => {
     return { list: vi.fn(base.list), load: vi.fn(load ?? base.load) };
   }
 
-  it('MEJ-A13: carga los registros solo del atleta elegido, una vez por atleta', async () => {
+  it('MEJ-A13: carga los registros solo del atleta abierto, una vez por atleta', async () => {
     let spy: ReturnType<typeof spying> | undefined;
     const { user } = await renderStats({
       wrapAthletes: (athletes) => {
@@ -226,25 +446,29 @@ describe('Estadísticas de atletas: lectura acotada (MEJ-A13)', () => {
       },
     });
     await openAthletes(user);
+    await screen.findByRole('list', { name: 'Atletas' });
+    expect(spy?.load).not.toHaveBeenCalled();
+
+    await openAthlete(user, 'Ana');
     await screen.findByRole('heading', { level: 3, name: 'Zercher' });
     expect(spy?.load.mock.calls).toEqual([['ana']]);
-
-    const select = screen.getByRole('combobox', { name: 'Atleta' });
-    await user.selectOptions(select, 'beto');
+    await backToList(user);
+    await openAthlete(user, 'Beto');
     await screen.findByRole('heading', { level: 3, name: 'Clean' });
-    await user.selectOptions(select, 'ana');
+    await backToList(user);
+    await openAthlete(user, 'Ana');
     await screen.findByRole('heading', { level: 3, name: 'Zercher' });
     expect(spy?.load.mock.calls).toEqual([['ana'], ['beto']]);
   });
 
-  it('MEJ-A12: esqueletos mientras cargan los ejercicios del atleta elegido', async () => {
+  it('MEJ-A12: esqueletos mientras cargan los ejercicios del atleta abierto', async () => {
     const { user } = await renderStats({
       wrapAthletes: (athletes) =>
         spying(athletes, (uid) => (uid === 'beto' ? new Promise(() => {}) : athletes.load(uid))),
     });
     await openAthletes(user);
-    await screen.findByRole('heading', { level: 3, name: 'Zercher' });
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Atleta' }), 'beto');
+    await openAthlete(user, 'Beto');
+    await screen.findByRole('heading', { level: 2, name: 'Beto' });
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
@@ -255,8 +479,9 @@ describe('Estadísticas de atletas: lectura acotada (MEJ-A13)', () => {
         spying(athletes, async () => Promise.reject(new AppError('NETWORK'))),
     });
     await openAthletes(user);
+    await openAthlete(user, 'Ana');
     expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
-    // El selector sigue: se puede elegir a otro atleta.
-    expect(screen.getByRole('combobox', { name: 'Atleta' })).toBeVisible();
+    // Se puede volver a la lista y abrir a otro atleta.
+    expect(screen.getByRole('button', { name: 'Todos los atletas' })).toBeVisible();
   });
 });
