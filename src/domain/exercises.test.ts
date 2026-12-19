@@ -3,6 +3,7 @@ import {
   DEFAULT_EXERCISES,
   DEFAULT_SORT,
   filterByQuery,
+  matchesQuery,
   mergeExercises,
   parseSortOption,
   SORT_OPTIONS,
@@ -329,5 +330,17 @@ describe('slugify (009 tech §3)', () => {
 
   it('los 11 ejercicios precargados dan ids distintos', () => {
     expect(new Set(DEFAULT_EXERCISES.map(slugify)).size).toBe(DEFAULT_EXERCISES.length);
+  });
+});
+
+describe('matchesQuery (ATL-A2)', () => {
+  it('ATL-A2: ignora acentos y mayúsculas', () => {
+    expect(matchesQuery('Ana', 'ána')).toBe(true);
+    expect(matchesQuery('Beto', 'an')).toBe(false);
+  });
+
+  it('ATL-A2: texto vacío o solo espacios coincide con todo', () => {
+    expect(matchesQuery('Ana', '')).toBe(true);
+    expect(matchesQuery('Ana', '   ')).toBe(true);
   });
 });

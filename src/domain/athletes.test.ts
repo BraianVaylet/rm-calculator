@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildAthleteExercises, listActiveAthletes } from './athletes';
+import {
+  ATHLETE_SORTS,
+  buildAthleteExercises,
+  filterAthletes,
+  listActiveAthletes,
+  parseAthleteSort,
+  sortAthletes,
+} from './athletes';
 import type { RmEntry } from './models';
 
 // MEJ-A10, MEJ-A13: lo que ve el profe en «Atletas». Pura: el adaptador solo trae los
@@ -59,8 +66,8 @@ function listSources(patch: Partial<ListSources> = {}): ListSources {
 describe('listActiveAthletes (MEJ-A10, MEJ-A13)', () => {
   it('MEJ-A13: activos por su marca vigente, sin el profe, por alias', () => {
     expect(listActiveAthletes(listSources())).toEqual([
-      { uid: 'ana', alias: 'Ana' },
-      { uid: 'beto', alias: 'beto' },
+      { uid: 'ana', alias: 'Ana', lastMarkDate: '2026-11-01', exerciseCount: 1 },
+      { uid: 'beto', alias: 'beto', lastMarkDate: '2026-11-01', exerciseCount: 1 },
     ]);
   });
 
@@ -81,7 +88,9 @@ describe('listActiveAthletes (MEJ-A10, MEJ-A13)', () => {
         ],
       }),
     );
-    expect(result).toEqual([{ uid: 'ana', alias: 'Ana' }]);
+    expect(result).toEqual([
+      { uid: 'ana', alias: 'Ana', lastMarkDate: '2026-11-01', exerciseCount: 1 },
+    ]);
   });
 
   it('MEJ-A10: gimnástico con marca vigente solo en kg no lo hace activo', () => {
@@ -96,6 +105,102 @@ describe('listActiveAthletes (MEJ-A10, MEJ-A13)', () => {
   it('un atleta sin perfil aparece como «Sin alias»', () => {
     const result = listActiveAthletes(listSources({ profiles: [] }));
     expect(result.map((a) => a.alias)).toEqual(['Sin alias', 'Sin alias']);
+  });
+
+  it('ATL-A1: la última marca es la fecha más nueva y la cuenta suma los ejercicios con marca', () => {
+    const result = listActiveAthletes(
+      listSources({
+        exercises: [
+          { uid: 'ana', id: 'own1', source: 'own', gimnastico: false, current: kg(90) },
+          {
+            uid: 'ana',
+            id: 'back-sq',
+            source: 'catalog',
+            gimnastico: null,
+            current: { rmKg: 120, reps: null, date: '2026-12-01' },
+          },
+        ],
+      }),
+    );
+    expect(result).toEqual([
+      { uid: 'ana', alias: 'Ana', lastMarkDate: '2026-12-01', exerciseCount: 2 },
+    ]);
+  });
+
+  it('ATL-A1: un gimnástico con reps nulas no suma a la cuenta ni a la fecha', () => {
+    const result = listActiveAthletes(
+      listSources({
+        exercises: [
+          { uid: 'ana', id: 'own1', source: 'own', gimnastico: false, current: kg(90) },
+          {
+            uid: 'ana',
+            id: 'mu',
+            source: 'own',
+            gimnastico: true,
+            current: { rmKg: 20, reps: null, date: '2026-12-10' },
+          },
+        ],
+      }),
+    );
+    expect(result).toEqual([
+      { uid: 'ana', alias: 'Ana', lastMarkDate: '2026-11-01', exerciseCount: 1 },
+    ]);
+  });
+});
+
+const summary = (alias: string, lastMarkDate: string, exerciseCount = 1) => ({
+  uid: alias.toLowerCase(),
+  alias,
+  lastMarkDate,
+  exerciseCount,
+});
+
+describe('filterAthletes (ATL-A2)', () => {
+  const athletes = [summary('Ana', '2026-11-01'), summary('Beto', '2026-12-01')];
+
+  it('ATL-A2: «bet» deja solo a Beto', () => {
+    expect(filterAthletes(athletes, 'bet').map((a) => a.alias)).toEqual(['Beto']);
+  });
+
+  it('ATL-A2: sin texto o solo espacios, la lista entera', () => {
+    expect(filterAthletes(athletes, '  ')).toEqual(athletes);
+  });
+});
+
+describe('sortAthletes y parseAthleteSort (ATL-A3)', () => {
+  it('ATL-A3: recientes primero y, en la misma fecha, por alias', () => {
+    const items = [
+      summary('Carla', '2026-11-01'),
+      summary('Beto', '2026-12-01'),
+      summary('Ana', '2026-12-01'),
+    ];
+    expect(sortAthletes(items, 'recent').map((a) => a.alias)).toEqual(['Ana', 'Beto', 'Carla']);
+  });
+
+  it('ATL-A3: A–Z ignora acentos: «Ángel» antes de «Beto»', () => {
+    const items = [summary('Beto', '2026-12-01'), summary('Ángel', '2026-11-01')];
+    expect(sortAthletes(items, 'name').map((a) => a.alias)).toEqual(['Ángel', 'Beto']);
+  });
+
+  it('ATL-A3: no muta el arreglo que recibe', () => {
+    const items = [summary('Beto', '2026-11-01'), summary('Ana', '2026-12-01')];
+    const copy = [...items];
+    sortAthletes(items, 'name');
+    sortAthletes(items, 'recent');
+    expect(items).toEqual(copy);
+  });
+
+  it('ATL-A3: el orden por defecto es «recent»', () => {
+    expect(parseAthleteSort(null)).toBe('recent');
+    expect(parseAthleteSort('x')).toBe('recent');
+    expect(parseAthleteSort('name')).toBe('name');
+  });
+
+  it('ATL-A3: las opciones del Segmented', () => {
+    expect(ATHLETE_SORTS).toEqual([
+      { value: 'recent', label: 'Recientes' },
+      { value: 'name', label: 'A–Z' },
+    ]);
   });
 });
 

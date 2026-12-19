@@ -1,9 +1,8 @@
 import { useId, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
-import type { AthleteExercise } from '../domain/athletes';
 import { hasShownMark } from '../domain/exercises';
-import { formatDate, formatNumber, todayLocal } from '../domain/format';
+import { formatNumber, todayLocal } from '../domain/format';
 import type { ExerciseListItem } from '../domain/models';
 import {
   evolution,
@@ -14,16 +13,14 @@ import {
   type StatsRow,
   summarize,
 } from '../domain/stats';
-import { useAthleteExercises, useAthletes } from '../hooks/useAthletes';
 import { useStats } from '../hooks/useStats';
 import { Alert } from '../ui/Alert';
 import { BackLink } from '../ui/BackLink';
 import { ExerciseRow } from '../ui/ExerciseRow';
-import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icons';
-import { ProgressChart } from '../ui/ProgressChart';
 import { Segmented } from '../ui/Segmented';
-import { Skeleton } from '../ui/Skeleton';
+import { AthletesStats } from './StatsAthletes';
+import { Loading, STATUS_TEXT } from './statsShared';
 
 /** `/estadisticas` — evolución por período y RM por ejercicio (spec 011). */
 export function StatsPage() {
@@ -40,15 +37,28 @@ const VIEWS: readonly { value: View; label: string }[] = [
 ];
 
 function StatsContent({ user }: { user: SessionUser }) {
-  // MEJ-A9: «Mías» por defecto; el selector es solo del profe.
-  const [view, setView] = useState<View>('mine');
-  const athletes = user.isAdmin && view === 'athletes';
+  const [params, setParams] = useSearchParams();
+  // MEJ-A9: «Mías» por defecto; «Atletas» es solo del profe, aunque la dirección lo pida.
+  // ATL-A5: la vista vive en la dirección (`?vista=atletas`).
+  const athletes = user.isAdmin && params.get('vista') === 'atletas';
+  const view: View = athletes ? 'athletes' : 'mine';
+
+  function changeView(next: View) {
+    setParams(next === 'athletes' ? { vista: 'atletas' } : {}, { replace: true });
+  }
+
   return (
     <div className="bv-stack">
       <BackLink to="/cuenta">Tu cuenta</BackLink>
       <h1 className="title-xl">Estadísticas</h1>
       {user.isAdmin && (
-        <Segmented label="Estadísticas de" options={VIEWS} value={view} onChange={setView} full />
+        <Segmented
+          label="Estadísticas de"
+          options={VIEWS}
+          value={view}
+          onChange={changeView}
+          full
+        />
       )}
       {athletes ? <AthletesStats adminUid={user.uid} /> : <MyStats user={user} />}
     </div>
@@ -143,102 +153,6 @@ function MyStats({ user }: { user: SessionUser }) {
   );
 }
 
-/**
- * MEJ-A10, A12, A13: un atleta activo a la vez, con el RM, el % y el gráfico de cada
- * ejercicio. Los registros se piden recién al elegirlo.
- */
-function AthletesStats({ adminUid }: { adminUid: string }) {
-  const { athletes, error } = useAthletes(adminUid);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [period, setPeriod] = useState<Period>('all');
-  const athlete = athletes?.find((a) => a.uid === chosen) ?? athletes?.[0];
-  const { exercises, error: loadError } = useAthleteExercises(athlete?.uid);
-
-  if (error) return <Alert announce>{error.message}</Alert>;
-  if (!athletes) return <Loading />;
-  if (!athlete) return <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>;
-  const start = periodStart(todayLocal(), period);
-
-  return (
-    <>
-      <Field label="Atleta" suffix="▾">
-        {(control) => (
-          <select
-            {...control}
-            className={`${control.className} bv-field__select`}
-            value={athlete.uid}
-            onChange={(event) => setChosen(event.target.value)}
-          >
-            {athletes.map((a) => (
-              <option key={a.uid} value={a.uid}>
-                {a.alias}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <div className="bv-stats__period">
-        <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} full />
-      </div>
-      {loadError ? (
-        <Alert announce>{loadError.message}</Alert>
-      ) : exercises ? (
-        <ul className="bv-stack bv-stack--tight bv-list">
-          {exercises.map((exercise) => (
-            <li key={exercise.id}>
-              <AthleteExerciseCard exercise={exercise} start={start} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Loading />
-      )}
-    </>
-  );
-}
-
-function AthleteExerciseCard({
-  exercise,
-  start,
-}: {
-  exercise: AthleteExercise;
-  start: ReturnType<typeof periodStart>;
-}) {
-  const { name, gimnastico, entries, current } = exercise;
-  const evo = evolution(entries, gimnastico, start);
-  return (
-    <article className="bv-card bv-stack bv-stack--tight bv-athlete">
-      <div className="bv-athlete__line">
-        <h3 className="bv-card__title bv-athlete__name">{name}</h3>
-        {evo.status === 'ok' ? (
-          <span className="bv-row__value bv-num">{formatPercent(evo.percent)}</span>
-        ) : (
-          evo.status !== 'none' && (
-            <span className="bv-row__empty bv-stats__status">{STATUS_TEXT[evo.status]}</span>
-          )
-        )}
-      </div>
-      <div className="bv-athlete__line">
-        <span className="bv-row__meta">
-          {gimnastico ? 'Marca del ' : 'RM del '}
-          {formatDate(current.date)}
-        </span>
-        <span className="bv-row__value bv-num">
-          <span>{formatNumber(current.value)}</span>
-          <span className="bv-row__unit">{gimnastico ? ' reps' : ' kg'}</span>
-        </span>
-      </div>
-      {/* GRA-A1: solo con 2 marcas o más. */}
-      <ProgressChart entries={entries} gimnastico={gimnastico} />
-    </article>
-  );
-}
-
-const STATUS_TEXT = {
-  single: 'Una sola marca',
-  stale: 'Sin marcas en el período',
-} as const;
-
 /** STA-A4, A5: nombre, % con signo y «base → vigente»; toda la fila lleva al detalle. */
 function EvolutionRow({ row }: { row: StatsRow }) {
   const { evolution: evo } = row;
@@ -264,14 +178,5 @@ function EvolutionRow({ row }: { row: StatsRow }) {
       )}
       <Icon name="chevron-right" className="bv-row__chevron" />
     </Link>
-  );
-}
-
-function Loading() {
-  return (
-    <div className="bv-stack bv-stack--tight" aria-busy="true">
-      <Skeleton height={81} radius="lg" />
-      <Skeleton height={81} radius="lg" />
-    </div>
   );
 }

@@ -628,6 +628,36 @@ _(Hecho. Estado `open-in-chrome` por detección de `BeforeInstallPromptEvent`, u
 **Cómo:** reescribe el aviso de FE-16. Estado nuevo `open-in-chrome` (navegador sin `BeforeInstallPromptEvent`), una vez por ingreso sin silencio de 7 días, casilla guardada en `bv-install-never` (fuera de `rmdq:v1:`, sobrevive al cierre de sesión), vistas «oferta» y «pasos» con foco en «Listo».
 **DoD:** INS-A1..A8 con test · E2E de iPhone actualizado · 320/360 px, claro y oscuro, emulando celular.
 
+## Bloque J — Buscar y abrir atletas (spec 014)
+
+Pedido del autor del 2026-12-19: con más de 200 atletas, el selector «Atleta» es lento y poco práctico. `specs/014-atletas-buscador/{spec,plan,tasks}.md`; enmienda MEJ-A10 (012). La lectura acotada (MEJ-A13) ya está y no cambia.
+
+```
+DOM-15 (última marca, búsqueda, orden) ─► DATA-16 (sin señal → NETWORK) ─► FE-30 (lista y vista del atleta) ─► SEC-4
+```
+
+### `[x] DOM-15` · Última marca, búsqueda y orden de atletas
+_(Hecho. `lastMarkDate` y `exerciseCount` en la lista; `filterAthletes` reusa `matchesQuery` del Inicio; `sortAthletes` sin mutar, «Recientes» con los sin marca al final. Gate 1450. Ver BITACORA.md.)_
+**Archivos:** `src/domain/athletes.ts`, `src/domain/exercises.ts` + tests
+**Cómo:** `AthleteSummary` suma `lastMarkDate` y `exerciseCount`. Se agregan `matchesQuery`, `filterAthletes` y `sortAthletes` (`recent` | `name`).
+**DoD:** ATL-A1..A3 con test de tablas.
+
+### `[x] DATA-16` · Sin señal, «Atletas» avisa
+_(Hecho. `getDocsFromServer` en lista, atleta y catálogo; test de integración con `disableNetwork` → `NETWORK`. Gate 1451. Ver BITACORA.md.)_
+**Archivos:** `src/data/firebase/athletesRepository.ts`, `tests/integration/athletesRepository.test.ts`
+**Cómo:** `getDocsFromServer` en `list`, `load` y el catálogo. Sin red rechazan con `NETWORK`, en lugar de devolver la caché parcial.
+**DoD:** ATL-A6 (red) con test de integración.
+
+### `[x] FE-30` · Lista buscable y vista del atleta
+_(Hecho. Lista con buscador y orden recordado, vista del atleta por URL, foco al abrir y al volver, reintento con esqueletos. Unit 1228 + emuladores 241. Verificado con 204 atletas en el emulador a 360 px claro y 320 px oscuro: sin desborde, toques ≥ 44 px, sin errores de consola. Ver BITACORA.md.)_
+**Archivos:** `src/pages/Stats.tsx`, `src/pages/StatsAthletes.tsx`, `src/ui/AthleteRow.tsx`, `src/hooks/useAthleteSort.ts`, `src/app/storage.ts` + tests
+**Cómo:** `?vista=atletas` y `&atleta={uid}` con `useSearchParams`. `AthletesStats` queda montado con la búsqueda y el orden (`bv-athletes-sort`). Al volver, el foco va a la fila del atleta abierto.
+**DoD:** ATL-A1..A6, MEJ-A9, MEJ-A10 con test · 320/360 px, claro y oscuro, emulando celular · sin errores de consola.
+
+### `[x] SEC-4` · Revisión de la vista por atleta
+_(Hecho. `/security-review` sin hallazgos de confianza ≥ 8; `aikido:scan` sobre 9 archivos, 0 issues. Deploy en `REL-3`. Ver BITACORA.md.)_
+**Cómo:** `/security-review` y `aikido:scan` sobre `athletesRepository.ts`, `StatsAthletes.tsx` y `AthleteRow.tsx`. El deploy (solo hosting) se suma a `REL-3`.
+
 ## Cierre
 
 ### `[x] TEST-3` · E2E y trazabilidad de la v2

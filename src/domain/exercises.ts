@@ -44,8 +44,13 @@ export function slugify(name: string): string {
 
 /** Búsqueda de la Home por parte del nombre (003 tech, filtro y orden). Vacía → la lista entera. */
 export function filterByQuery<T extends { name: string }>(items: readonly T[], query: string): T[] {
+  return items.filter((item) => matchesQuery(item.name, query));
+}
+
+/** ¿El texto contiene la búsqueda, sin distinguir acentos ni mayúsculas? Una búsqueda vacía coincide con todo. */
+export function matchesQuery(text: string, query: string): boolean {
   const q = normalize(query);
-  return q ? items.filter((item) => normalize(item.name).includes(q)) : [...items];
+  return !q || normalize(text).includes(q);
 }
 
 export const SORT_OPTIONS = ['name', 'load', 'updated'] as const;

@@ -163,8 +163,14 @@ export type { AthleteExercise, AthleteSummary };
  * una tanda de consultas por pedido; las reglas niegan todo a quien no es admin.
  */
 export interface AthletesRepository {
-  /** Atletas activos sin `adminUid`, por alias. No lee registros (MEJ-A13). Rechaza con AppError. */
+  /**
+   * Atletas activos sin `adminUid`, por alias. No lee registros (MEJ-A13). Lee del servidor:
+   * sin señal rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
+   */
   list(adminUid: string): Promise<AthleteSummary[]>;
-  /** Ejercicios con marca del atleta `uid`, con sus registros. Rechaza con AppError. */
+  /**
+   * Ejercicios con marca del atleta `uid`, con sus registros. Lee del servidor: sin señal
+   * rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
+   */
   load(uid: string): Promise<AthleteExercise[]>;
 }

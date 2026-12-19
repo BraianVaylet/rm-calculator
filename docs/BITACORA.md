@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-19 · `DOM-15`, `DATA-16`, `FE-30`, `SEC-4` — Buscar y abrir atletas en Estadísticas
+
+**Autor:** Claude Opus 5.5 (análisis, spec 014, coordinación y revisión final) con subagentes Sonnet (implementación por tarea, TDD) y Opus (revisión de toda la rama) · **Estado:** completado en la rama `feat/atletas-buscador`.
+
+Con más de 200 atletas el selector «Atleta» era lento y poco práctico. Ahora «Atletas» es una lista con buscador, orden («Recientes» / «A–Z», recordado) y última marca por fila; cada atleta se abre en su propia vista con dirección propia (`?vista=atletas&atleta={uid}`) y al volver quedan la búsqueda, el orden y el foco en su fila (spec 014, enmienda MEJ-A10).
+
+**Decisiones:**
+- **Solo UX; la lectura acotada de MEJ-A13 no cambia.** El análisis inicial se hizo sobre una rama vieja que todavía leía toda la base; `main` ya tenía `DOM-14`/`DATA-15`/`FE-28`. La spec se reescribió sobre `main` con IDs nuevos.
+- **Sin señal, «Atletas» avisa en vez de mostrar la caché** (`getDocsFromServer`). La caché del profe tiene solo lo que abrió antes: mostrarla como si fuera todo el box confunde. Costo: offline no hay vista de atletas, y reintentar es el camino de recuperación.
+- **Lista y atleta en la misma pantalla, la lista queda montada.** Así volver no relee nada ni pierde la búsqueda; la navegación usa el historial (atrás del navegador funciona).
+- **Reintentar un atleta que falló muestra esqueletos, no el error viejo.** Lo encontró la revisión final.
+- **`useAthleteSort` y el campo de búsqueda duplican lo del Inicio.** Dos copias chicas; se extraen (`usePref`, `SearchField`) si aparece una tercera.
+
+**Desvíos:** «Período» se ve siempre que el atleta existe (también mientras carga o si falló), como la pantalla anterior.
+
+**Tests:** dominio de tablas (A1..A3), integración con red cortada (A6), pantalla (A4..A6, foco, reintento). Los nuevos se vieron fallar primero. Unit 1228 y emuladores 241. `pnpm test` completo no corrió porque los emuladores de la prueba manual ocupaban los puertos: se corrieron las dos partes por separado. Una corrida de unit salió con código 1 y las dos siguientes pasaron enteras: hay un test inestable sin identificar.
+
+**Verificación visual:** con 204 atletas en el emulador, a 360 px claro y 320 px oscuro. Buscar, ordenar (el orden sobrevive a recargar), abrir, «Todos los atletas», atrás del navegador y entrar por dirección: la búsqueda, el orden y el foco quedan como estaban. Sin desborde horizontal, toques ≥ 44 px, sin errores de consola. Ojo: `pnpm test:emulator` contra los emuladores de la prueba manual borra sus datos; hay que volver a sembrar.
+
+**Deuda:**
+- Si la lista falla no hay botón «Reintentar»; hay que salir y volver.
+- Al reabrir un atleta que falló, el error viejo puede verse un instante antes de los esqueletos (se limpia en un efecto).
+- El índice `directory/{uid}` (fase 2) y la lectura incremental (fase 3) quedan fuera de la spec 014, sin ID.
+- Regenerar `docs/TRAZABILIDAD.md` y desplegar con `REL-3`. Revisar que la guía del profe no describa el selector viejo.
+
 ## 2026-12-17 · `FE-29` — Logo centrado y con el nombre en login y registro
 
 **Autor:** Claude Opus 5.5 (sesión lateral: spec, TDD y verificación en navegador) · **Estado:** completado en la rama `feat/login-logo-centrado`.
