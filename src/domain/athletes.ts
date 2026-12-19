@@ -3,7 +3,7 @@
 // registros; los del atleta elegido se piden aparte.
 import { progressPoints } from './chart';
 import { sortEntries } from './entries';
-import { sortByName } from './exercises';
+import { matchesQuery, sortByName } from './exercises';
 import type { CatalogItem, Current, ExerciseSource, IsoDate, RmEntry } from './models';
 
 export type AthleteExercise = {
@@ -18,7 +18,14 @@ export type AthleteExercise = {
 
 const NO_ALIAS = 'Sin alias';
 
-export type AthleteSummary = { uid: string; alias: string };
+export type AthleteSummary = {
+  uid: string;
+  alias: string;
+  /** Fecha más nueva entre las marcas vigentes en su modo (ATL-A1). */
+  lastMarkDate: IsoDate;
+  /** Ejercicios con marca vigente en su modo (ATL-A1). */
+  exerciseCount: number;
+};
 
 export type ActiveAthleteSources = {
   adminUid: string;
@@ -41,19 +48,65 @@ export type ActiveAthleteSources = {
 export function listActiveAthletes(sources: ActiveAthleteSources): AthleteSummary[] {
   const catalog = new Map(sources.catalog.map((item) => [item.id, item]));
   const aliases = new Map(sources.profiles.map((p) => [p.uid, p.alias]));
-  const active = new Set<string>();
+  const active = new Map<string, { lastMarkDate: IsoDate; exerciseCount: number }>();
   for (const exercise of sources.exercises) {
     if (exercise.uid === sources.adminUid || !exercise.current) continue;
     const gimnastico =
       exercise.source === 'catalog' ? catalog.get(exercise.id)?.gimnastico : exercise.gimnastico;
     if (gimnastico == null) continue;
     const { rmKg, reps } = exercise.current;
-    if ((gimnastico ? reps : rmKg) != null) active.add(exercise.uid);
+    if ((gimnastico ? reps : rmKg) == null) continue;
+    const previous = active.get(exercise.uid);
+    active.set(exercise.uid, {
+      lastMarkDate:
+        previous && previous.lastMarkDate > exercise.current.date
+          ? previous.lastMarkDate
+          : exercise.current.date,
+      exerciseCount: (previous?.exerciseCount ?? 0) + 1,
+    });
   }
-  const athletes = [...active].map((uid) => ({ uid, alias: aliases.get(uid) ?? NO_ALIAS }));
+  const athletes = [...active].map(([uid, summary]) => ({
+    uid,
+    alias: aliases.get(uid) ?? NO_ALIAS,
+    ...summary,
+  }));
   return sortByName(athletes.map((a) => ({ ...a, name: a.alias }))).map(
     ({ name: _name, ...athlete }) => athlete,
   );
+}
+
+/** Búsqueda por parte del alias, sin acentos ni mayúsculas (ATL-A2). Vacía → todos. */
+export function filterAthletes<T extends { alias: string }>(
+  items: readonly T[],
+  query: string,
+): T[] {
+  return items.filter((item) => matchesQuery(item.alias, query));
+}
+
+export type AthleteSort = 'recent' | 'name';
+
+/** Opciones del `Segmented` de orden, en este orden (ATL-A3). */
+export const ATHLETE_SORTS: readonly { value: AthleteSort; label: string }[] = [
+  { value: 'recent', label: 'Recientes' },
+  { value: 'name', label: 'A–Z' },
+];
+
+/** El orden por defecto es «recent» ante un valor ausente o desconocido. */
+export function parseAthleteSort(value: string | null): AthleteSort {
+  return value === 'name' ? 'name' : 'recent';
+}
+
+const byAlias = (a: { alias: string }, b: { alias: string }) =>
+  a.alias.localeCompare(b.alias, 'es');
+
+/** «recent»: última marca desc y, a igual fecha, por alias. Devuelve una lista nueva (ATL-A3). */
+export function sortAthletes<T extends { alias: string; lastMarkDate: IsoDate }>(
+  items: readonly T[],
+  sort: AthleteSort,
+): T[] {
+  const sorted = [...items];
+  if (sort === 'name') return sorted.sort(byAlias);
+  return sorted.sort((a, b) => b.lastMarkDate.localeCompare(a.lastMarkDate) || byAlias(a, b));
 }
 
 export type AthleteExerciseSources = {

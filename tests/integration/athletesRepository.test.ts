@@ -73,7 +73,9 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const repo = createAthletesRepository(services);
 
-    expect(await repo.list(profe)).toEqual([{ uid: ana, alias: 'Ana' }]);
+    expect(await repo.list(profe)).toEqual([
+      { uid: ana, alias: 'Ana', lastMarkDate: '2026-11-15', exerciseCount: 2 },
+    ]);
     const exercises = await repo.load(ana);
     expect(exercises.map((e) => [e.name, e.current.value, e.entries.length])).toEqual([
       ['Back squat', 120, 1],
