@@ -18,7 +18,7 @@ El de [`000/plan.md`](../000-fundaciones/plan.md). **Sin dependencias nuevas** (
 4. **`ExerciseDetail` de un ejercicio del catálogo sin vínculo** tiene `entries: []` y `createdAt` del catálogo. Hoy la UI supone `entries.length ≥ 1`: FE-12 agrega el estado "sin marcas" (CAT-A8) antes de tocar la calculadora.
 5. **`MemoryBackend` modela admins y catálogo** con la misma semántica (borrado lógico, vínculo con el mismo id, `CATALOG_READ_ONLY`) y el contrato compartido corre contra los dos. Lo que el fake no puede probar (reglas, `exists()`, transacción concurrente) va en integración contra emuladores.
 6. **Precarga del catálogo con ids deterministas** (`slug`): `slugify(name)` en `src/domain/exercises.ts`, puro y probado (`'Press Militar'` → `'press-militar'`, `'Back SQ'` → `'back-sq'`).
-7. **`schemaVersion` 2** en `validNewUser` (reglas) y `ensureSeeded`. No hay migración: `REL-2` borra los datos de producción (DEC-4).
+7. **`schemaVersion` 2** en `validNewUser` (reglas) y `ensureSeeded`. No hay migración: los datos de producción se borraron antes de publicar la v2 (DEC-4).
 8. **La UI del admin reusa las pantallas** (`NewExercise`, `EditExercise`) con variantes por `isAdmin` / `source`, sin pantallas nuevas: los textos cambian poco y duplicar formularios duplica validaciones.
 9. **Rutas:** ninguna nueva. `/exercises/:id/edit` sobre un ejercicio del catálogo y sin `isAdmin` → `<Navigate to="/exercises/:id" replace>` (CAT-A11).
 

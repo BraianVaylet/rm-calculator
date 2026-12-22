@@ -333,7 +333,7 @@ DEC-4 ─► DEC-5 ─┬─► DOM-9 ─► UI-5                          (redo
                 ├─► DOM-10 ─► FE-11                        (buscar y ordenar)
                 ├─► DOM-11 ─► FE-14 ;  FE-15               (detalle)
                 ├─► FE-16 ;  FE-17                         (avisos PWA)
-                └─► DATA-8 ─► DATA-9 ─► DATA-10 ─► DATA-11 ─► FE-12 ─► FE-13 ─► SEC-2 ─► REL-2 👤
+                └─► DATA-8 ─► DATA-9 ─► DATA-10 ─► DATA-11 ─► FE-12 ─► FE-13 ─► SEC-2
 todo ─► TEST-3
 ```
 
@@ -346,7 +346,7 @@ _(Hecho. Registradas en la bitácora el 2026-12-13.)_ Resumen:
 - **Admin:** una sola cuenta marcada por el documento `admins/{uid}`, que crea el autor a mano en la consola (las reglas niegan escribirlo desde el cliente). Sin custom claims: pedirían Admin SDK y una credencial de servicio.
 - **Catálogo:** lo que crea el admin va **siempre** al catálogo compartido; el admin no tiene ejercicios privados. Los 11 precargados pasan a ser del catálogo, **sin RM inicial**.
 - **Borrado del admin:** lógico (`deleted: true`), nunca físico, para que quien tenga datos se entere y elija **Conservar** (pasa a ser ejercicio propio, con sus registros) o **Eliminar**.
-- **Datos de producción:** se borran una vez y se empieza limpio (la app recién se lanzó). Sin código de migración.
+- **Datos de producción:** se borraron una vez, antes de publicar el catálogo, y se empezó limpio. Sin código de migración. **Desde entonces hay usuarios reales: no se vuelven a borrar, y todo cambio tiene que aceptar lo que ya está guardado.**
 - **Redondeo «Aproximado»:** al 0,5 kg más cercano (19,2 → 19 · 21,5 → 21,5 · 15,8 → 16; el empate sube: 19,25 → 19,5). Reemplaza 1,25 / 2,5 / 5.
 - **Estimación de RM:** muestra el valor y ofrece «Guardar como RM».
 - **Gráfico:** eje X en tiempo real; al tocar un punto, valor, fecha y comentario si tiene.
@@ -455,10 +455,6 @@ _(Hecho. `/security-review` de `8f26d82^..HEAD` con un revisor nuevo: sin hallaz
 **Cómo:** `/security-review` de la rama · `aikido:scan` · revisar con un revisor nuevo que ningún camino de la UI dependa de `isAdmin` para autorizar (solo para mostrar).
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 
-### `[ ] REL-2` 👤 · Puesta en producción del catálogo
-**Orden (importa):** 1) 👤 borrar los datos de producción de `users/*` (irreversible; confirmar con el autor el momento) · 2) deploy de reglas + app desde CI · 3) 👤 crear `admins/{uid-del-profe}` en la consola · 4) el profe entra y se precarga el catálogo · 5) verificar con una cuenta común.
-**DoD:** reglas publicadas = repo (MCP `firebase`) · catálogo con 11 ejercicios · una cuenta común no puede escribirlo (probado) · bitácora.
-
 ## Bloque E — Detalle: estimación y gráfico
 
 ### `[x] DOM-11` · Estimación de RM
@@ -483,7 +479,7 @@ _(Reemplaza a `BK-1`.)_
 ## Bloque F — Avisos de la PWA
 
 ### `[x] FE-16` · Aviso para instalar la app al entrar
-_(Hecho. `installState` e `isInstallSnoozed` en `src/lib/pwaInstall.ts`, `InstallPrompt` en el layout con sesión y los pasos de iOS compartidos con el botón del header. 30 tests nuevos (14 de lib, 16 de componente), 1278 en el gate, 19 mutaciones detectadas. APA-A12 con test; trazabilidad sin pendientes. 320/360 px, claro y oscuro, con un `beforeinstallprompt` sintético. Falta la prueba en Android e iOS reales 👤 (`REL-2`). Ver BITACORA.md.)_
+_(Hecho. `installState` e `isInstallSnoozed` en `src/lib/pwaInstall.ts`, `InstallPrompt` en el layout con sesión y los pasos de iOS compartidos con el botón del header. 30 tests nuevos (14 de lib, 16 de componente), 1278 en el gate, 19 mutaciones detectadas. APA-A12 con test; trazabilidad sin pendientes. 320/360 px, claro y oscuro, con un `beforeinstallprompt` sintético. Falta la prueba en Android e iOS reales 👤 (`REL-3`). Ver BITACORA.md.)_
 **Archivos:** `src/lib/pwaInstall.ts`, `src/ui/InstallPrompt.tsx` + test, `src/app/AppLayout.tsx`
 **Cómo:** reutiliza la lógica de bv-bahia-archers-league (`estadoDeInstalacion`: instalada > prompt nativo > pasos de iOS > nada) sobre el `pwaInstall.ts` que ya existe. Al entrar con sesión se abre un `Modal` si no está instalada y hay algo que ofrecer; «Ahora no» lo silencia por el plazo de `DEC-5`. Nunca en standalone ni en navegadores sin instalación. El botón «Instalar app» de hoy se mantiene.
 **DoD:** tabla de estados con test · no aparece dos veces en la misma sesión · verificado en Android (prompt) e iOS (pasos) 👤.
@@ -617,6 +613,7 @@ _(Hecho, `6b9e1f8` (commit con el ID provisorio `FE-27`, que en `main` quedó pa
 
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
+**Venían de `REL-2`:** actualizar la app instalada a una versión nueva · instalarla desde el aviso, en Android y en iPhone · desplazar la página con el dedo sobre el gráfico de progreso.
 **Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada.
 
 ## Bloque I — Aviso para instalar la app (spec 013)
@@ -689,7 +686,7 @@ DEC-6 (specs 015, 016 y 017)
  │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39 ;  FE-34, FE-43 ─► FE-44
  ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► REL-4 👤
  └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
-REL-2 👤 y REL-3 👤 (siguen abiertas) ─► REL-4 👤
+REL-3 👤 (sigue abierta) ─► REL-4 👤
 ```
 
 ### `[x] DEC-6` · Decisiones, specs y enmiendas de la v3
@@ -863,7 +860,7 @@ _(Hecho el 2026-12-22, sin hallazgos. Las reglas las revisó la misma sesión qu
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 
 ### `[ ] REL-4` 👤 · Publicar el código en producción
-**Orden (importa):** 1) `REL-2` y `REL-3` cerradas · 2) deploy de reglas y app juntas · 3) esperar unos días a que los celulares tomen la versión nueva · 4) recién ahí el profe publica el primer código.
+**Orden (importa):** 1) mergear `development` a `main`: el CI publica reglas y app juntas · 2) `REL-3` cerrada · 3) esperar unos días a que los celulares tomen la versión nueva · 4) recién ahí el profe publica el primer código.
 **Por qué el paso 3:** con el código publicado, una versión vieja de la app pierde el catálogo y muestra un error en lugar de la pantalla del código.
 **DoD:** reglas publicadas = repo (MCP `firebase`) · probado con una cuenta común: sin código, con código y con código viejo · consumo real de un día en la consola de Firebase comparado con la tabla de esta fase (viene de `TEST-4`) · bitácora.
 

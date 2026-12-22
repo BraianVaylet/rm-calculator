@@ -14,6 +14,18 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `REL-2` — Se quita del plan
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** solo documentación.
+
+El autor confirmó que los datos de la v1 ya se borraron y que **la app tiene usuarios reales**. La tarea seguía abierta y su primer paso era borrar `users/*` en producción: seguirla ahora habría borrado las marcas de los atletas.
+
+**Decisión:** los datos de producción no se vuelven a borrar. Todo cambio de forma tiene que aceptar lo que ya está guardado. La v3 lo cumple: los campos del código de acceso son opcionales en el perfil (`016 tech` §1).
+
+**Pasó a `REL-3`:** actualizar la app instalada, instalarla desde el aviso en Android y iPhone, y desplazar la página sobre el gráfico. Estaban apuntadas a `REL-2` y no hay registro de que se hayan probado.
+
+**Desvíos:** `REL-4` pedía `REL-3` cerrada antes del deploy, pero parte de `REL-3` prueba lo que ese deploy publica. Ahora va primero el deploy, que lo hace el CI al mergear a `main`.
+
 ## 2026-12-22 · `SEC-6` y `TEST-4` — Cierre de la v3: seguridad, E2E y trazabilidad
 
 **Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `test/cierre-v3`, sin deploy.
