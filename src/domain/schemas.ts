@@ -1,5 +1,12 @@
 import * as z from 'zod/mini';
-import { ALIAS_PATTERN, ISO_DATE_PATTERN, isExistingIsoDate, LIMITS } from './limits';
+import { normalizeAccessCode } from './access';
+import {
+  ACCESS_CODE_PATTERN,
+  ALIAS_PATTERN,
+  ISO_DATE_PATTERN,
+  isExistingIsoDate,
+  LIMITS,
+} from './limits';
 
 // Esquemas de la capa cliente (UX y forma). La autoridad final son las
 // Security Rules, que se testean contra los mismos LIMITS (Art. IV.3).
@@ -23,6 +30,9 @@ export const VALIDATION_MESSAGES = {
   commentMax: `Máximo ${LIMITS.comment.max} caracteres`,
   observacionMax: `Máximo ${LIMITS.observacion.max} caracteres`,
   estimateReps: `Ingresá un número entero entre ${LIMITS.estimateReps.min} y ${LIMITS.estimateReps.max}`,
+  accessCodeRequired: 'Ingresá el código',
+  accessCode: `Entre ${LIMITS.accessCode.min} y ${LIMITS.accessCode.max} letras o números`,
+  accessMessageMax: `Máximo ${LIMITS.accessMessage.max} caracteres`,
 } as const;
 const MSG = VALIDATION_MESSAGES;
 
@@ -157,6 +167,23 @@ export const catalogInputSchema = z.strictObject({
 /** Modificación parcial del catálogo: valida solo los campos que trae. */
 export const catalogUpdateSchema = z.partial(catalogInputSchema);
 
+/** Código de acceso tal como se escribe a mano (ACC-A4): sin espacios y en mayúsculas. */
+export const accessCodeSchema = z
+  .string()
+  .check(
+    z.overwrite(normalizeAccessCode),
+    z.minLength(1, { error: MSG.accessCodeRequired, abort: true }),
+    z.minLength(LIMITS.accessCode.min, { error: MSG.accessCode, abort: true }),
+    z.maxLength(LIMITS.accessCode.max, { error: MSG.accessCode, abort: true }),
+    z.regex(ACCESS_CODE_PATTERN, MSG.accessCode),
+  );
+
+/** Lo que publica el profe (ACC-A11). */
+export const accessInputSchema = z.strictObject({
+  code: accessCodeSchema,
+  message: optionalText(LIMITS.accessMessage.max, MSG.accessMessageMax),
+});
+
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
 export type ResetInput = z.input<typeof resetSchema>;
@@ -168,3 +195,4 @@ export type ExerciseMetaInput = z.input<typeof exerciseMetaSchema>;
 export type CatalogInput = z.input<typeof catalogInputSchema>;
 export type CatalogData = z.output<typeof catalogInputSchema>;
 export type CatalogUpdateData = z.output<typeof catalogUpdateSchema>;
+export type AccessInput = z.input<typeof accessInputSchema>;

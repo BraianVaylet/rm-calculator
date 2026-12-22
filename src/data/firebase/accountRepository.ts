@@ -8,6 +8,7 @@ import {
   getDocs,
   runTransaction,
   serverTimestamp,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import * as z from 'zod/mini';
@@ -15,7 +16,7 @@ import { fromZodError } from '../../domain/errors';
 import { aliasSchema } from '../../domain/schemas';
 import type { AccountRepository } from '../ports';
 import type { TimestampLike } from './converters';
-import { mapFirestoreError } from './firestoreErrors';
+import { mapped, written } from './writes';
 
 // AccountRepository sobre Firestore (DATA-5): precarga idempotente del perfil
 // (003 tech §3; desde DATA-11, 009 tech §3: sin ejercicios, los base están en el
@@ -31,14 +32,12 @@ export type AccountRepositoryDeps = { readonly db: Firestore };
 const SCHEMA_VERSION = 2;
 
 // Objeto y no el esquema suelto: así el error de campo sale como `alias`.
-const seedInputSchema = z.object({ alias: aliasSchema });
+const aliasInputSchema = z.object({ alias: aliasSchema });
 
-async function mapped<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    throw mapFirestoreError(error);
-  }
+function parseAlias(alias: string): string {
+  const parsed = aliasInputSchema.safeParse({ alias });
+  if (!parsed.success) throw fromZodError(parsed.error);
+  return parsed.data.alias;
 }
 
 export function createAccountRepository(services: AccountRepositoryDeps): AccountRepository {
@@ -47,10 +46,9 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
 
   return {
     async ensureSeeded(uid, alias, _today) {
-      const parsed = seedInputSchema.safeParse({ alias });
-      if (!parsed.success) throw fromZodError(parsed.error);
+      const validAlias = parseAlias(alias);
 
-      // Única transacción con lectura de la app (CLAUDE.md, regla 3): ocurre
+      // Transacción con lectura (CLAUDE.md, regla 3): ocurre
       // tras un login, que ya necesita red, y garantiza una sola precarga ante
       // doble toque o dos dispositivos.
       return mapped(() =>
@@ -59,7 +57,7 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
           if ((await tx.get(user)).exists()) return 'existing' as const;
 
           tx.set(user, {
-            alias: parsed.data.alias,
+            alias: validAlias,
             createdAt: serverTimestamp(),
             schemaVersion: SCHEMA_VERSION,
           });
@@ -87,6 +85,11 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
         return fromCache;
       }
       return toProfile(await mapped(() => getDoc(userRef(uid))));
+    },
+
+    async updateAlias(uid, alias) {
+      const validAlias = parseAlias(alias);
+      return written(undefined, [updateDoc(userRef(uid), { alias: validAlias })]);
     },
 
     async deleteAllData(uid) {

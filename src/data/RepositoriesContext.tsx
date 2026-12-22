@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type { LocalSnapshot } from './localSnapshot';
 import type { PendingTracker } from './pendingTracker';
 import type {
+  AccessRepository,
   AccountRepository,
   AthletesRepository,
   AuthService,
@@ -13,6 +14,8 @@ import type {
 export type Repositories = {
   auth: AuthService;
   account: AccountRepository;
+  /** Código de acceso del box (spec 016). */
+  access: AccessRepository;
   /** Los ejercicios son del usuario con sesión: la UI pide el repositorio con su uid. */
   exercises: (uid: string) => ExercisesRepository;
   /** Catálogo del profe (009): uno solo para toda la app. */

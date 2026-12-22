@@ -45,6 +45,17 @@ export function emulatorAdmin(services: FirebaseServices) {
     patchSilently: (path: string, fields: Record<string, unknown>) =>
       patch(path, fields, Object.keys(fields)),
 
+    /** Publica un código de acceso como lo hace el profe (R8 y R9). */
+    async publishCode(code: string, version = 1) {
+      const number = { integerValue: String(version) };
+      await patch('accessSecret/current', { code: { stringValue: code }, version: number });
+      await patch('access/current', {
+        version: number,
+        message: { nullValue: null },
+        publishedAt: { timestampValue: new Date().toISOString() },
+      });
+    },
+
     /** Crea o reemplaza `catalog/{id}` con la forma de R7. */
     putCatalogItem(item: CatalogItem) {
       const now = { timestampValue: new Date().toISOString() };

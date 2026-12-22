@@ -10,6 +10,8 @@ export const LIMITS = {
   reps: { min: 1, max: 1000 },
   customPct: { max: 200 },
   estimateReps: { min: 1, max: 20 },
+  accessCode: { min: 6, max: 20 },
+  accessMessage: { max: 300 },
 } as const;
 
 /** Cada cuántos días se vuelve a leer el catálogo completo en cada dispositivo (LEC-A7). */
@@ -20,6 +22,9 @@ export const STALE_MARK_DAYS = 90;
 
 /** Letras (con o sin acento), números, espacio, punto, guion y guion bajo. */
 export const ALIAS_PATTERN = /^[\p{L}\p{N} ._-]+$/u;
+
+/** Código de acceso ya normalizado (spec 016). El largo lo fijan los límites. */
+export const ACCESS_CODE_PATTERN = /^[A-Z0-9]+$/;
 
 export const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

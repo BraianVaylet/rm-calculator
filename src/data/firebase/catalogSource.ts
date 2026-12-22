@@ -11,9 +11,11 @@ import {
   query,
   where,
 } from 'firebase/firestore';
+import { AppError } from '../../domain/errors';
 import { FULL_CATALOG_READ_DAYS } from '../../domain/limits';
 import type { CatalogCopy, CatalogRecord, LocalCopies } from '../localSnapshot';
 import type { ErrorCallback, SnapshotMeta, Unsubscribe } from '../ports';
+import { errorCodeOf } from './authErrors';
 import type { CatalogDoc } from './converters';
 import { docVersion, newestVersion, versionTimestamp } from './docVersion';
 import { mapFirestoreError } from './firestoreErrors';
@@ -22,6 +24,11 @@ import { mapFirestoreError } from './firestoreErrors';
 // decisión 3). Queda guardado en el dispositivo y al servidor se le pide solo lo que cambió
 // desde entonces: sin cambios, una lectura en lugar de una por ítem. Alcanza porque el
 // borrado es lógico y también actualiza `updatedAt`.
+
+//
+// Con un código de acceso publicado, el servidor niega el catálogo a quien no lo cargó
+// (spec 016). Lo que ya estaba guardado se sigue mostrando: el acceso se pide al abrir la
+// app, no a quien la está usando.
 
 export type CatalogSource = {
   /** Todos los ítems, también los borrados, sin un orden definido. */
@@ -37,6 +44,8 @@ export type CatalogSource = {
 
 /** `db` se lee en cada operación: cambia tras el logout (ver FirebaseServices). */
 type CatalogSourceDeps = { readonly db: Firestore };
+
+const isDenied = (error: unknown) => errorCodeOf(error) === 'permission-denied';
 
 const FULL_READ_MS = FULL_CATALOG_READ_DAYS * 24 * 60 * 60 * 1000;
 
@@ -103,16 +112,24 @@ export function createCatalogSource(
     watch(onData, onError) {
       // Fija mientras dure la escucha: lo que llega es todo lo que cambió desde esta copia.
       const copy = usableCopy();
+      /** Lo que se muestra debajo de los cambios. */
+      let base = copy;
       let changes: QuerySnapshot | undefined;
       let local: QuerySnapshot | undefined;
       const update = () => {
         // Sin copia hay que esperar la lectura completa: la caché sola puede ser parcial.
-        if (!local || !(copy || changes)) return;
+        if (!local || !(base || changes)) return;
         const pending =
           local.metadata.hasPendingWrites || (changes?.metadata.hasPendingWrites ?? false);
         // Con algo pendiente, un ítem puede faltar en `changes` hasta que se confirme.
         if (changes && !pending) save(copy, changes);
-        onData(overlay(copy?.items ?? [], changes?.docs ?? [], local.docs), { pending });
+        onData(overlay(base?.items ?? [], changes?.docs ?? [], local.docs), { pending });
+      };
+      const denied = () => {
+        // Vale la copia aunque toque leer completo.
+        base = copy ?? copies.readCatalog();
+        if (base || changes) update();
+        else onError(new AppError('ACCESS_REQUIRED'));
       };
       const fail = (error: unknown) => onError(mapFirestoreError(error));
       // Con metadatos: la confirmación del servidor (pending → false) también emite.
@@ -124,7 +141,7 @@ export function createCatalogSource(
             changes = snap;
             update();
           },
-          fail,
+          (error) => (isDenied(error) ? denied() : fail(error)),
         ),
         // Solo la caché, sin lecturas: de acá salen los cambios sin sincronizar. La consulta
         // de arriba no los trae, porque su `updatedAt` todavía no existe (LEC-A8).
@@ -149,8 +166,15 @@ export function createCatalogSource(
       if (cached) return toRecord(cached);
       const saved = usableCopy()?.items.find((record) => record.id === id);
       if (saved) return saved;
-      const found = (await getDocs(byId)).docs[0];
-      return found && toRecord(found);
+      try {
+        const found = (await getDocs(byId)).docs[0];
+        return found && toRecord(found);
+      } catch (error) {
+        if (!isDenied(error)) throw error;
+        const old = copies.readCatalog()?.items.find((record) => record.id === id);
+        if (old) return old;
+        throw new AppError('ACCESS_REQUIRED');
+      }
     },
 
     async fetch() {

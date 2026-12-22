@@ -1,7 +1,7 @@
 import { deleteApp } from 'firebase/app';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { disableNetwork, enableNetwork } from 'firebase/firestore';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initFirebase } from '../../src/data/firebase/app';
 import { createCatalogRepository } from '../../src/data/firebase/catalogRepository';
 import { type CatalogSource, createCatalogSource } from '../../src/data/firebase/catalogSource';
@@ -23,7 +23,8 @@ const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
   { cache: 'memory' },
 );
-const { clearFirestore, markAdmin, putCatalogItem, patchSilently } = emulatorAdmin(services);
+const { clearFirestore, markAdmin, putCatalogItem, patchSilently, publishCode } =
+  emulatorAdmin(services);
 
 const DAY = 24 * 60 * 60 * 1000;
 let copies: LocalSnapshot;
@@ -202,5 +203,43 @@ describe('catálogo: lo que el profe cambia sin señal (spec 017)', () => {
     await expect(synced).rejects.toMatchObject({ code: 'SYNC_FAILED' });
     expect(await settled()).toEqual(['Clean', 'Snatch']);
     expect(names(copies.readCatalog()?.items ?? [])).toEqual(['Clean', 'Snatch']);
+  });
+});
+
+describe('catálogo sin el código de acceso vigente (spec 016)', () => {
+  /** La sesión pasa a ser la de un atleta que no cargó el código. */
+  async function asLockedOut() {
+    await signOut(services.auth);
+    const email = `atleta-${crypto.randomUUID()}@example.com`;
+    await createUserWithEmailAndPassword(services.auth, email, 'secreto-123');
+    await publishCode('ABC23D');
+  }
+
+  it('ACC-A8: con algo guardado se sigue viendo, sin error', async () => {
+    await visit(['Snatch', 'Clean']);
+    await asLockedOut();
+    const onError = vi.fn();
+    const seen: string[][] = [];
+    keepAlive.push(source.watch((records) => seen.push(names(records)), onError));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(seen.at(-1)).toEqual(['Clean', 'Snatch']);
+    expect(onError).not.toHaveBeenCalled();
+    expect(await source.get('snatch')).toMatchObject({ name: 'Snatch' });
+  });
+
+  it('ACC-A8: vale también lo guardado hace más de 30 días', async () => {
+    await visit(['Snatch', 'Clean']);
+    await asLockedOut();
+    const later = createCatalogSource(services, copies, () => Date.now() + 40 * DAY);
+    expect(await settled(later)).toEqual(['Clean', 'Snatch']);
+    expect(await later.get('snatch')).toMatchObject({ name: 'Snatch' });
+  });
+
+  it('ACC-A8: sin nada guardado dice que falta el código, no «error inesperado»', async () => {
+    await asLockedOut();
+    await expect(nextEmission<CatalogRecord[]>((d, e) => source.watch(d, e))).rejects.toMatchObject(
+      { code: 'ACCESS_REQUIRED' },
+    );
+    await expect(source.get('snatch')).rejects.toMatchObject({ code: 'ACCESS_REQUIRED' });
   });
 });

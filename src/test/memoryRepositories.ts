@@ -1,13 +1,16 @@
 import type {
+  AccessRepository,
   AccountRepository,
   AthletesRepository,
   CatalogRepository,
   ErrorCallback,
   ExerciseDetail,
   ExercisesRepository,
+  PublishedAccess,
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
+import { accessStatus } from '../domain/access';
 import { buildAthleteExercises, summarizeAthletes } from '../domain/athletes';
 import {
   prepareCatalogInput,
@@ -21,7 +24,7 @@ import { canRemoveEntry, pickCurrent, sortEntries } from '../domain/entries';
 import { AppError, fromZodError } from '../domain/errors';
 import { DEFAULT_EXERCISES, mergeExercises, slugify, sortByName } from '../domain/exercises';
 import type { CatalogItem, Current, EntryData, ExerciseSource, RmEntry } from '../domain/models';
-import { aliasSchema } from '../domain/schemas';
+import { accessCodeSchema, accessInputSchema, aliasSchema } from '../domain/schemas';
 
 // Implementación en memoria de AccountRepository, ExercisesRepository y
 // CatalogRepository. Cumple los contratos de src/test/contracts/ y simula la red:
@@ -54,11 +57,14 @@ type Target =
 type UserData = {
   alias: string | null;
   createdAt: number | null;
+  /** Versión del último código de acceso que cargó. */
+  accessVersion: number | null;
   exercises: Map<string, StoredExercise>;
 };
 
-/** Dueño ficticio de las escrituras del catálogo en la cola de pendientes. */
+/** Dueños ficticios en la cola de pendientes: el catálogo y los perfiles. */
 const CATALOG_OWNER = '__catalog__';
+const PROFILE_OWNER = '__profile__';
 
 type PendingWrite = { uid: string; exerciseId: string; confirm: () => void };
 
@@ -66,6 +72,7 @@ export class MemoryBackend {
   private users = new Map<string, UserData>();
   private catalogItems = new Map<string, StoredCatalogItem>();
   private admins = new Set<string>();
+  private code: PublishedAccess | null = null;
   private pending = new Set<PendingWrite>();
   private listeners = new Set<() => void>();
   private online = true;
@@ -96,6 +103,47 @@ export class MemoryBackend {
       this.notify();
     },
     isAdmin: async (uid) => this.online && this.admins.has(uid),
+    updateAlias: async (uid, alias) => {
+      const parsed = aliasSchema.safeParse(alias);
+      if (!parsed.success) {
+        throw new AppError('VALIDATION', { alias: parsed.error.issues.map((i) => i.message) });
+      }
+      this.user(uid).alias = parsed.data;
+      return this.commit(PROFILE_OWNER, uid, undefined);
+    },
+  };
+
+  /** Spec 016. No simula permisos: que un atleta no lee el código lo prueban las reglas. */
+  readonly access: AccessRepository = {
+    status: async (uid) => {
+      this.requireNetwork();
+      return accessStatus(this.code, this.users.get(uid)?.accessVersion ?? null);
+    },
+    redeem: async (uid, code) => {
+      const parsed = accessCodeSchema.safeParse(code);
+      if (!parsed.success) {
+        throw new AppError('VALIDATION', { code: parsed.error.issues.map((i) => i.message) });
+      }
+      this.requireNetwork();
+      if (!this.code) return;
+      if (parsed.data !== this.code.code) throw new AppError('ACCESS_CODE');
+      this.user(uid).accessVersion = this.code.version;
+    },
+    published: async () => {
+      this.requireNetwork();
+      return this.code && { ...this.code };
+    },
+    publish: async (input) => {
+      const parsed = accessInputSchema.safeParse(input);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      this.requireNetwork();
+      const version = Math.max(this.now(), (this.code?.version ?? 0) + 1);
+      this.code = { ...parsed.data, version, publishedAt: Date.now() };
+    },
+    enabledCount: async (version) => {
+      this.requireNetwork();
+      return [...this.users.values()].filter((user) => user.accessVersion === version).length;
+    },
   };
 
   readonly catalog: CatalogRepository = {
@@ -353,7 +401,7 @@ export class MemoryBackend {
   private user(uid: string): UserData {
     let user = this.users.get(uid);
     if (!user) {
-      user = { alias: null, createdAt: null, exercises: new Map() };
+      user = { alias: null, createdAt: null, accessVersion: null, exercises: new Map() };
       this.users.set(uid, user);
     }
     return user;

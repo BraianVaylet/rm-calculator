@@ -21,6 +21,8 @@ describe('AppError', () => {
     ],
     ['SYNC_FAILED', 'No pudimos guardar un cambio. Revisá los datos y probá de nuevo.'],
     ['CATALOG_READ_ONLY', 'Este ejercicio lo carga el profe: solo podés registrar tus marcas.'],
+    ['ACCESS_CODE', 'El código no es correcto. Pedile el actual a tu profe.'],
+    ['ACCESS_REQUIRED', 'Para ver los ejercicios del box necesitás el código de acceso.'],
     ['ERROR', 'Ocurrió un error inesperado.'],
   ])('%s lleva el mensaje literal del catálogo', (code, message) => {
     const error = new AppError(code);
@@ -32,6 +34,12 @@ describe('AppError', () => {
   it('EMAIL_TAKEN también marca el campo email (000 tech §5)', () => {
     expect(new AppError('EMAIL_TAKEN').fields).toEqual({
       email: ['Ya existe una cuenta con ese email.'],
+    });
+  });
+
+  it('ACCESS_CODE también marca el campo código (016 tech §3)', () => {
+    expect(new AppError('ACCESS_CODE').fields).toEqual({
+      code: ['El código no es correcto. Pedile el actual a tu profe.'],
     });
   });
 
