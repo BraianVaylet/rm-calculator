@@ -68,7 +68,7 @@ export interface AccessRepository {
   enabledCount(version: number): Promise<number>;     // admin
 }
 // AccountRepository
-updateAlias(uid: string, alias: string): Promise<WriteResult>;
+updateAlias(uid: string, alias: string): Promise<WriteResult<string>>;   // `value`: el alias como quedó
 ```
 
 - **Todo `AccessRepository` lee del servidor:** la caché respondería «sin código» o un código viejo. Sin señal → `NETWORK`.
@@ -80,7 +80,9 @@ updateAlias(uid: string, alias: string): Promise<WriteResult>;
 
 ## 6. Sesión
 
-`SessionUser.access` es `Access`. Se revisa una vez por ingreso y otra vez cuando la app vuelve a primer plano en otra fecha local. Se guarda en `SessionSnapshot`: con copia se entra al instante; sin copia, `checking` muestra la pantalla de carga hasta saber. El admin siempre es `allowed` y no gasta la lectura.
+_(Enmienda del 2026-12-22, `FE-35`: iba a ser un campo de `SessionUser`. Vive en la guarda de rutas, así la sesión no depende de un dato que solo mira la pantalla.)_
+
+El acceso lo tiene el hook `useAccess(user)`, que usa la guarda `RequireAccess` entre `RequireAuth` y las pantallas. Se revisa una vez por ingreso, cuando la app vuelve a primer plano en otra fecha local y cuando una pantalla recibe `ACCESS_REQUIRED`. Se guarda en la copia local con su propia clave por cuenta (`readAccess` / `writeAccess`), que se borra al cerrar sesión: con copia se entra al instante; sin copia, `checking` muestra la pantalla de carga hasta saber, **3 segundos como máximo**. Pasado ese tiempo se entra y, si después llega que falta el código, se pide. El admin siempre es `allowed` y no gasta la lectura.
 
 ## 7. Tests
 

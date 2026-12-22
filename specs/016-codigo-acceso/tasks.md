@@ -10,7 +10,7 @@ Pares test → implementación. El detalle de cada tarea está en `docs/ACTION_P
 
 ## PR B — Pantallas
 
-4. `FE-35` · test: guarda, pantalla, sin señal, otro día, destino → `session.tsx`, `guards.tsx`, `localSnapshot.ts`, `AccessCode.tsx`.
-5. `FE-36` · test: pantalla del profe, publicar, listas, estadísticas y compartir → `AccessAdmin.tsx`, `Account.tsx`, `router.tsx`, `ShareApp.tsx`, `athletes.ts`, `athletesRepository.ts`.
-6. `FE-37` · test: editar el alias, sin señal, límites → `Account.tsx`.
+4. `FE-35` · test: guarda, pantalla, sin señal, otro día, destino → `useAccess.ts`, `guards.tsx`, `router.tsx`, `localSnapshot.ts`, `AccessCode.tsx`, `accountShared.tsx`.
+5. `FE-36` · test: pantalla del profe, publicar, listas, estadísticas y compartir → `usePublishedAccess.ts`, `AccessAdmin.tsx`, `Account.tsx`, `router.tsx`, `ShareApp.tsx`, `athletes.ts`, `athletesRepository.ts`.
+6. `FE-37` · test: editar el alias, sin señal, límites → `Account.tsx`, `session.tsx`.
 7. `SEC-5` · `/security-review` y `aikido:scan` de la rama.
