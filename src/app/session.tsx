@@ -42,6 +42,8 @@ export type AuthFlow = {
   clearRedirectError(): void;
   /** Alias tipeado en el registro: lo usa la precarga si hay que completarla después. */
   rememberAlias(alias: string): void;
+  /** Cambia el alias de la cuenta. Se ve al instante, también sin señal (ACC-A15). */
+  updateAlias(alias: string): Promise<void>;
   /**
    * Corre `work`, que termina la sesión a pedido de la persona (cerrar o eliminar la
    * cuenta), y la marca `onPurpose`. Si `work` falla, no queda marcada.
@@ -235,6 +237,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     rememberedAlias.current = alias;
   }, []);
 
+  const updateAlias = useCallback(
+    async (typed: string) => {
+      // Al abrir con la copia local, Auth todavía no emitió a nadie.
+      const uid = currentUser.current?.uid ?? saved.current?.uid;
+      if (!uid) return;
+      const { value: alias } = await account.updateAlias(uid, typed);
+      setSession((prev) =>
+        prev.status === 'signedIn' && prev.user.uid === uid
+          ? { status: 'signedIn', user: { ...prev.user, alias } }
+          : prev,
+      );
+    },
+    [account],
+  );
+
   const endSession = useCallback(async (work: () => Promise<void>) => {
     leaving.current = true;
     try {
@@ -251,9 +268,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       redirectError,
       clearRedirectError: () => setRedirectError(null),
       rememberAlias,
+      updateAlias,
       endSession,
     }),
-    [resolve, redirectError, rememberAlias, endSession],
+    [resolve, redirectError, rememberAlias, updateAlias, endSession],
   );
 
   return (

@@ -577,9 +577,23 @@
   opacity: 0.5;
 }
 
-/* FE-6 · Tu cuenta: card de identidad (002 plan, decisión 9). */
+/* FE-6 · Tu cuenta: card de identidad (002 plan, decisión 9), con el lápiz del alias (FE-37). */
+.bv-identity__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 44 px táctiles sin agrandar la card: el ícono queda a la altura del alias y del borde. */
+.bv-identity__head > .bv-icon-button {
+  flex: none;
+  margin: -10px calc(-1 * var(--space-3)) -10px 0;
+}
+
 .bv-identity__alias {
   margin: 0;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -637,6 +651,86 @@
   margin: var(--space-2) 0 0;
   text-align: center;
   color: var(--ink-muted);
+}
+
+/* ACC-A14 · Código de acceso debajo del QR, para quien escanea en persona. */
+.bv-qr__access {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.bv-qr__access-code {
+  display: block;
+  margin-top: var(--space-0\.5);
+  font: var(--text-title-lg);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bv-qr__error {
+  margin-top: var(--space-4);
+}
+
+/*
+ * FE-36 · Código de acceso del profe. Va grande y espaciado, como se escribe en la pizarra;
+ * hasta 20 caracteres, que a 320 px ocupan dos líneas. Un toque largo lo selecciona entero.
+ */
+.bv-access__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.bv-access__code {
+  margin: 0;
+  min-width: 0;
+  font: var(--text-display-lg);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.bv-access__meta {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+}
+
+.bv-access__message {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: var(--size-hairline) solid var(--line);
+  font: var(--text-body);
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ACC-A12: «Con el código» y «Sin el código», una línea por alias. */
+.bv-access__list-title {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.bv-access__list > li {
+  padding-block: var(--space-2\.5);
+  font: var(--text-body-lg);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bv-access__list > li + li {
+  border-top: var(--size-hairline) solid var(--line);
 }
 
 /* FE-18 · Versión de la app al pie de la cuenta (CTA-A11). */

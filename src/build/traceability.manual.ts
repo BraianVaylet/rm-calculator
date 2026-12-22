@@ -38,12 +38,4 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
 // v2 (DEC-5): criterios que las specs ya fijan y su tarea de docs/ACTION_PLAN.md todavía no
 // implementó. Valen solo mientras la tarea siga abierta y ningún test los cite: al
 // escribir el primer test que nombra uno, se lo saca de acá (lo exige el gate).
-export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
-  'ACC-A2': 'FE-35',
-  'ACC-A3': 'FE-35',
-  'ACC-A9': 'FE-36',
-  'ACC-A10': 'FE-36',
-  'ACC-A12': 'FE-36',
-  'ACC-A13': 'FE-36',
-  'ACC-A14': 'FE-36',
-};
+export const PENDING_CRITERIA: Readonly<Record<string, string>> = {};

@@ -30,7 +30,9 @@ export type AthleteSummary = {
 
 export type ActiveAthleteSources = {
   adminUid: string;
-  profiles: readonly { uid: string; alias: string }[];
+  /** La del código de acceso publicado; `null` si no hay ninguno (spec 016). */
+  accessVersion: number | null;
+  profiles: readonly { uid: string; alias: string; accessVersion: number | null }[];
   /** Sin registros: alcanza con la marca vigente que guarda cada ejercicio (MEJ-A13). */
   exercises: readonly {
     uid: string;
@@ -42,21 +44,28 @@ export type ActiveAthleteSources = {
   catalog: readonly CatalogItem[];
 };
 
+/** Con un código publicado, solo cuenta quien cargó el vigente (ACC-A13). */
+function isEnabled(sources: ActiveAthleteSources, accessVersion: number | null | undefined) {
+  return sources.accessVersion === null || accessVersion === sources.accessVersion;
+}
+
 /**
  * Las marcas vigentes que cuentan: en el modo de su ejercicio (kg en común, reps en
- * gimnástico) y sin las del admin. `item` es el del catálogo, si no es un ejercicio propio.
+ * gimnástico), de quien tiene acceso y sin las del admin. `item` es el del catálogo, si no es un ejercicio propio.
  */
 function currentMarks(sources: ActiveAthleteSources) {
   const catalog = new Map(sources.catalog.map((item) => [item.id, item]));
-  const aliases = new Map(sources.profiles.map((p) => [p.uid, p.alias]));
+  const profiles = new Map(sources.profiles.map((p) => [p.uid, p]));
   return sources.exercises.flatMap(({ uid, id, source, gimnastico: own, current }) => {
     if (uid === sources.adminUid || !current) return [];
+    const profile = profiles.get(uid);
+    if (!isEnabled(sources, profile?.accessVersion)) return [];
     const item = source === 'catalog' ? catalog.get(id) : undefined;
     const gimnastico = source === 'catalog' ? item?.gimnastico : own;
     if (gimnastico == null) return [];
     const value = gimnastico ? current.reps : current.rmKg;
     if (value == null) return [];
-    return [{ uid, alias: aliases.get(uid) ?? NO_ALIAS, item, value, date: current.date }];
+    return [{ uid, alias: profile?.alias || NO_ALIAS, item, value, date: current.date }];
   });
 }
 
@@ -123,10 +132,37 @@ export function isStaleMark(date: IsoDate, today: IsoDate): boolean {
 }
 
 /** Lo que muestra «Atletas» con una sola lectura del día (ATL-A7, LEC-A6). */
-export type AthletesOverview = { athletes: AthleteSummary[]; exercises: ExerciseMarks[] };
+export type AthletesOverview = {
+  athletes: AthleteSummary[];
+  exercises: ExerciseMarks[];
+  access: AccessMembers | null;
+};
+
+/** Quién cargó el código publicado, también sin marcas (ACC-A12). Por alias, sin el admin. */
+export type AccessMembers = {
+  version: number;
+  members: { uid: string; alias: string; enabled: boolean }[];
+};
+
+function listMembers(sources: ActiveAthleteSources): AccessMembers | null {
+  if (sources.accessVersion === null) return null;
+  const members = sources.profiles
+    .filter(({ uid }) => uid !== sources.adminUid)
+    .map(({ uid, alias, accessVersion }) => ({
+      uid,
+      alias: alias || NO_ALIAS,
+      enabled: isEnabled(sources, accessVersion),
+    }))
+    .sort(byAlias);
+  return { version: sources.accessVersion, members };
+}
 
 export function summarizeAthletes(sources: ActiveAthleteSources): AthletesOverview {
-  return { athletes: listActiveAthletes(sources), exercises: summarizeByExercise(sources) };
+  return {
+    athletes: listActiveAthletes(sources),
+    exercises: summarizeByExercise(sources),
+    access: listMembers(sources),
+  };
 }
 
 /** Búsqueda por parte del alias, sin acentos ni mayúsculas (ATL-A2). Vacía → todos. */

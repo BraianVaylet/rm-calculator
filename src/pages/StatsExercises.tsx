@@ -3,11 +3,13 @@ import { Link } from 'react-router';
 import { type AthleteMark, type ExerciseMarks, isStaleMark } from '../domain/athletes';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import { Icon } from '../ui/Icons';
-import { LastUpdate, Loading } from './statsShared';
+import { LastUpdate, Loading, NOBODY_ENABLED } from './statsShared';
 
 type ExercisesStatsProps = {
   /** De la misma lectura del día que la lista de atletas; `undefined` mientras carga (LEC-A6). */
   exercises: ExerciseMarks[] | undefined;
+  /** Hay un código de acceso y no lo cargó nadie (ACC-A13). */
+  nobodyEnabled: boolean;
   readAt: number | undefined;
   /** `?ejercicio=` de la dirección, o `null` en la lista. */
   openId: string | null;
@@ -20,6 +22,7 @@ type ExercisesStatsProps = {
 /** «Por ejercicio» (spec 017): los ejercicios del catálogo y, con `?ejercicio=`, sus marcas. */
 export function ExercisesStats({
   exercises,
+  nobodyEnabled,
   readAt,
   openId,
   exercise,
@@ -38,7 +41,9 @@ export function ExercisesStats({
       {openId !== null ? (
         <ExerciseView exercise={exercise} titleRef={titleRef} />
       ) : exercises.length === 0 ? (
-        <p className="bv-stats__empty">Todavía no hay marcas en los ejercicios del catálogo.</p>
+        <p className="bv-stats__empty">
+          {nobodyEnabled ? NOBODY_ENABLED : 'Todavía no hay marcas en los ejercicios del catálogo.'}
+        </p>
       ) : (
         <ExerciseList exercises={exercises} lastOpened={lastOpened} titleRef={titleRef} />
       )}

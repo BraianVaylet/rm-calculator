@@ -3,9 +3,10 @@ import { expectNoHorizontalScroll, registerNewUser, signInAsAdmin } from './help
 
 const APP_URL = 'https://rm-calculator-bv.web.app';
 
-// USO-A20..A22: el profe comparte la app desde un teléfono chico y sin señal. Se corre contra
-// 127.0.0.1: el QR y el mensaje llevan igual la dirección pública.
-test('el profe comparte la app sin señal, con un QR que se puede escanear', async ({
+// USO-A20..A22: el profe comparte la app desde un teléfono chico. Se corre contra 127.0.0.1:
+// el QR y el mensaje llevan igual la dirección pública. Sin señal queda el QR, y no se ofrece
+// un mensaje al que le podría faltar el código (ACC-A14).
+test('el profe comparte la app, con un QR que se puede escanear también sin señal', async ({
   page,
   context,
   request,
@@ -14,7 +15,6 @@ test('el profe comparte la app sin señal, con un QR que se puede escanear', asy
   await signInAsAdmin(page, request);
   await page.getByRole('link', { name: 'Tu cuenta' }).click();
   await expect(page.getByRole('button', { name: 'Compartir la app' })).toBeVisible();
-  await context.setOffline(true);
   await page.getByRole('button', { name: 'Compartir la app' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Compartir la app' });
@@ -29,6 +29,15 @@ test('el profe comparte la app sin señal, con un QR que se puede escanear', asy
   const href = new URL((await link.getAttribute('href')) ?? '');
   expect(href.host).toBe('wa.me');
   expect(href.searchParams.get('text')).toContain(APP_URL);
+
+  await dialog.getByRole('button', { name: 'Cerrar' }).click();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Compartir la app' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('No pudimos leer el código de acceso.', {
+    timeout: 20_000,
+  });
+  await expect(qr).toBeVisible();
+  await expect(link).toHaveCount(0);
 });
 
 test('un atleta no ve «Compartir la app»', async ({ page }) => {

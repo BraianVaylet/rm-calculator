@@ -89,7 +89,7 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
 
     async updateAlias(uid, alias) {
       const validAlias = parseAlias(alias);
-      return written(undefined, [updateDoc(userRef(uid), { alias: validAlias })]);
+      return written(validAlias, [updateDoc(userRef(uid), { alias: validAlias })]);
     },
 
     async deleteAllData(uid) {

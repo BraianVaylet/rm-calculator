@@ -2,6 +2,7 @@ import { deleteApp } from 'firebase/app';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { disableNetwork, enableNetwork } from 'firebase/firestore';
 import { afterAll, describe, expect, it } from 'vitest';
+import { createAccessRepository } from '../../src/data/firebase/accessRepository';
 import { createAccountRepository } from '../../src/data/firebase/accountRepository';
 import { initFirebase } from '../../src/data/firebase/app';
 import { createAthletesRepository } from '../../src/data/firebase/athletesRepository';
@@ -18,7 +19,8 @@ const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
   { cache: 'memory' },
 );
-const { clearFirestore, markAdmin, putCatalogItem, patchSilently } = emulatorAdmin(services);
+const { clearFirestore, markAdmin, putCatalogItem, patchSilently, publishCode } =
+  emulatorAdmin(services);
 
 async function signUp(prefix: string) {
   await signOut(services.auth);
@@ -98,6 +100,39 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
       ['Back squat', 120, 1],
       ['Zercher', 90, 2],
     ]);
+  });
+
+  it('ACC-A12, A13: con un código publicado, solo cuentan los que lo cargaron', async () => {
+    await clearFirestore();
+    const withMark = async (uid: string) => {
+      await (
+        await createExercisesRepository(services, uid).create({
+          name: 'Zercher',
+          gimnastico: false,
+          observacion: null,
+          dolor: false,
+          entry: { rmKg: 80, reps: null, date: '2026-10-01', comment: null },
+        })
+      ).synced;
+    };
+    await publishCode('BOX234', 7);
+    const ana = await athleteWith('Ana', async (uid) => {
+      await createAccessRepository(services).redeem(uid, 'BOX234');
+      await withMark(uid);
+    });
+    const beto = await athleteWith('Beto', withMark);
+    const profe = await signUp('profe');
+    await markAdmin(profe);
+
+    const { data } = await createAthletesRepository(services).list(profe);
+    expect(data.athletes.map((a) => a.uid)).toEqual([ana]);
+    expect(data.access).toEqual({
+      version: 7,
+      members: [
+        { uid: ana, alias: 'Ana', enabled: true },
+        { uid: beto, alias: 'Beto', enabled: false },
+      ],
+    });
   });
 
   it('LEC-A7: «Atletas» también usa el catálogo guardado: no lo vuelve a leer entero', async () => {

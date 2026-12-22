@@ -1,21 +1,51 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { RepositoriesProvider } from '../data/RepositoriesContext';
+import { fakeRepositories } from '../test/fakes';
+import type { MemoryBackend } from '../test/memoryRepositories';
 import { APP_QR } from './appQr';
 import { ShareApp } from './ShareApp';
 
-async function open() {
+const MESSAGE =
+  'Sumate a RM-DQ, la app del box para registrar tus RMs y saber cuánto cargar: https://rm-calculator-bv.web.app';
+const UNREAD = 'No pudimos leer el código de acceso. Probá de nuevo con conexión.';
+
+async function open(prepare?: (backend: MemoryBackend) => unknown) {
   const user = userEvent.setup();
-  render(<ShareApp />);
+  const { repositories, backend } = fakeRepositories();
+  await prepare?.(backend);
+  const published = vi.spyOn(repositories.access, 'published');
+  render(
+    <RepositoriesProvider value={repositories}>
+      <ShareApp />
+    </RepositoriesProvider>,
+  );
+  expect(published).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Compartir la app' }));
-  return { user, dialog: screen.getByRole('dialog', { name: 'Compartir la app' }) };
+  await act(async () => {});
+  return {
+    user,
+    backend,
+    published,
+    dialog: screen.getByRole('dialog', { name: 'Compartir la app' }),
+  };
 }
+
+const publish = (code: string) => (backend: MemoryBackend) =>
+  backend.access.publish({ code, message: null });
+
+const whatsapp = (dialog: HTMLElement) =>
+  within(dialog).findByRole('link', { name: 'Enviar por WhatsApp' });
+
+const textOf = (link: HTMLElement) =>
+  new URL(link.getAttribute('href') ?? '').searchParams.get('text');
 
 describe('ShareApp (spec 015)', () => {
   it('USO-A20: abre un diálogo con el QR y «Enviar por WhatsApp», y se cierra', async () => {
     const { user, dialog } = await open();
     expect(within(dialog).getByRole('img', { name: 'Código QR de la app' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Enviar por WhatsApp' })).toBeInTheDocument();
+    expect(await whatsapp(dialog)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -37,15 +67,49 @@ describe('ShareApp (spec 015)', () => {
 
   it('USO-A22: el link abre WhatsApp con el mensaje escrito, sin destinatario', async () => {
     const { dialog } = await open();
-    const link = within(dialog).getByRole('link', { name: 'Enviar por WhatsApp' });
+    const link = await whatsapp(dialog);
     const url = new URL(link.getAttribute('href') ?? '');
     expect(url.origin + url.pathname).toBe('https://wa.me/');
     expect([...url.searchParams.keys()]).toEqual(['text']);
-    expect(url.searchParams.get('text')).toBe(
-      'Sumate a RM-DQ, la app del box para registrar tus RMs y saber cuánto cargar: https://rm-calculator-bv.web.app',
-    );
     // Aparte: la app instalada sigue donde estaba.
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+});
+
+describe('ShareApp con código de acceso (ACC-A14)', () => {
+  it('ACC-A14: sin código publicado, solo el link', async () => {
+    const { dialog } = await open();
+    expect(textOf(await whatsapp(dialog))).toBe(MESSAGE);
+    expect(dialog).not.toHaveTextContent('Código de acceso');
+  });
+
+  it('ACC-A14: con uno publicado lo muestra y lo suma al mensaje, en otra línea', async () => {
+    const { dialog } = await open(publish('BOX234'));
+    expect(textOf(await whatsapp(dialog))).toBe(`${MESSAGE}\nCódigo de acceso: BOX234`);
+    expect(within(dialog).getByText('BOX234')).toBeInTheDocument();
+  });
+
+  it('ACC-A14: cada vez que se abre lleva el último, nunca el anterior', async () => {
+    const { user, dialog, backend } = await open(publish('BOX234'));
+    await whatsapp(dialog);
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    await publish('NUEVO2')(backend);
+    await user.click(screen.getByRole('button', { name: 'Compartir la app' }));
+    expect(textOf(await whatsapp(dialog))).toBe(`${MESSAGE}\nCódigo de acceso: NUEVO2`);
+    expect(dialog).not.toHaveTextContent('BOX234');
+  });
+
+  it('ACC-A14: si no se pudo leer lo dice, no ofrece enviar y se puede reintentar', async () => {
+    const { user, dialog, backend } = await open(async (b) => {
+      await publish('BOX234')(b);
+      b.setOnline(false);
+    });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(UNREAD);
+    expect(within(dialog).queryByText('Enviar por WhatsApp')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('img', { name: 'Código QR de la app' })).toBeInTheDocument();
+    backend.setOnline(true);
+    await user.click(within(dialog).getByRole('button', { name: 'Reintentar' }));
+    expect(textOf(await whatsapp(dialog))).toContain('Código de acceso: BOX234');
   });
 });

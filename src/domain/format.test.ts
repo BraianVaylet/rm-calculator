@@ -3,6 +3,7 @@ import {
   formatChange,
   formatDate,
   formatDateTime,
+  formatDaysAgo,
   formatNumber,
   isToday,
   parseDecimal,
@@ -84,6 +85,21 @@ describe('formatDateTime', () => {
     // 02:05 UTC del 23 = 23:05 del 22 en Buenos Aires.
     expect(formatDateTime(Date.parse('2026-12-23T02:05:00Z'))).toBe('22/12/2026 a las 23:05');
     expect(formatDateTime(Date.parse('2026-01-03T12:07:00Z'))).toBe('03/01/2026 a las 09:07');
+  });
+});
+
+describe('formatDaysAgo (ACC-A10)', () => {
+  const now = new Date(2026, 11, 22, 1);
+  it.each([
+    ['hoy', new Date(2026, 11, 22, 0, 5)],
+    ['ayer', new Date(2026, 11, 21, 23, 59)],
+    ['ayer', new Date(2026, 11, 21, 0, 0)],
+    ['hace 2 días', new Date(2026, 11, 20, 23)],
+    ['hace 52 días', new Date(2026, 9, 31, 12)],
+    // Reloj del celular atrasado respecto del servidor.
+    ['hoy', new Date(2026, 11, 23, 0)],
+  ])('%s: por fecha local, no por horas', (expected, date) => {
+    expect(formatDaysAgo(date.getTime(), now)).toBe(expected);
   });
 });
 

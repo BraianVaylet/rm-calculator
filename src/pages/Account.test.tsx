@@ -87,6 +87,7 @@ async function setup({
     auth,
     router,
     repositories,
+    backend,
     writes,
     calls,
     reauthenticate,
@@ -118,6 +119,63 @@ describe('Tu cuenta (CTA-A1)', () => {
     expect(screen.getByText('ana@example.com')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
+  });
+});
+
+describe('Editar el alias (ACC-A15)', () => {
+  const alias = () => within(dialog('Editar alias')).getByRole('textbox', { name: 'Alias' });
+  const save = () => within(dialog('Editar alias')).getByRole('button', { name: 'Guardar' });
+
+  async function edit(user: ReturnType<typeof userEvent.setup>, value: string) {
+    await user.click(screen.getByRole('button', { name: 'Editar alias' }));
+    await user.clear(alias());
+    if (value) await user.type(alias(), value);
+    await user.click(save());
+  }
+
+  it('ACC-A15: arranca con el actual, y el nuevo se ve al instante y queda para el próximo arranque', async () => {
+    const { user, repositories } = await setup();
+    await user.click(screen.getByRole('button', { name: 'Editar alias' }));
+    expect(alias()).toHaveValue('Ana Paula');
+    expect(alias()).toHaveFocus();
+    await user.clear(alias());
+    await user.type(alias(), ' Ana P {Enter}');
+    expect(await screen.findByText('Ana P')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await repositories.account.getProfile('ana')).toMatchObject({ alias: 'Ana P' });
+    expect(repositories.snapshot.readSession()).toMatchObject({ alias: 'Ana P' });
+  });
+
+  it('ACC-A15: también sin señal, y queda pendiente de sincronizar', async () => {
+    const { user, repositories, backend } = await setup();
+    backend.setOnline(false);
+    await edit(user, 'Anita');
+    expect(await screen.findByText('Anita')).toBeInTheDocument();
+    expect(repositories.pending.count()).toBe(1);
+  });
+
+  it.each([
+    ['A', VALIDATION_MESSAGES.aliasLength],
+    ['', VALIDATION_MESSAGES.aliasLength],
+  ])('ACC-A15: fuera de límites lo dice y no cambia nada: «%s»', async (value, message) => {
+    const { user, repositories } = await setup();
+    await edit(user, value);
+    await vi.waitFor(() => expect(alias()).toHaveAccessibleDescription(message));
+    expect(alias()).toHaveFocus();
+    expect(await repositories.account.getProfile('ana')).toMatchObject({ alias: 'Ana Paula' });
+  });
+
+  it('ACC-A15: sin cambios no escribe, y «Cancelar» descarta lo escrito', async () => {
+    const { user, repositories } = await setup();
+    const update = vi.spyOn(repositories.account, 'updateAlias');
+    await edit(user, 'Ana Paula');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Editar alias' }));
+    await user.type(alias(), ' otra');
+    await user.click(within(dialog('Editar alias')).getByRole('button', { name: 'Cancelar' }));
+    expect(update).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Editar alias' }));
+    expect(alias()).toHaveValue('Ana Paula');
   });
 });
 
@@ -153,6 +211,21 @@ describe('Compartir la app (spec 015)', () => {
   it('USO-A20: un atleta no ve la opción', async () => {
     await setup();
     expect(screen.queryByRole('button', { name: 'Compartir la app' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Código de acceso (spec 016)', () => {
+  it('ACC-A9: el admin lo abre desde acá', async () => {
+    await setup({ admin: true });
+    expect(await screen.findByRole('link', { name: 'Código de acceso' })).toHaveAttribute(
+      'href',
+      '/cuenta/codigo',
+    );
+  });
+
+  it('ACC-A9: un atleta no ve la opción', async () => {
+    await setup();
+    expect(screen.queryByRole('link', { name: 'Código de acceso' })).not.toBeInTheDocument();
   });
 });
 

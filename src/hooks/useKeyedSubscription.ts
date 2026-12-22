@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ErrorCallback, Unsubscribe } from '../data/ports';
 import type { AppError } from '../domain/errors';
+import { useAccessRecheck } from './useAccess';
 
 export type SubscriptionState<T> = {
   /** `undefined` hasta el primer snapshot (003 tech §6). */
@@ -26,15 +27,20 @@ export function useKeyedSubscription<T>(
   seed?: (key: string) => T | undefined,
 ): SubscriptionState<T> {
   const [state, setState] = useState(() => initial(key, seed?.(key)));
+  const recheckAccess = useAccessRecheck();
 
   useEffect(() => {
     const update = (patch: Partial<SubscriptionState<T>>) =>
       setState((prev) => ({ ...(prev.key === key ? prev : initial<T>(key)), ...patch }));
     return subscribe(
       (value) => update({ value }),
-      (error) => update({ error }),
+      (error) => {
+        update({ error });
+        // Sin nada guardado que mostrar: en su lugar va la pantalla del código (spec 016).
+        if (error.code === 'ACCESS_REQUIRED') recheckAccess();
+      },
     );
-  }, [key, subscribe]);
+  }, [key, subscribe, recheckAccess]);
 
   const current = state.key === key ? state : initial<T>(key);
   return { value: current.value, error: current.error };

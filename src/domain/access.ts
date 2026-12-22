@@ -58,7 +58,10 @@ export function accessStatus(
  * Acceso después de una revisión. `check` es `null` si no se pudo hacer (sin señal): vale lo
  * último que se supo, y si no se sabía nada se entra (ACC-A6).
  */
-export function nextAccess(check: AccessStatus | null, last: Access): Access {
+export function nextAccess(
+  check: AccessStatus | null,
+  last: Access,
+): Exclude<Access, { state: 'checking' }> {
   if (check) return check.state === 'required' ? check : { state: 'allowed' };
   return last.state === 'checking' ? { state: 'allowed' } : last;
 }
