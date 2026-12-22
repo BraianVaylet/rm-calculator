@@ -692,7 +692,7 @@ REL-2 👤 y REL-3 👤 (siguen abiertas) ─► REL-4 👤
 ```
 
 ### `[~] DEC-6` · Decisiones, specs y enmiendas de la v3
-_(En curso. Decisiones tomadas con el autor el 2026-12-22; faltan las specs. Cada spec se cierra antes de empezar su bloque.)_
+_(En curso. Decisiones tomadas con el autor el 2026-12-22. Spec 015 cerrada con sus enmiendas; faltan la 016 y la 017. Cada spec se cierra antes de empezar su bloque.)_
 **Decisiones:**
 - **Quien deja el box pierde el acceso por código, no por baja manual.** El profe publica un código con un comentario; cada atleta lo carga una vez. Un código nuevo vence el anterior para todos. Quien vuelve carga el actual y recupera sus marcas.
 - **El código no vence solo.** La app muestra hace cuánto se publicó y el profe decide cuándo renovarlo: con un vencimiento automático, nadie podría entrar hasta que publique otro.
@@ -713,7 +713,8 @@ _(En curso. Decisiones tomadas con el autor el 2026-12-22; faltan las specs. Cad
 
 Lo que usan todos, todos los días. No cambia las reglas de seguridad.
 
-### `[ ] UI-8` · Controles: respuesta al tocar, tamaño y tipografía
+### `[x] UI-8` · Controles: respuesta al tocar, tamaño y tipografía
+_(Hecho el 2026-12-22. Medido con Playwright en las cinco pantallas a 320 y 360 px. Falta 👤 probar en un iPhone real que Safari ya no haga zoom al enfocar un campo. Ver BITACORA.md.)_
 **Por qué:** ningún control cambia al presionarlo (no hay `:active` y el destello del navegador está apagado): con señal mala no se sabe si tomó el toque. Los campos miden 15 px de letra, y Safari en iPhone suele hacer zoom solo al enfocar menos de 16. Los íconos miden 36×36, contra el mínimo de 44 del proyecto.
 **Archivos:** `design-system/components/bundle.css` y los README de `IconButton` y `Segmented`, `design-system/tokens.json` (+ `pnpm sync:ds`), `src/styles/app.css`, `e2e/`
 **Cómo:**
@@ -734,7 +735,8 @@ Lo que usan todos, todos los días. No cambia las reglas de seguridad.
 **Cómo:** funciones puras: `isNew` (del catálogo, no borrado, sin marca y creado después de la cuenta), mejor marca histórica, diferencia contra la marca anterior y separación con marca / sin marca respetando el orden elegido. La vigente sigue siendo la más reciente (REG-A6).
 **DoD:** tests de tablas: gimnástico en reps, dos marcas el mismo día, marca menor que la mejor, ejercicio propio (nunca es «Nuevo»), cuenta más nueva que el catálogo (ninguno es «Nuevo»).
 
-### `[ ] FE-31` · Porcentajes a la vista ⭐
+### `[x] FE-31` · Porcentajes a la vista ⭐
+_(Hecho el 2026-12-22. A 360×640 los seis porcentajes terminan a los 420 px. Ver BITACORA.md.)_
 **Por qué:** a 360×640 los porcentajes empiezan a los 633 px y quedan fuera de la pantalla. Rompe el requisito duro: abrís, tocás y ves el peso. Además, en cada chip el peso va a 11 px en gris y el porcentaje a 16: el dato que se busca es el más chico.
 **Archivos:** `src/ui/Calculator.tsx`, `src/ui/PercentGrid.tsx`, `src/ui/LoadDial.tsx`, `src/pages/ExerciseDetail.tsx`, `design-system/components/` (+ `pnpm sync:ds`) + tests
 **Cómo:** los seis porcentajes arriba del dial, dial más chico y «Observación» debajo de la calculadora. En el chip se invierte la jerarquía: peso en `num-lg` y color `ink`, porcentaje en `num` e `ink-muted` (es lo que ya describen los tokens).

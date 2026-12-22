@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `UI-8`, `FE-31` y spec 015 de `DEC-6` — Controles y porcentajes a la vista
+
+**Autor:** Claude Opus 5.6 (spec, TDD y verificación en navegador) · **Estado:** completado en la rama `feat/calculadora-a-la-vista`, sin deploy.
+
+Al abrir un ejercicio a 360×640 se ven los seis porcentajes sin desplazarse: antes empezaban a los 633 px. En cada chip el peso pasa a ser el dato principal. Todo lo que se toca responde al presionarlo, mide 44 px o más y los campos usan letra de 16 px.
+
+**Decisiones:**
+- **La spec 015 junta calculadora, registro, inicio, navegación y compartir,** con 22 criterios (USO-A1 a A22), y enmienda 000, 002, 003, 004, 005, 007, 009 y 011. Se publica en cuatro PR.
+- **Los porcentajes van arriba del dial y el dial baja a 168 px.** El dial confirma el resultado; lo que se busca al abrir es el chip.
+- **El orden del DOM en el chip no cambia:** sigue primero el porcentaje, así un lector de pantalla dice «85 %, 100 kg».
+- **El zoom del navegador queda habilitado.** El zoom solo del iPhone al enfocar se evita con letra de 16 px, no bloqueándolo.
+
+**Cambios del design system:** `--size-dial` 168 px y cifra del dial de 40 px · chip con `num-lg`/`ink` para el peso y `num`/`ink-muted` para el porcentaje · `IconButton` de 44 px con el mismo ícono de 20 · estados `:active` con tokens existentes · `hover` solo con puntero, porque en táctil queda pegado después de tocar · opciones del `Segmented` en `font-sans`.
+
+**Desvíos:** ninguno respecto del plan 015.
+
+**Tests:** los nuevos se vieron fallar primero. `calculator.spec.ts` mide los chips en la pantalla; `touch.spec.ts` recorre cinco pantallas a 320 y 360 px y mide tamaño, superposición y letra de los campos. Gate: 1.513 en verde. E2E completos en verde en Pixel 7 e iPhone. Aikido sin hallazgos en los 10 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro, 320 px claro y oscuro, sin desborde.
+
+**Deuda:** probar en un iPhone real que enfocar un campo no hace zoom 👤.
+
 ## 2026-12-22 · `DATA-21` — «Atletas» se lee una vez por día
 
 **Autor:** Claude Opus 5.6 (análisis, spec, TDD y verificación en navegador) · **Estado:** completado, sin commit ni deploy.
