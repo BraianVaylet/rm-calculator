@@ -37,4 +37,22 @@ describe('createFirebaseRepositories: limpiar datos locales vacía el tracker', 
     await repos.auth.signOut();
     expect(repos.snapshot.readSession()).toBeNull();
   });
+
+  it('LEC-A11: tras signOut no quedan las copias del catálogo ni de los historiales', async () => {
+    const { repos } = setup();
+    const entry = {
+      id: 'r1',
+      rmKg: 80,
+      reps: null,
+      date: '2026-12-01',
+      comment: null,
+      createdAt: 1,
+    };
+    repos.snapshot.writeCatalog({ items: [], version: '1.0', fullAt: 1 });
+    repos.snapshot.writeHistory('u1', 'snatch', { version: '1.0', entries: [entry] });
+    expect(repos.snapshot.readHistory('u1', 'snatch')).not.toBeNull();
+    await repos.auth.signOut();
+    expect(repos.snapshot.readCatalog()).toBeNull();
+    expect(repos.snapshot.readHistory('u1', 'snatch')).toBeNull();
+  });
 });

@@ -1,6 +1,6 @@
 import { isAppError } from '../domain/errors';
 import { isToday } from '../domain/format';
-import type { ExerciseListItem } from '../domain/models';
+import type { CatalogItem, ExerciseListItem, RmEntry } from '../domain/models';
 import type {
   AthletesRepository,
   AuthUser,
@@ -25,7 +25,36 @@ export type SessionSnapshot = AuthUser & {
   accountCreatedAt: number | null;
 };
 
-export interface LocalSnapshot {
+/** Un ítem del catálogo tal como se lee: con su alta en ms, `null` si está sin confirmar. */
+export type CatalogRecord = CatalogItem & { createdAt: number | null };
+
+/**
+ * `version` es la hora del servidor (`updatedAt`) de lo último que incluye la copia, como
+ * `segundos.nanosegundos`: en milisegundos perdería precisión y lo último volvería siempre.
+ */
+export type CatalogCopy = {
+  items: CatalogRecord[];
+  version: string;
+  /** Última lectura completa, en ms de este dispositivo. */
+  fullAt: number;
+};
+
+/** `version` es el `updatedAt` del ejercicio, que cambia con cada marca. */
+export type HistoryCopy = { version: string; entries: RmEntry[] };
+
+/**
+ * Lo que los adaptadores guardan para pedir solo lo que cambió (spec 017). Se guarda solo
+ * lo confirmado por el servidor; lo pendiente vive en la caché de Firestore.
+ */
+export interface LocalCopies {
+  readCatalog(): CatalogCopy | null;
+  writeCatalog(copy: CatalogCopy): void;
+  readHistory(uid: string, id: string): HistoryCopy | null;
+  /** `null` la borra: el ejercicio ya no tiene marcas. */
+  writeHistory(uid: string, id: string, copy: HistoryCopy | null): void;
+}
+
+export interface LocalSnapshot extends LocalCopies {
   readSession(): SessionSnapshot | null;
   writeSession(session: SessionSnapshot): void;
   /**
@@ -53,6 +82,8 @@ const OLD_PREFIXES = ['rmdq:v1:'];
 const SESSION_KEY = `${PREFIX}session`;
 const listKey = (uid: string) => `${PREFIX}${uid}:list`;
 const detailKey = (uid: string, id: string) => `${PREFIX}${uid}:detail:${id}`;
+const historyKey = (uid: string, id: string) => `${PREFIX}${uid}:history:${id}`;
+const CATALOG_KEY = `${PREFIX}catalog`;
 const athletesKey = (adminUid: string) => `${PREFIX}${adminUid}:athletes`;
 const ATHLETE_PREFIX = `${PREFIX}athlete:`;
 const athleteKey = (uid: string) => `${ATHLETE_PREFIX}${uid}`;
@@ -77,6 +108,20 @@ function isReading(value: unknown): value is Reading<unknown[]> {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
   return typeof v.readAt === 'number' && Array.isArray(v.data);
+}
+
+const isVersion = (value: unknown) => typeof value === 'string' && /^\d+\.\d+$/.test(value);
+
+function isCatalogCopy(value: unknown): value is CatalogCopy {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return Array.isArray(v.items) && isVersion(v.version) && typeof v.fullAt === 'number';
+}
+
+function isHistoryCopy(value: unknown): value is HistoryCopy {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return Array.isArray(v.entries) && isVersion(v.version);
 }
 
 export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnapshot {
@@ -150,9 +195,10 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
     try {
       return await request;
     } catch (error) {
-      // Sin señal vale la de otro día, con su fecha (ATL-A6). Otro error puede ser un
-      // permiso denegado: ahí no se muestra nada de los atletas.
-      if (saved && isAppError(error) && error.code === 'NETWORK') return saved;
+      // Sin señal o sin cupo vale la de otro día, con su fecha (ATL-A6, LEC-A1). Otro
+      // error puede ser un permiso denegado: ahí no se muestra nada de los atletas.
+      const unreachable = isAppError(error) && ['NETWORK', 'QUOTA'].includes(error.code);
+      if (saved && unreachable) return saved;
       throw error;
     }
   }
@@ -170,6 +216,21 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
     },
 
     readList,
+
+    readCatalog() {
+      const value = read(CATALOG_KEY);
+      return isCatalogCopy(value) ? value : null;
+    },
+    writeCatalog(copy) {
+      write(CATALOG_KEY, copy);
+    },
+    readHistory(uid, id) {
+      const value = read(historyKey(uid, id));
+      return isHistoryCopy(value) ? value : null;
+    },
+    writeHistory(uid, id, copy) {
+      write(historyKey(uid, id), copy);
+    },
 
     wrapExercises(uid, repo) {
       return {

@@ -9,6 +9,8 @@ export const ERROR_MESSAGES = {
   NETWORK: 'Necesitás conexión para esto. Revisá tu señal y probá de nuevo.',
   CANCELLED: 'Se canceló el inicio de sesión.',
   RATE_LIMITED: 'Demasiados intentos. Esperá unos minutos.',
+  QUOTA:
+    'La app llegó al límite de uso de hoy. Lo que registres queda guardado en el celular y se sincroniza después.',
   REAUTH_REQUIRED: 'Por seguridad, volvé a identificarte para continuar.',
   USE_ORIGINAL_METHOD:
     'Ya tenés una cuenta con ese email. Entrá con el método que usaste al registrarte.',

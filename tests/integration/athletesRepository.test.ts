@@ -5,8 +5,10 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createAccountRepository } from '../../src/data/firebase/accountRepository';
 import { initFirebase } from '../../src/data/firebase/app';
 import { createAthletesRepository } from '../../src/data/firebase/athletesRepository';
+import { createCatalogSource } from '../../src/data/firebase/catalogSource';
 import { DEMO_PROJECT_ID } from '../../src/data/firebase/config';
 import { createExercisesRepository } from '../../src/data/firebase/exercisesRepository';
+import { createLocalSnapshot, createMemoryStorage } from '../../src/data/localSnapshot';
 import { emulatorAdmin } from './emulatorAdmin';
 
 // DATA-14, DATA-15, MEJ-A10, A11, A13: el profe lee los datos de los atletas con las
@@ -16,7 +18,7 @@ const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
   { cache: 'memory' },
 );
-const { clearFirestore, markAdmin, putCatalogItem } = emulatorAdmin(services);
+const { clearFirestore, markAdmin, putCatalogItem, patchSilently } = emulatorAdmin(services);
 
 async function signUp(prefix: string) {
   await signOut(services.auth);
@@ -87,6 +89,35 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
       ['Back squat', 120, 1],
       ['Zercher', 90, 2],
     ]);
+  });
+
+  it('LEC-A7: «Atletas» también usa el catálogo guardado: no lo vuelve a leer entero', async () => {
+    await clearFirestore();
+    await putCatalogItem({
+      id: 'back-squat',
+      name: 'Back squat',
+      gimnastico: false,
+      observacion: null,
+      deleted: false,
+    });
+    const ana = await athleteWith('Ana', async (uid) => {
+      const { synced } = await createExercisesRepository(services, uid).addEntry('back-squat', {
+        rmKg: 120,
+        reps: null,
+        date: '2026-11-15',
+        comment: null,
+      });
+      await synced;
+    });
+    const profe = await signUp('profe');
+    await markAdmin(profe);
+    const copies = createLocalSnapshot(createMemoryStorage());
+    const repo = createAthletesRepository(services, createCatalogSource(services, copies));
+    expect((await repo.list(profe)).data).toHaveLength(1);
+
+    // Un cambio que la app nunca hace, sin `updatedAt`: si se ve, es que se releyó.
+    await patchSilently('catalog/back-squat', { name: { stringValue: 'Leído de nuevo' } });
+    expect((await repo.load(ana)).data.map((e) => e.name)).toEqual(['Back squat']);
   });
 
   it('ATL-A6: sin señal «Atletas» rechaza con NETWORK en lugar de devolver la caché', async () => {

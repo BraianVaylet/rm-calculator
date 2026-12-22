@@ -70,7 +70,7 @@ export function toDetail(
 /** Uno del catálogo: nombre, modo y observación del profe; marcas del atleta (009 tech §2). */
 export function toCatalogDetail(
   id: string,
-  item: CatalogDoc,
+  item: Omit<CatalogItem, 'id'>,
   entries: readonly RmEntry[],
   createdAt: number,
 ): ExerciseDetail {

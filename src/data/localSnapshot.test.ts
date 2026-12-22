@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AthleteExercise, AthleteSummary } from '../domain/athletes';
 import { AppError } from '../domain/errors';
 import type { ExerciseListItem } from '../domain/models';
-import { createLocalSnapshot, createMemoryStorage, type SessionSnapshot } from './localSnapshot';
+import {
+  type CatalogCopy,
+  createLocalSnapshot,
+  createMemoryStorage,
+  type HistoryCopy,
+  type SessionSnapshot,
+} from './localSnapshot';
 import type { AthletesRepository, ExerciseDetail, ExercisesRepository } from './ports';
 
 // MEJ-A7, A8: copia local de la sesión y de lo último visto, para entrar sin
@@ -68,6 +74,66 @@ function controllableRepo() {
     },
   };
 }
+
+// Spec 017: lo que los adaptadores guardan para pedir solo lo que cambió.
+describe('localSnapshot: copias del catálogo y los historiales', () => {
+  const catalog: CatalogCopy = {
+    items: [
+      {
+        id: 'snatch',
+        name: 'Snatch',
+        gimnastico: false,
+        observacion: null,
+        deleted: false,
+        createdAt: 1000,
+      },
+    ],
+    version: '1766400000.123456000',
+    fullAt: 2000,
+  };
+  const history: HistoryCopy = { version: '1766400000.5', entries: detail.entries };
+
+  it('LEC-A7, A9: guarda y devuelve el catálogo y el historial de cada ejercicio', () => {
+    const storage = createMemoryStorage();
+    const copies = createLocalSnapshot(storage);
+    expect(copies.readCatalog()).toBeNull();
+    expect(copies.readHistory('ana', 'clean')).toBeNull();
+
+    copies.writeCatalog(catalog);
+    copies.writeHistory('ana', 'clean', history);
+    // Otra carga de la app: lo guardado sigue.
+    const reopened = createLocalSnapshot(storage);
+    expect(reopened.readCatalog()).toEqual(catalog);
+    expect(reopened.readHistory('ana', 'clean')).toEqual(history);
+    expect(reopened.readHistory('beto', 'clean')).toBeNull();
+    expect(reopened.readHistory('ana', 'snatch')).toBeNull();
+
+    copies.writeHistory('ana', 'clean', null);
+    expect(copies.readHistory('ana', 'clean')).toBeNull();
+  });
+
+  // MEJ-A8: vale para el cierre de sesión, la baja y el ingreso con otra cuenta.
+  it('LEC-A11: clear las borra', () => {
+    const storage = createMemoryStorage();
+    const copies = createLocalSnapshot(storage);
+    copies.writeCatalog(catalog);
+    copies.writeHistory('ana', 'clean', history);
+    copies.clear();
+    expect(storage.length).toBe(0);
+  });
+
+  it('LEC-A7, A9: una copia con otra forma se ignora: se lee completo', () => {
+    const storage = createMemoryStorage();
+    const copies = createLocalSnapshot(storage);
+    copies.writeCatalog(catalog);
+    copies.writeHistory('ana', 'clean', history);
+    for (const broken of ['{', 'null', '[]', '{"version":1}', '{"version":"x","items":[]}']) {
+      for (let i = 0; i < storage.length; i++) storage.setItem(storage.key(i) ?? '', broken);
+      expect(copies.readCatalog()).toBeNull();
+      expect(copies.readHistory('ana', 'clean')).toBeNull();
+    }
+  });
+});
 
 describe('localSnapshot: sesión', () => {
   it('MEJ-A7: guarda y devuelve la última sesión', () => {
@@ -319,6 +385,16 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
 
     expect(await athletes.list('profe')).toEqual(list);
     expect(await athletes.load('ana')).toEqual(load);
+  });
+
+  it('LEC-A1: con el cupo agotado muestra la lectura anterior, como sin señal', async () => {
+    const repo = server();
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+    const list = await athletes.list('profe');
+    at(23, 9);
+    repo.list.mockRejectedValue(new AppError('QUOTA'));
+
+    expect(await athletes.list('profe')).toEqual(list);
   });
 
   it('MEJ-A11: si el servidor lo niega, no se muestra la lectura anterior', async () => {
