@@ -667,7 +667,7 @@ _(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: b
 
 # Fase 7 — v3: uso diario, código de acceso y menos lecturas · P1
 
-Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Con la fase desarrollada se pidieron `FE-45`, `FE-46` y `FE-47`, y la versión pasó a 1.0.0. Tres bloques, en este orden. Cada uno se puede publicar solo.
+Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Con la fase desarrollada se pidieron `FE-45` a `FE-48`, y la versión pasó a 1.0.0. Tres bloques, en este orden. Cada uno se puede publicar solo.
 
 **La app sigue siendo simple:** su único propósito es registrar la evolución de los RM. Quedan fuera las notificaciones push, los rankings entre atletas, la calculadora de discos y las rutinas.
 
@@ -813,6 +813,13 @@ _(Hecho el 2026-12-22. Con el radio de los demás botones. Ver BITACORA.md.)_
 **Archivos:** `design-system/components/bundle.css` y el README de `IconButton` (+ `pnpm sync:ds`), `src/pages/Home.tsx`, `src/styles/app.css` + tests
 **Cómo:** `data-tone="accent"` en `IconButton`: relleno `accent`, ícono `on-accent`. La tinta del ícono sale del acento elegido, así que se lee con los cinco.
 **DoD:** los cinco acentos, en claro y oscuro, a 320 y 360 px · 44×44 px · alineado al borde de la lista · presionado visible.
+
+### `[x] FE-48` · Actualizar la app es obligatorio
+_(Hecho el 2026-12-22. Sigue siendo una barra, no un modal. Ver BITACORA.md.)_
+**Por qué:** pedido del autor. Con «Ahora no», cada uno podía seguir con una versión vieja todo el tiempo que quisiera.
+**Archivos:** `src/ui/UpdateNotice.tsx`, `src/app/updateRegistration.tsx`, `src/styles/app.css` + tests
+**Cómo:** el aviso de versión nueva queda con un solo botón, «Actualizar», y no se puede cerrar. Sigue siendo una barra abajo: la app se puede usar mientras tanto, y si la instalación falla nadie queda afuera.
+**DoD:** APA-A11 enmendado con test · sigue tras cambiar de pantalla y tras recargar · no tapa «Registrar» · 320 y 360 px, claro y oscuro · verificado con dos builds seguidos.
 
 ## Bloque L — Código de acceso y alias editable (spec 016)
 

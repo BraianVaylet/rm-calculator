@@ -14,6 +14,26 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-48` — Actualizar la app es obligatorio
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+El aviso de versión nueva pierde «Ahora no». Queda «Actualizar» como único botón, y el aviso sigue en todas las pantallas hasta que la app se actualiza.
+
+**Decisiones:**
+- **Sigue siendo una barra abajo y no un modal.** El aviso no se puede cerrar, pero la app se puede usar mientras tanto. Si la instalación falla, un modal sin cierre dejaría al atleta sin sus porcentajes en medio del entrenamiento.
+- **Si falla, tampoco se cierra:** queda «Reintentar», que recarga. Si la versión nueva todavía espera, la oferta vuelve a salir.
+
+**Lo que mostró la prueba con dos builds:** al cerrar la app del todo y reabrirla, ya abre con la versión nueva y sin aviso. Lo hace el navegador cuando no queda ninguna ventana abierta. Ya pasaba antes; la spec no lo decía y ahora sí.
+
+**Cuándo se nota:** el aviso lo muestra la versión instalada. Quien tenga una anterior a esta va a ver «Ahora no» una vez más.
+
+**Tests:** 2 vistos fallar primero, uno de componente y uno de la máquina de fases, y 1 de respaldo que ya pasaba: si la recarga no trajo la versión nueva, la vuelve a ofrecer. Gate: 1.891 tests en verde (1.526 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,3 kB, Aikido sin hallazgos.
+
+**Verificación en Chromium,** con dos builds seguidos, a 360 px claro y 320 px oscuro: un solo botón, de 44 px; sigue tras cambiar de pantalla, tocar Escape y recargar; no tapa «Registrar nuevo RM»; actualiza con red y sin red.
+
+**Deuda:** falta 👤 actualizar la app instalada en un celular (`REL-3`).
+
 ## 2026-12-22 · `FE-47` — «Atletas»: cuántos activos e inactivos
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
