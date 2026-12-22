@@ -86,10 +86,10 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 2. `h1` `title-xl` con el nombre y, si corresponde, `Badge` `accent` «Gimnástico».
 3. `Alert` de error.
 4. `Card` **RM base**: label «RM base» o «Máximo de reps» + `Badge` «Vigente» (acento) u «Histórico» (neutro); cifra en `display-lg`, unidad en `ink-muted`, fecha en `caption`/`font-mono`; comentario en itálica `ink-muted`.
-5. Si hay observación: caja con `line` + `surface` cuyo encabezado es un botón de 44 px con `message-square`, «Observación» y `chevron-right` que gira 90° al abrir (`aria-expanded`); arranca plegada y el texto aparece debajo (enmienda 2026-12-16). Si genera dolor: `Alert` con `zap`.
+5. Si genera dolor: `Alert` con `zap`. Si hay observación, debajo de la calculadora (enmienda 2026-12-22, `FE-31`; en un gimnástico, debajo de la card de base): caja con `line` + `surface` cuyo encabezado es un botón de 44 px con `message-square`, «Observación» y `chevron-right` que gira 90° al abrir (`aria-expanded`); arranca plegada y el texto aparece debajo (enmienda 2026-12-16).
 6. **Sólo si no es gimnástico:**
+   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno, que manda sobre el porcentaje (sin tick de nivel desde la v2, `UI-6`). Va primero: a 360×640 se ven los seis sin desplazarse (enmienda 2026-12-22, `FE-31`).
    - `LoadDial` centrado con el resultado, el porcentaje activo y el RM de referencia; debajo, el chip de nivel («Nivel 3 · carga media»).
-   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno (sin tick de nivel desde la v2, `UI-6`).
    - `Card` con `Field` «Porcentaje personalizado» (1 a 200, sufijo `%`) y `Segmented` «Redondeo (kg)» con Exacto / 1,25 / 2,5 / 5.
 7. `Button` `soft` a ancho completo «Registrar nuevo RM» (acento suave como el chip de carga elegido, enmienda 2026-12-16) que se despliega en una `Card` con los campos del registro y las acciones Cancelar / Guardar. Va antes de la estimación y del historial (enmienda 2026-12-16).
 8. **Sólo si no es gimnástico:** `Card` **Estimación de RM** (spec 010, `FE-14`): el `title-md` es un botón de 44 px con `chevron-right` que gira 90° al abrir (`aria-expanded`). Arranca siempre cerrada (enmienda 2026-12-16). Adentro, `Field` «Peso levantado (kg)» y «Repeticiones», la fila «RM estimado» con la cifra en `title-lg` `font-mono` («—» sin datos) y `Button` `secondary` a ancho completo «Guardar como RM». Va debajo del botón de registro y antes del historial.

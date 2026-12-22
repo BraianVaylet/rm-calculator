@@ -291,11 +291,11 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding-inline: var(--space-7);
+  padding-inline: var(--space-4);
   text-align: center;
 }
-.bv-dial__eyebrow { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); }
-.bv-dial__value { font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bv-dial__eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+.bv-dial__value { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .bv-dial__unit { font-size: 13px; color: var(--ink-muted); }
 .bv-dial__exact { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
 
@@ -315,9 +315,11 @@
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 @media (hover: hover) { .bv-pct:hover { background: var(--raised); } }
-.bv-pct__pct { font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bv-pct__kg { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-/* Activo: igual que el registro elegido del historial (.bv-hrow). Texto en ink, kg en ink-muted. */
+/* Manda el peso, que es lo que se carga en la barra (FE-31). La unidad más chica deja lugar a cinco cifras a 320px. */
+.bv-pct__pct { font: var(--text-num); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.bv-pct__kg { font: var(--text-num-lg); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bv-pct__unit { font: var(--text-num-sm); color: var(--ink-muted); }
+/* Activo: igual que el registro elegido del historial (.bv-hrow). */
 .bv-pct[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .bv-pct:active { border-color: var(--ink-dim); background: var(--raised); }
 

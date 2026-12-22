@@ -1,0 +1,77 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { exerciseRows, registerNewUser, registerRm } from './helpers';
+
+const MIN = 44;
+
+/**
+ * Controles visibles que no llegan a 44×44, y pares cuyas áreas se pisan (USO-A3). Los
+ * radios y casillas nativos van ocultos: se toca su etiqueta.
+ */
+const touchProblems = (page: Page) =>
+  page.evaluate((min) => {
+    const selector =
+      'a[href], button, label:has(input[type=checkbox]), .bv-segmented label, input:not([type=radio], [type=checkbox]), textarea';
+    const items = [...document.querySelectorAll<HTMLElement>(selector)]
+      .filter((node) => node.checkVisibility())
+      .map((node) => ({
+        name: node.getAttribute('aria-label') ?? node.textContent?.trim() ?? node.tagName,
+        node,
+        box: node.getBoundingClientRect(),
+      }));
+    // Medio píxel de tolerancia: el navegador redondea posiciones.
+    const small = items
+      .filter(({ box }) => box.width < min - 0.5 || box.height < min - 0.5)
+      .map(({ name, box }) => `${name}: ${Math.round(box.width)}×${Math.round(box.height)}`);
+    const overlapping = items.flatMap((a, i) =>
+      items
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            !a.node.contains(b.node) &&
+            !b.node.contains(a.node) &&
+            // El botón de borrar vive adentro del campo de búsqueda a propósito.
+            !b.node.classList.contains('bv-search__clear') &&
+            Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 0.5 &&
+            Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 0.5 &&
+            getComputedStyle(a.node).position !== 'fixed',
+        )
+        .map((b) => `${a.name} / ${b.name}`),
+    );
+    return { small, overlapping };
+  }, MIN);
+
+// USO-A2, USO-A3: con las dos medidas de celular chico, en cada pantalla con controles.
+test('los controles miden 44 px o más, sin pisarse, y los campos usan 16 px', async ({ page }) => {
+  await registerNewUser(page);
+  await registerRm(page, 'Back SQ', 100);
+
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('/');
+    await expect(exerciseRows(page).first()).toBeVisible();
+    expect(await touchProblems(page), `inicio a ${width}`).toEqual({ small: [], overlapping: [] });
+
+    await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
+    await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
+    // Con el catálogo, el historial lleva editar y borrar pegados a cada fila.
+    await expect(page.getByRole('button', { name: /^Borrar registro/ })).toBeVisible();
+    expect(await touchProblems(page), `detalle a ${width}`).toEqual({
+      small: [],
+      overlapping: [],
+    });
+    const sizes = await page
+      .locator('input[type=text]')
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).fontSize));
+    expect(new Set(sizes)).toEqual(new Set(['16px']));
+
+    for (const path of ['/cuenta', '/estadisticas', '/exercises/new']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await touchProblems(page), `${path} a ${width}`).toEqual({
+        small: [],
+        overlapping: [],
+      });
+    }
+  }
+});

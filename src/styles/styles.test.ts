@@ -33,9 +33,9 @@ describe('copias del design system', () => {
 });
 
 describe('tokens.css', () => {
-  it('el dial de carga mide 200 px (UI-7, enmienda v2 de 005)', () => {
+  it('el dial de carga mide 168 px (FE-31): entra debajo de los porcentajes a 360×640', () => {
     // Va en el `:root` de medidas, no en un bloque de tema.
-    expect(dsTokens.match(/--size-dial:\s*([^;]+);/)?.[1]).toBe('200px');
+    expect(dsTokens.match(/--size-dial:\s*([^;]+);/)?.[1]).toBe('168px');
   });
 
   it.each(['light', 'dark'] as const)(

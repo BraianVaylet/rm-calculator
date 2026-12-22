@@ -191,11 +191,13 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
         <BaseCard base={base} gimnastico={gimnastico} current={base === entries[0]} />
       )}
 
-      {observacion && <Observation text={observacion} />}
       {dolor && <Alert icon="zap">Genera dolor</Alert>}
 
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
       {!gimnastico && base?.rmKg != null && <Calculator rmKg={base.rmKg} />}
+
+      {/* USO-A4: debajo de la calculadora, para no empujar los porcentajes. */}
+      {observacion && <Observation text={observacion} />}
 
       {/* El registro va antes de la estimación (EST-A1). */}
       {registering ? (
