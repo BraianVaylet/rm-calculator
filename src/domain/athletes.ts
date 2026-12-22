@@ -4,6 +4,7 @@
 import { progressPoints } from './chart';
 import { sortEntries } from './entries';
 import { matchesQuery, sortByName } from './exercises';
+import { STALE_MARK_DAYS } from './limits';
 import type { CatalogItem, Current, ExerciseSource, IsoDate, RmEntry } from './models';
 
 export type AthleteExercise = {
@@ -42,37 +43,90 @@ export type ActiveAthleteSources = {
 };
 
 /**
- * Lista de «Atletas» sin leer registros (MEJ-A13). Activo = algún ejercicio cuya marca
- * vigente está en su modo: kg en común, reps en gimnástico. Por alias, sin el admin.
+ * Las marcas vigentes que cuentan: en el modo de su ejercicio (kg en común, reps en
+ * gimnástico) y sin las del admin. `item` es el del catálogo, si no es un ejercicio propio.
  */
-export function listActiveAthletes(sources: ActiveAthleteSources): AthleteSummary[] {
+function currentMarks(sources: ActiveAthleteSources) {
   const catalog = new Map(sources.catalog.map((item) => [item.id, item]));
   const aliases = new Map(sources.profiles.map((p) => [p.uid, p.alias]));
-  const active = new Map<string, { lastMarkDate: IsoDate; exerciseCount: number }>();
-  for (const exercise of sources.exercises) {
-    if (exercise.uid === sources.adminUid || !exercise.current) continue;
-    const gimnastico =
-      exercise.source === 'catalog' ? catalog.get(exercise.id)?.gimnastico : exercise.gimnastico;
-    if (gimnastico == null) continue;
-    const { rmKg, reps } = exercise.current;
-    if ((gimnastico ? reps : rmKg) == null) continue;
-    const previous = active.get(exercise.uid);
-    active.set(exercise.uid, {
-      lastMarkDate:
-        previous && previous.lastMarkDate > exercise.current.date
-          ? previous.lastMarkDate
-          : exercise.current.date,
+  return sources.exercises.flatMap(({ uid, id, source, gimnastico: own, current }) => {
+    if (uid === sources.adminUid || !current) return [];
+    const item = source === 'catalog' ? catalog.get(id) : undefined;
+    const gimnastico = source === 'catalog' ? item?.gimnastico : own;
+    if (gimnastico == null) return [];
+    const value = gimnastico ? current.reps : current.rmKg;
+    if (value == null) return [];
+    return [{ uid, alias: aliases.get(uid) ?? NO_ALIAS, item, value, date: current.date }];
+  });
+}
+
+/**
+ * Lista de «Atletas» sin leer registros (MEJ-A13). Activo = algún ejercicio cuya marca
+ * vigente está en su modo. Por alias, sin el admin.
+ */
+export function listActiveAthletes(sources: ActiveAthleteSources): AthleteSummary[] {
+  const active = new Map<string, AthleteSummary>();
+  for (const { uid, alias, date } of currentMarks(sources)) {
+    const previous = active.get(uid);
+    active.set(uid, {
+      uid,
+      alias,
+      lastMarkDate: previous && previous.lastMarkDate > date ? previous.lastMarkDate : date,
       exerciseCount: (previous?.exerciseCount ?? 0) + 1,
     });
   }
-  const athletes = [...active].map(([uid, summary]) => ({
-    uid,
-    alias: aliases.get(uid) ?? NO_ALIAS,
-    ...summary,
-  }));
+  const athletes = [...active.values()];
   return sortByName(athletes.map((a) => ({ ...a, name: a.alias }))).map(
     ({ name: _name, ...athlete }) => athlete,
   );
+}
+
+export type AthleteMark = {
+  uid: string;
+  alias: string;
+  /** kg en los comunes, reps en los gimnásticos. */
+  value: number;
+  date: IsoDate;
+};
+
+/** Un ejercicio del catálogo y quiénes tienen marca vigente en él (LEC-A3, A4). */
+export type ExerciseMarks = {
+  id: string;
+  name: string;
+  gimnastico: boolean;
+  /** De mayor a menor valor y, a igual valor, por alias. Nunca vacía. */
+  marks: AthleteMark[];
+};
+
+/**
+ * «Por ejercicio», con los mismos documentos que la lista de atletas (LEC-A6). Por nombre,
+ * sin los ejercicios propios de cada atleta ni los que borró el profe.
+ */
+export function summarizeByExercise(sources: ActiveAthleteSources): ExerciseMarks[] {
+  const byExercise = new Map<string, ExerciseMarks>();
+  for (const { item, ...mark } of currentMarks(sources)) {
+    if (!item || item.deleted) continue;
+    const { id, name, gimnastico } = item;
+    const exercise = byExercise.get(id) ?? { id, name, gimnastico, marks: [] };
+    exercise.marks.push(mark);
+    byExercise.set(id, exercise);
+  }
+  for (const { marks } of byExercise.values()) {
+    marks.sort((a, b) => b.value - a.value || byAlias(a, b));
+  }
+  return sortByName([...byExercise.values()]);
+}
+
+/** Más de 90 días entre la marca y `today`, la fecha local de quien mira (LEC-A4). */
+export function isStaleMark(date: IsoDate, today: IsoDate): boolean {
+  return (Date.parse(today) - Date.parse(date)) / 86_400_000 > STALE_MARK_DAYS;
+}
+
+/** Lo que muestra «Atletas» con una sola lectura del día (ATL-A7, LEC-A6). */
+export type AthletesOverview = { athletes: AthleteSummary[]; exercises: ExerciseMarks[] };
+
+export function summarizeAthletes(sources: ActiveAthleteSources): AthletesOverview {
+  return { athletes: listActiveAthletes(sources), exercises: summarizeByExercise(sources) };
 }
 
 /** Búsqueda por parte del alias, sin acentos ni mayúsculas (ATL-A2). Vacía → todos. */

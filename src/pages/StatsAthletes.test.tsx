@@ -1,108 +1,13 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { cleanup, screen, within } from '@testing-library/react';
+import type userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { SessionProvider } from '../app/session';
 import { createLocalSnapshot, createMemoryStorage } from '../data/localSnapshot';
 import type { AthletesRepository } from '../data/ports';
-import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
-import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
-import type { MemoryBackend } from '../test/memoryRepositories';
-import { StatsPage } from './Stats';
+import { openAthletes, renderStats, viewSelector } from '../test/renderStats';
 
 // Spec 012 (MEJ-A9, A10, A12, A13): «Mías» / «Atletas» en Estadísticas para el profe,
 // con los datos en memoria; «hoy» fijo en 16/12/2026.
-
-type Marks = [date: string, value: number][];
-
-async function seedAthlete(
-  backend: MemoryBackend,
-  uid: string,
-  alias: string,
-  exercises: { name: string; gimnastico?: boolean; marks: Marks }[],
-) {
-  await backend.account.ensureSeeded(uid, alias, '2026-12-01');
-  const repo = backend.exercisesFor(uid);
-  for (const { name, gimnastico = false, marks } of exercises) {
-    const mark = ([date, value]: [string, number]) => ({
-      rmKg: gimnastico ? null : value,
-      reps: gimnastico ? value : null,
-      date,
-      comment: null,
-    });
-    const [first, ...rest] = marks as [[string, number], ...[string, number][]];
-    const { value: id } = await repo.create({
-      name,
-      gimnastico,
-      observacion: null,
-      dolor: false,
-      entry: mark(first),
-    });
-    for (const next of rest) await repo.addEntry(id, mark(next));
-  }
-}
-
-async function renderStats({
-  admin = true,
-  athletes,
-  seed = true,
-  wrapAthletes,
-  initialEntries = ['/estadisticas'],
-}: {
-  admin?: boolean;
-  /** Dirección de entrada (ATL-A5). */
-  initialEntries?: string[];
-  athletes?: AthletesRepository;
-  seed?: boolean;
-  /** Envuelve el repositorio en memoria (espías). */
-  wrapAthletes?: (athletes: AthletesRepository) => AthletesRepository;
-} = {}) {
-  const { repositories, backend } = fakeRepositories(
-    new FakeAuthService(makeUser({ uid: 'profe', displayName: 'Profe' })),
-  );
-  await backend.account.ensureSeeded('profe', 'Profe', '2026-12-01');
-  if (admin) backend.setAdmin('profe');
-  if (seed) {
-    await seedAthlete(backend, 'ana', 'Ana', [
-      {
-        name: 'Zercher',
-        marks: [
-          ['2026-01-10', 80],
-          ['2026-11-01', 90],
-        ],
-      },
-      { name: 'Muscle-up', gimnastico: true, marks: [['2026-11-20', 5]] },
-    ]);
-    await seedAthlete(backend, 'beto', 'Beto', [{ name: 'Clean', marks: [['2026-12-01', 70]] }]);
-    // Sin marcas: no es un atleta activo.
-    await backend.account.ensureSeeded('carla', 'Carla', '2026-12-01');
-    // El profe con marcas propias: no aparece en «Atletas».
-    await seedAthlete(backend, 'profe', 'Profe', [{ name: 'Snatch', marks: [['2026-12-01', 60]] }]);
-  }
-  const wrapped = wrapAthletes?.(repositories.athletes);
-  render(
-    <RepositoriesProvider
-      value={{ ...repositories, athletes: athletes ?? wrapped ?? repositories.athletes }}
-    >
-      <SessionProvider>
-        <MemoryRouter initialEntries={initialEntries}>
-          <Routes>
-            <Route path="/estadisticas" element={<StatsPage />} />
-          </Routes>
-        </MemoryRouter>
-      </SessionProvider>
-    </RepositoriesProvider>,
-  );
-  await screen.findByRole('link', { name: /^Volver a / });
-  return { user: userEvent.setup() };
-}
-
-const viewSelector = () => screen.queryByRole('radiogroup', { name: 'Estadísticas de' });
-
-async function openAthletes(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('radio', { name: 'Atletas' }));
-}
 
 async function openAthlete(user: ReturnType<typeof userEvent.setup>, alias: string) {
   await user.click(await screen.findByRole('link', { name: new RegExp(`^${alias}`) }));

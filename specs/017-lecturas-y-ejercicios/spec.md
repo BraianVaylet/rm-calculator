@@ -1,6 +1,6 @@
 # Spec 017 — Menos lecturas y marcas por ejercicio
 
-> **Estado:** lista para implementar (2026-12-22). Pedidos del autor del 2026-12-22, después de medir el consumo de la cuota gratuita. Decisiones en `DEC-6` (`docs/ACTION_PLAN.md`) y en `docs/BITACORA.md`. «Atletas» una vez por día ya está hecho: es ATL-A7 (spec 014).
+> **Estado:** implementada (2026-12-22). Pedidos del autor del 2026-12-22, después de medir el consumo de la cuota gratuita. Decisiones en `DEC-6` (`docs/ACTION_PLAN.md`) y en `docs/BITACORA.md`. «Atletas» una vez por día ya está hecho: es ATL-A7 (spec 014).
 
 ## Por qué
 
@@ -41,6 +41,8 @@ Nada de esto cambia lo que ve un atleta, salvo que los ejercicios ya vistos deja
 - Un ejercicio del catálogo sin marcas del atleta no tiene historial que leer.
 - Un atleta registra una marca: la próxima vez que se abre ese ejercicio se lee completo, una sola vez.
 - Dos atletas con el mismo alias y el mismo valor: aparecen los dos.
+- Ningún atleta tiene marca en un ejercicio del catálogo: «Todavía no hay marcas en los ejercicios del catálogo.», aunque haya atletas con ejercicios propios.
+- Se abre la dirección de un ejercicio que no está en la lista y se vuelve: el foco va al título de la pantalla.
 - La lectura guardada es de otro día (sin señal): los 90 días se cuentan contra la fecha de hoy.
 
 ## Fuera de alcance

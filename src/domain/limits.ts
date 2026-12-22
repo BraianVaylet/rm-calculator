@@ -15,6 +15,9 @@ export const LIMITS = {
 /** Cada cuántos días se vuelve a leer el catálogo completo en cada dispositivo (LEC-A7). */
 export const FULL_CATALOG_READ_DAYS = 30;
 
+/** Desde cuántos días una marca se señala como vieja en «Por ejercicio» (LEC-A4). */
+export const STALE_MARK_DAYS = 90;
+
 /** Letras (con o sin acento), números, espacio, punto, guion y guion bajo. */
 export const ALIAS_PATTERN = /^[\p{L}\p{N} ._-]+$/u;
 

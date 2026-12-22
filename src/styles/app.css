@@ -1051,3 +1051,25 @@ body {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* «Por ejercicio» (LEC-A4): una sola card con una línea por atleta. No son links, así que no
+   llevan el borde ni el alto de `.bv-row`. */
+.bv-marks {
+  margin: 0;
+  padding-block: var(--space-1);
+  list-style: none;
+}
+.bv-marks__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.bv-marks__row + .bv-marks__row {
+  border-top: var(--size-hairline) solid var(--line);
+}
+.bv-marks__alias {
+  font-size: 17px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

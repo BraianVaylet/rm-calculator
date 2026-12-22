@@ -1,3 +1,4 @@
+import type { AthleteExercise, AthletesOverview } from '../domain/athletes';
 import { isAppError } from '../domain/errors';
 import { isToday } from '../domain/format';
 import type { CatalogItem, ExerciseListItem, RmEntry } from '../domain/models';
@@ -104,11 +105,19 @@ function isSession(value: unknown): value is SessionSnapshot {
   );
 }
 
-function isReading(value: unknown): value is Reading<unknown[]> {
+function isReading<T>(value: unknown, isData: (data: unknown) => data is T): value is Reading<T> {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  return typeof v.readAt === 'number' && Array.isArray(v.data);
+  return typeof v.readAt === 'number' && isData(v.data);
 }
+
+function isOverview(value: unknown): value is AthletesOverview {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return Array.isArray(v.athletes) && Array.isArray(v.exercises);
+}
+
+const isExerciseList = (value: unknown): value is AthleteExercise[] => Array.isArray(value);
 
 const isVersion = (value: unknown) => typeof value === 'string' && /^\d+\.\d+$/.test(value);
 
@@ -166,20 +175,21 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
 
   // Lecturas de «Atletas» en curso, por clave. `clear` las olvida: la que llega después
   // de cerrar sesión no se guarda (MEJ-A8).
-  let inFlight = new Map<string, Promise<Reading<unknown[]>>>();
+  let inFlight = new Map<string, Promise<Reading<unknown>>>();
 
   /** Una lectura del servidor por fecha local (ATL-A7). */
   async function daily<T>(
     key: string,
-    fetch: () => Promise<Reading<T[]>>,
+    isData: (data: unknown) => data is T,
+    fetch: () => Promise<Reading<T>>,
     beforeWrite?: () => void,
-  ): Promise<Reading<T[]>> {
+  ): Promise<Reading<T>> {
     const value = read(key);
-    const saved = isReading(value) ? (value as Reading<T[]>) : null;
+    const saved = isReading(value, isData) ? value : null;
     if (saved && isToday(saved.readAt)) return saved;
 
     const requests = inFlight;
-    let request = requests.get(key) as Promise<Reading<T[]>> | undefined;
+    let request = requests.get(key) as Promise<Reading<T>> | undefined;
     if (!request) {
       request = fetch()
         .then((reading) => {
@@ -267,10 +277,11 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
         list: (adminUid) =>
           daily(
             athletesKey(adminUid),
+            isOverview,
             () => repo.list(adminUid),
             () => removeKeys(ATHLETE_PREFIX),
           ),
-        load: (uid) => daily(athleteKey(uid), () => repo.load(uid)),
+        load: (uid) => daily(athleteKey(uid), isExerciseList, () => repo.load(uid)),
       };
     },
 

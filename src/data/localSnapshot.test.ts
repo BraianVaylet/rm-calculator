@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AthleteExercise, AthleteSummary } from '../domain/athletes';
+import type { AthleteExercise, AthleteSummary, AthletesOverview } from '../domain/athletes';
 import { AppError } from '../domain/errors';
 import type { ExerciseListItem } from '../domain/models';
 import {
@@ -289,6 +289,17 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
     lastMarkDate: '2026-12-01',
     exerciseCount: 1,
   };
+  const overview: AthletesOverview = {
+    athletes: [ana],
+    exercises: [
+      {
+        id: 'snatch',
+        name: 'Snatch',
+        gimnastico: false,
+        marks: [{ uid: 'ana', alias: 'Ana', value: 50, date: '2026-12-01' }],
+      },
+    ],
+  };
   const clean: AthleteExercise = {
     id: 'clean',
     name: 'Clean',
@@ -300,7 +311,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
   /** Servidor de prueba: cuenta lo que se le pide y fecha cada lectura. */
   function server() {
     return {
-      list: vi.fn<AthletesRepository['list']>(async () => ({ data: [ana], readAt: Date.now() })),
+      list: vi.fn<AthletesRepository['list']>(async () => ({ data: overview, readAt: Date.now() })),
       load: vi.fn<AthletesRepository['load']>(async () => ({ data: [clean], readAt: Date.now() })),
     };
   }
@@ -323,7 +334,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
     // Otra instancia sobre el mismo almacenamiento: como recargar o reabrir la app.
     const later = await createLocalSnapshot(storage).wrapAthletes(repo).list('profe');
 
-    expect(first).toEqual({ data: [ana], readAt: new Date(2026, 11, 22, 9).getTime() });
+    expect(first).toEqual({ data: overview, readAt: new Date(2026, 11, 22, 9).getTime() });
     expect(later).toEqual(first);
     expect(repo.list).toHaveBeenCalledTimes(1);
   });
@@ -371,7 +382,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
     const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
 
     await expect(athletes.list('profe')).rejects.toMatchObject({ code: 'NETWORK' });
-    expect((await athletes.list('profe')).data).toEqual([ana]);
+    expect((await athletes.list('profe')).data).toEqual(overview);
   });
 
   it('ATL-A6: sin señal un día nuevo muestra la lectura anterior con su fecha', async () => {
@@ -452,13 +463,28 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
     expect(repo.list.mock.calls).toEqual([['profe'], ['otro']]);
   });
 
+  it('LEC-A6: una lista guardada por la versión anterior, sin ejercicios, se vuelve a leer', async () => {
+    const storage = createMemoryStorage();
+    const old = { readAt: Date.now(), data: [ana] };
+    storage.setItem('rmdq:v2:profe:athletes', JSON.stringify(old));
+    const repo = server();
+    const athletes = createLocalSnapshot(storage).wrapAthletes(repo);
+
+    expect((await athletes.list('profe')).data).toEqual(overview);
+    // Y desde ahí vale para el resto del día.
+    expect((await athletes.list('profe')).data).toEqual(overview);
+    expect(repo.list).toHaveBeenCalledTimes(1);
+  });
+
   it('sin almacenamiento o con una copia corrupta, lee del servidor', async () => {
     const repo = server();
-    expect((await createLocalSnapshot(null).wrapAthletes(repo).list('profe')).data).toEqual([ana]);
+    expect((await createLocalSnapshot(null).wrapAthletes(repo).list('profe')).data).toEqual(
+      overview,
+    );
 
     const storage = createMemoryStorage();
     storage.setItem('rmdq:v2:profe:athletes', '{"readAt":"hoy","data":[]}');
     const athletes = createLocalSnapshot(storage).wrapAthletes(repo);
-    expect((await athletes.list('profe')).data).toEqual([ana]);
+    expect((await athletes.list('profe')).data).toEqual(overview);
   });
 });

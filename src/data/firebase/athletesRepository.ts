@@ -5,7 +5,7 @@ import {
   type Firestore,
   getDocsFromServer,
 } from 'firebase/firestore';
-import { buildAthleteExercises, listActiveAthletes } from '../../domain/athletes';
+import { buildAthleteExercises, summarizeAthletes } from '../../domain/athletes';
 import type { Current, ExerciseSource } from '../../domain/models';
 import { createLocalSnapshot } from '../localSnapshot';
 import type { AthletesRepository, Reading } from '../ports';
@@ -86,7 +86,7 @@ export function createAthletesRepository(
           catalogSource.fetch(),
         ]);
         return readNow(
-          listActiveAthletes({
+          summarizeAthletes({
             adminUid,
             profiles: users.docs.map((d) => ({ uid: d.id, alias: text(d, 'alias') ?? '' })),
             exercises: exercises.docs.flatMap((d) => {

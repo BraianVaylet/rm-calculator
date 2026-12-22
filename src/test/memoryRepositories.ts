@@ -8,7 +8,7 @@ import type {
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
-import { buildAthleteExercises, listActiveAthletes } from '../domain/athletes';
+import { buildAthleteExercises, summarizeAthletes } from '../domain/athletes';
 import {
   prepareCatalogInput,
   prepareCatalogUpdate,
@@ -148,7 +148,7 @@ export class MemoryBackend {
     list: async (adminUid) => {
       if (!this.admins.has(adminUid)) throw new AppError('ERROR');
       const users = [...this.users];
-      const data = listActiveAthletes({
+      const data = summarizeAthletes({
         adminUid,
         profiles: users.flatMap(([uid, user]) =>
           user.alias == null ? [] : [{ uid, alias: user.alias }],

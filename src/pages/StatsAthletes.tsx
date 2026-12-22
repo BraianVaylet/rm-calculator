@@ -4,11 +4,12 @@ import {
   type AthleteExercise,
   type AthleteSort,
   type AthleteSummary,
+  type ExerciseMarks,
   filterAthletes,
   sortAthletes,
 } from '../domain/athletes';
 import type { AppError } from '../domain/errors';
-import { formatDate, formatDateTime, formatNumber, todayLocal } from '../domain/format';
+import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import { evolution, formatPercent, PERIODS, type Period, periodStart } from '../domain/stats';
 import { useAthleteSort } from '../hooks/useAthleteSort';
 import { useAthleteExercises, type useAthletes } from '../hooks/useAthletes';
@@ -19,7 +20,8 @@ import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
 import { ProgressChart } from '../ui/ProgressChart';
 import { Segmented } from '../ui/Segmented';
-import { Loading, STATUS_TEXT } from './statsShared';
+import { ExercisesStats } from './StatsExercises';
+import { LastUpdate, Loading, STATUS_TEXT } from './statsShared';
 
 /** Alto de `AthleteRow`: nombre y dos líneas de meta. */
 const ROW_HEIGHT = 101;
@@ -30,17 +32,26 @@ type AthletesStatsProps = {
   openUid: string | null;
   /** El de `openUid`; `undefined` si no está entre los activos (ATL-A5). */
   athlete: AthleteSummary | undefined;
+  /** «Por ejercicio» (LEC-A2), con el abierto si lo hay; `null` en «Por atleta». */
+  byExercise: { openId: string | null; exercise: ExerciseMarks | undefined } | null;
   /** El título del encabezado: recibe el foco al abrir un atleta (ATL-A4). */
   titleRef: RefObject<HTMLHeadingElement | null>;
 };
 
 /**
- * «Atletas» del profe (spec 014): la lista buscable y, con `?atleta=`, la vista de uno.
- * No se desmonta al abrir o cerrar un atleta: la búsqueda, el orden, el período y los
- * atletas ya leídos siguen (ATL-A4, MEJ-A13).
+ * «Atletas» del profe (spec 014): la lista buscable y, con `?atleta=`, la vista de uno. Y
+ * «Por ejercicio» (spec 017), con la misma lectura.
+ * No se desmonta al abrir o cerrar un atleta ni al cambiar de vista: la búsqueda, el orden,
+ * el período y los atletas ya leídos siguen (ATL-A4, MEJ-A13).
  */
-export function AthletesStats({ list, openUid, athlete, titleRef }: AthletesStatsProps) {
-  const { athletes, readAt, error } = list;
+export function AthletesStats({
+  list,
+  openUid,
+  athlete,
+  byExercise,
+  titleRef,
+}: AthletesStatsProps) {
+  const { athletes, exercises, readAt, error } = list;
   const loaded = useAthleteExercises(athlete?.uid);
   // Viven acá y no en la lista o la vista: siguen al abrir y cerrar un atleta (ATL-A4).
   const [query, setQuery] = useState('');
@@ -53,7 +64,12 @@ export function AthletesStats({ list, openUid, athlete, titleRef }: AthletesStat
     if (openUid !== null) lastOpened.current = openUid;
   }, [openUid]);
 
-  if (error) return <Alert announce>{error.message}</Alert>;
+  if (error) return <ReadError list={list} error={error} titleRef={titleRef} />;
+  if (byExercise) {
+    return (
+      <ExercisesStats exercises={exercises} readAt={readAt} {...byExercise} titleRef={titleRef} />
+    );
+  }
   if (openUid !== null) {
     if (!athletes) return <Loading />;
     return (
@@ -86,13 +102,30 @@ export function AthletesStats({ list, openUid, athlete, titleRef }: AthletesStat
   );
 }
 
-/** ATL-A7: el admin sabe que lo de hoy puede faltar y de cuándo es lo que ve. */
-function LastUpdate({ readAt }: { readAt: number | undefined }) {
-  if (readAt === undefined) return null;
+/** LEC-A6: no hay nada guardado que mostrar, así que se puede volver a intentar. */
+function ReadError({
+  list,
+  error,
+  titleRef,
+}: {
+  list: ReturnType<typeof useAthletes>;
+  error: AppError;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+}) {
+  // Si la lectura sale bien, el botón se va con el foco adentro: pasa al título.
+  useEffect(
+    () => () => {
+      if (document.activeElement === document.body) titleRef.current?.focus();
+    },
+    [titleRef],
+  );
   return (
-    <p className="bv-page-hint">
-      Los datos se actualizan una vez por día. Última actualización: {formatDateTime(readAt)}.
-    </p>
+    <>
+      <Alert announce>{error.message}</Alert>
+      <Button variant="secondary" loading={list.retrying} onClick={list.retry}>
+        Reintentar
+      </Button>
+    </>
   );
 }
 
