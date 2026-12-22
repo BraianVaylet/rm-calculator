@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useRepositories } from '../data/RepositoriesContext';
-import { canRemoveEntry } from '../domain/entries';
+import { canRemoveEntry, entryValue } from '../domain/entries';
 import type { AppError } from '../domain/errors';
 import { formatDate, formatNumber } from '../domain/format';
 import type { RmEntry } from '../domain/models';
@@ -8,8 +8,8 @@ import type { EntryInputData } from '../domain/schemas';
 import { useAction } from './useAction';
 
 /** «72,5 kg», «12 reps» o «— reps», según el modo actual (EJE-A16). */
-export function entryValue(entry: RmEntry, gimnastico: boolean): string {
-  const value = gimnastico ? entry.reps : entry.rmKg;
+export function entryText(entry: RmEntry, gimnastico: boolean): string {
+  const value = entryValue(entry, gimnastico);
   // Espacio duro: la cifra y la unidad no se separan al cortar la línea.
   return `${value == null ? '—' : formatNumber(value)}\u00a0${gimnastico ? 'reps' : 'kg'}`;
 }
@@ -135,7 +135,7 @@ export function useEntryEditor({
       open: confirming,
       title: '¿Borrar este registro?',
       message: toDelete
-        ? `Se borra el registro de ${entryValue(toDelete, gimnastico)} del ${formatDate(toDelete.date)}.`
+        ? `Se borra el registro de ${entryText(toDelete, gimnastico)} del ${formatDate(toDelete.date)}.`
         : '',
       confirmLabel: 'Borrar',
       loading: remove.busy === 'remove',

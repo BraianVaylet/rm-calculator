@@ -38,6 +38,8 @@ export type ExerciseListItem = {
   source: ExerciseSource;
   /** Del catálogo, borrado por el profe, con marcas del atleta (CAT-A14). */
   orphaned: boolean;
+  /** Alta en el catálogo, en ms (USO-A11). `null` en los propios o si todavía no se sabe. */
+  addedAt: number | null;
 };
 
 export type ExerciseSource = 'own' | 'catalog';
@@ -53,3 +55,6 @@ export type CatalogItem = {
   observacion: string | null;
   deleted: boolean;
 };
+
+/** Con su fecha de alta en ms; `null` mientras el servidor no la confirma (USO-A11). */
+export type DatedCatalogItem = CatalogItem & { createdAt: number | null };

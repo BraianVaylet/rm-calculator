@@ -20,7 +20,7 @@ export async function registerNewUser(page: Page, alias = 'E2E'): Promise<void> 
 export async function registerRm(page: Page, exercise: string, kg: number): Promise<void> {
   await exerciseRows(page).filter({ hasText: exercise }).click();
   await expect(page.getByRole('heading', { level: 1, name: exercise })).toBeVisible();
-  await page.getByRole('button', { name: 'Registrar RM' }).click();
+  // USO-A12: sin marcas, el formulario ya está abierto.
   await page.getByLabel('RM (kg)').fill(String(kg));
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('img', { name: new RegExp(`de ${kg} kg`) })).toBeVisible();

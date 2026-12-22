@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { z } from 'zod';
+import type * as z from 'zod/mini';
 import { LIMITS } from './limits';
 import {
   aliasSchema,
@@ -18,12 +18,12 @@ import {
   rmKgSchema,
 } from './schemas';
 
-function errorOf(schema: z.ZodType, value: unknown): string | undefined {
+function errorOf(schema: z.ZodMiniType, value: unknown): string | undefined {
   const result = schema.safeParse(value);
   return result.success ? undefined : result.error.issues[0]?.message;
 }
 
-function fieldErrors(schema: z.ZodType, value: unknown): Record<string, string | undefined> {
+function fieldErrors(schema: z.ZodMiniType, value: unknown): Record<string, string | undefined> {
   const result = schema.safeParse(value);
   if (result.success) return {};
   const out: Record<string, string | undefined> = {};

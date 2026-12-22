@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type { $ZodError } from 'zod/v4/core';
 
 // Catálogo de 000 tech §5. Todo error que cruza un puerto es un AppError;
 // los adaptadores mapean los errores de la plataforma a estos códigos.
@@ -39,7 +39,7 @@ export function isAppError(value: unknown): value is AppError {
   return value instanceof AppError;
 }
 
-export function fromZodError(error: z.ZodError): AppError {
+export function fromZodError(error: $ZodError): AppError {
   const fields: FieldErrors = {};
   for (const issue of error.issues) {
     const key = issue.path.map(String).join('.') || '_';

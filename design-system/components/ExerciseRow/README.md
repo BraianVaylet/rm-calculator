@@ -7,6 +7,7 @@ Es la pantalla de inicio entera. Soporta los dos modos: peso en kg o repeticione
 ## Lo que provee el consumidor
 - `name`, la marca vigente (`rmKg` o `reps`) con su fecha, y los flags del ejercicio.
 - Flags: `zap` en `danger` si genera dolor, `message-square` en `ink-dim` si tiene observación, cada uno con `aria-label`.
+- Tag «Nuevo» (spec 015): `Badge` neutro junto al nombre si el profe lo sumó después de la cuenta y todavía no tiene marca. Va entero; el que se corta es el nombre.
 - Sin marca: en lugar del valor, «Sin RM» / «Sin marca» en `caption` sobre `ink-dim`.
 
 ## Reglas

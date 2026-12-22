@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `DATA-17`, `DOM-16`, `FE-32` y `FE-33` — Registrar con confirmación e inicio con lo tuyo primero
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/registro-e-inicio`, sin deploy.
+
+El botón de registro queda siempre a la vista y, al guardar, un aviso dice cuánto cambió contra la marca anterior, también sin señal. El inicio muestra primero los ejercicios con marca y después «Sin marca». El tag «Nuevo» marca lo que el profe sumó después de que se creó la cuenta y se va con la primera marca.
+
+**Decisiones:**
+- **La vigente sigue siendo la más reciente (REG-A6).** Si es menor que la mejor, la card de base muestra además «Mejor marca» con su fecha.
+- **«Nuevo» sale de comparar dos fechas que ya se leían** (alta de la cuenta y alta en el catálogo): sin campos ni lecturas nuevas. Si falta alguna de las dos, no se muestra.
+- **«Nuevo» va en `Badge` neutro.** El tono de acento queda para lo vigente (README de `Badge`).
+- **El formulario abierto en un ejercicio sin marcas es estado inicial, no se deriva de la lista.** Así, borrar la única marca no lo reabre y una sincronización no borra lo que se está escribiendo. Tampoco desplaza la pantalla, para no tapar el nombre.
+- **La diferencia se redondea a 2 decimales,** los mismos que admite una marca.
+- **La copia local cambia de versión** (`rmdq:v2:`): la anterior se borra al abrir y los datos vuelven del caché de Firestore.
+
+**Cambios del design system:** `.bv-hrow__change` en `HistoryRow` · barra fija de registro y aviso «Guardado» en el detalle · grupos y tag «Nuevo» en el inicio (`01-paginas.md` y README de `ExerciseRow`).
+
+**Desvíos:** ninguno respecto del plan 015.
+
+**Tests:** los nuevos se vieron fallar primero. `register.spec.ts` cubre el botón a la vista a 320 y 360 px, el aviso sin red y los grupos del inicio. Gate: 1.573 en verde. E2E: 30 en verde en Pixel 7 e iPhone y 2 salteados (instalar en iPhone, que solo corre en ese dispositivo). Aikido sin hallazgos en 19 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro y 320 px oscuro, sin desborde y sin contenido tapado al final.
+
+**Peso del bundle:** CI frenó este grupo con 360,9 kB contra el presupuesto de 360,0 (`REL-1`). No se subió el tope: los esquemas pasan a `zod/mini`, de la misma dependencia, que no trae el generador de JSON Schema ni los textos en inglés. Queda en 344,1 kB con las mismas validaciones y los mismos mensajes, que fijan los tests de dominio.
+
+**Deuda:** ninguna nueva.
+
 ## 2026-12-22 · `UI-8`, `FE-31` y spec 015 de `DEC-6` — Controles y porcentajes a la vista
 
 **Autor:** Claude Opus 5.6 (spec, TDD y verificación en navegador) · **Estado:** completado en la rama `feat/calculadora-a-la-vista`, sin deploy.

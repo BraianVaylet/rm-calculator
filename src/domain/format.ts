@@ -15,6 +15,12 @@ export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
 
+/** Diferencia con signo: «+2,5 kg», «−5 kg» o «igual» (USO-A7, A9). Espacio duro: no se corta. */
+export function formatChange(change: number, unit: 'kg' | 'reps'): string {
+  if (change === 0) return 'igual';
+  return `${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change))}\u00a0${unit}`;
+}
+
 /** `YYYY-MM-DD` → `dd/mm/aaaa`, por texto: nunca pasa por `Date` ni por zonas horarias. */
 export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-');

@@ -725,12 +725,14 @@ _(Hecho el 2026-12-22. Medido con Playwright en las cinco pantallas a 320 y 360 
 
 **DoD:** E2E que mide ≥ 44 px sin superposición y ≥ 16 px en los campos, a 320 y 360 px · presionado visible en claro y oscuro, sin movimiento con `prefers-reduced-motion` · README de `IconButton` y `Segmented` corregidos · zoom probado en un iPhone real 👤 · cambio del design system en la bitácora.
 
-### `[ ] DATA-17` · Fechas de alta de la cuenta y del catálogo
+### `[x] DATA-17` · Fechas de alta de la cuenta y del catálogo
+_(Hecho el 2026-12-22. Sin lecturas nuevas; la copia local pasa a `rmdq:v2:` y la anterior se borra al abrir. Ver BITACORA.md.)_
 **Archivos:** `src/data/ports.ts`, `src/data/firebase/accountRepository.ts`, `src/data/firebase/exercisesRepository.ts`, `src/data/localSnapshot.ts`, `src/domain/models.ts`, `src/app/session.tsx` + tests
 **Cómo:** `Profile` y `SessionUser` suman `createdAt` (ya está en `users/{uid}`). `CatalogItem` y `ExerciseListItem` suman la fecha de alta del catálogo (ya está en `catalog/{id}` y hoy se descarta al leer). La copia local cambia de forma: subir la versión de su clave.
 **DoD:** sin lecturas ni campos nuevos en Firestore · una copia local de la versión anterior se ignora sin error, con test.
 
-### `[ ] DOM-16` · «Nuevo», mejor marca, diferencia y grupos del inicio
+### `[x] DOM-16` · «Nuevo», mejor marca, diferencia y grupos del inicio
+_(Hecho el 2026-12-22. `isNew`, `bestEntry`, `changeFromPrevious` y `splitByMark`. Ver BITACORA.md.)_
 **Archivos:** `src/domain/exercises.ts`, `src/domain/entries.ts` + tests
 **Cómo:** funciones puras: `isNew` (del catálogo, no borrado, sin marca y creado después de la cuenta), mejor marca histórica, diferencia contra la marca anterior y separación con marca / sin marca respetando el orden elegido. La vigente sigue siendo la más reciente (REG-A6).
 **DoD:** tests de tablas: gimnástico en reps, dos marcas el mismo día, marca menor que la mejor, ejercicio propio (nunca es «Nuevo»), cuenta más nueva que el catálogo (ninguno es «Nuevo»).
@@ -742,13 +744,15 @@ _(Hecho el 2026-12-22. A 360×640 los seis porcentajes terminan a los 420 px. Ve
 **Cómo:** los seis porcentajes arriba del dial, dial más chico y «Observación» debajo de la calculadora. En el chip se invierte la jerarquía: peso en `num-lg` y color `ink`, porcentaje en `num` e `ink-muted` (es lo que ya describen los tokens).
 **DoD:** a 360×640 se ven los seis porcentajes sin desplazarse, también con observación (E2E) · a 320 px entra un peso de cinco cifras («111,5 kg») sin cortarse · 320/360 px, claro y oscuro · cambio del design system en la bitácora.
 
-### `[ ] FE-32` · Registrar siempre a mano y con confirmación
+### `[x] FE-32` · Registrar siempre a mano y con confirmación
+_(Hecho el 2026-12-22. Botón fijo, aviso «Guardado» con la diferencia y «Mejor marca» en la card. Ver BITACORA.md.)_
 **Por qué:** el botón está a 983 px y guardar no confirma nada. Con 117,5 kg cargados, registrar 105 baja la base de la calculadora sin avisar.
 **Archivos:** `src/pages/ExerciseDetail.tsx`, `src/ui/HistoryRow.tsx` + tests
 **Cómo:** «Registrar nuevo RM» fijo abajo (`bv-cta-bar--fixed`, la barra que hoy usa el inicio). Al guardar, «Guardado» con la diferencia contra la marca anterior, anunciado como estado. Si la vigente es menor que la mejor, la card de base muestra la mejor marca y su fecha. El historial muestra la diferencia de cada marca.
 **DoD:** confirma también sin señal (no espera al servidor) · el botón fijo no tapa contenido ni el teclado · 320/360 px, claro y oscuro.
 
-### `[ ] FE-33` · Inicio: primero lo tuyo y tag «Nuevo»
+### `[x] FE-33` · Inicio: primero lo tuyo y tag «Nuevo»
+_(Hecho el 2026-12-22. Sin marcas, el ejercicio abre con el formulario listo. Ver BITACORA.md.)_
 **Archivos:** `src/pages/Home.tsx`, `src/ui/ExerciseRow.tsx`, `src/pages/ExerciseDetail.tsx` + tests
 **Cómo:** primero los ejercicios con marca y después «Sin marca», cada grupo con el orden elegido. Tag «Nuevo» (`Badge`) según `isNew`. Un ejercicio sin marcas abre con el formulario de registro listo.
 **DoD:** el tag desaparece al cargar la primera marca, también sin señal · un atleta recién registrado no ve ningún «Nuevo» · buscar y ordenar siguen andando · 320/360 px, claro y oscuro.

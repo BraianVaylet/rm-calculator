@@ -240,9 +240,14 @@
   list-style: none;
 }
 
+/* «Sin marca» (USO-A10): separa los dos grupos de la Home. */
+.bv-list-title {
+  margin: 0;
+}
+
 /*
- * CTA flotante de la Home (EJE-A8, 003 plan decisión 6): fijo al pie de la
- * columna aunque la lista sea corta. El degradado no captura toques, así no
+ * CTA flotante de la Home (EJE-A8, 003 plan decisión 6) y del detalle (USO-A6): fijo al
+ * pie de la columna aunque la lista sea corta. El degradado no captura toques, así no
  * le roba la última fila; el main ya reserva space-28 para que no la tape.
  */
 .bv-cta-bar--fixed {
@@ -258,13 +263,49 @@
   pointer-events: none;
 }
 
-.bv-cta-bar--fixed > * {
+.bv-cta-bar--fixed > .bv-button {
   box-shadow: var(--shadow-pop);
   pointer-events: auto;
 }
 
+/* accent-soft es translúcido: fijo sobre la página necesita su fondo. */
+.bv-cta-bar--fixed > .bv-button[data-variant="soft"] {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--base);
+}
+
+/* Sin botón (formulario abierto) queda solo la región del aviso, que no pinta nada. */
+.bv-cta-bar--fixed[data-idle] {
+  padding-block: 0;
+  background: none;
+}
+
+/* Aviso «Guardado» (USO-A7): invertido, para que se lea sobre cualquier contenido. */
+.bv-saved__text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3) var(--space-3\.5);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--base);
+  font: var(--text-label);
+  box-shadow: var(--shadow-pop);
+}
+
+.bv-saved__text svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+/* El formulario se abre desde un botón fijo: queda debajo del encabezado pegado arriba. */
+.bv-register-form {
+  scroll-margin-top: calc(var(--size-header) + env(safe-area-inset-top) + var(--space-3));
+}
+
 /* Con el CTA fijo en pantalla, el foco por teclado nunca queda debajo de él. */
-:root:has(.bv-cta-bar--fixed) {
+:root:has(.bv-cta-bar--fixed:not([data-idle])) {
   scroll-padding-bottom: calc(
     var(--space-28) +
     env(safe-area-inset-bottom) +
@@ -374,6 +415,12 @@
   margin-left: var(--space-1\.5);
   font: var(--text-num);
   color: var(--ink-dim);
+}
+
+.bv-base__best {
+  margin: var(--space-1\.5) 0 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
 }
 
 .bv-base__comment {

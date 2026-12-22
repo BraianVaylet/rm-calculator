@@ -23,6 +23,7 @@ async function renderHome({
   catalog = [],
   watchList,
   admin = false,
+  catalogFirst = false,
 }: {
   displayName?: string;
   profile?: boolean;
@@ -32,17 +33,23 @@ async function renderHome({
   watchList?: ListOverride;
   /** La cuenta es la del profe (`admins/{uid}`). */
   admin?: boolean;
+  /** El catálogo ya existía cuando se creó la cuenta. */
+  catalogFirst?: boolean;
 } = {}) {
   const user = makeUser({ uid: 'ana', displayName });
   const { repositories, backend } = fakeRepositories(new FakeAuthService(user));
   const repo = backend.exercisesFor('ana');
   if (admin) backend.setAdmin('ana');
+  const seedCatalog = () => {
+    for (const { id, name, deleted = false } of catalog) {
+      backend.putCatalogItem({ id, name, gimnastico: false, observacion: null, deleted });
+    }
+  };
+  if (catalogFirst) seedCatalog();
   if (profile) {
     await backend.account.ensureSeeded('ana', 'Anita', '2026-12-01');
   }
-  for (const { id, name, deleted = false } of catalog) {
-    backend.putCatalogItem({ id, name, gimnastico: false, observacion: null, deleted });
-  }
+  if (!catalogFirst) seedCatalog();
   const ids: string[] = [];
   for (const entry of names) {
     const [name, rmKg] = typeof entry === 'string' ? [entry, 60] : entry;
@@ -137,6 +144,7 @@ describe('Home (EJE-A3..A8)', () => {
               currentReps: null,
               source: 'own',
               orphaned: false,
+              addedAt: null,
             },
           ],
           { pending: false },
@@ -167,7 +175,7 @@ describe('Home (EJE-A3..A8)', () => {
     await within(list).findByText('snatch');
     const names = within(list)
       .getAllByRole('listitem')
-      .map((li) => li.querySelector('.bv-row__name')?.textContent);
+      .map((li) => li.querySelector('.bv-row__name > span')?.textContent);
     expect(names).toEqual(['Back SQ', 'clean', 'snatch']);
   });
 
@@ -234,12 +242,86 @@ describe('Catálogo del profe (CAT-A7, A13, A14)', () => {
   });
 });
 
-/** Nombres de la lista, en orden. */
+/** Nombres de la lista, en orden: primero los que tienen marca (USO-A10). */
 function shownNames() {
-  return within(screen.getByRole('list'))
+  return screen
     .getAllByRole('listitem')
-    .map((li) => li.querySelector('.bv-row__name')?.textContent);
+    .map((li) => li.querySelector('.bv-row__name > span')?.textContent);
 }
+
+describe('Primero lo tuyo y tag «Nuevo» (USO-A10, A11)', () => {
+  const CATALOG = [
+    { id: 'snatch', name: 'Snatch' },
+    { id: 'clean', name: 'Clean' },
+  ];
+  const unmarked = () => screen.queryByRole('region', { name: 'Sin marca' });
+  const row = (name: RegExp) => screen.findByRole('link', { name });
+
+  it('USO-A10: con marca primero y «Sin marca» después, cada grupo en el orden elegido', async () => {
+    const user = userEvent.setup();
+    await renderHome({
+      names: [
+        ['Zercher', 90],
+        ['Push Press', 60],
+      ],
+      catalog: CATALOG,
+    });
+    await row(/Zercher/);
+    expect(shownNames()).toEqual(['Push Press', 'Zercher', 'Clean', 'Snatch']);
+    const group = unmarked() as HTMLElement;
+    expect(within(group).getByRole('heading', { level: 2, name: 'Sin marca' })).toBeVisible();
+    expect(within(group).getAllByRole('listitem')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Carga' }));
+    expect(shownNames()).toEqual(['Zercher', 'Push Press', 'Clean', 'Snatch']);
+  });
+
+  it('USO-A10: la búsqueda filtra en los dos grupos; con uno solo no hay título', async () => {
+    const user = userEvent.setup();
+    await renderHome({ names: ['Power clean'], catalog: CATALOG });
+    await row(/Power clean/);
+    const search = screen.getByRole('searchbox', { name: 'Buscar ejercicio' });
+    await user.type(search, 'clean');
+    expect(shownNames()).toEqual(['Power clean', 'Clean']);
+    expect(unmarked()).not.toBeNull();
+
+    await user.type(search, '{Control>}a{/Control}');
+    await user.clear(search);
+    await user.type(search, 'snat');
+    expect(shownNames()).toEqual(['Snatch']);
+    expect(unmarked()).toBeNull();
+  });
+
+  it('USO-A10: sin ninguna marca la lista va sin título', async () => {
+    await renderHome({ catalog: CATALOG });
+    await row(/Snatch/);
+    expect(unmarked()).toBeNull();
+    expect(shownNames()).toEqual(['Clean', 'Snatch']);
+  });
+
+  it('USO-A11: uno del catálogo posterior a la cuenta lleva «Nuevo» hasta la primera marca, sin señal también', async () => {
+    const { backend } = await renderHome({ names: ['Power clean'], catalog: CATALOG });
+    expect(await row(/Snatch/)).toHaveTextContent('Nuevo');
+    // Los propios nunca.
+    expect(await row(/Power clean/)).not.toHaveTextContent('Nuevo');
+
+    backend.setOnline(false);
+    await act(async () => {
+      await backend
+        .exercisesFor('ana')
+        .addEntry('snatch', { rmKg: 70, reps: null, date: '2026-12-01', comment: null });
+    });
+    expect(await row(/Snatch/)).not.toHaveTextContent('Nuevo');
+    expect(await row(/^Clean/)).toHaveTextContent('Nuevo');
+  });
+
+  it('USO-A11: una cuenta creada después del catálogo no ve ningún «Nuevo»', async () => {
+    await renderHome({ catalog: CATALOG, catalogFirst: true });
+    await row(/Snatch/);
+    expect(screen.queryByText('Nuevo')).toBeNull();
+  });
+});
 
 describe('Buscar (EJE-A23, EJE-A25)', () => {
   it('EJE-A23: filtra al tipear por parte del nombre, sin mayúsculas ni acentos', async () => {

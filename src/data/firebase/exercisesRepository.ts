@@ -149,8 +149,15 @@ export function createExercisesRepository(
           }
         }
         const items = catalog.docs.map((d) => {
-          const { name, gimnastico, observacion, deleted } = catalogData(d);
-          return { id: d.id, name, gimnastico, observacion, deleted };
+          const { name, gimnastico, observacion, deleted, createdAt } = catalogData(d);
+          return {
+            id: d.id,
+            name,
+            gimnastico,
+            observacion,
+            deleted,
+            createdAt: createdAt?.toMillis() ?? null,
+          };
         });
         const pending = catalog.metadata.hasPendingWrites || mine.metadata.hasPendingWrites;
         onData(mergeExercises(items, own, links), { pending });

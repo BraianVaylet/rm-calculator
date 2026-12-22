@@ -51,7 +51,11 @@ type Target =
   | { kind: 'own'; exercise: StoredExercise }
   | { kind: 'catalog'; item: StoredCatalogItem; link: StoredExercise | undefined };
 
-type UserData = { alias: string | null; exercises: Map<string, StoredExercise> };
+type UserData = {
+  alias: string | null;
+  createdAt: number | null;
+  exercises: Map<string, StoredExercise>;
+};
 
 /** Dueño ficticio de las escrituras del catálogo en la cola de pendientes. */
 const CATALOG_OWNER = '__catalog__';
@@ -78,12 +82,13 @@ export class MemoryBackend {
       // Sin await antes de este punto: dos llamadas en paralelo no se intercalan.
       if (user.alias != null) return 'existing';
       user.alias = parsed.data;
+      user.createdAt = this.now();
       this.notify();
       return 'created';
     },
     getProfile: async (uid) => {
-      const alias = this.users.get(uid)?.alias;
-      return alias == null ? null : { alias };
+      const user = this.users.get(uid);
+      return user?.alias == null ? null : { alias: user.alias, createdAt: user.createdAt };
     },
     deleteAllData: async (uid) => {
       this.requireNetwork();
@@ -227,7 +232,7 @@ export class MemoryBackend {
           () => {
             const stored = [...mine().values()];
             const items = mergeExercises(
-              [...this.catalogItems.values()].map(toCatalogItem),
+              [...this.catalogItems.values()],
               stored.filter((e) => e.source === 'own').map(toExercise),
               stored
                 .filter((e) => e.source === 'catalog')
@@ -348,7 +353,7 @@ export class MemoryBackend {
   private user(uid: string): UserData {
     let user = this.users.get(uid);
     if (!user) {
-      user = { alias: null, exercises: new Map() };
+      user = { alias: null, createdAt: null, exercises: new Map() };
       this.users.set(uid, user);
     }
     return user;

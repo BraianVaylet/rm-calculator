@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { prepareEntry } from './commands';
 import {
+  bestEntry,
   buildEntry,
   canRemoveEntry,
+  changeFromPrevious,
   entryFormToInput,
   entryToFormValues,
   pickCurrent,
@@ -62,6 +64,78 @@ describe('pickCurrent', () => {
 
   it('sin registros no hay vigente', () => {
     expect(pickCurrent([])).toBeNull();
+  });
+});
+
+const reps = (id: string, date: string, createdAt: number, value: number | null): RmEntry => ({
+  ...entry(id, date, createdAt),
+  rmKg: null,
+  reps: value,
+});
+
+describe('bestEntry (USO-A8)', () => {
+  it('es la de mayor valor, aunque no sea la vigente', () => {
+    const entries = sortEntries([
+      entry('vieja', '2026-01-10', 1, 90),
+      entry('mejor', '2026-03-01', 2, 117.5),
+      entry('vigente', '2026-12-01', 3, 105),
+    ]);
+    expect(bestEntry(entries, false)?.id).toBe('mejor');
+  });
+
+  it('repetida, la primera vez que se logró', () => {
+    const entries = sortEntries([
+      entry('b', '2026-03-01', 2, 100),
+      entry('a', '2026-01-10', 1, 100),
+      entry('c', '2026-03-01', 1, 100),
+    ]);
+    expect(bestEntry(entries, false)?.id).toBe('a');
+  });
+
+  it('en gimnástico compara reps e ignora los registros en kg (EJE-A16)', () => {
+    const entries = sortEntries([
+      entry('kg', '2026-01-10', 1, 200),
+      reps('ocho', '2026-02-10', 2, 8),
+      reps('doce', '2026-03-10', 3, 12),
+      reps('nada', '2026-04-10', 4, null),
+    ]);
+    expect(bestEntry(entries, true)?.id).toBe('doce');
+  });
+
+  it('sin registros, o sin valores en el modo actual, no hay', () => {
+    expect(bestEntry([], false)).toBeNull();
+    expect(bestEntry([reps('nada', '2026-04-10', 4, null)], true)).toBeNull();
+  });
+});
+
+describe('changeFromPrevious (USO-A7, A9)', () => {
+  const entries = sortEntries([
+    entry('a', '2026-01-10', 1, 100),
+    entry('b', '2026-03-01', 2, 117.3),
+    entry('c', '2026-12-01', 3, 105),
+    entry('d', '2026-12-01', 4, 105),
+  ]);
+
+  it.each([
+    ['sube', 'b', 17.3],
+    ['baja', 'c', -12.3],
+    ['mismo día: contra la cargada antes, igual', 'd', 0],
+    ['la más vieja no tiene con qué comparar', 'a', null],
+    ['un registro que no está', 'x', null],
+  ])('%s', (_case, id, expected) => {
+    expect(changeFromPrevious(entries, id, false)).toBe(expected);
+  });
+
+  it('en gimnástico saltea los registros sin reps y no compara contra kg', () => {
+    const mixed = sortEntries([
+      entry('kg', '2026-01-10', 1, 60),
+      reps('ocho', '2026-02-10', 2, 8),
+      reps('nada', '2026-03-10', 3, null),
+      reps('doce', '2026-04-10', 4, 12),
+    ]);
+    expect(changeFromPrevious(mixed, 'doce', true)).toBe(4);
+    expect(changeFromPrevious(mixed, 'nada', true)).toBeNull();
+    expect(changeFromPrevious(mixed, 'ocho', true)).toBeNull();
   });
 });
 

@@ -9,7 +9,7 @@ import { formatDate, todayLocal } from '../domain/format';
 import { LIMITS } from '../domain/limits';
 import type { RmEntry } from '../domain/models';
 import { useAction } from '../hooks/useAction';
-import { entryValue, useEntryEditor } from '../hooks/useEntryEditor';
+import { entryText, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
 import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 import { useRemoveExercise } from '../hooks/useRemoveExercise';
@@ -320,7 +320,7 @@ function History({ uid, id, gimnastico, entries }: HistoryProps) {
                 <div className="bv-card bv-entry">
                   <div className="bv-entry__main">
                     <span className="bv-entry__date bv-num">{date}</span>
-                    <span className="bv-entry__value bv-num">{entryValue(entry, gimnastico)}</span>
+                    <span className="bv-entry__value bv-num">{entryText(entry, gimnastico)}</span>
                     {entry.comment && <span className="bv-entry__comment">{entry.comment}</span>}
                   </div>
                   <div className="bv-entry__actions">

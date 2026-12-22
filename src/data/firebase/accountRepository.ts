@@ -10,10 +10,11 @@ import {
   serverTimestamp,
   writeBatch,
 } from 'firebase/firestore';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { fromZodError } from '../../domain/errors';
 import { aliasSchema } from '../../domain/schemas';
 import type { AccountRepository } from '../ports';
+import type { TimestampLike } from './converters';
 import { mapFirestoreError } from './firestoreErrors';
 
 // AccountRepository sobre Firestore (DATA-5): precarga idempotente del perfil
@@ -70,7 +71,10 @@ export function createAccountRepository(services: AccountRepositoryDeps): Accoun
     async getProfile(uid) {
       const toProfile = (snapshot: { get(field: string): unknown }) => {
         const alias = snapshot.get('alias');
-        return typeof alias === 'string' ? { alias } : null;
+        const createdAt = snapshot.get('createdAt') as TimestampLike | undefined;
+        return typeof alias === 'string'
+          ? { alias, createdAt: createdAt?.toMillis() ?? null }
+          : null;
       };
       // Caché primero (revisión final FE-1, I2): getDoc va al servidor y con
       // señal mala tarda segundos en caer al caché. Si está, se responde ya y se
