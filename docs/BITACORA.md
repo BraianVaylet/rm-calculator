@@ -14,6 +14,30 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `SEC-6` y `TEST-4` — Cierre de la v3: seguridad, E2E y trazabilidad
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `test/cierre-v3`, sin deploy.
+
+Con esto la Fase 7 queda desarrollada. Falta publicarla: `REL-3` y `REL-4`, del autor.
+
+**Seguridad (`SEC-6`):** sin hallazgos altos ni medios. Un test nuevo guarda datos, sale y los busca en todo lo que el navegador almacena (`localStorage`, `sessionStorage` e IndexedDB). No queda nada del atleta al cerrar sesión ni al eliminar la cuenta, nada de los atletas en el teléfono del profe, y nada con otra pestaña abierta.
+
+**Queda así a propósito:** si la sesión se cae sola (cuenta deshabilitada o contraseña cambiada desde otro dispositivo), se borran las copias propias pero no la caché de Firestore. Ahí puede haber marcas sin sincronizar, y borrarla las perdería. La app no las muestra a otra cuenta, y se borran en el siguiente cierre de sesión.
+
+**E2E (`TEST-4`):**
+- **Código de acceso:** sin cargar, incorrecto, cargado, en otro dispositivo, en el mensaje para compartir, vencido por uno nuevo y sin señal.
+- **«Por ejercicio»** con dos atletas, a 320 px.
+- **«Nuevo»**, que aparece cuando el profe suma un ejercicio y se va con la primera marca.
+- Porcentajes a 360×640, registrar con confirmación, volver a la lista, tamaños de toque y compartir ya estaban.
+
+**Decisión:** los del código corren en un proyecto propio de Playwright, al final. Un código publicado deja afuera a toda cuenta nueva y rompería a los demás. Al terminar lo despublican.
+
+**Trazabilidad:** 233 criterios, 7 con una parte manual y 0 pendientes.
+
+**Desvíos:** comparar el consumo real necesita el deploy: pasó a `REL-4`.
+
+**Tests:** gate: 1.870 en verde. E2E: 55 en verde y 2 salteados que solo corren en iPhone. Bundle: 354,0 kB de 360. Aikido sin hallazgos en 15 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
 ## 2026-12-22 · `FE-35`, `FE-36`, `FE-37` y `SEC-5` — Código de acceso: pantallas
 
 **Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/codigo-acceso-pantallas`, sin deploy.

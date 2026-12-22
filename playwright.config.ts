@@ -4,6 +4,10 @@ import { defineConfig, devices } from '@playwright/test';
 // `vite preview`, con los emuladores que levanta `pnpm test:e2e`.
 const BASE_URL = 'http://127.0.0.1:4173';
 
+// Cambian lo que ven todas las cuentas: corren después de los dos dispositivos.
+const CATALOG_CHANGES = /(orphan|new-exercise)\.spec\.ts$/;
+const ACCESS_CODE = /access\.spec\.ts$/;
+
 export default defineConfig({
   testDir: 'e2e',
   // Un emulador compartido; cada test usa su propio usuario.
@@ -22,14 +26,14 @@ export default defineConfig({
     { name: 'setup', testMatch: /\.setup\.ts$/, use: { ...devices['Pixel 7'] } },
     {
       name: 'pixel-7',
-      testIgnore: /orphan\.spec\.ts$/,
+      testIgnore: [CATALOG_CHANGES, ACCESS_CODE],
       use: { ...devices['Pixel 7'] },
       dependencies: ['setup'],
     },
     // Viewport y táctil de iPhone sobre Chromium: WebKit en Windows no es Safari (decisión 5).
     {
       name: 'iphone',
-      testIgnore: /orphan\.spec\.ts$/,
+      testIgnore: [CATALOG_CHANGES, ACCESS_CODE],
       use: { ...devices['iPhone 15'], browserName: 'chromium' },
       dependencies: ['setup'],
     },
@@ -37,9 +41,16 @@ export default defineConfig({
     // alterar lo que ven los demás specs. Los otros proyectos no corren estos archivos.
     {
       name: 'catalog-changes',
-      testMatch: /orphan\.spec\.ts$/,
+      testMatch: CATALOG_CHANGES,
       use: { ...devices['Pixel 7'] },
       dependencies: ['pixel-7', 'iphone'],
+    },
+    // El código de acceso deja afuera a toda cuenta que no lo cargó: último y sin compañía.
+    {
+      name: 'access-code',
+      testMatch: ACCESS_CODE,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['catalog-changes'],
     },
   ],
   webServer: {
