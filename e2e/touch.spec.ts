@@ -12,12 +12,16 @@ const touchProblems = (page: Page) =>
   page.evaluate((min) => {
     const selector =
       'a[href], button, label:has(input[type=checkbox]), .bv-segmented label, input:not([type=radio], [type=checkbox]), textarea';
+    // La lista pasa por debajo de una barra fija al desplazarse: no son vecinos.
+    const isFixed = (node: Element | null): boolean =>
+      node !== null && (getComputedStyle(node).position === 'fixed' || isFixed(node.parentElement));
     const items = [...document.querySelectorAll<HTMLElement>(selector)]
       .filter((node) => node.checkVisibility())
       .map((node) => ({
         name: node.getAttribute('aria-label') ?? node.textContent?.trim() ?? node.tagName,
         node,
         box: node.getBoundingClientRect(),
+        fixed: isFixed(node),
       }));
     // Medio píxel de tolerancia: el navegador redondea posiciones.
     const small = items
@@ -33,8 +37,8 @@ const touchProblems = (page: Page) =>
             // El botón de borrar vive adentro del campo de búsqueda a propósito.
             !b.node.classList.contains('bv-search__clear') &&
             Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 0.5 &&
-            Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 0.5 &&
-            getComputedStyle(a.node).position !== 'fixed',
+            a.fixed === b.fixed &&
+            Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 0.5,
         )
         .map((b) => `${a.name} / ${b.name}`),
     );

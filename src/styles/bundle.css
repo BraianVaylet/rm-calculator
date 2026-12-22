@@ -402,7 +402,7 @@
   background: var(--base);
 }
 .bv-header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); height: var(--size-header); max-width: var(--size-container); margin-inline: auto; padding-inline: var(--space-4); }
-.bv-header__brand { display: flex; align-items: center; gap: var(--space-2\.5); text-decoration: none; color: var(--ink); }
+.bv-header__brand { display: flex; align-items: center; gap: var(--space-2\.5); min-height: var(--size-control-md); text-decoration: none; color: var(--ink); }
 .bv-header__name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 /* El último ícono termina en el borde de la columna: se descuenta el aire de su botón. */
 .bv-header__actions { display: flex; align-items: center; gap: var(--space-0\.5); margin-inline-end: calc(-1 * var(--space-3)); }

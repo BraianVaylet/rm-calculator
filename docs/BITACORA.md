@@ -30,7 +30,7 @@ Al abrir un ejercicio a 360×640 se ven los seis porcentajes sin desplazarse: an
 
 **Desvíos:** ninguno respecto del plan 015.
 
-**Tests:** los nuevos se vieron fallar primero. `calculator.spec.ts` mide los chips en la pantalla; `touch.spec.ts` recorre cinco pantallas a 320 y 360 px y mide tamaño, superposición y letra de los campos. Gate: 1.513 en verde. E2E completos en verde en Pixel 7 e iPhone. Aikido sin hallazgos en los 10 archivos (su revisión de infraestructura no corrió: falta Checkov).
+**Tests:** los nuevos se vieron fallar primero. `calculator.spec.ts` mide los chips en la pantalla; `touch.spec.ts` recorre cinco pantallas a 320 y 360 px y mide tamaño, superposición y letra de los campos. Gate: 1.513 en verde. E2E: 24 en verde en Pixel 7 e iPhone y 2 salteados (instalar en iPhone, que solo corre en ese dispositivo). `touch.spec.ts` encontró que el link del logo medía 36 px de alto: ahora mide 44. No cuenta como superposición lo que pasa por debajo de una barra fija al desplazarse. Aikido sin hallazgos en los 10 archivos (su revisión de infraestructura no corrió: falta Checkov).
 
 **Verificación visual:** 360 px claro, 320 px claro y oscuro, sin desborde.
 
