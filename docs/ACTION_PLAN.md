@@ -757,30 +757,35 @@ _(Hecho el 2026-12-22. Sin marcas, el ejercicio abre con el formulario listo. Ve
 **Cómo:** primero los ejercicios con marca y después «Sin marca», cada grupo con el orden elegido. Tag «Nuevo» (`Badge`) según `isNew`. Un ejercicio sin marcas abre con el formulario de registro listo.
 **DoD:** el tag desaparece al cargar la primera marca, también sin señal · un atleta recién registrado no ve ningún «Nuevo» · buscar y ordenar siguen andando · 320/360 px, claro y oscuro.
 
-### `[ ] FE-34` · «Estadísticas» en el encabezado y destino tras cerrar sesión
+### `[x] FE-34` · «Estadísticas» en el encabezado y destino tras cerrar sesión
+_(Hecho el 2026-12-22. Color y tema quedan en la card «Apariencia». Ver BITACORA.md.)_
 **Archivos:** `src/ui/AppHeader.tsx`, `src/pages/Account.tsx`, `src/app/guards.tsx` + tests
 **Cómo:** link a «Estadísticas» en el encabezado; color y tema pasan a una card «Apariencia» en «Tu cuenta». Cerrar sesión a propósito no guarda el destino: hoy el siguiente ingreso cae en «Tu cuenta», aunque sea otra persona.
 **DoD:** un link directo sin sesión sigue volviendo a su destino (FUN-A4) · tras cerrar sesión se entra al inicio · sin parpadeo de tema al cargar · toques ≥ 44 px a 320 px.
 
-### `[ ] FE-39` · Volver a la lista como la dejaste
+### `[x] FE-39` · Volver a la lista como la dejaste
+_(Hecho el 2026-12-22. La lista sale de la copia local en el primer render y la posición se restaura. Ver BITACORA.md.)_
 **Por qué:** al buscar, abrir un ejercicio y tocar «Ejercicios», se borra la búsqueda y la lista arranca de arriba.
 **Archivos:** `src/pages/Home.tsx`, `src/hooks/`, `src/app/AppLayout.tsx` + tests
 **Cómo:** la búsqueda se guarda en memoria mientras la app está abierta y `ScrollRestoration` de React Router recuerda la posición del inicio por ruta, no por entrada del historial: volver con el link es una navegación nueva. Las demás pantallas abren arriba. Va después de `FE-41`: las dos tocan la Home.
 **DoD:** E2E con el link y con el botón atrás del celular · también sin señal · cerrar sesión borra la búsqueda.
 
-### `[ ] FE-40` · Encabezado según la pantalla
+### `[x] FE-40` · Encabezado según la pantalla
+_(Hecho el 2026-12-22. `PageHeader` y `Screen`; `BackLink` se retira. Ver BITACORA.md.)_
 **Por qué:** dentro de un ejercicio, el logo y el link para volver ocupan dos filas. La fila del link sola suma 64 px antes del contenido.
 **Archivos:** `src/ui/AppHeader.tsx`, `src/ui/BackLink.tsx`, `src/app/AppLayout.tsx`, detalle, alta y edición de ejercicios, «Tu cuenta» y «Estadísticas», `design-system/01-paginas.md`, `design-system/components/AppHeader/` + tests
 **Cómo:** el inicio conserva el logo y sus accesos. El resto muestra «‹» y el título (el `h1`), con las acciones de la pantalla a la derecha. «‹» lleva a la pantalla de arriba, no al historial: un link directo también tiene a dónde volver. En el detalle, los badges pasan a la card de base.
 **DoD:** un solo `h1` por pantalla · «‹» anuncia su destino («Volver a Ejercicios») · un nombre de 60 caracteres se trunca sin tapar acciones a 320 px · barra del iPhone instalado respetada (`safe-area`) · el botón de instalar sigue en el inicio · claro y oscuro.
 
-### `[ ] FE-41` · «Nuevo ejercicio» como «+» junto al título
+### `[x] FE-41` · «Nuevo ejercicio» como «+» junto al título
+_(Hecho el 2026-12-22. La barra fija queda solo en el detalle. Ver BITACORA.md.)_
 **Por qué:** es lo más llamativo del inicio aunque se usa poco. A 360×640, la lista ocupa 333 de los 640 px.
 **Archivos:** `src/pages/Home.tsx`, `src/styles/app.css`, `design-system/01-paginas.md` + tests
 **Cómo:** `IconButton` «+» en la fila de «Tus ejercicios», con nombre accesible «Nuevo ejercicio». Sale la barra fija y el espacio que reservaba. El estado vacío (EJE-A7) conserva su botón con texto.
 **DoD:** la lista llega al borde inferior y respeta `safe-area` · el aviso de versión nueva sigue bien ubicado · sigue visible con una búsqueda sin resultados · el profe crea en el catálogo igual que hoy.
 
-### `[ ] FE-42` · «Eliminar cuenta» sin botón rojo
+### `[x] FE-42` · «Eliminar cuenta» sin botón rojo
+_(Hecho el 2026-12-22. Enlace en `danger` al final. Ver BITACORA.md.)_
 **Por qué:** es lo que más resalta en «Tu cuenta» y casi nadie lo busca.
 **Archivos:** `src/pages/Account.tsx`, `design-system/01-paginas.md` + tests
 **Cómo:** al final de la pantalla, un enlace con texto en `danger` en lugar de la card con botón. La confirmación, la reautenticación y el bloqueo con cambios sin sincronizar no cambian (CTA-A5 a A9).
