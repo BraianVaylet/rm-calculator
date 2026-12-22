@@ -55,10 +55,10 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 `AppHeader` (logo · nombre · instalar · estadísticas · cuenta) y columna con `space-5` entre bloques.
 
-1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios» y, a la derecha, `IconButton` `plus` «Nuevo ejercicio», siempre visible (enmienda 2026-12-22, `FE-41`).
+1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios» y, a la derecha, `IconButton` `plus` «Nuevo ejercicio» con `data-tone="accent"`, siempre visible y alineado al borde de la lista (enmiendas 2026-12-22, `FE-41` y `FE-45`).
 2. `Alert` si falló la carga.
 3. Mientras `items === undefined`: tres `Skeleton` de 81px, el alto de `ExerciseRow` con fecha.
-4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio».
+4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio». Es la única pantalla con dos rellenos de acento, y hacen lo mismo.
 5. Con datos: lista de `ExerciseRow` separadas `space-2.5`. Primero los que tienen marca y después, bajo el título `title-md` «Sin marca», el resto (spec 015); con un solo grupo no hay título. Cada una con nombre, `Badge` neutro «Nuevo» si el profe lo sumó y todavía no tiene marca, flags (`zap` dolor en `danger`, `message-square` observación en `ink-dim`), fecha de la marca y el valor en `font-mono` (kg o reps).
 6. ~~CTA flotante al pie~~ (retirado el 2026-12-22, `FE-41`): la lista llega hasta abajo, con `space-6` de aire y `env(safe-area-inset-bottom)`.
 
@@ -122,7 +122,7 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 1. `PageHeader`: «‹» a Tu cuenta y «Código de acceso».
 2. Sin código: una línea en `ink-muted` y `Button` `primary` `lg` a ancho completo «Publicar un código».
 3. Con código, `Card`: el código en `display-lg` `font-mono` con espaciado, para leerlo en voz alta o copiarlo a la pizarra, y `Button` `secondary` «Copiar», que pasa 2 segundos a `check` «Copiado». Un código largo se parte y el botón baja. Debajo, hace cuánto se publicó y cuántos lo cargaron en `caption` `ink-muted`; el comentario, tras una línea `line`.
-4. `Button` `secondary` a ancho completo «Publicar un código nuevo». Abre un `Modal` con el aviso, `Field` «Código» y «Comentario (opcional)», y Cancelar / Publicar.
+4. Con código, «Enviar por WhatsApp» a ancho completo, el único primario (`FE-46`). Debajo, `Button` `secondary` a ancho completo «Publicar un código nuevo». Abre un `Modal` con el aviso, `Field` «Código» y «Comentario (opcional)», y Cancelar / Publicar.
 5. `Card` «Ver quién lo cargó»: el `title-md` es un botón de 44 px con `chevron-right` que gira 90°, como «Estimación de RM». Arranca cerrada. Adentro, «Última actualización» y las listas «Con el código» y «Sin el código», por alias, sin borde por fila ni chevron porque no se tocan.
 
 ## Código de acceso — la pantalla del atleta (spec 016)

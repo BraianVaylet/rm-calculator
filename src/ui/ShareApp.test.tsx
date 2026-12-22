@@ -32,8 +32,10 @@ async function open(prepare?: (backend: MemoryBackend) => unknown) {
   };
 }
 
-const publish = (code: string) => (backend: MemoryBackend) =>
-  backend.access.publish({ code, message: null });
+const publish =
+  (code: string, message: string | null = null) =>
+  (backend: MemoryBackend) =>
+    backend.access.publish({ code, message });
 
 const whatsapp = (dialog: HTMLElement) =>
   within(dialog).findByRole('link', { name: 'Enviar por WhatsApp' });
@@ -88,6 +90,13 @@ describe('ShareApp con código de acceso (ACC-A14)', () => {
     const { dialog } = await open(publish('BOX234'));
     expect(textOf(await whatsapp(dialog))).toBe(`${MESSAGE}\nCódigo de acceso: BOX234`);
     expect(within(dialog).getByText('BOX234')).toBeInTheDocument();
+  });
+
+  it('ACC-A14: el comentario del profe viaja en el mensaje, después del código', async () => {
+    const { dialog } = await open(publish('BOX234', 'Cuota de enero.'));
+    expect(textOf(await whatsapp(dialog))).toBe(
+      `${MESSAGE}\nCódigo de acceso: BOX234\nCuota de enero.`,
+    );
   });
 
   it('ACC-A14: cada vez que se abre lleva el último, nunca el anterior', async () => {

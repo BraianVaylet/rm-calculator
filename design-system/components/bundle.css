@@ -97,6 +97,10 @@
 @media (hover: hover) { .bv-icon-button[data-tone="danger"]:hover { color: var(--danger); } }
 .bv-icon-button:active { background: var(--raised); color: var(--ink); }
 .bv-icon-button[data-tone="danger"]:active { background: var(--danger-soft); color: var(--danger); }
+/* `accent`: la acción principal de una pantalla sin botón primario («+» del inicio). */
+.bv-icon-button[data-tone="accent"] { border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); }
+@media (hover: hover) { .bv-icon-button[data-tone="accent"]:hover { background: var(--accent-strong); color: var(--on-accent); } }
+.bv-icon-button[data-tone="accent"]:active { background: var(--accent-strong); color: var(--on-accent); }
 .bv-icon-button svg { width: 20px; height: 20px; }
 
 /* ───────────────────────── Field ───────────────────────── */

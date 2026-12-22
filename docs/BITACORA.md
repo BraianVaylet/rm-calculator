@@ -14,6 +14,28 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-45`, `FE-46` y versión 1.0.0 — «+» con el color de la app y código por WhatsApp
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+El «+» del inicio va relleno con el color que eligió cada uno. En «Código de acceso», el profe tiene «Enviar por WhatsApp»: abre WhatsApp con el código, su comentario y la dirección de la app. La versión pasa de 0.1.0 a 1.0.0.
+
+**Decisiones:**
+- **Radio del «+»: 12 px, el de los botones.** El `IconButton` usa 8 px, que sin fondo no se veía. Relleno queda al lado del buscador y de «Ordenar», que tienen la misma altura y 12 px.
+- **Dos mensajes distintos.** «Compartir la app» invita a alguien nuevo. El de «Código de acceso» es para quien ya la usa y tiene que cargar el código nuevo. El comentario va en los dos: si el profe lo escribió, es para que lo lean.
+- **El código nunca va en la dirección** (ACC-A14): quedaría en el historial del navegador.
+- «Enviar por WhatsApp» es el único botón principal de esa pantalla; «Publicar un código nuevo» sigue secundario.
+
+**Cambios del design system:** `data-tone="accent"` en `IconButton`, que hasta ahora no admitía acento. El principio «un solo relleno por pantalla» nombra al «+» del inicio. Con la lista vacía hay dos, el «+» y «Nuevo ejercicio», que hacen lo mismo.
+
+**Error corregido de `FE-36`:** después de publicar un código, el foco se perdía. Se intentaba llevarlo al título con el diálogo todavía abierto, y ahí el resto de la pantalla no lo recibe. jsdom no reproduce ese bloqueo, así que el test va en Playwright.
+
+**Tests:** todos vistos fallar primero: 4 de dominio, 5 de componente, 2 de estilos y 2 E2E ampliados. Gate: 1.882 tests en verde (1.517 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,0 kB, Aikido sin hallazgos.
+
+**Verificación visual:** 360 px claro y 320 px oscuro. Los cinco acentos en el inicio, el inicio del profe, «Código de acceso», «Compartir la app» y «Tu cuenta». Sin desborde ni controles de menos de 44 px.
+
+**Deuda:** falta 👤 enviar el mensaje desde un celular (`REL-3`).
+
 ## 2026-12-22 · `REL-2` — Se quita del plan
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** solo documentación.

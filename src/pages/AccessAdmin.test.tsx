@@ -132,6 +132,37 @@ describe('el código vigente (ACC-A10)', () => {
     expect(await navigator.clipboard.readText()).toBe('BOX234');
   });
 
+  it('ACC-A16: «Enviar por WhatsApp» lleva el código, el comentario y la dirección', async () => {
+    await setup({ prepare: publish('Cuota al día.') });
+    const link = await screen.findByRole('link', { name: 'Enviar por WhatsApp' });
+    const url = new URL(link.getAttribute('href') ?? '');
+    expect(url.origin + url.pathname).toBe('https://wa.me/');
+    expect([...url.searchParams]).toEqual([
+      [
+        'text',
+        'Código de acceso de RM-DQ: BOX234\nCuota al día.\nhttps://rm-calculator-bv.web.app',
+      ],
+    ]);
+    // Aparte: la app instalada sigue donde estaba.
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('ACC-A16: es el único primario: publicar otro código queda secundario', async () => {
+    await setup({ prepare: publish() });
+    expect(await screen.findByRole('link', { name: 'Enviar por WhatsApp' })).toHaveAttribute(
+      'data-variant',
+      'primary',
+    );
+    expect(await button('Publicar un código nuevo')).toHaveAttribute('data-variant', 'secondary');
+  });
+
+  it('ACC-A16: sin código publicado no hay qué enviar', async () => {
+    await setup();
+    await button('Publicar un código');
+    expect(screen.queryByText('Enviar por WhatsApp')).not.toBeInTheDocument();
+  });
+
   it('ACC-A10: si el navegador no deja copiar, no dice que copió', async () => {
     const { user } = await setup({ prepare: publish() });
     const copy = await button('Copiar');

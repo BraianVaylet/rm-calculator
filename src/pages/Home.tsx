@@ -77,7 +77,12 @@ function HomeContent({ user }: { user: SessionUser }) {
         <div className="bv-home-title">
           <h1 className="title-xl">Tus ejercicios</h1>
           {/* USO-A16: siempre visible, también mientras carga o con una búsqueda vacía. */}
-          <Link to={NEW_EXERCISE} className="bv-icon-button" aria-label="Nuevo ejercicio">
+          <Link
+            to={NEW_EXERCISE}
+            className="bv-icon-button"
+            data-tone="accent"
+            aria-label="Nuevo ejercicio"
+          >
             <Icon name="plus" />
           </Link>
         </div>

@@ -150,6 +150,19 @@ describe('bundle.css', () => {
     expect(withBar).toMatch(/padding-bottom:\s*calc\(var\(--space-28\)/);
   });
 
+  it('USO-A16: el «+» va relleno de acento, con el radio de los botones y hasta el borde', () => {
+    const rule = bundle.match(/\.bv-icon-button\[data-tone="accent"\]\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/background:\s*var\(--accent\)/);
+    expect(rule).toMatch(/color:\s*var\(--on-accent\)/);
+    const radius = bundle.match(/\n\.bv-button\s*\{[^}]*(border-radius:[^;]+);/)?.[1];
+    expect(radius).toBe('border-radius: var(--radius-md)');
+    expect(rule).toContain(radius);
+    // Con relleno, lo que termina en el borde de la columna es el botón y no su ícono.
+    const title = app.match(/\.bv-home-title\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(title).toMatch(/justify-content:\s*space-between/);
+    expect(title).not.toMatch(/margin-inline-end/);
+  });
+
   it('USO-A18: «Eliminar cuenta» es texto en `danger` con el mínimo táctil', () => {
     expect(bundle).toMatch(/\.bv-link\[data-tone="danger"\]\s*\{[^}]*color:\s*var\(--danger\)/);
     const rule = app.match(/\.bv-account__delete \.bv-link\s*\{([^}]*)\}/)?.[1] ?? '';
@@ -174,6 +187,7 @@ describe('bundle.css', () => {
     '.bv-button[data-variant="ghost"]',
     '.bv-button[data-variant="danger"]',
     '.bv-icon-button',
+    '.bv-icon-button[data-tone="accent"]',
     '.bv-pct',
     '.bv-segmented label',
     '.bv-row',

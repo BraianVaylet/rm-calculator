@@ -614,7 +614,7 @@ _(Hecho, `6b9e1f8` (commit con el ID provisorio `FE-27`, que en `main` quedó pa
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
 **Venían de `REL-2`:** actualizar la app instalada a una versión nueva · instalarla desde el aviso, en Android y en iPhone · desplazar la página con el dedo sobre el gráfico de progreso.
-**Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada.
+**Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada, en «Compartir la app» y en «Código de acceso» (`FE-46`).
 
 ## Bloque I — Aviso para instalar la app (spec 013)
 
@@ -667,7 +667,7 @@ _(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: b
 
 # Fase 7 — v3: uso diario, código de acceso y menos lecturas · P1
 
-Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Tres bloques, en este orden. Cada uno se puede publicar solo.
+Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Con la fase desarrollada se pidieron `FE-45` y `FE-46`, y la versión pasó a 1.0.0. Tres bloques, en este orden. Cada uno se puede publicar solo.
 
 **La app sigue siendo simple:** su único propósito es registrar la evolución de los RM. Quedan fuera las notificaciones push, los rankings entre atletas, la calculadora de discos y las rutinas.
 
@@ -683,8 +683,8 @@ Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre
 ```
 DEC-6 (specs 015, 016 y 017)
  ├─► Bloque K:  UI-8 ─► FE-31 ⭐ ;  DATA-17 ─► DOM-16 ─► FE-32, FE-33
- │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39 ;  FE-34, FE-43 ─► FE-44
- ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► REL-4 👤
+ │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39, FE-45 ;  FE-34, FE-43 ─► FE-44
+ ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► FE-46 ─► REL-4 👤
  └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
 REL-3 👤 (sigue abierta) ─► REL-4 👤
 ```
@@ -807,6 +807,13 @@ _(Hecho el 2026-12-22, salvo el escaneo con celulares 👤. El QR mide 246 px a 
 El QR siempre va oscuro sobre blanco con su margen, también con tema oscuro (contenedor con `data-theme="light"`): invertido, muchos lectores no lo toman.
 **DoD:** un atleta no ve la opción · el QR y el mensaje llevan la dirección de producción aunque se abra desde otro host, y un test falla si la dirección cambia y el QR no se regeneró · QR de 240 px o más a 320 px de ancho · se abre sin señal · sin lecturas de Firestore · escaneado en Android y iPhone 👤, siguiendo hasta crear la cuenta con Google: los navegadores internos de algunas apps bloquean ese ingreso.
 
+### `[x] FE-45` · «+» con el color de la app
+_(Hecho el 2026-12-22. Con el radio de los demás botones. Ver BITACORA.md.)_
+**Por qué:** pedido del autor. En gris y sin fondo, el «+» se confunde con los íconos del encabezado.
+**Archivos:** `design-system/components/bundle.css` y el README de `IconButton` (+ `pnpm sync:ds`), `src/pages/Home.tsx`, `src/styles/app.css` + tests
+**Cómo:** `data-tone="accent"` en `IconButton`: relleno `accent`, ícono `on-accent`. La tinta del ícono sale del acento elegido, así que se lee con los cinco.
+**DoD:** los cinco acentos, en claro y oscuro, a 320 y 360 px · 44×44 px · alineado al borde de la lista · presionado visible.
+
 ## Bloque L — Código de acceso y alias editable (spec 016)
 
 Van juntos porque los dos abren la escritura del perfil en las reglas: una sola revisión de seguridad y un solo deploy. El alias importa más con el código, porque es lo único que ve el profe para reconocer a alguien.
@@ -847,6 +854,13 @@ _(Hecho el 2026-12-22. En `/cuenta/codigo`. Las listas se llaman «Con el códig
 **Archivos:** `src/pages/AccessAdmin.tsx`, `src/pages/Account.tsx`, `src/app/router.tsx`, `src/pages/StatsAthletes.tsx` + tests
 **Cómo:** desde «Tu cuenta»: código vigente con «Copiar», comentario, hace cuánto se publicó y «Generar código nuevo», con confirmación que avisa que todos van a tener que cargarlo. Listas «Habilitados» y «Sin código», también con quienes no tienen marcas. «Compartir la app» (`FE-44`) muestra el código vigente debajo del QR y lo suma al texto del mensaje; nunca va dentro de la dirección de la app ni del QR. Si no se pudo leer el código (sin señal), lo avisa en lugar de mandar el mensaje sin él. Las estadísticas de atletas muestran solo a los habilitados.
 **DoD:** el mensaje lleva el código recién publicado, nunca el anterior; sin código publicado, solo el link · publicar necesita red y lo dice · doble toque publica uno solo · una cuenta común no llega a la pantalla · 320/360 px, claro y oscuro.
+
+### `[x] FE-46` · Enviar el código por WhatsApp
+_(Hecho el 2026-12-22. También suma el comentario a «Compartir la app». Ver BITACORA.md.)_
+**Por qué:** pedido del autor. Al renovar el código hay que avisarles a todos, y «Copiar» solo lleva el código.
+**Archivos:** `src/domain/share.ts`, `src/ui/WhatsAppLink.tsx`, `src/pages/AccessAdmin.tsx`, `src/ui/ShareApp.tsx`, `e2e/access.spec.ts` + tests
+**Cómo:** en `/cuenta/codigo`, «Enviar por WhatsApp» abre `https://wa.me/?text=…` con el código, el comentario y la dirección de la app. El código nunca va en la dirección.
+**DoD:** ACC-A14 y ACC-A16 con test · sin código publicado no aparece · toque ≥ 44 px · 320 y 360 px, claro y oscuro · probado desde un celular 👤 (`REL-3`).
 
 ### `[x] FE-37` · Alias editable
 _(Hecho el 2026-12-22. Ver BITACORA.md.)_

@@ -14,3 +14,7 @@ Pares test → implementación. El detalle de cada tarea está en `docs/ACTION_P
 5. `FE-36` · test: pantalla del profe, publicar, listas, estadísticas y compartir → `usePublishedAccess.ts`, `AccessAdmin.tsx`, `Account.tsx`, `router.tsx`, `ShareApp.tsx`, `athletes.ts`, `athletesRepository.ts`.
 6. `FE-37` · test: editar el alias, sin señal, límites → `Account.tsx`, `session.tsx`.
 7. `SEC-5` · `/security-review` y `aikido:scan` de la rama.
+
+## PR C — Enviar el código
+
+8. `FE-46` · test: mensajes con y sin comentario, link desde `/cuenta/codigo` y desde «Compartir la app» → `share.ts`, `WhatsAppLink.tsx`, `AccessAdmin.tsx`, `ShareApp.tsx`.

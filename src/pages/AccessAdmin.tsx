@@ -1,4 +1,4 @@
-import { type FormEvent, type RefObject, useId, useRef, useState } from 'react';
+import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
 import type { PublishedAccess } from '../data/ports';
@@ -7,6 +7,7 @@ import { generateAccessCode } from '../domain/access';
 import type { AccessMembers } from '../domain/athletes';
 import { formatDaysAgo } from '../domain/format';
 import { LIMITS } from '../domain/limits';
+import { accessCodeText } from '../domain/share';
 import { useAction } from '../hooks/useAction';
 import { useAthletes } from '../hooks/useAthletes';
 import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
@@ -19,9 +20,10 @@ import { Icon } from '../ui/Icons';
 import { Modal } from '../ui/Modal';
 import { PageHeader } from '../ui/PageHeader';
 import { Screen } from '../ui/Screen';
+import { WhatsAppLink } from '../ui/WhatsAppLink';
 import { LastUpdate, Loading, ReadError } from './statsShared';
 
-/** `/cuenta/codigo` — el código de acceso del box, para el profe (spec 016, ACC-A9..A12). */
+/** `/cuenta/codigo` — el código de acceso del box, para el profe (spec 016, ACC-A9..A12, A16). */
 export function AccessAdminPage() {
   const session = useSession();
   if (session.status !== 'signedIn') return null;
@@ -32,6 +34,12 @@ function AccessAdmin({ user }: { user: SessionUser }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Cada publicación vuelve a montar lo de abajo: se lee de nuevo y no queda el anterior.
   const [publications, setPublications] = useState(0);
+
+  // El botón que abrió el diálogo se va con él. Recién acá el título se puede enfocar: con el
+  // diálogo abierto, el resto de la pantalla está inerte.
+  useEffect(() => {
+    if (publications > 0) titleRef.current?.focus();
+  }, [publications]);
 
   // ACC-A9. Con el rol todavía sin saber no se decide.
   if (user.roleKnown && !user.isAdmin) return <Navigate to="/cuenta" replace />;
@@ -51,11 +59,7 @@ function AccessAdmin({ user }: { user: SessionUser }) {
           key={publications}
           adminUid={user.uid}
           titleRef={titleRef}
-          onPublished={() => {
-            setPublications((n) => n + 1);
-            // El botón que abrió el diálogo se va con él.
-            titleRef.current?.focus();
-          }}
+          onPublished={() => setPublications((n) => n + 1)}
         />
       ) : (
         <Loading />
@@ -84,7 +88,10 @@ function CurrentCode({
   return (
     <>
       {access ? (
-        <CodeCard access={access} />
+        <>
+          <CodeCard access={access} />
+          <WhatsAppLink text={accessCodeText(access)} />
+        </>
       ) : (
         <p className="bv-page-hint">
           Todavía no publicaste un código. Cualquiera con el link puede crear una cuenta y entrar.
