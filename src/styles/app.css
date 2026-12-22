@@ -297,6 +297,8 @@
 .bv-detail-top__actions {
   display: flex;
   gap: var(--space-0\.5);
+  /* El ícono, no su área de 44 px, termina en el borde de la columna (UI-8). */
+  margin-inline-end: calc(-1 * var(--space-3));
 }
 
 /* El título y el badge «Gimnástico» comparten línea; un nombre largo baja el badge. */
@@ -333,7 +335,8 @@
 .bv-hrow-edit {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  /* Dos áreas de 44 px pegadas, sin superponerse; el último ícono llega al borde (UI-8). */
+  margin-inline-end: calc(-1 * var(--space-3));
 }
 
 .bv-hrow-edit > .bv-hrow {
@@ -427,6 +430,10 @@
   font: var(--text-body);
   text-align: left;
   cursor: pointer;
+}
+
+.bv-note__toggle:active {
+  color: var(--ink);
 }
 
 .bv-note__toggle span {
@@ -700,6 +707,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.bv-estimate__toggle:active {
+  color: var(--ink-muted);
 }
 
 .bv-estimate__toggle svg {
