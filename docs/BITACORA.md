@@ -14,6 +14,32 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-43` y `FE-44` — Vista previa del link y «Compartir la app»
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/compartir-la-app`, sin deploy.
+
+El link de la app muestra nombre, descripción y logo al pegarlo en un chat. En «Tu cuenta», el profe tiene «Compartir la app»: un QR para escanear de su pantalla y «Enviar por WhatsApp» con el mensaje escrito. Anda sin señal y no lee Firestore. Con esto se cierra el Bloque K.
+
+**Decisiones:**
+- **La dirección pública vive en `BRAND.url`.** La usan la vista previa, el QR y el mensaje, así que son los mismos aunque la app se abra desde otro lado.
+- **La vista previa es una imagen de 1200×630 con el logo solo,** dentro del recorte cuadrado que hacen los chats. Sale del mismo script que los íconos y no entra en la precarga de la app.
+- **El test vuelve a generar el QR** y lo compara con el del repo: falla si cambia la dirección o si alguien toca el dibujo.
+- **Corrección de errores Q (25 %):** con esta dirección ocupa lo mismo que la M y tolera mejor un reflejo o una rajadura de la pantalla.
+- **Debajo del QR va la dirección escrita,** para dictarla si una cámara no lo toma.
+- **Un diálogo más alto que la pantalla se desplaza** (teléfono acostado), sin dejar «Cerrar» afuera. Vale para todos los diálogos.
+
+**Cambios del design system:** «Compartir la app» en `/cuenta` (`01-paginas.md`), README de `Modal` y de `Brand`.
+
+**Dependencias:** `qrcode-generator` 2.0.4 (MIT, publicada el 2025-08-07), solo de desarrollo; justificada en el plan 015. No aparece en el bundle.
+
+**Desvíos:** ninguno.
+
+**Tests:** los nuevos se vieron fallar primero. `share.spec.ts` abre el diálogo sin red a 320 px y mide el QR (246 px). Un decodificador aparte, que no quedó en el repo, leyó la dirección a 74, 246 y 370 px. Gate: 1.604 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 346,5 kB de 360. Aikido sin hallazgos en 22 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 320 px oscuro y 360 px claro, y con el teléfono acostado. Falta 👤, anotado en `REL-3`: la vista previa en WhatsApp después del deploy y escanear el QR con un Android y un iPhone.
+
+**Deuda:** ninguna nueva.
+
 ## 2026-12-22 · `FE-34`, `FE-39`, `FE-40`, `FE-41` y `FE-42` — Encabezado por pantalla y volver a la lista como estaba
 
 **Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/encabezado-y-navegacion`, sin deploy.

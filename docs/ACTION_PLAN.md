@@ -617,6 +617,7 @@ _(Hecho, `6b9e1f8` (commit con el ID provisorio `FE-27`, que en `main` quedó pa
 
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
+**Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada.
 
 ## Bloque I — Aviso para instalar la app (spec 013)
 
@@ -791,13 +792,15 @@ _(Hecho el 2026-12-22. Enlace en `danger` al final. Ver BITACORA.md.)_
 **Cómo:** al final de la pantalla, un enlace con texto en `danger` en lugar de la card con botón. La confirmación, la reautenticación y el bloqueo con cambios sin sincronizar no cambian (CTA-A5 a A9).
 **DoD:** toque ≥ 44 px · con cambios pendientes sigue deshabilitado y dice por qué · los E2E de borrado pasan.
 
-### `[ ] FE-43` · Vista previa al compartir el link
+### `[x] FE-43` · Vista previa al compartir el link
+_(Hecho el 2026-12-22, salvo la prueba en WhatsApp después del deploy 👤. Imagen de 1200×630 con el logo solo. Ver BITACORA.md.)_
 **Por qué:** `index.html` no tiene etiquetas `og:`, y el link se comparte por WhatsApp.
 **Archivos:** `index.html`, `src/domain/brand.ts` (dirección pública de la app), `src/build/brandHtml.ts`, `scripts/generate-icons.mjs`, `public/`, `src/build/pwaOptions.ts` + tests
 **Cómo:** `og:title`, `og:description`, `og:url`, `og:image` (dirección absoluta) y `twitter:card`, con los textos de `brand.ts`. La imagen lleva solo el logo: así el nombre sigue viviendo en un único lugar. Hay que excluirla de la precarga de la PWA, que hoy toma todos los `.png`.
 **DoD:** test de las etiquetas en el HTML generado · todos los links muestran la misma vista, sin datos de nadie · tras el deploy, probado en WhatsApp 👤.
 
-### `[ ] FE-44` · «Compartir la app» para el profe
+### `[x] FE-44` · «Compartir la app» para el profe
+_(Hecho el 2026-12-22, salvo el escaneo con celulares 👤. El QR mide 246 px a 320 px de ancho. Ver BITACORA.md.)_
 **Por qué:** hoy, para sumar a alguien, el profe tiene que dictarle o pasarle la dirección por su cuenta.
 **Archivos:** `src/pages/Account.tsx`, `src/ui/ShareApp.tsx`, `src/ui/appQr.ts` (generado), `scripts/generate-qr.mjs`, `src/domain/brand.ts`, `src/styles/app.css` + tests
 **Cómo:** en «Tu cuenta», solo para el admin, «Compartir la app» abre un `Modal` con dos opciones:
