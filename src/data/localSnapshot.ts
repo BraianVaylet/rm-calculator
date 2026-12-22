@@ -28,6 +28,11 @@ export type SessionSnapshot = AuthUser & {
 export interface LocalSnapshot {
   readSession(): SessionSnapshot | null;
   writeSession(session: SessionSnapshot): void;
+  /**
+   * Copia de la lista, para el primer render: la pantalla ya mide lo que medía y se puede
+   * restaurar la posición (USO-A17). `undefined` si no hay.
+   */
+  readList(uid: string): ExerciseListItem[] | undefined;
   /** `watchList` y `watchDetail` emiten primero la copia, si hay, y la renuevan. */
   wrapExercises(uid: string, repo: ExercisesRepository): ExercisesRepository;
   /** `list` y `load` van al servidor una vez por día; después responden con la copia (ATL-A7). */
@@ -95,6 +100,11 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
     }
   }
 
+  function readList(uid: string): ExerciseListItem[] | undefined {
+    const value = read(listKey(uid));
+    return Array.isArray(value) ? (value as ExerciseListItem[]) : undefined;
+  }
+
   function removeKeys(prefix: string) {
     try {
       if (!storage) return;
@@ -159,12 +169,14 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
       write(SESSION_KEY, session);
     },
 
+    readList,
+
     wrapExercises(uid, repo) {
       return {
         ...repo,
         watchList(onData, onError) {
-          const cached = read(listKey(uid));
-          if (Array.isArray(cached)) onData(cached as ExerciseListItem[], { pending: false });
+          const cached = readList(uid);
+          if (cached) onData(cached, { pending: false });
           return repo.watchList((items, meta) => {
             write(listKey(uid), items);
             onData(items, meta);

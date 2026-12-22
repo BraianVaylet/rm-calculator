@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { useHomeSearch } from '../app/homeSearch';
 import { type SessionUser, useSession } from '../app/session';
 import {
   filterByQuery,
@@ -43,8 +44,8 @@ export function Home() {
 
 function HomeContent({ user }: { user: SessionUser }) {
   const { items, error } = useExercises(user.uid);
-  // Vive en la pantalla: al salir de la Home se pierde (EJE-A23).
-  const [query, setQuery] = useState('');
+  // Sigue al volver de un ejercicio (EJE-A23, USO-A17).
+  const [query, setQuery] = useHomeSearch();
   const searchRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useSort();
   const [sortOpen, setSortOpen] = useState(false);

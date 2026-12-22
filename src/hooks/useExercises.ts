@@ -11,12 +11,12 @@ export function useExercises(uid: string): {
   items: ExerciseListItem[] | undefined;
   error: AppError | null;
 } {
-  const { exercises } = useRepositories();
+  const { exercises, snapshot } = useRepositories();
   const subscribe = useCallback(
     (onData: (items: ExerciseListItem[]) => void, onError: ErrorCallback) =>
       exercises(uid).watchList(onData, onError),
     [exercises, uid],
   );
-  const { value, error } = useKeyedSubscription(uid, subscribe);
+  const { value, error } = useKeyedSubscription(uid, subscribe, snapshot.readList);
   return { items: value, error };
 }

@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { safeRedirect } from './guards';
@@ -120,6 +121,74 @@ describe('un encabezado por pantalla (USO-A14)', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1);
     if (back) expect(within(header).getByRole('link', { name: back })).toBeVisible();
     else expect(within(header).queryByRole('link', { name: /^Volver/ })).toBeNull();
+  });
+});
+
+describe('volver al inicio como estaba (USO-A17)', () => {
+  const putCatalog = (backend: ReturnType<typeof fakeRepositories>['backend']) => {
+    for (const [id, name] of [
+      ['back-sq', 'Back SQ'],
+      ['front-sq', 'Front SQ'],
+      ['snatch', 'Snatch'],
+    ] as const) {
+      backend.putCatalogItem({ id, name, gimnastico: false, observacion: null, deleted: false });
+    }
+  };
+  const search = () => screen.findByRole('searchbox', { name: 'Buscar ejercicio' });
+  let scrollTo: MockInstance<typeof window.scrollTo>;
+  const setScroll = (y: number) =>
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true, writable: true });
+
+  beforeEach(() => {
+    scrollTo = vi.spyOn(window, 'scrollTo');
+    setScroll(0);
+    return () => setScroll(0);
+  });
+
+  it.each([
+    [
+      '«‹»',
+      (_: ReturnType<typeof renderAt>, user: ReturnType<typeof userEvent.setup>) =>
+        user.click(screen.getByRole('link', { name: 'Volver a Ejercicios' })),
+    ],
+    [
+      'el atrás del celular',
+      (router: ReturnType<typeof renderAt>) => act(() => router.navigate(-1)),
+    ],
+  ])(
+    'con %s: la misma búsqueda y la misma posición; el ejercicio abre arriba',
+    async (_, goBack) => {
+      const user = userEvent.setup();
+      const router = renderAt('/', new FakeAuthService(makeUser()), putCatalog);
+      await user.type(await search(), 'sq');
+      setScroll(320);
+      await user.click(screen.getByRole('link', { name: /Front SQ/ }));
+      await screen.findByRole('heading', { level: 1, name: 'Front SQ' });
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+
+      setScroll(0);
+      await goBack(router, user);
+      expect(await search()).toHaveValue('sq');
+      expect(screen.queryByRole('link', { name: /Snatch/ })).toBeNull();
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 320);
+    },
+  );
+
+  it('cerrar sesión olvida la búsqueda y la posición', async () => {
+    const user = userEvent.setup();
+    const auth = new FakeAuthService(makeUser());
+    const router = renderAt('/', auth, putCatalog);
+    await user.type(await search(), 'sq');
+    setScroll(320);
+    await act(() => router.navigate('/cuenta'));
+    await act(async () => auth.emit(null));
+    await waitFor(() => expect(at(router)).toBe('/login'));
+    setScroll(0);
+    scrollTo.mockClear();
+    await act(async () => auth.emit(makeUser()));
+    await act(() => router.navigate('/'));
+    expect(await search()).toHaveValue('');
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 320);
   });
 });
 

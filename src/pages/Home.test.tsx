@@ -380,7 +380,7 @@ describe('Buscar (EJE-A23, EJE-A25)', () => {
     expect(shownNames()).toEqual(['Back SQ', 'Snatch']);
   });
 
-  it('EJE-A23: la búsqueda no se recuerda al volver a la Home', async () => {
+  it('EJE-A23: la búsqueda no se recuerda al cerrar y volver a abrir la app', async () => {
     const user = userEvent.setup();
     const { unmount } = await renderHome({ names: ['Back SQ', 'Snatch'] });
     await screen.findByRole('link', { name: /Back SQ/ });

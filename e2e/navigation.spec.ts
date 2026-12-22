@@ -40,3 +40,45 @@ test('«‹» va a la pantalla de arriba, no al historial', async ({ page }) => 
   await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
 });
+
+// USO-A17: la lista está como se la dejó, con «‹» y con el atrás del celular, con y sin señal.
+test('volver de un ejercicio conserva la búsqueda y la posición, también sin red', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  await registerNewUser(page);
+  await expect(exerciseRows(page)).toHaveCount(11);
+  const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+  const openLast = async () => {
+    const last = exerciseRows(page).last();
+    await last.scrollIntoViewIfNeeded();
+    const y = await scrollY();
+    expect(y).toBeGreaterThan(200);
+    const name = (await last.locator('.bv-row__name > span:first-child').textContent()) ?? '';
+    await last.click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    // Las demás pantallas abren arriba.
+    expect(await scrollY()).toBe(0);
+    return y;
+  };
+
+  let left = await openLast();
+  await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
+  await expect(exerciseRows(page)).toHaveCount(11);
+  await expect.poll(scrollY).toBe(left);
+
+  left = await openLast();
+  await page.goBack();
+  await expect(exerciseRows(page)).toHaveCount(11);
+  await expect.poll(scrollY).toBe(left);
+
+  await context.setOffline(true);
+  await page.getByRole('searchbox', { name: 'Buscar ejercicio' }).fill('sq');
+  await expect(exerciseRows(page)).toHaveCount(2);
+  await exerciseRows(page).last().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Front SQ' })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Buscar ejercicio' })).toHaveValue('sq');
+  await expect(exerciseRows(page)).toHaveCount(2);
+});
