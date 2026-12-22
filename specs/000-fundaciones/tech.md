@@ -118,6 +118,8 @@ Un único módulo de dominio exporta los límites; lo usan los esquemas del clie
 | date | `^\d{4}-\d{2}-\d{2}$` **y** fecha existente (rechaza `2026-02-29`, `2026-13-01`, `2026-1-01`; acepta `2024-02-29`) |
 | ~~RM inicial de precarga~~ | ~~20 kg~~ _(retirado en la v2: el catálogo no trae marcas)_ |
 | estimateReps | entero 1–20 (spec 010) |
+| accessCode | 6–20, solo `A-Z` y `0-9`; lo tipeado se pasa a mayúsculas y sin espacios (spec 016) |
+| accessMessage | ≤ 300 tras trim; vacío → `null` (spec 016) |
 
 ## 5. Errores
 
@@ -138,6 +140,8 @@ AppError { code: string, message: string (texto para el usuario), fields?: Recor
 | `USE_ORIGINAL_METHOD` | "Ya tenés una cuenta con ese email. Entrá con el método que usaste al registrarte." | Conflicto de proveedor |
 | `LAST_ENTRY` | "Es el único registro del ejercicio. Si querés sacarlo, eliminá el ejercicio completo." | Borrar registro |
 | `CATALOG_READ_ONLY` | "Este ejercicio lo carga el profe: solo podés registrar tus marcas." | Editar un ejercicio del catálogo (v2, `009 tech` §5) |
+| `ACCESS_CODE` | "El código no es correcto. Pedile el actual a tu profe." | Cargar un código de acceso que no es el vigente (ACC-A4, spec 016) |
+| `ACCESS_REQUIRED` | "Para ver los ejercicios del box necesitás el código de acceso." | El servidor niega el catálogo y no hay copia que mostrar (ACC-A8, spec 016) |
 | `SYNC_FAILED` | "No pudimos guardar un cambio. Revisá los datos y probá de nuevo." | Escritura rechazada al sincronizar |
 | `ERROR` | "Ocurrió un error inesperado." | Cualquier otro |
 
@@ -148,7 +152,7 @@ AppError { code: string, message: string (texto para el usuario), fields?: Recor
 
 - **R1** Todo lo no listado se niega.
 - **R2** Todo dato bajo un usuario exige identidad autenticada == dueño. Un visitante sin sesión no lee ni escribe nada. Prohibidas las consultas que crucen usuarios (p. ej. "todos los registros de todos").
-- **R3** User: alta con exactamente `{alias, createdAt, schemaVersion}`, `createdAt` = hora del servidor; modificación negada (editar perfil fuera de alcance); baja permitida al dueño.
+- **R3** User: alta con exactamente `{alias, createdAt, schemaVersion}`, `createdAt` = hora del servidor; modificación negada (editar perfil fuera de alcance); baja permitida al dueño. _(enmienda 2026-12-22, spec 016)_ El dueño modifica su alias, o carga el código de acceso vigente; nada más. Detalle en `016 tech` §2, con R8 y R9 (`access` y `accessSecret`).
 - **R4** Exercise: solo campos permitidos, tipos y límites de §4; `updatedAt` = hora del servidor; `createdAt` inmutable.
 - **R5** Entry: ídem, con validación de fecha existente; `createdAt` = hora del servidor al crear e inmutable.
 - **R6, R7 y R4'** _(v2)_: `admins` (solo el propio, sin escritura), `catalog` (lee toda cuenta, escribe el admin, sin borrado físico) y las dos formas de Exercise (`own` / vínculo `catalog`). Detalle en `009 tech` §4.

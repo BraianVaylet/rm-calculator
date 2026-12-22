@@ -12,7 +12,7 @@
 
 ### Lista de atletas
 
-- **ATL-A1** — En «Atletas», el admin ve la lista de atletas activos (MEJ-A13), sin él mismo. Cada fila muestra el alias, «Última marca {dd/mm/aaaa}» y «{n} ejercicio» o «{n} ejercicios». La fecha es la marca vigente más nueva y la cuenta incluye los ejercicios con marca vigente en su modo. La fila entera abre al atleta.
+- **ATL-A1** — En «Atletas», el admin ve la lista de atletas activos (MEJ-A13), sin él mismo. Cada fila muestra el alias, «Última marca {dd/mm/aaaa}» y «{n} ejercicio» o «{n} ejercicios». La fecha es la marca vigente más nueva y la cuenta incluye los ejercicios con marca vigente en su modo. La fila entera abre al atleta. _(enmienda 2026-12-22, spec 016)_ Con un código de acceso publicado, solo los que lo cargaron (ACC-A13).
 - **ATL-A2** — Arriba de la lista, el campo «Buscar atleta» (placeholder «Buscar…») filtra mientras se escribe. Busca por alias sin distinguir mayúsculas ni tildes. Con texto aparece el botón «Borrar búsqueda». Si no hay coincidencias, se muestra «No hay atletas que coincidan con «{búsqueda}».» y el botón «Limpiar búsqueda».
 - **ATL-A3** — El selector «Orden» tiene dos opciones. «Recientes» es la opción por defecto y pone primero la última marca más nueva, con empates por alias. «A–Z» ordena por alias. La elección se recuerda en el dispositivo.
 
