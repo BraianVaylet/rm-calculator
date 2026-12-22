@@ -6,6 +6,7 @@ import { SessionProvider } from '../app/session';
 import type { ExercisesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
+import { installPrompt } from '../lib/pwaInstall';
 import { pressEscape } from '../test/dialog';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { Home } from './Home';
@@ -239,6 +240,26 @@ describe('Catálogo del profe (CAT-A7, A13, A14)', () => {
     const row = screen.getByRole('link', { name: /Snatch/ });
     expect(row).toHaveTextContent('Eliminado por el profe');
     expect(row).toHaveTextContent('70 kg');
+  });
+});
+
+describe('Encabezado del inicio (USO-A13)', () => {
+  it('muestra «Instalar app» primero cuando el navegador ofrece instalar (APA-A7)', async () => {
+    await renderHome({ names: ['Clean'] });
+    const header = await screen.findByRole('banner');
+    expect(within(header).getByRole('link', { name: 'Estadísticas' })).toBeVisible();
+    expect(within(header).queryByRole('button', { name: 'Instalar app' })).toBeNull();
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: async () => {},
+          userChoice: new Promise(() => {}),
+        }),
+      );
+    });
+    const actions = header.querySelector('.bv-header__actions');
+    expect(actions?.firstElementChild).toHaveAccessibleName('Instalar app');
+    act(() => installPrompt.clear());
   });
 });
 

@@ -24,7 +24,7 @@ export async function registerRm(page: Page, exercise: string, kg: number): Prom
   await page.getByLabel('RM (kg)').fill(String(kg));
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('img', { name: new RegExp(`de ${kg} kg`) })).toBeVisible();
-  await page.getByRole('link', { name: 'Ejercicios' }).click();
+  await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
 }
 

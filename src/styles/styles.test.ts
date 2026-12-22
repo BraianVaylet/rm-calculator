@@ -129,6 +129,17 @@ describe('bundle.css', () => {
     expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
   });
 
+  it('USO-A14: un título largo se corta con puntos suspensivos y no tapa las acciones', () => {
+    const title = bundle.match(/\.bv-header__title\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(title).toMatch(/flex:\s*1 1 auto/);
+    expect(title).toMatch(/min-width:\s*0/);
+    expect(title).toMatch(/overflow:\s*hidden/);
+    expect(title).toMatch(/text-overflow:\s*ellipsis/);
+    expect(title).toMatch(/white-space:\s*nowrap/);
+    const actions = bundle.match(/\.bv-header__actions\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(actions).toMatch(/flex:\s*0 0 auto/);
+  });
+
   // UI-8: reglas que nombran `selector:active`, sueltas o en una lista con comas.
   const activeRules = (source: string, selector: string) =>
     source
@@ -153,7 +164,6 @@ describe('bundle.css', () => {
     '.bv-hrow',
     '.bv-swatch',
     '.bv-link',
-    '.bv-back',
     '.bv-check',
   ])('USO-A1: %s cambia al presionarlo, sin moverse', (selector) => {
     const rules = activeRules(bundle, selector);

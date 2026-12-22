@@ -12,6 +12,7 @@ import type { ExerciseListItem } from '../domain/models';
 import { useExercises } from '../hooks/useExercises';
 import { useSort } from '../hooks/useSort';
 import { Alert } from '../ui/Alert';
+import { AppHeader } from '../ui/AppHeader';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ButtonLink } from '../ui/ButtonLink';
@@ -19,7 +20,9 @@ import { EmptyState } from '../ui/EmptyState';
 import { ExerciseRow } from '../ui/ExerciseRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
+import { InstallButton } from '../ui/InstallButton';
 import { Modal } from '../ui/Modal';
+import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 
 const NEW_EXERCISE = '/exercises/new';
@@ -62,7 +65,7 @@ function HomeContent({ user }: { user: SessionUser }) {
   }
 
   return (
-    <div className="bv-stack">
+    <Screen header={<AppHeader install={<InstallButton />} />}>
       <div>
         <div className="bv-greeting">
           <p className="caption bv-greeting__text">Hola, {user.alias}</p>
@@ -161,7 +164,7 @@ function HomeContent({ user }: { user: SessionUser }) {
           </div>
         </>
       )}
-    </div>
+    </Screen>
   );
 }
 

@@ -15,7 +15,6 @@ import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 import { useRemoveExercise } from '../hooks/useRemoveExercise';
 import { useSavedFlash } from '../hooks/useSavedFlash';
 import { Alert } from '../ui/Alert';
-import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -24,7 +23,9 @@ import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { Check, Field } from '../ui/Field';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
+import { PageHeader } from '../ui/PageHeader';
 import { CATALOG_REMOVE_TEXT, RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
+import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 
 /** `/exercises/:id/edit` — nombre, metadatos, historial y zona de peligro (EJE-A12..A18, REG-A11..A15). */
@@ -52,9 +53,14 @@ function EditScreen({ user, id }: { user: SessionUser; id: string }) {
   }
 
   return (
-    <div className="bv-stack">
-      <BackLink to={detailPath}>Volver al ejercicio</BackLink>
-      {detail && !waitingRole && <h1 className="title-xl">Editar ejercicio</h1>}
+    <Screen
+      header={
+        <PageHeader
+          title="Editar ejercicio"
+          back={{ to: detailPath, label: 'Volver al ejercicio' }}
+        />
+      }
+    >
       {banner && <Alert announce>{banner.message}</Alert>}
       {(detail === undefined || waitingRole) && !banner && <LoadingEdit />}
       {detail === null && !removal.leaving && <ExerciseNotFound />}
@@ -75,14 +81,13 @@ function EditScreen({ user, id }: { user: SessionUser; id: string }) {
           kind={catalogItem ? 'catalog' : 'own'}
         />
       )}
-    </div>
+    </Screen>
   );
 }
 
 function LoadingEdit() {
   return (
     <div className="bv-stack" aria-busy="true">
-      <Skeleton height={30} width="60%" />
       <Skeleton height={150} radius="lg" />
       <Skeleton height={300} radius="lg" />
     </div>

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
 import { hasShownMark } from '../domain/exercises';
@@ -13,11 +13,13 @@ import {
   type StatsRow,
   summarize,
 } from '../domain/stats';
+import { useAthletes } from '../hooks/useAthletes';
 import { useStats } from '../hooks/useStats';
 import { Alert } from '../ui/Alert';
-import { BackLink } from '../ui/BackLink';
 import { ExerciseRow } from '../ui/ExerciseRow';
 import { Icon } from '../ui/Icons';
+import { PageHeader } from '../ui/PageHeader';
+import { Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { AthletesStats } from './StatsAthletes';
 import { Loading, STATUS_TEXT } from './statsShared';
@@ -42,16 +44,33 @@ function StatsContent({ user }: { user: SessionUser }) {
   // ATL-A5: la vista vive en la dirección (`?vista=atletas`).
   const athletes = user.isAdmin && params.get('vista') === 'atletas';
   const view: View = athletes ? 'athletes' : 'mine';
+  const openUid = athletes ? params.get('atleta') : null;
+  const list = useAthletes(athletes ? user.uid : null);
+  // ATL-A5: el alias sale de la lista; un uid ajeno a ella no se lee.
+  const athlete = openUid ? list.athletes?.find((a) => a.uid === openUid) : undefined;
+  const loadingAthlete = !list.athletes && !list.error;
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   function changeView(next: View) {
     setParams(next === 'athletes' ? { vista: 'atletas' } : {}, { replace: true });
   }
 
   return (
-    <div className="bv-stack">
-      <BackLink to="/cuenta">Tu cuenta</BackLink>
-      <h1 className="title-xl">Estadísticas</h1>
-      {user.isAdmin && (
+    <Screen
+      header={
+        openUid === null ? (
+          <PageHeader title="Estadísticas" back={{ to: '/', label: 'Volver a Ejercicios' }} />
+        ) : (
+          // ATL-A4, USO-A14: un atleta es una pantalla más adentro, con su alias de título.
+          <PageHeader
+            titleRef={titleRef}
+            title={athlete?.alias ?? (loadingAthlete ? null : 'Atleta')}
+            back={{ to: '/estadisticas?vista=atletas', label: 'Volver a Atletas' }}
+          />
+        )
+      }
+    >
+      {user.isAdmin && openUid === null && (
         <Segmented
           label="Estadísticas de"
           options={VIEWS}
@@ -60,8 +79,12 @@ function StatsContent({ user }: { user: SessionUser }) {
           full
         />
       )}
-      {athletes ? <AthletesStats adminUid={user.uid} /> : <MyStats user={user} />}
-    </div>
+      {athletes ? (
+        <AthletesStats list={list} openUid={openUid} athlete={athlete} titleRef={titleRef} />
+      ) : (
+        <MyStats user={user} />
+      )}
+    </Screen>
   );
 }
 

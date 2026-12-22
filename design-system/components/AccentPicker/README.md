@@ -2,7 +2,7 @@
 
 Grilla de cinco pastillas para elegir el acento de la app; la elegida lleva borde `ink` y un tilde en `on-accent`.
 
-Vive en el header (detrás del ícono `palette`) y persiste en el dispositivo. Las cinco opciones son `accent-blue`, `accent-sky`, `accent-olive`, `accent-amber` y `accent-orange`.
+Vive en la card «Apariencia» de «Tu cuenta», a la vista y sin menú (enmienda 2026-12-22, `FE-34`), y persiste en el dispositivo. Las cinco opciones son `accent-blue`, `accent-sky`, `accent-olive`, `accent-amber` y `accent-orange`.
 
 ## Lo que provee el consumidor
 - El acento actual y `onChange`; el id elegido se guarda en `localStorage` (`bv-accent`) y se aplica sobre `--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft` y `--on-accent` en el `<html>`.

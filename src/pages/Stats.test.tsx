@@ -55,7 +55,7 @@ async function renderStats(
         <MemoryRouter initialEntries={['/estadisticas']}>
           <Routes>
             <Route path="/estadisticas" element={<StatsPage />} />
-            <Route path="/cuenta" element={<h1>Tu cuenta</h1>} />
+            <Route path="/" element={<h1>Tus ejercicios</h1>} />
           </Routes>
         </MemoryRouter>
       </SessionProvider>
@@ -80,10 +80,10 @@ afterEach(() => {
 });
 
 describe('Estadísticas (STA-A1, A2)', () => {
-  it('STA-A1: título y link «Tu cuenta» para volver', async () => {
+  it('STA-A1: título y «Volver a Ejercicios» al inicio', async () => {
     const { user } = await renderStats();
-    await user.click(screen.getByRole('link', { name: 'Tu cuenta' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tu cuenta' })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Volver a Ejercicios' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
   });
 
   it('STA-A2: período con cuatro opciones y «Todo» elegido; cambiarlo recalcula', async () => {

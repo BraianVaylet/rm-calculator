@@ -7,11 +7,12 @@ import { useAction } from '../hooks/useAction';
 import { usePendingWrites } from '../hooks/usePendingWrites';
 import { AccentPicker } from '../ui/AccentPicker';
 import { Alert } from '../ui/Alert';
-import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
+import { PageHeader } from '../ui/PageHeader';
+import { Screen } from '../ui/Screen';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
 // Spec 002: ver la cuenta, cerrar sesión y eliminarla. Layout compuesto con
@@ -37,9 +38,9 @@ function AccountScreen({ user }: { user: SessionUser }) {
   const signOut = () => logout.run('logout', () => endSession(() => auth.signOut()));
 
   return (
-    <div className="bv-stack">
-      <BackLink to="/">Ejercicios</BackLink>
-      <h1 className="title-xl">Tu cuenta</h1>
+    <Screen
+      header={<PageHeader title="Tu cuenta" back={{ to: '/', label: 'Volver a Ejercicios' }} />}
+    >
       {banner && <Alert announce>{banner.message}</Alert>}
 
       <section className="bv-card bv-identity" aria-label="Datos de la cuenta">
@@ -104,7 +105,7 @@ function AccountScreen({ user }: { user: SessionUser }) {
         onCancel={deletion.cancel}
       />
       <PasswordModal deletion={deletion} />
-    </div>
+    </Screen>
   );
 }
 

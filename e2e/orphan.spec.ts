@@ -69,7 +69,7 @@ test('el profe borra un ejercicio con marcas y el atleta lo conserva', async ({
     ).toBeHidden();
     await expect(page.getByText('Recomendado')).toBeHidden();
     await expect(page.getByRole('img', { name: /de 60 kg/ })).toBeVisible();
-    await page.getByRole('link', { name: 'Ejercicios' }).click();
+    await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
     await expect(exerciseRows(page).filter({ hasText: name })).not.toContainText(
       'Eliminado por el profe',
     );

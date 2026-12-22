@@ -111,7 +111,7 @@ afterEach(() => {
 describe('Tu cuenta (CTA-A1)', () => {
   it('link a Ejercicios, alias y email, cerrar sesión y zona de peligro', async () => {
     await setup();
-    expect(screen.getByRole('link', { name: 'Ejercicios' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Volver a Ejercicios' })).toHaveAttribute('href', '/');
     expect(screen.getByText('Ana Paula')).toBeInTheDocument();
     expect(screen.getByText('ana@example.com')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();

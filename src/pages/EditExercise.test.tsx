@@ -90,7 +90,8 @@ function detail(repo: ExercisesRepository, id: string) {
   });
 }
 
-const ready = () => screen.findByRole('heading', { level: 1, name: 'Editar ejercicio' });
+/** El título está siempre; los formularios, recién con el ejercicio cargado. */
+const ready = () => screen.findByRole('textbox', { name: 'Nombre' });
 const nameInput = () => screen.getByRole('textbox', { name: 'Nombre' });
 const observacion = () => screen.getByRole('textbox', { name: 'Observación' });
 const history = () => screen.getByRole('list', { name: /Historial de/ });
@@ -443,7 +444,7 @@ describe('El profe edita el catálogo (CAT-A4, A5)', () => {
     backend.putCatalogItem({ ...snatch, deleted: false });
     return 'cat-snatch';
   };
-  const editTitle = () => screen.findByRole('heading', { level: 1, name: 'Editar ejercicio' });
+  const editTitle = () => screen.findByRole('textbox', { name: 'Nombre' });
 
   it('CAT-A4: renombra en el catálogo', async () => {
     const { user, repo } = await setup(catalogItem, { admin: true });

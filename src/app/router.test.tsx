@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
@@ -92,6 +92,34 @@ describe('rutas de auth con sesión (FUN-A5)', () => {
     renderAt('/', new FakeAuthService(makeUser()));
     expect(await screen.findByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveClass('bv-main');
+  });
+});
+
+describe('un encabezado por pantalla (USO-A14)', () => {
+  it.each([
+    ['/', 'Tus ejercicios', null],
+    ['/exercises/new', 'Nuevo ejercicio', 'Volver a Ejercicios'],
+    ['/exercises/back-sq', 'Back SQ', 'Volver a Ejercicios'],
+    ['/exercises/no-existe', 'Ejercicio', 'Volver a Ejercicios'],
+    ['/exercises/no-existe/edit', 'Editar ejercicio', 'Volver al ejercicio'],
+    ['/cuenta', 'Tu cuenta', 'Volver a Ejercicios'],
+    ['/estadisticas', 'Estadísticas', 'Volver a Ejercicios'],
+  ])('USO-A14: %s tiene un solo h1, «%s», y vuelve con «%s»', async (path, title, back) => {
+    renderAt(path, new FakeAuthService(makeUser()), (backend) =>
+      backend.putCatalogItem({
+        id: 'back-sq',
+        name: 'Back SQ',
+        gimnastico: false,
+        observacion: null,
+        deleted: false,
+      }),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeVisible();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const header = screen.getByRole('banner');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    if (back) expect(within(header).getByRole('link', { name: back })).toBeVisible();
+    else expect(within(header).queryByRole('link', { name: /^Volver/ })).toBeNull();
   });
 });
 

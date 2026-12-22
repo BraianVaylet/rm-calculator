@@ -300,40 +300,7 @@
   align-items: center;
 }
 
-/* BackLink: el bundle lo deja en el alto del texto (~20 px). Regla 9: 44 px. */
-.bv-back {
-  min-height: var(--size-control-md);
-}
-
 /* ─────────────── Detalle de ejercicio (FE-4, 01-paginas.md) ─────────────── */
-
-/* Fila superior: volver a la izquierda, acciones a la derecha. */
-.bv-detail-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.bv-detail-top__actions {
-  display: flex;
-  gap: var(--space-0\.5);
-  /* El ícono, no su área de 44 px, termina en el borde de la columna (UI-8). */
-  margin-inline-end: calc(-1 * var(--space-3));
-}
-
-/* El título y el badge «Gimnástico» comparten línea; un nombre largo baja el badge. */
-.bv-detail-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.bv-detail-title > h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 
 /* Aclaración bajo el título de una pantalla (CAT-A3). */
 .bv-page-hint {
@@ -352,6 +319,18 @@
   color: var(--ink-muted);
 }
 
+.bv-detail-empty__text {
+  margin: 0;
+}
+
+/* USO-A14: «Gimnástico» y «Recomendado» debajo del aviso; con marcas van en la card de base. */
+.bv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
 /* CAT-A9: fila del historial que elige la base, con editar y borrar al costado. */
 .bv-hrow-edit {
   display: flex;
@@ -368,6 +347,7 @@
 /* Card de base (CAL-A2, como Card/preview.html). */
 .bv-base__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }

@@ -77,7 +77,7 @@ function detail(repo: ExercisesRepository, id: string) {
 describe('Nuevo ejercicio (EJE-A9)', () => {
   it('muestra los campos y textos literales, con foco en el nombre', async () => {
     await setup();
-    expect(screen.getByRole('link', { name: 'Ejercicios' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Volver a Ejercicios' })).toHaveAttribute('href', '/');
     const name = screen.getByLabelText('Nombre');
     expect(name).toHaveFocus();
     expect(name).toHaveAttribute('placeholder', 'Ej: Clean, Back squat, Muscle-up…');

@@ -53,7 +53,7 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 ## `/` — Mis ejercicios
 
-`AppHeader` (logo · nombre · instalar · acento · tema · salir) y columna con `space-5` entre bloques.
+`AppHeader` (logo · nombre · instalar · estadísticas · cuenta) y columna con `space-5` entre bloques.
 
 1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios».
 2. `Alert` si falló la carga.
@@ -66,15 +66,14 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 ## `/exercises/new` — Nuevo ejercicio
 
-1. `BackLink` «Ejercicios».
-2. `h1` `title-xl` «Nuevo ejercicio».
-3. `Alert` de error general.
-4. `Field` Nombre (`maxLength` 60, `autoFocus`), placeholder «Ej: Clean, Back squat, Muscle-up…».
-5. `Field` checkbox `--boxed` «Ejercicio gimnástico» con su hint: al activarse, el bloque de RM se reemplaza por el de repeticiones.
-6. Campos del registro (`EntryFields`): RM en kg **o** máximo de reps, fecha (hoy por defecto) y comentario opcional.
-7. `Field` textarea «Observación (opcional)», hasta 500 caracteres.
-8. `Field` checkbox `data-tone="danger"` «Genera dolor» con hint «(lesión o molestia)».
-9. `Button` `primary` `lg` a ancho completo «Guardar ejercicio».
+1. `PageHeader`: «‹» a Ejercicios y «Nuevo ejercicio» (enmienda 2026-12-22, `FE-40`; también en las demás páginas).
+2. `Alert` de error general.
+3. `Field` Nombre (`maxLength` 60, `autoFocus`), placeholder «Ej: Clean, Back squat, Muscle-up…».
+4. `Field` checkbox `--boxed` «Ejercicio gimnástico» con su hint: al activarse, el bloque de RM se reemplaza por el de repeticiones.
+5. Campos del registro (`EntryFields`): RM en kg **o** máximo de reps, fecha (hoy por defecto) y comentario opcional.
+6. `Field` textarea «Observación (opcional)», hasta 500 caracteres.
+7. `Field` checkbox `data-tone="danger"` «Genera dolor» con hint «(lesión o molestia)».
+8. `Button` `primary` `lg` a ancho completo «Guardar ejercicio».
 
 **Cambia:** los dos checkbox usan el mismo `.bv-check` (antes eran un `accent-[var(--color-accent)]` nativo y un peer-checked a mano); el tilde del de dolor va en `danger` con `on-danger`.
 
@@ -82,8 +81,8 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 La pantalla donde vive el producto. Orden de arriba a abajo:
 
-1. Fila superior: `BackLink` «Ejercicios» y, a la derecha, `IconButton` ver técnica (sólo si el ejercicio tiene imagen), editar y eliminar (`data-tone="danger"`).
-2. `h1` `title-xl` con el nombre y, si corresponde, `Badge` `accent` «Gimnástico».
+1. `PageHeader`: «‹» a Ejercicios, el nombre y los `IconButton` editar y eliminar (`data-tone="danger"`) en un ejercicio propio.
+2. Los `Badge` «Gimnástico» y «Recomendado», neutros, van en la card de base al lado de «Vigente» y bajan de línea si no entran; sin marcas, debajo del aviso.
 3. `Alert` de error.
 4. `Card` **RM base**: label «RM base» o «Máximo de reps» + `Badge` «Vigente» (acento) u «Histórico» (neutro); cifra en `display-lg`, unidad en `ink-muted`, fecha en `caption`/`font-mono`; si la vigente es menor que la mejor de la historia, «Mejor marca: 117,5 kg · 03/11/2026» en `caption` e `ink-muted` (enmienda 2026-12-22, `FE-32`); comentario en itálica `ink-muted`.
 5. Si genera dolor: `Alert` con `zap`. Si hay observación, debajo de la calculadora (enmienda 2026-12-22, `FE-31`; en un gimnástico, debajo de la card de base): caja con `line` + `surface` cuyo encabezado es un botón de 44 px con `message-square`, «Observación» y `chevron-right` que gira 90° al abrir (`aria-expanded`); arranca plegada y el texto aparece debajo (enmienda 2026-12-16).
@@ -100,25 +99,25 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 
 ## `/exercises/:id/edit` — Editar ejercicio
 
-1. `BackLink` «Volver al ejercicio».
-2. `h1` `title-xl` «Editar ejercicio».
-3. `Card` **Nombre**: `Field` + `Button` `secondary` «Guardar nombre».
-4. `Card` **Observación y dolor**: `Field` textarea + checkbox de dolor + `Button` `secondary` «Guardar».
-5. Sección **Historial**: cada registro como `Card` colapsada con fecha y valor y dos `IconButton` (editar, borrar); al editar, la card se abre con los campos del registro y Cancelar / Guardar.
-6. `Button` `secondary` a ancho completo «Agregar registro», que despliega su `Card`.
-7. `Card` `--danger` **Eliminar ejercicio** con la explicación y `Button` `danger` a ancho completo.
-8. Dos `Modal` de confirmación: borrar un registro y borrar el ejercicio.
+1. `PageHeader`: «‹» al ejercicio y «Editar ejercicio».
+2. `Card` **Nombre**: `Field` + `Button` `secondary` «Guardar nombre».
+3. `Card` **Observación y dolor**: `Field` textarea + checkbox de dolor + `Button` `secondary` «Guardar».
+4. Sección **Historial**: cada registro como `Card` colapsada con fecha y valor y dos `IconButton` (editar, borrar); al editar, la card se abre con los campos del registro y Cancelar / Guardar.
+5. `Button` `secondary` a ancho completo «Agregar registro», que despliega su `Card`.
+6. `Card` `--danger` **Eliminar ejercicio** con la explicación y `Button` `danger` a ancho completo.
+7. Dos `Modal` de confirmación: borrar un registro y borrar el ejercicio.
 
 **Cambia:** la zona destructiva pasa a `Card --danger` con borde `danger` pleno (antes `border-danger/30`); los botones de guardado de cada card quedan `secondary` para que el único primario de la pantalla sea el que el usuario busca.
 
-## `/cuenta` — Tu cuenta (agregados de la spec 011)
+## `/cuenta` — Tu cuenta (agregados de las specs 011 y 015)
 
-1. Debajo de la card de alias y email: `ButtonLink` `secondary` a ancho completo «Estadísticas» (CTA-A12).
-2. Al pie, después de la zona de peligro: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
+1. `PageHeader`: «‹» a Ejercicios y «Tu cuenta».
+2. Después de la card de alias y email, `Card` **Apariencia** (`FE-34`): «Color» con las cinco pastillas del `AccentPicker` y un `Button` `secondary` a ancho completo con el tema al que se cambia. «Estadísticas» ya no está acá: se abre desde el encabezado del inicio.
+3. Al pie: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
 
 ## `/estadisticas` — Estadísticas
 
-1. `BackLink` «Tu cuenta» y `h1` `title-xl` «Estadísticas».
+1. `PageHeader`: «‹» a Ejercicios y «Estadísticas». Dentro de un atleta, «‹» a Atletas y el alias; ahí no está el selector «Mías» / «Atletas».
 2. `Alert` si falló la carga.
 3. Sección **Evolución** (`title-md`): `Segmented` «Período» a ancho completo con 3 meses / 6 meses / 1 año / Todo. Debajo, una `Card` centrada con `caption` «Promedio», la cifra en `display-lg` `font-mono` («+8,3 %») y `caption` «en {n} ejercicios», ambos en `ink-muted`. Después, una fila por ejercicio con el mismo `.bv-row` de la Home: nombre, debajo «100 → 112,5 kg» en `ink-dim`, y a la derecha el % en `font-mono`; sin % va «Una sola marca» o «Sin marcas en el período» en `caption` `ink-dim`. El % no lleva color: el signo dice la dirección (el acento queda para la selección). Sin ningún %: «Todavía no hay marcas para comparar en este período.» en `ink-muted`.
 4. Sección **RM por ejercicio** (`title-md`): `ExerciseRow` de la Home para cada ejercicio con marca, por nombre.
