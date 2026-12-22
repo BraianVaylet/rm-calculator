@@ -869,7 +869,8 @@ _(Hecho el 2026-12-22. Código `QUOTA`. Con el cupo agotado el SDK sigue como si
 **A revisar:** guardar una marca lee antes el historial; con la cuota agotada esa lectura puede fallar y la marca no se guardaría. Y «Atletas» debería mostrar la última lectura guardada (hoy lo hace solo sin señal).
 **DoD:** test del mapeo · comprobar qué error entrega el SDK en una lectura del servidor con la cuota agotada: puede llegar como `unavailable`; si es así, anotarlo en la bitácora.
 
-### `[ ] DOM-18` · Resumen por ejercicio
+### `[x] DOM-18` · Resumen por ejercicio
+_(Hecho el 2026-12-22. `summarizeByExercise` e `isStaleMark`. Dejar afuera a los no habilitados queda en `FE-36`: el código todavía no existe. Ver BITACORA.md.)_
 **Archivos:** `src/domain/athletes.ts` + tests
 **Cómo:** con los mismos datos que ya trae la lista de atletas (el `current` de cada ejercicio), agrupar por ejercicio del catálogo: cuántos atletas tienen marca, la lista ordenada por valor y quiénes tienen una marca de hace más de 90 días. Los ejercicios propios de cada atleta no se agrupan.
 **DoD:** tests de tablas: gimnástico en reps, ejercicio borrado, empates, sin marcas, atletas no habilitados y el admin afuera.
@@ -881,7 +882,8 @@ _(Hecho el 2026-12-22, adelantado a la fase porque el riesgo ya estaba en produc
 **Cómo:** la primera apertura de cada fecha local lee del servidor; el resto del día sale de la copia local, también al recargar. Lo mismo por cada atleta. Un texto dice que los datos se actualizan una vez por día, con la fecha y la hora de la última lectura. Sin botón para forzarla. Se borra al cerrar sesión (MEJ-A8).
 **DoD:** segunda apertura en el día sin lecturas, con test · otra cuenta nunca ve la copia · sin señal muestra lo guardado **con su fecha**, nunca como si fuera actual (enmienda ATL-A6).
 
-### `[ ] FE-38` · «Por atleta» y «Por ejercicio»
+### `[x] FE-38` · «Por atleta» y «Por ejercicio»
+_(Hecho el 2026-12-22. `StatsExercises.tsx`. «Reintentar» también en «Por atleta». Ver BITACORA.md.)_
 **Archivos:** `src/pages/Stats.tsx`, `src/pages/StatsAthletes.tsx`, `src/pages/StatsExercises.tsx` + tests
 **Cómo:** dentro de «Atletas», un selector entre las dos vistas. Cada ejercicio muestra cuántos atletas tienen marca y se abre en su lista, con dirección propia. Usa la misma lectura del día y el mismo aviso de ATL-A7, sin «Actualizar». «Reintentar» solo si la lectura falló y no hay nada guardado.
 **Fuera de alcance:** % de evolución por ejercicio, porque obliga a leer el historial de todos.

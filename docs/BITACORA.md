@@ -14,6 +14,29 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `DOM-18` y `FE-38` — Marcas por ejercicio para el profe
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/por-ejercicio`, sin deploy.
+
+En «Atletas», el profe elige «Por atleta» o «Por ejercicio». La segunda lista los ejercicios del catálogo con cuántos atletas tienen marca; al abrir uno se ve quién levanta cuánto, de mayor a menor, con las marcas de hace más de 90 días señaladas. Sale de la misma lectura del día: no gasta ninguna más.
+
+**Decisiones:**
+- **La lectura del día guarda las dos cosas,** atletas y ejercicios. Una copia de la versión anterior no sirve y se lee de nuevo, una vez.
+- **«Hace más de 90 días» se calcula al mostrar,** contra la fecha de hoy: la copia puede ser de otro día.
+- **Las marcas no se tocan.** Van en una sola card, sin borde por fila ni chevron, para que no parezcan links: cada atleta que se abre gasta lecturas.
+- **«Reintentar» aparece solo si no hay nada guardado que mostrar,** en las dos vistas. El aviso queda a la vista mientras vuelve a leer.
+- **Sin marcas en el catálogo hay un texto propio,** que la spec no traía: se sumó a sus casos.
+
+**Cambios del design system:** «Por ejercicio» y «Reintentar» en `/estadisticas` (`01-paginas.md`). Enmiendas a MEJ-A9 y al fuera de alcance de la spec 012.
+
+**Desvíos:** el plan pedía dejar afuera a los atletas no habilitados. El código de acceso todavía no existe: queda en `FE-36`.
+
+**Tests:** los nuevos se vieron fallar primero. Gate: 1.690 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados; el recorrido de esta vista se suma en `TEST-4`. Bundle: 348,3 kB de 360. Aikido sin hallazgos en 19 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro y 320 px oscuro con 201 atletas en un ejercicio y un alias de 40 caracteres, sin desborde.
+
+**Deuda:** ninguna nueva.
+
 ## 2026-12-22 · `DATA-20`, `DATA-22` y `DATA-23` — Leer del servidor solo lo que cambió
 
 **Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/menos-lecturas`, sin deploy.

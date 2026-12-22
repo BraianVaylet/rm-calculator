@@ -1,57 +1,76 @@
-import { useEffect, useRef, useState } from 'react';
-import type { AthleteExercise, AthleteSummary } from '../data/ports';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AthleteExercise, AthletesOverview } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
 import { type AppError, toAppError } from '../domain/errors';
 
 type State = {
   key: string;
-  athletes: AthleteSummary[] | undefined;
+  data: AthletesOverview | undefined;
   readAt: number | undefined;
   error: AppError | null;
+  retrying: boolean;
 };
 
 const initial = (key: string): State => ({
   key,
-  athletes: undefined,
+  data: undefined,
   readAt: undefined,
   error: null,
+  retrying: false,
 });
 
 /**
- * Atletas activos para el profe (spec 012, MEJ-A10, A13). Se piden al abrir «Atletas», sin
- * registros y sin escuchar en vivo; el repositorio lee del servidor una vez por día (ATL-A7).
+ * Atletas activos y marcas por ejercicio para el profe (spec 012, MEJ-A10, A13; spec 017,
+ * LEC-A6). Se piden al abrir «Atletas», sin registros y sin escuchar en vivo; el repositorio
+ * lee del servidor una vez por día (ATL-A7).
  * Con `null` («Mías», o quien no es el profe) no pide nada.
  */
 export function useAthletes(adminUid: string | null): {
   /** `undefined` mientras carga. */
-  athletes: AthleteSummary[] | undefined;
+  athletes: AthletesOverview['athletes'] | undefined;
+  /** De la misma lectura que `athletes`. */
+  exercises: AthletesOverview['exercises'] | undefined;
   /** Cuándo se leyó la lista del servidor (ATL-A7). */
   readAt: number | undefined;
   error: AppError | null;
+  /** Vuelve a pedir lo que falló: el error sigue a la vista hasta que haya respuesta. */
+  retry: () => void;
+  retrying: boolean;
 } {
   const { athletes: repo } = useRepositories();
   const key = adminUid ?? '';
   const [state, setState] = useState<State>(() => initial(key));
 
-  useEffect(() => {
+  // El pedido vigente: la respuesta de uno anterior se ignora.
+  const current = useRef(0);
+
+  const load = useCallback(() => {
     if (adminUid === null) return;
-    let active = true;
-    setState(initial(adminUid));
-    repo.list(adminUid).then(
-      ({ data, readAt }) => {
-        if (active) setState({ key: adminUid, athletes: data, readAt, error: null });
-      },
-      (error: unknown) => {
-        if (active) setState({ ...initial(adminUid), error: toAppError(error) });
-      },
-    );
-    return () => {
-      active = false;
+    current.current += 1;
+    const request = current.current;
+    const settle = (result: Partial<State>) => {
+      if (request === current.current) setState({ ...initial(adminUid), ...result });
     };
+    repo.list(adminUid).then(settle, (error: unknown) => settle({ error: toAppError(error) }));
   }, [adminUid, repo]);
 
+  useEffect(() => {
+    if (adminUid === null) return;
+    setState(initial(adminUid));
+    load();
+    return () => {
+      current.current += 1;
+    };
+  }, [adminUid, load]);
+
+  const retry = useCallback(() => {
+    setState((previous) => ({ ...previous, retrying: true }));
+    load();
+  }, [load]);
+
   // Otra cuenta en el mismo render: nada de la anterior.
-  return state.key === key ? state : initial(key);
+  const { data, readAt, error, retrying } = state.key === key ? state : initial(key);
+  return { athletes: data?.athletes, exercises: data?.exercises, readAt, error, retry, retrying };
 }
 
 type Loaded = { exercises?: AthleteExercise[]; readAt?: number; error?: AppError };

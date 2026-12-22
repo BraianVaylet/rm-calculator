@@ -78,8 +78,17 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
 
     const before = Date.now();
     const list = await repo.list(profe);
-    expect(list.data).toEqual([
+    expect(list.data.athletes).toEqual([
       { uid: ana, alias: 'Ana', lastMarkDate: '2026-11-15', exerciseCount: 2 },
+    ]);
+    // LEC-A6: «Por ejercicio» sale de la misma lectura; el propio de Ana no aparece (LEC-A3).
+    expect(list.data.exercises).toEqual([
+      {
+        id: 'back-squat',
+        name: 'Back squat',
+        gimnastico: false,
+        marks: [{ uid: ana, alias: 'Ana', value: 120, date: '2026-11-15' }],
+      },
     ]);
     const { data: exercises, readAt } = await repo.load(ana);
     // ATL-A7: cada lectura lleva su instante, para «Última actualización».
@@ -113,7 +122,7 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const copies = createLocalSnapshot(createMemoryStorage());
     const repo = createAthletesRepository(services, createCatalogSource(services, copies));
-    expect((await repo.list(profe)).data).toHaveLength(1);
+    expect((await repo.list(profe)).data.athletes).toHaveLength(1);
 
     // Un cambio que la app nunca hace, sin `updatedAt`: si se ve, es que se releyó.
     await patchSilently('catalog/back-squat', { name: { stringValue: 'Leído de nuevo' } });
@@ -136,7 +145,7 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const repo = createAthletesRepository(services);
     // Con red: la caché queda con datos, que es justo lo que no debe mostrarse sin señal.
-    expect((await repo.list(profe)).data).toHaveLength(1);
+    expect((await repo.list(profe)).data.athletes).toHaveLength(1);
     await repo.load(ana);
 
     await disableNetwork(services.db);

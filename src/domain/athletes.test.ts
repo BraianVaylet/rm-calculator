@@ -3,9 +3,11 @@ import {
   ATHLETE_SORTS,
   buildAthleteExercises,
   filterAthletes,
+  isStaleMark,
   listActiveAthletes,
   parseAthleteSort,
   sortAthletes,
+  summarizeByExercise,
 } from './athletes';
 import type { RmEntry } from './models';
 
@@ -145,6 +147,122 @@ describe('listActiveAthletes (MEJ-A10, MEJ-A13)', () => {
     expect(result).toEqual([
       { uid: 'ana', alias: 'Ana', lastMarkDate: '2026-11-01', exerciseCount: 1 },
     ]);
+  });
+});
+
+// LEC-A3, A4: quién tiene marca en cada ejercicio del catálogo, con los mismos documentos.
+describe('summarizeByExercise (LEC-A3, LEC-A4)', () => {
+  const item = (id: string, name: string, patch: Partial<ListSources['catalog'][number]> = {}) => ({
+    id,
+    name,
+    gimnastico: false,
+    observacion: null,
+    deleted: false,
+    ...patch,
+  });
+  const link = (uid: string, id: string, current: ListSources['exercises'][number]['current']) =>
+    ({ uid, id, source: 'catalog', gimnastico: null, current }) as const;
+
+  it('LEC-A3, A4: por nombre, cada uno con sus atletas de mayor a menor marca', () => {
+    const result = summarizeByExercise(
+      listSources({
+        catalog: [item('sn', 'Snatch'), item('bs', 'Back squat')],
+        exercises: [
+          link('ana', 'sn', kg(50)),
+          link('beto', 'bs', { rmKg: 120, reps: null, date: '2026-12-01' }),
+          link('ana', 'bs', kg(150)),
+          link('carla', 'bs', kg(97.5)),
+        ],
+      }),
+    );
+    expect(result).toEqual([
+      {
+        id: 'bs',
+        name: 'Back squat',
+        gimnastico: false,
+        marks: [
+          { uid: 'ana', alias: 'Ana', value: 150, date: '2026-11-01' },
+          { uid: 'beto', alias: 'beto', value: 120, date: '2026-12-01' },
+          { uid: 'carla', alias: 'Carla', value: 97.5, date: '2026-11-01' },
+        ],
+      },
+      {
+        id: 'sn',
+        name: 'Snatch',
+        gimnastico: false,
+        marks: [{ uid: 'ana', alias: 'Ana', value: 50, date: '2026-11-01' }],
+      },
+    ]);
+  });
+
+  it('LEC-A4: con la misma marca, por alias; dos con el mismo alias aparecen los dos', () => {
+    const [squat] = summarizeByExercise(
+      listSources({
+        profiles: [
+          { uid: 'u1', alias: 'Zoe' },
+          { uid: 'u2', alias: 'ana' },
+          { uid: 'u3', alias: 'Zoe' },
+        ],
+        catalog: [item('bs', 'Back squat')],
+        exercises: [link('u1', 'bs', kg(80)), link('u2', 'bs', kg(80)), link('u3', 'bs', kg(80))],
+      }),
+    );
+    expect(squat?.marks.map((m) => m.uid)).toEqual(['u2', 'u1', 'u3']);
+  });
+
+  it('LEC-A4: un gimnástico va en reps y una marca solo en kg no cuenta', () => {
+    const result = summarizeByExercise(
+      listSources({
+        catalog: [item('pu', 'Pull-up', { gimnastico: true })],
+        exercises: [link('ana', 'pu', reps(12)), link('beto', 'pu', kg(20))],
+      }),
+    );
+    expect(result).toEqual([
+      {
+        id: 'pu',
+        name: 'Pull-up',
+        gimnastico: true,
+        marks: [{ uid: 'ana', alias: 'Ana', value: 12, date: '2026-11-01' }],
+      },
+    ]);
+  });
+
+  it.each([
+    ['un ejercicio propio', { source: 'own', id: 'own1', gimnastico: false, current: kg(90) }],
+    ['uno que el profe borró', { source: 'catalog', id: 'old', gimnastico: null, current: kg(90) }],
+    ['uno que ya no está', { source: 'catalog', id: 'x', gimnastico: null, current: kg(90) }],
+    ['uno sin marca', { source: 'catalog', id: 'bs', gimnastico: null, current: null }],
+  ] as const)('LEC-A3: no aparece %s', (_name, exercise) => {
+    const result = summarizeByExercise(
+      listSources({
+        catalog: [item('bs', 'Back squat'), item('old', 'Viejo', { deleted: true })],
+        exercises: [{ uid: 'ana', ...exercise }],
+      }),
+    );
+    expect(result).toEqual([]);
+  });
+
+  it('LEC-A3: no aparecen las marcas del admin', () => {
+    const result = summarizeByExercise(
+      listSources({
+        catalog: [item('bs', 'Back squat')],
+        exercises: [link('profe', 'bs', kg(200)), link('ana', 'bs', kg(90))],
+      }),
+    );
+    expect(result.flatMap((e) => e.marks.map((m) => m.uid))).toEqual(['ana']);
+  });
+});
+
+describe('isStaleMark (LEC-A4)', () => {
+  it.each([
+    ['2026-12-22', false],
+    ['2026-09-23', false],
+    ['2026-09-22', true],
+    ['2025-12-22', true],
+    // Cargada con fecha futura: no es vieja.
+    ['2027-01-01', false],
+  ])('LEC-A4: el 22/12/2026, una del %s → %s', (date, stale) => {
+    expect(isStaleMark(date, '2026-12-22')).toBe(stale);
   });
 });
 

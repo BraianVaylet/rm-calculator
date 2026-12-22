@@ -5,7 +5,7 @@
 // Offline-first (spec 006): una escritura resuelve su promesa apenas queda
 // aplicada en el dispositivo; `synced` dice cuándo la confirmó el servidor.
 
-import type { AthleteExercise, AthleteSummary } from '../domain/athletes';
+import type { AthleteExercise, AthletesOverview } from '../domain/athletes';
 import type { AppError } from '../domain/errors';
 import type {
   CatalogItem,
@@ -157,7 +157,7 @@ export interface ExercisesRepository {
   keepOrphan(id: string): Promise<WriteResult>;
 }
 
-export type { AthleteExercise, AthleteSummary };
+export type { AthleteExercise, AthletesOverview };
 
 /** Una lectura del servidor y su instante (`Date.now()`): la «Última actualización» de ATL-A7. */
 export type Reading<T> = { readonly data: T; readonly readAt: number };
@@ -169,10 +169,11 @@ export type Reading<T> = { readonly data: T; readonly readAt: number };
  */
 export interface AthletesRepository {
   /**
-   * Atletas activos sin `adminUid`, por alias. No lee registros (MEJ-A13). Lee del servidor:
-   * sin señal rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
+   * Atletas activos sin `adminUid`, por alias, y las marcas vigentes por ejercicio del
+   * catálogo (LEC-A3). No lee registros (MEJ-A13). Lee del servidor: sin señal rechaza con
+   * `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
    */
-  list(adminUid: string): Promise<Reading<AthleteSummary[]>>;
+  list(adminUid: string): Promise<Reading<AthletesOverview>>;
   /**
    * Ejercicios con marca del atleta `uid`, con sus registros. Lee del servidor: sin señal
    * rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
