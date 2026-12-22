@@ -47,5 +47,6 @@ Ninguna nueva. El código se genera con `crypto.getRandomValues`.
 | ACC-A5, A7 | `tests/rules/users.test.ts`, `tests/rules/access.test.ts`, `tests/integration/accessRepository.test.ts` |
 | ACC-A9 a A12 | `src/domain/access.test.ts`, `src/pages/AccessAdmin.test.tsx` |
 | ACC-A13 | `src/domain/athletes.test.ts`, `tests/integration/athletesRepository.test.ts` |
-| ACC-A14 | `src/ui/ShareApp.test.tsx`, `e2e/share.spec.ts` |
+| ACC-A14 | `src/domain/share.test.ts`, `src/ui/ShareApp.test.tsx`, `e2e/share.spec.ts` |
+| ACC-A16 | `src/domain/share.test.ts`, `src/pages/AccessAdmin.test.tsx`, `e2e/access.spec.ts` |
 | ACC-A15 | `tests/rules/users.test.ts`, `tests/integration/accountRepository.test.ts`, `src/pages/Account.test.tsx` |

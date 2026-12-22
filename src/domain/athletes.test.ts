@@ -176,6 +176,19 @@ describe('summarizeAthletes con código de acceso (spec 016)', () => {
     expect(result.exercises.map((e) => e.marks.map((m) => m.uid))).toEqual([['ana']]);
   });
 
+  it('ATL-A8: activos los que cargaron el vigente e inactivos el resto, sin el profe', () => {
+    const { counts } = summarizeAthletes(
+      listSources({ accessVersion: 7, profiles, catalog, exercises }),
+    );
+    // zoe cargó el código y no tiene marcas: cuenta igual. beto cargó uno que ya venció.
+    expect(counts).toEqual({ active: 2, inactive: 2 });
+  });
+
+  it('ATL-A8: sin código publicado todos cuentan como activos', () => {
+    const { counts } = summarizeAthletes(listSources({ profiles, catalog, exercises }));
+    expect(counts).toEqual({ active: 4, inactive: 0 });
+  });
+
   it('ACC-A12: todas las cuentas sin el profe, por alias, también sin marcas', () => {
     const result = summarizeAthletes(
       listSources({ accessVersion: 7, profiles, catalog, exercises }),

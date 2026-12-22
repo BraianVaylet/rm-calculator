@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-233 criterios, 7 con una parte manual, 0 pendientes de implementar.
+235 criterios, 7 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -265,6 +265,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | ATL-A5 | `src/pages/StatsAthletes.test.tsx` |  |
 | ATL-A6 | `src/data/localSnapshot.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
 | ATL-A7 | `src/data/localSnapshot.test.ts`<br>`src/domain/format.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| ATL-A8 | `e2e/access.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx` |  |
 
 ## Spec 015 — Uso diario: calculadora, registro, inicio y compartir
 
@@ -291,7 +292,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | USO-A19 | `e2e/share.spec.ts`<br>`src/build/brandHtml.test.ts`<br>`src/build/icons.repo.test.ts`<br>`src/build/pwaOptions.test.ts` |  |
 | USO-A20 | `e2e/share.spec.ts`<br>`src/pages/Account.test.tsx`<br>`src/ui/ShareApp.test.tsx` |  |
 | USO-A21 | `e2e/share.spec.ts`<br>`src/ui/ShareApp.test.tsx`<br>`src/ui/appQr.test.ts` |  |
-| USO-A22 | `e2e/share.spec.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+| USO-A22 | `e2e/share.spec.ts`<br>`src/domain/share.test.ts`<br>`src/ui/ShareApp.test.tsx` |  |
 
 ## Spec 016 — Código de acceso y alias editable
 
@@ -310,7 +311,8 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | ACC-A11 | `src/domain/access.test.ts`<br>`src/domain/schemas.test.ts`<br>`src/pages/AccessAdmin.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/rules/access.test.ts` |  |
 | ACC-A12 | `e2e/access.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/AccessAdmin.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
 | ACC-A13 | `src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
-| ACC-A14 | `e2e/access.spec.ts`<br>`e2e/share.spec.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+| ACC-A14 | `e2e/access.spec.ts`<br>`e2e/share.spec.ts`<br>`src/domain/share.test.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+| ACC-A16 | `e2e/access.spec.ts`<br>`src/domain/share.test.ts`<br>`src/pages/AccessAdmin.test.tsx` |  |
 | ACC-A15 | `src/data/trackWrites.test.ts`<br>`src/pages/Account.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/rules/users.test.ts` |  |
 
 ## Spec 017 — Menos lecturas y marcas por ejercicio

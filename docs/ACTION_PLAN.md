@@ -333,7 +333,7 @@ DEC-4 ─► DEC-5 ─┬─► DOM-9 ─► UI-5                          (redo
                 ├─► DOM-10 ─► FE-11                        (buscar y ordenar)
                 ├─► DOM-11 ─► FE-14 ;  FE-15               (detalle)
                 ├─► FE-16 ;  FE-17                         (avisos PWA)
-                └─► DATA-8 ─► DATA-9 ─► DATA-10 ─► DATA-11 ─► FE-12 ─► FE-13 ─► SEC-2 ─► REL-2 👤
+                └─► DATA-8 ─► DATA-9 ─► DATA-10 ─► DATA-11 ─► FE-12 ─► FE-13 ─► SEC-2
 todo ─► TEST-3
 ```
 
@@ -346,7 +346,7 @@ _(Hecho. Registradas en la bitácora el 2026-12-13.)_ Resumen:
 - **Admin:** una sola cuenta marcada por el documento `admins/{uid}`, que crea el autor a mano en la consola (las reglas niegan escribirlo desde el cliente). Sin custom claims: pedirían Admin SDK y una credencial de servicio.
 - **Catálogo:** lo que crea el admin va **siempre** al catálogo compartido; el admin no tiene ejercicios privados. Los 11 precargados pasan a ser del catálogo, **sin RM inicial**.
 - **Borrado del admin:** lógico (`deleted: true`), nunca físico, para que quien tenga datos se entere y elija **Conservar** (pasa a ser ejercicio propio, con sus registros) o **Eliminar**.
-- **Datos de producción:** se borran una vez y se empieza limpio (la app recién se lanzó). Sin código de migración.
+- **Datos de producción:** se borraron una vez, antes de publicar el catálogo, y se empezó limpio. Sin código de migración. **Desde entonces hay usuarios reales: no se vuelven a borrar, y todo cambio tiene que aceptar lo que ya está guardado.**
 - **Redondeo «Aproximado»:** al 0,5 kg más cercano (19,2 → 19 · 21,5 → 21,5 · 15,8 → 16; el empate sube: 19,25 → 19,5). Reemplaza 1,25 / 2,5 / 5.
 - **Estimación de RM:** muestra el valor y ofrece «Guardar como RM».
 - **Gráfico:** eje X en tiempo real; al tocar un punto, valor, fecha y comentario si tiene.
@@ -455,10 +455,6 @@ _(Hecho. `/security-review` de `8f26d82^..HEAD` con un revisor nuevo: sin hallaz
 **Cómo:** `/security-review` de la rama · `aikido:scan` · revisar con un revisor nuevo que ningún camino de la UI dependa de `isAdmin` para autorizar (solo para mostrar).
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 
-### `[ ] REL-2` 👤 · Puesta en producción del catálogo
-**Orden (importa):** 1) 👤 borrar los datos de producción de `users/*` (irreversible; confirmar con el autor el momento) · 2) deploy de reglas + app desde CI · 3) 👤 crear `admins/{uid-del-profe}` en la consola · 4) el profe entra y se precarga el catálogo · 5) verificar con una cuenta común.
-**DoD:** reglas publicadas = repo (MCP `firebase`) · catálogo con 11 ejercicios · una cuenta común no puede escribirlo (probado) · bitácora.
-
 ## Bloque E — Detalle: estimación y gráfico
 
 ### `[x] DOM-11` · Estimación de RM
@@ -483,7 +479,7 @@ _(Reemplaza a `BK-1`.)_
 ## Bloque F — Avisos de la PWA
 
 ### `[x] FE-16` · Aviso para instalar la app al entrar
-_(Hecho. `installState` e `isInstallSnoozed` en `src/lib/pwaInstall.ts`, `InstallPrompt` en el layout con sesión y los pasos de iOS compartidos con el botón del header. 30 tests nuevos (14 de lib, 16 de componente), 1278 en el gate, 19 mutaciones detectadas. APA-A12 con test; trazabilidad sin pendientes. 320/360 px, claro y oscuro, con un `beforeinstallprompt` sintético. Falta la prueba en Android e iOS reales 👤 (`REL-2`). Ver BITACORA.md.)_
+_(Hecho. `installState` e `isInstallSnoozed` en `src/lib/pwaInstall.ts`, `InstallPrompt` en el layout con sesión y los pasos de iOS compartidos con el botón del header. 30 tests nuevos (14 de lib, 16 de componente), 1278 en el gate, 19 mutaciones detectadas. APA-A12 con test; trazabilidad sin pendientes. 320/360 px, claro y oscuro, con un `beforeinstallprompt` sintético. Falta la prueba en Android e iOS reales 👤 (`REL-3`). Ver BITACORA.md.)_
 **Archivos:** `src/lib/pwaInstall.ts`, `src/ui/InstallPrompt.tsx` + test, `src/app/AppLayout.tsx`
 **Cómo:** reutiliza la lógica de bv-bahia-archers-league (`estadoDeInstalacion`: instalada > prompt nativo > pasos de iOS > nada) sobre el `pwaInstall.ts` que ya existe. Al entrar con sesión se abre un `Modal` si no está instalada y hay algo que ofrecer; «Ahora no» lo silencia por el plazo de `DEC-5`. Nunca en standalone ni en navegadores sin instalación. El botón «Instalar app» de hoy se mantiene.
 **DoD:** tabla de estados con test · no aparece dos veces en la misma sesión · verificado en Android (prompt) e iOS (pasos) 👤.
@@ -617,7 +613,8 @@ _(Hecho, `6b9e1f8` (commit con el ID provisorio `FE-27`, que en `main` quedó pa
 
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
-**Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada.
+**Venían de `REL-2`:** actualizar la app instalada a una versión nueva · instalarla desde el aviso, en Android y en iPhone · desplazar la página con el dedo sobre el gráfico de progreso.
+**Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada, en «Compartir la app» y en «Código de acceso» (`FE-46`).
 
 ## Bloque I — Aviso para instalar la app (spec 013)
 
@@ -670,7 +667,7 @@ _(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: b
 
 # Fase 7 — v3: uso diario, código de acceso y menos lecturas · P1
 
-Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Tres bloques, en este orden. Cada uno se puede publicar solo.
+Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Con la fase desarrollada se pidieron `FE-45` a `FE-48`, y la versión pasó a 1.0.0. Tres bloques, en este orden. Cada uno se puede publicar solo.
 
 **La app sigue siendo simple:** su único propósito es registrar la evolución de los RM. Quedan fuera las notificaciones push, los rankings entre atletas, la calculadora de discos y las rutinas.
 
@@ -686,10 +683,10 @@ Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre
 ```
 DEC-6 (specs 015, 016 y 017)
  ├─► Bloque K:  UI-8 ─► FE-31 ⭐ ;  DATA-17 ─► DOM-16 ─► FE-32, FE-33
- │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39 ;  FE-34, FE-43 ─► FE-44
- ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► REL-4 👤
- └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
-REL-2 👤 y REL-3 👤 (siguen abiertas) ─► REL-4 👤
+ │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39, FE-45 ;  FE-34, FE-43 ─► FE-44
+ ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► FE-46 ─► REL-4 👤
+ └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ─► FE-47 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
+REL-3 👤 (sigue abierta) ─► REL-4 👤
 ```
 
 ### `[x] DEC-6` · Decisiones, specs y enmiendas de la v3
@@ -810,6 +807,20 @@ _(Hecho el 2026-12-22, salvo el escaneo con celulares 👤. El QR mide 246 px a 
 El QR siempre va oscuro sobre blanco con su margen, también con tema oscuro (contenedor con `data-theme="light"`): invertido, muchos lectores no lo toman.
 **DoD:** un atleta no ve la opción · el QR y el mensaje llevan la dirección de producción aunque se abra desde otro host, y un test falla si la dirección cambia y el QR no se regeneró · QR de 240 px o más a 320 px de ancho · se abre sin señal · sin lecturas de Firestore · escaneado en Android y iPhone 👤, siguiendo hasta crear la cuenta con Google: los navegadores internos de algunas apps bloquean ese ingreso.
 
+### `[x] FE-45` · «+» con el color de la app
+_(Hecho el 2026-12-22. Con el radio de los demás botones. Ver BITACORA.md.)_
+**Por qué:** pedido del autor. En gris y sin fondo, el «+» se confunde con los íconos del encabezado.
+**Archivos:** `design-system/components/bundle.css` y el README de `IconButton` (+ `pnpm sync:ds`), `src/pages/Home.tsx`, `src/styles/app.css` + tests
+**Cómo:** `data-tone="accent"` en `IconButton`: relleno `accent`, ícono `on-accent`. La tinta del ícono sale del acento elegido, así que se lee con los cinco.
+**DoD:** los cinco acentos, en claro y oscuro, a 320 y 360 px · 44×44 px · alineado al borde de la lista · presionado visible.
+
+### `[x] FE-48` · Actualizar la app es obligatorio
+_(Hecho el 2026-12-22. Sigue siendo una barra, no un modal. Ver BITACORA.md.)_
+**Por qué:** pedido del autor. Con «Ahora no», cada uno podía seguir con una versión vieja todo el tiempo que quisiera.
+**Archivos:** `src/ui/UpdateNotice.tsx`, `src/app/updateRegistration.tsx`, `src/styles/app.css` + tests
+**Cómo:** el aviso de versión nueva queda con un solo botón, «Actualizar», y no se puede cerrar. Sigue siendo una barra abajo: la app se puede usar mientras tanto, y si la instalación falla nadie queda afuera.
+**DoD:** APA-A11 enmendado con test · sigue tras cambiar de pantalla y tras recargar · no tapa «Registrar» · 320 y 360 px, claro y oscuro · verificado con dos builds seguidos.
+
 ## Bloque L — Código de acceso y alias editable (spec 016)
 
 Van juntos porque los dos abren la escritura del perfil en las reglas: una sola revisión de seguridad y un solo deploy. El alias importa más con el código, porque es lo único que ve el profe para reconocer a alguien.
@@ -851,6 +862,13 @@ _(Hecho el 2026-12-22. En `/cuenta/codigo`. Las listas se llaman «Con el códig
 **Cómo:** desde «Tu cuenta»: código vigente con «Copiar», comentario, hace cuánto se publicó y «Generar código nuevo», con confirmación que avisa que todos van a tener que cargarlo. Listas «Habilitados» y «Sin código», también con quienes no tienen marcas. «Compartir la app» (`FE-44`) muestra el código vigente debajo del QR y lo suma al texto del mensaje; nunca va dentro de la dirección de la app ni del QR. Si no se pudo leer el código (sin señal), lo avisa en lugar de mandar el mensaje sin él. Las estadísticas de atletas muestran solo a los habilitados.
 **DoD:** el mensaje lleva el código recién publicado, nunca el anterior; sin código publicado, solo el link · publicar necesita red y lo dice · doble toque publica uno solo · una cuenta común no llega a la pantalla · 320/360 px, claro y oscuro.
 
+### `[x] FE-46` · Enviar el código por WhatsApp
+_(Hecho el 2026-12-22. También suma el comentario a «Compartir la app». Ver BITACORA.md.)_
+**Por qué:** pedido del autor. Al renovar el código hay que avisarles a todos, y «Copiar» solo lleva el código.
+**Archivos:** `src/domain/share.ts`, `src/ui/WhatsAppLink.tsx`, `src/pages/AccessAdmin.tsx`, `src/ui/ShareApp.tsx`, `e2e/access.spec.ts` + tests
+**Cómo:** en `/cuenta/codigo`, «Enviar por WhatsApp» abre `https://wa.me/?text=…` con el código, el comentario y la dirección de la app. El código nunca va en la dirección.
+**DoD:** ACC-A14 y ACC-A16 con test · sin código publicado no aparece · toque ≥ 44 px · 320 y 360 px, claro y oscuro · probado desde un celular 👤 (`REL-3`).
+
 ### `[x] FE-37` · Alias editable
 _(Hecho el 2026-12-22. Ver BITACORA.md.)_
 **Archivos:** `src/pages/Account.tsx`, `src/hooks/` + tests
@@ -863,7 +881,7 @@ _(Hecho el 2026-12-22, sin hallazgos. Las reglas las revisó la misma sesión qu
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 
 ### `[ ] REL-4` 👤 · Publicar el código en producción
-**Orden (importa):** 1) `REL-2` y `REL-3` cerradas · 2) deploy de reglas y app juntas · 3) esperar unos días a que los celulares tomen la versión nueva · 4) recién ahí el profe publica el primer código.
+**Orden (importa):** 1) mergear `development` a `main`: el CI publica reglas y app juntas · 2) `REL-3` cerrada · 3) esperar unos días a que los celulares tomen la versión nueva · 4) recién ahí el profe publica el primer código.
 **Por qué el paso 3:** con el código publicado, una versión vieja de la app pierde el catálogo y muestra un error en lugar de la pantalla del código.
 **DoD:** reglas publicadas = repo (MCP `firebase`) · probado con una cuenta común: sin código, con código y con código viejo · consumo real de un día en la consola de Firebase comparado con la tabla de esta fase (viene de `TEST-4`) · bitácora.
 
@@ -895,6 +913,13 @@ _(Hecho el 2026-12-22. `StatsExercises.tsx`. «Reintentar» también en «Por at
 **Cómo:** dentro de «Atletas», un selector entre las dos vistas. Cada ejercicio muestra cuántos atletas tienen marca y se abre en su lista, con dirección propia. Usa la misma lectura del día y el mismo aviso de ATL-A7, sin «Actualizar». «Reintentar» solo si la lectura falló y no hay nada guardado.
 **Fuera de alcance:** % de evolución por ejercicio, porque obliga a leer el historial de todos.
 **DoD:** cambiar de vista no lee nada, con test · un atleta (no admin) no llega a la vista · 320/360 px, claro y oscuro, con 200 atletas.
+
+### `[x] FE-47` · Cuántos atletas activos e inactivos
+_(Hecho el 2026-12-22. Sin lecturas nuevas. Ver BITACORA.md.)_
+**Por qué:** pedido del autor. La lista muestra solo a quienes tienen marcas: no se sabía cuánta gente hay en la app ni cuántos no cargaron el código.
+**Archivos:** `src/domain/athletes.ts`, `src/data/localSnapshot.ts`, `src/hooks/useAthletes.ts`, `src/pages/StatsAthletes.tsx`, `src/styles/app.css`, `e2e/access.spec.ts` + tests
+**Cómo:** se cuentan los perfiles, que «Atletas» ya lee una vez por día. Activo es quien cargó el código vigente; sin código publicado, todos.
+**DoD:** ATL-A8 con test · sin lecturas nuevas · la copia guardada por una versión anterior se vuelve a leer sin error · 320 y 360 px, claro y oscuro.
 
 ### `[x] DATA-22` · Catálogo: solo lo que cambió
 _(Hecho el 2026-12-22. `catalogSource.ts`, compartido por la lista, el detalle, el catálogo del profe y «Atletas». Lectura completa cada 30 días. Ver BITACORA.md.)_

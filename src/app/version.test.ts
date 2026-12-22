@@ -8,7 +8,7 @@ describe('versión de la app (CTA-A11)', () => {
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it('arranca en 0.1.0 (spec 011 tech §3)', () => {
+  it('no es la de un proyecto sin publicar (spec 011 tech §3)', () => {
     expect(pkg.version).not.toBe('0.0.0');
   });
 });

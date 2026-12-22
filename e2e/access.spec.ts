@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   exerciseRows,
@@ -24,7 +24,16 @@ async function publish(page: Page, button: string, message = ''): Promise<string
   await dialog.getByLabel('Comentario (opcional)').fill(message);
   await dialog.getByRole('button', { name: 'Publicar' }).click();
   await expect(page.getByRole('region', { name: 'Código vigente' })).toContainText(code);
+  // El botón que abrió el diálogo ya no está: el foco sigue en la pantalla.
+  await expect(page.getByRole('heading', { level: 1, name: 'Código de acceso' })).toBeFocused();
   return code;
+}
+
+/** El mensaje que abre WhatsApp, línea por línea. */
+async function whatsappLines(link: Locator): Promise<string[]> {
+  const url = new URL((await link.getAttribute('href')) ?? '');
+  expect(url.origin + url.pathname).toBe('https://wa.me/');
+  return (url.searchParams.get('text') ?? '').split('\n');
 }
 
 test('el código de acceso: sin cargar, cargado y vencido', async ({
@@ -47,6 +56,15 @@ test('el código de acceso: sin cargar, cargado y vencido', async ({
   await coach.goto('/cuenta');
   await coach.getByRole('link', { name: 'Código de acceso' }).click();
   const code = await publish(coach, 'Publicar un código', 'Código de enero');
+
+  // ACC-A16: el profe lo manda desde acá, con el comentario y la dirección.
+  const send = coach.getByRole('link', { name: 'Enviar por WhatsApp' });
+  expect((await send.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await whatsappLines(send)).toEqual([
+    `Código de acceso de RM-DQ: ${code}`,
+    'Código de enero',
+    'https://rm-calculator-bv.web.app',
+  ]);
 
   // ACC-A2, A3: reemplaza a la pantalla que se iba a abrir, con el comentario del profe.
   await page.goto(exercise);
@@ -73,15 +91,23 @@ test('el código de acceso: sin cargar, cargado y vencido', async ({
   await coach.getByRole('button', { name: 'Ver quién lo cargó' }).click();
   await expect(coach.getByRole('list', { name: 'Con el código' })).toContainText(alias);
 
+  // ATL-A8: en «Atletas», activo es el que lo cargó; las demás cuentas de la suite, inactivas.
+  await coach.goto('/estadisticas?vista=atletas');
+  const count = coach.getByRole('region', { name: 'Cantidad de atletas' }).getByRole('definition');
+  await expect(count.first()).toHaveText('1');
+  await expect(count.last()).toHaveText(/^[1-9]\d*$/);
+
   // ACC-A14: el código va en el mensaje y nunca en la dirección.
   await coach.goto('/cuenta');
   await coach.getByRole('button', { name: 'Compartir la app' }).click();
   const share = coach.getByRole('dialog', { name: 'Compartir la app' });
   await expect(share).toContainText(code);
-  const href = await share.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href');
-  const [invitation, last] = (new URL(href ?? '').searchParams.get('text') ?? '').split('\n');
+  const [invitation, ...rest] = await whatsappLines(
+    share.getByRole('link', { name: 'Enviar por WhatsApp' }),
+  );
+  expect(invitation).toContain('https://rm-calculator-bv.web.app');
   expect(invitation).not.toContain(code);
-  expect(last).toBe(`Código de acceso: ${code}`);
+  expect(rest).toEqual([`Código de acceso: ${code}`, 'Código de enero']);
 
   // ACC-A7: uno nuevo vence al anterior, y con él vuelven las mismas marcas.
   await coach.goto('/cuenta/codigo');

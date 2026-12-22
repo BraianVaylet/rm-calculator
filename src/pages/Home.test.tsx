@@ -196,6 +196,8 @@ describe('Home (EJE-A3..A8)', () => {
     const add = screen.getByRole('link', { name: 'Nuevo ejercicio' });
     expect(add).toHaveAttribute('href', '/exercises/new');
     expect(add).toHaveClass('bv-icon-button');
+    // Es la acción principal del inicio: va relleno de acento (FE-45).
+    expect(add).toHaveAttribute('data-tone', 'accent');
     const title = screen.getByRole('heading', { level: 1, name: 'Tus ejercicios' });
     expect(title.parentElement).toContainElement(add);
     // El título no suma el nombre del botón.

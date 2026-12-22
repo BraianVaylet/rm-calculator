@@ -136,7 +136,21 @@ export type AthletesOverview = {
   athletes: AthleteSummary[];
   exercises: ExerciseMarks[];
   access: AccessMembers | null;
+  counts: AthleteCounts;
 };
+
+/** Todas las cuentas menos la del admin, tengan marcas o no (ATL-A8). */
+export type AthleteCounts = {
+  /** Cargaron el código vigente, o no hay ninguno publicado. */
+  active: number;
+  inactive: number;
+};
+
+function countAthletes(sources: ActiveAthleteSources): AthleteCounts {
+  const athletes = sources.profiles.filter(({ uid }) => uid !== sources.adminUid);
+  const active = athletes.filter((a) => isEnabled(sources, a.accessVersion)).length;
+  return { active, inactive: athletes.length - active };
+}
 
 /** Quién cargó el código publicado, también sin marcas (ACC-A12). Por alias, sin el admin. */
 export type AccessMembers = {
@@ -162,6 +176,7 @@ export function summarizeAthletes(sources: ActiveAthleteSources): AthletesOvervi
     athletes: listActiveAthletes(sources),
     exercises: summarizeByExercise(sources),
     access: listMembers(sources),
+    counts: countAthletes(sources),
   };
 }
 

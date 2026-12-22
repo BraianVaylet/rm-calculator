@@ -50,16 +50,23 @@ describe('UpdateRegistration: oferta (APA-A11)', () => {
     expect(updateCalls).toEqual([]);
   });
 
-  it('«Ahora no» la oculta y no vuelve mientras la app siga abierta', () => {
+  it('no se puede cerrar: «Actualizar» es el único botón y la barra sigue ahí (FE-48)', () => {
     const { view } = setup();
-    click('Ahora no');
-    expect(bar()).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Actualizar']);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     view.rerender(<UpdateRegistration fingerprint={() => OLD} reload={vi.fn()} />);
-    // El SW vuelve a avisar (otra versión, o el chequeo periódico): no se insiste.
+    // El SW vuelve a avisar (otra versión, o el chequeo periódico): sigue la misma oferta.
     act(() => announceNewVersion());
     advance(60_000);
-    expect(bar()).toBeNull();
+    expect(bar()).toHaveTextContent('Hay una versión nueva de la app.');
     expect(updateCalls).toEqual([]);
+  });
+
+  it('si la recarga no trajo la versión nueva, la vuelve a ofrecer (FE-48)', () => {
+    sessionStorage.setItem('bv-update-from', OLD);
+    setup({ fingerprint: OLD });
+    expect(bar()).toHaveTextContent('Hay una versión nueva de la app.');
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled();
   });
 });
 

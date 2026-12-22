@@ -1,18 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BRAND } from '../domain/brand';
+import { invitationText } from '../domain/share';
 import { usePublishedAccess } from '../hooks/usePublishedAccess';
 import { Alert } from './Alert';
 import { APP_QR } from './appQr';
-import { Button, buttonClass } from './Button';
+import { Button } from './Button';
 import { Modal } from './Modal';
-
-const MESSAGE = `Sumate a ${BRAND.name}, la app del box para registrar tus RMs y saber cuánto cargar: ${BRAND.url}`;
-
-/** El código va aparte de la dirección: en el link o en el QR quedaría en el historial (ACC-A14). */
-function whatsappUrl(code: string | undefined) {
-  const text = code ? `${MESSAGE}\nCódigo de acceso: ${code}` : MESSAGE;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
-}
+import { WhatsAppLink } from './WhatsAppLink';
 
 // Spec 015 (USO-A20..A22): sumar a alguien sin dictarle la dirección, que sale de `BRAND.url`
 // y del QR generado. Lo único que se lee es el código de acceso, al abrir. Lo muestra Account
@@ -87,16 +81,7 @@ function ShareWithCode() {
             Enviar por WhatsApp
           </Button>
         ) : (
-          <a
-            ref={linkRef}
-            className={buttonClass(true)}
-            data-variant="primary"
-            href={whatsappUrl(access?.code)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Enviar por WhatsApp
-          </a>
+          <WhatsAppLink ref={linkRef} text={invitationText(access)} />
         )}
       </div>
     </>

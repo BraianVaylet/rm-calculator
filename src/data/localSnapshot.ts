@@ -129,8 +129,14 @@ function isReading<T>(value: unknown, isData: (data: unknown) => data is T): val
 function isOverview(value: unknown): value is AthletesOverview {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  // `access` es `null` sin código publicado; ausente, la copia es de una versión anterior.
-  return Array.isArray(v.athletes) && Array.isArray(v.exercises) && v.access !== undefined;
+  // Sin `access` (que es `null` sin código publicado) o sin `counts`, la copia es de una
+  // versión anterior.
+  return (
+    Array.isArray(v.athletes) &&
+    Array.isArray(v.exercises) &&
+    v.access !== undefined &&
+    v.counts !== undefined
+  );
 }
 
 const isExerciseList = (value: unknown): value is AthleteExercise[] => Array.isArray(value);

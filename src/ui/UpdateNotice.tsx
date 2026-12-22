@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef } from 'react';
 import { Button } from './Button';
 
 /**
- * - `hidden`: no hay versión nueva, o el usuario dijo «Ahora no».
- * - `offer`: hay versión nueva; «Ahora no» y «Actualizar».
+ * - `hidden`: no hay versión nueva.
+ * - `offer`: hay versión nueva; «Actualizar» y ninguna forma de cerrarla.
  * - `installing`: la barra se llena.
  * - `ready`: 100 %, ya se pidió la recarga.
  * - `failed`: pasó la espera y la recarga no llegó.
@@ -16,7 +16,6 @@ export type UpdateNoticeProps = {
   /** 0..100. Solo en `installing` y `ready`. */
   progress: number;
   onUpdate: () => void;
-  onDismiss: () => void;
   onRetry: () => void;
 };
 
@@ -25,8 +24,9 @@ const OFFSET_VAR = '--bv-update-bar';
 
 // APA-A11 (007 tech §5.1). Port de `AvisoDeVersion` de bv-bahia-archers-league.
 // Una barra y no un modal: entre series no puede tapar la pantalla ni robar el
-// foco. Informa y espera; actualizar es siempre decisión del usuario.
-export function UpdateNotice({ phase, progress, onUpdate, onDismiss, onRetry }: UpdateNoticeProps) {
+// foco. No se puede cerrar (FE-48), y por eso tampoco bloquea: si la instalación
+// falla, la app se sigue usando. El momento de actualizar lo elige el usuario.
+export function UpdateNotice({ phase, progress, onUpdate, onRetry }: UpdateNoticeProps) {
   const ref = useRef<HTMLDivElement>(null);
   const visible = phase !== 'hidden';
 
@@ -55,15 +55,9 @@ export function UpdateNotice({ phase, progress, onUpdate, onDismiss, onRetry }: 
             <p className="bv-update-bar__text">
               Hay una <strong>versión nueva</strong> de la app. Se instala en unos segundos.
             </p>
-            {/* «Ahora no» primero y del mismo ancho: la que se toca sin mirar no interrumpe. */}
-            <div className="bv-update-bar__actions">
-              <Button full onClick={onDismiss}>
-                Ahora no
-              </Button>
-              <Button variant="primary" full onClick={onUpdate}>
-                Actualizar
-              </Button>
-            </div>
+            <Button variant="primary" full onClick={onUpdate}>
+              Actualizar
+            </Button>
           </>
         )}
         {(phase === 'installing' || phase === 'ready') && (

@@ -29,12 +29,17 @@
 
 - **ATL-A7** — La lista se lee del servidor **una sola vez por día**: la primera vez que el admin abre «Atletas» en cada fecha local. Cada atleta, también: la primera vez que se lo abre en el día. El resto del día se muestra lo guardado en el dispositivo, aunque se recargue o se cierre la app. No hay forma de forzar otra lectura. En la lista y en la vista de un atleta, un texto dice «Los datos se actualizan una vez por día. Última actualización: {dd/mm/aaaa} a las {hh:mm}.», con la fecha y la hora locales de esa lectura. Una lectura que falla no cuenta. Lo guardado se borra al cerrar sesión o al entrar con otra cuenta (MEJ-A8).
 
+### Cuántos hay — 2026-12-22, `FE-47`
+
+- **ATL-A8** — En «Atletas», «Por atleta», arriba del buscador, el admin ve cuántos atletas «Activos» e «Inactivos» tiene la app. Cuentan todas las cuentas, con o sin marcas, menos la suya. Activos son los que cargaron el código de acceso vigente; inactivos, los demás, también quien cargó uno que ya venció. Sin código publicado, todos son activos. Debajo dice «Activos son los que cargaron el código de acceso.» o «Sin un código de acceso publicado, todos cuentan como activos.». Si hay activos sin marcas, que no salen en la lista, lo aclara: «En la lista falta 1, que todavía no tiene marcas.» o «En la lista faltan {n}, que todavía no tienen marcas.». Sale de la lectura del día (ATL-A7), sin lecturas nuevas. Buscar no cambia la cantidad.
+
 ## Edge cases
 
 - Dos atletas con el mismo alias: aparecen las dos filas, y cada una abre a su atleta.
 - El atleta borra sus marcas entre que se carga la lista y se lo abre: «Este atleta no tiene marcas.».
 - Un gimnástico cuyo registro más nuevo no tiene reps no cuenta para «{n} ejercicios» ni para «Última marca», igual que en MEJ-A13.
 - El admin cambia a «Mías» y vuelve a «Atletas»: se muestra lo guardado, sin leer de nuevo (ATL-A7).
+- El admin publica un código después de la lectura del día: «Activos» e «Inactivos» siguen con la cuenta anterior hasta el día siguiente. Cuántos cargaron el nuevo se ve al momento en «Código de acceso» (ACC-A10).
 - Un atleta carga una marca después de la lectura del día: el admin la ve al día siguiente. Si todavía no había abierto a ese atleta, la ve al abrirlo, porque esa lectura es posterior; por eso cada vista muestra su propia fecha.
 - «Atletas» queda abierta de un día para el otro: sigue mostrando la lectura anterior, con su fecha, hasta que se vuelva a entrar.
 - Otro dispositivo, o la misma cuenta después de cerrar sesión: hace su propia lectura del día.

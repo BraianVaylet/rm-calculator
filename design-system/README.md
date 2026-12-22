@@ -3,7 +3,7 @@ RM-DQ calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una man
 ## Principios
 
 1. **Blanco y negro primero.** `base` e `ink` son los dos extremos y hacen el 90% de la pantalla. Lo que separa una superficie de otra es un hairline `line`, no un gris de relleno: en tema claro `surface` y `base` son el mismo blanco a propósito.
-2. **El acento se gasta poco.** Un solo relleno `accent` por pantalla —el botón primario— más el estado seleccionado y los discos del logo. Nada más. Si hay dos acentos a la vista, sobra uno.
+2. **El acento se gasta poco.** Un solo relleno `accent` por pantalla —el botón primario o, en el inicio, el «+»— más el estado seleccionado y los discos del logo. Nada más. Si hay dos acentos a la vista, sobra uno.
 3. **El color que informa no es el acento.** La escala `load-1` → `load-5` (verde → rojo) es vocabulario de datos: dice cuán pesada es una carga. Nunca decora.
 4. **Legibilidad antes que estilo.** Tipografía `sans` de alta altura-x, numerales tabulares en todo dato, 4.5:1 mínimo en texto y 3:1 en bordes de control, verificado en los dos temas.
 5. **Una columna de 448px.** `size-container` es el ancho de toda la app, centrado. No hay layout de escritorio: hay la misma columna con más aire alrededor.

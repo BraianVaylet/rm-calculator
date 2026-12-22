@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ATHLETE_SORTS,
+  type AthleteCounts,
   type AthleteExercise,
   type AthleteSort,
   type AthleteSummary,
@@ -51,7 +52,7 @@ export function AthletesStats({
   byExercise,
   titleRef,
 }: AthletesStatsProps) {
-  const { athletes, exercises, access, readAt, error } = list;
+  const { athletes, exercises, access, counts, readAt, error } = list;
   // ACC-A13: están vacías por el código y no por falta de marcas.
   const nobodyEnabled = access != null && !access.members.some((member) => member.enabled);
   const loaded = useAthleteExercises(athlete?.uid);
@@ -98,6 +99,7 @@ export function AthletesStats({
   return (
     <>
       <LastUpdate readAt={readAt} />
+      {counts && <AthleteCount {...counts} hasCode={access !== null} listed={athletes.length} />}
       {athletes.length === 0 ? (
         <p className="bv-stats__empty">
           {nobodyEnabled ? NOBODY_ENABLED : 'Todavía ningún atleta registró marcas.'}
@@ -113,6 +115,43 @@ export function AthletesStats({
         />
       )}
     </>
+  );
+}
+
+/** ATL-A8. La lista de abajo es solo de quienes tienen marcas: si falta alguno, se explica. */
+function AthleteCount({
+  active,
+  inactive,
+  hasCode,
+  listed,
+}: AthleteCounts & {
+  hasCode: boolean;
+  /** Cuántos muestra la lista sin buscar. */
+  listed: number;
+}) {
+  const missing = listed > 0 ? active - listed : 0;
+  return (
+    <section className="bv-card bv-count" aria-label="Cantidad de atletas">
+      <dl className="bv-count__values">
+        <div>
+          <dt>Activos</dt>
+          <dd>{active}</dd>
+        </div>
+        <div>
+          <dt>Inactivos</dt>
+          <dd>{inactive}</dd>
+        </div>
+      </dl>
+      <p className="caption bv-count__note">
+        {hasCode
+          ? 'Activos son los que cargaron el código de acceso.'
+          : 'Sin un código de acceso publicado, todos cuentan como activos.'}
+        {missing > 0 &&
+          (missing === 1
+            ? ' En la lista falta 1, que todavía no tiene marcas.'
+            : ` En la lista faltan ${missing}, que todavía no tienen marcas.`)}
+      </p>
+    </section>
   );
 }
 

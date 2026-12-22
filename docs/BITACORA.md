@@ -14,6 +14,77 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-48` — Actualizar la app es obligatorio
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+El aviso de versión nueva pierde «Ahora no». Queda «Actualizar» como único botón, y el aviso sigue en todas las pantallas hasta que la app se actualiza.
+
+**Decisiones:**
+- **Sigue siendo una barra abajo y no un modal.** El aviso no se puede cerrar, pero la app se puede usar mientras tanto. Si la instalación falla, un modal sin cierre dejaría al atleta sin sus porcentajes en medio del entrenamiento.
+- **Si falla, tampoco se cierra:** queda «Reintentar», que recarga. Si la versión nueva todavía espera, la oferta vuelve a salir.
+
+**Lo que mostró la prueba con dos builds:** al cerrar la app del todo y reabrirla, ya abre con la versión nueva y sin aviso. Lo hace el navegador cuando no queda ninguna ventana abierta. Ya pasaba antes; la spec no lo decía y ahora sí.
+
+**Cuándo se nota:** el aviso lo muestra la versión instalada. Quien tenga una anterior a esta va a ver «Ahora no» una vez más.
+
+**Tests:** 2 vistos fallar primero, uno de componente y uno de la máquina de fases, y 1 de respaldo que ya pasaba: si la recarga no trajo la versión nueva, la vuelve a ofrecer. Gate: 1.891 tests en verde (1.526 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,3 kB, Aikido sin hallazgos.
+
+**Verificación en Chromium,** con dos builds seguidos, a 360 px claro y 320 px oscuro: un solo botón, de 44 px; sigue tras cambiar de pantalla, tocar Escape y recargar; no tapa «Registrar nuevo RM»; actualiza con red y sin red.
+
+**Deuda:** falta 👤 actualizar la app instalada en un celular (`REL-3`).
+
+## 2026-12-22 · `FE-47` — «Atletas»: cuántos activos e inactivos
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+Al entrar a «Estadísticas» → «Atletas», el profe ve cuántos atletas están activos (cargaron el código vigente) y cuántos inactivos. Sin código publicado, todos cuentan como activos.
+
+**Decisiones:**
+- **Cuentan todas las cuentas, tengan marcas o no,** menos la del profe. La lista de abajo muestra solo a quienes tienen marcas, así que los números pueden no coincidir. Cuando pasa, lo dice: «En la lista faltan 3, que todavía no tienen marcas.».
+- **Sin lecturas nuevas.** Los perfiles ya se leían una vez por día para esa pantalla. El costo: si se publica un código después de la lectura del día, la cantidad cambia al día siguiente. Cuántos cargaron el nuevo se ve al momento en «Código de acceso».
+- **Sin color en las cifras:** el rojo y el verde ya quieren decir otra cosa en la app.
+
+**Compatibilidad:** la copia del día guardada por una versión anterior no trae las cantidades. Se descarta y se lee de nuevo, una sola vez.
+
+**Tests:** todos vistos fallar primero: 2 de dominio, 1 de copia local, 5 de pantalla y 1 E2E ampliado. Gate: 1.890 tests en verde (1.525 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,4 kB, Aikido sin hallazgos.
+
+**Verificación visual:** 360 px claro y 320 px oscuro, con y sin código publicado. Sin desborde.
+
+## 2026-12-22 · `FE-45`, `FE-46` y versión 1.0.0 — «+» con el color de la app y código por WhatsApp
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+El «+» del inicio va relleno con el color que eligió cada uno. En «Código de acceso», el profe tiene «Enviar por WhatsApp»: abre WhatsApp con el código, su comentario y la dirección de la app. La versión pasa de 0.1.0 a 1.0.0.
+
+**Decisiones:**
+- **Radio del «+»: 12 px, el de los botones.** El `IconButton` usa 8 px, que sin fondo no se veía. Relleno queda al lado del buscador y de «Ordenar», que tienen la misma altura y 12 px.
+- **Dos mensajes distintos.** «Compartir la app» invita a alguien nuevo. El de «Código de acceso» es para quien ya la usa y tiene que cargar el código nuevo. El comentario va en los dos: si el profe lo escribió, es para que lo lean.
+- **El código nunca va en la dirección** (ACC-A14): quedaría en el historial del navegador.
+- «Enviar por WhatsApp» es el único botón principal de esa pantalla; «Publicar un código nuevo» sigue secundario.
+
+**Cambios del design system:** `data-tone="accent"` en `IconButton`, que hasta ahora no admitía acento. El principio «un solo relleno por pantalla» nombra al «+» del inicio. Con la lista vacía hay dos, el «+» y «Nuevo ejercicio», que hacen lo mismo.
+
+**Error corregido de `FE-36`:** después de publicar un código, el foco se perdía. Se intentaba llevarlo al título con el diálogo todavía abierto, y ahí el resto de la pantalla no lo recibe. jsdom no reproduce ese bloqueo, así que el test va en Playwright.
+
+**Tests:** todos vistos fallar primero: 4 de dominio, 5 de componente, 2 de estilos y 2 E2E ampliados. Gate: 1.882 tests en verde (1.517 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,0 kB, Aikido sin hallazgos.
+
+**Verificación visual:** 360 px claro y 320 px oscuro. Los cinco acentos en el inicio, el inicio del profe, «Código de acceso», «Compartir la app» y «Tu cuenta». Sin desborde ni controles de menos de 44 px.
+
+**Deuda:** falta 👤 enviar el mensaje desde un celular (`REL-3`).
+
+## 2026-12-22 · `REL-2` — Se quita del plan
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** solo documentación.
+
+El autor confirmó que los datos de la v1 ya se borraron y que **la app tiene usuarios reales**. La tarea seguía abierta y su primer paso era borrar `users/*` en producción: seguirla ahora habría borrado las marcas de los atletas.
+
+**Decisión:** los datos de producción no se vuelven a borrar. Todo cambio de forma tiene que aceptar lo que ya está guardado. La v3 lo cumple: los campos del código de acceso son opcionales en el perfil (`016 tech` §1).
+
+**Pasó a `REL-3`:** actualizar la app instalada, instalarla desde el aviso en Android y iPhone, y desplazar la página sobre el gráfico. Estaban apuntadas a `REL-2` y no hay registro de que se hayan probado.
+
+**Desvíos:** `REL-4` pedía `REL-3` cerrada antes del deploy, pero parte de `REL-3` prueba lo que ese deploy publica. Ahora va primero el deploy, que lo hace el CI al mergear a `main`.
+
 ## 2026-12-22 · `SEC-6` y `TEST-4` — Cierre de la v3: seguridad, E2E y trazabilidad
 
 **Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `test/cierre-v3`, sin deploy.
