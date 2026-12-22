@@ -20,8 +20,9 @@ const initial = (key: string): State => ({
 /**
  * Atletas activos para el profe (spec 012, MEJ-A10, A13). Se piden al abrir «Atletas», sin
  * registros y sin escuchar en vivo; el repositorio lee del servidor una vez por día (ATL-A7).
+ * Con `null` («Mías», o quien no es el profe) no pide nada.
  */
-export function useAthletes(adminUid: string): {
+export function useAthletes(adminUid: string | null): {
   /** `undefined` mientras carga. */
   athletes: AthleteSummary[] | undefined;
   /** Cuándo se leyó la lista del servidor (ATL-A7). */
@@ -29,9 +30,11 @@ export function useAthletes(adminUid: string): {
   error: AppError | null;
 } {
   const { athletes: repo } = useRepositories();
-  const [state, setState] = useState<State>(() => initial(adminUid));
+  const key = adminUid ?? '';
+  const [state, setState] = useState<State>(() => initial(key));
 
   useEffect(() => {
+    if (adminUid === null) return;
     let active = true;
     setState(initial(adminUid));
     repo.list(adminUid).then(
@@ -48,7 +51,7 @@ export function useAthletes(adminUid: string): {
   }, [adminUid, repo]);
 
   // Otra cuenta en el mismo render: nada de la anterior.
-  return state.key === adminUid ? state : initial(adminUid);
+  return state.key === key ? state : initial(key);
 }
 
 type Loaded = { exercises?: AthleteExercise[]; readAt?: number; error?: AppError };

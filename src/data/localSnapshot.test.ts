@@ -129,6 +129,19 @@ describe('localSnapshot: datos (stale-while-revalidate)', () => {
     expect(onData).toHaveBeenLastCalledWith([], { pending: false });
   });
 
+  it('USO-A17: la copia de la lista se puede leer sin suscribirse', () => {
+    const storage = createMemoryStorage();
+    const snapshot = createLocalSnapshot(storage);
+    expect(snapshot.readList('ana')).toBeUndefined();
+    const { repo, emitList } = controllableRepo();
+    snapshot.wrapExercises('ana', repo).watchList(vi.fn(), vi.fn());
+    emitList([item]);
+    expect(snapshot.readList('ana')).toEqual([item]);
+    expect(snapshot.readList('beto')).toBeUndefined();
+    snapshot.clear();
+    expect(snapshot.readList('ana')).toBeUndefined();
+  });
+
   it('MEJ-A7: cada detalle tiene su copia; un null la borra', () => {
     const storage = createMemoryStorage();
     const first = controllableRepo();

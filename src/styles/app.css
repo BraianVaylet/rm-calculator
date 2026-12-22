@@ -28,35 +28,21 @@
   overscroll-behavior: contain;
 }
 
-/*
- * Panel del selector de acento (src/ui/AccentPicker.tsx). Se ancla al grupo de
- * acciones del header y no al botón de paleta: con pastillas de 44 px el panel
- * mide ~286 px y, alineado al botón, se saldría por la izquierda a 320-360 px.
- * Borde y no sombra: la sombra es solo del modal y el CTA.
- */
-.bv-header__actions {
-  position: relative;
+/* Con el teléfono acostado el QR no entra (USO-A20): se desplaza el panel, sin cortar «Cerrar». */
+.bv-dialog .bv-modal__panel {
+  max-height: 100%;
+  overflow-y: auto;
 }
 
-.bv-accent-menu {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 1;
-  padding: var(--space-4);
-  border: var(--size-hairline) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.bv-accent-menu__group {
+/* Muestras de acento de la card «Apariencia» (USO-A13): <fieldset> sin el marco del navegador. */
+.bv-accent-group {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.bv-accent-menu__title {
+.bv-accent-group__title {
   margin: 0 0 var(--space-3);
   padding: 0;
 }
@@ -233,6 +219,19 @@
   overflow-wrap: anywhere;
 }
 
+/* «Tus ejercicios» y el «+» para crear uno; el ícono termina en el borde (USO-A16). */
+.bv-home-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-inline-end: calc(-1 * var(--space-3));
+}
+
+.bv-home-title > h1 {
+  margin: 0;
+}
+
 /* Lista de ejercicios de la Home: <ul> semántica sin la sangría del navegador. */
 .bv-list {
   margin: 0;
@@ -246,9 +245,8 @@
 }
 
 /*
- * CTA flotante de la Home (EJE-A8, 003 plan decisión 6) y del detalle (USO-A6): fijo al
- * pie de la columna aunque la lista sea corta. El degradado no captura toques, así no
- * le roba la última fila; el main ya reserva space-28 para que no la tape.
+ * CTA fijo del detalle (USO-A6), al pie de la columna aunque el contenido sea corto. El
+ * degradado no captura toques, así no le roba la última fila.
  */
 .bv-cta-bar--fixed {
   position: fixed;
@@ -313,6 +311,15 @@
   );
 }
 
+/* Al pie de la columna: aire y el borde del teléfono. Con barra fija, además su alto. */
+.bv-main {
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.bv-main:has(.bv-cta-bar--fixed) {
+  padding-bottom: calc(var(--space-28) + env(safe-area-inset-bottom));
+}
+
 /* Casilla sin borde («Genera dolor»): toda la fila es el blanco táctil, y mide
    al menos el mínimo de 44 px (regla 9); el bundle la deja en el alto del texto. */
 .bv-check:not(.bv-check--boxed) {
@@ -320,40 +327,7 @@
   align-items: center;
 }
 
-/* BackLink: el bundle lo deja en el alto del texto (~20 px). Regla 9: 44 px. */
-.bv-back {
-  min-height: var(--size-control-md);
-}
-
 /* ─────────────── Detalle de ejercicio (FE-4, 01-paginas.md) ─────────────── */
-
-/* Fila superior: volver a la izquierda, acciones a la derecha. */
-.bv-detail-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.bv-detail-top__actions {
-  display: flex;
-  gap: var(--space-0\.5);
-  /* El ícono, no su área de 44 px, termina en el borde de la columna (UI-8). */
-  margin-inline-end: calc(-1 * var(--space-3));
-}
-
-/* El título y el badge «Gimnástico» comparten línea; un nombre largo baja el badge. */
-.bv-detail-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.bv-detail-title > h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 
 /* Aclaración bajo el título de una pantalla (CAT-A3). */
 .bv-page-hint {
@@ -372,6 +346,18 @@
   color: var(--ink-muted);
 }
 
+.bv-detail-empty__text {
+  margin: 0;
+}
+
+/* USO-A14: «Gimnástico» y «Recomendado» debajo del aviso; con marcas van en la card de base. */
+.bv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
 /* CAT-A9: fila del historial que elige la base, con editar y borrar al costado. */
 .bv-hrow-edit {
   display: flex;
@@ -388,6 +374,7 @@
 /* Card de base (CAL-A2, como Card/preview.html). */
 .bv-base__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -602,6 +589,54 @@
   font-weight: 400;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
+}
+
+/* FE-42 · «Eliminar cuenta» y su explicación al lado; si no entran, abajo (USO-A18). */
+.bv-account__delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.bv-account__delete .bv-link {
+  min-height: var(--size-control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.bv-account__hint {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/*
+ * FE-44 · QR para compartir la app (USO-A21). El recuadro lleva data-theme="light", así
+ * que `base` e `ink` son los del tema claro también en oscuro; el margen de 4 módulos
+ * ya viene en el viewBox. Ancho completo del panel: 246 px en un teléfono de 320 px.
+ */
+.bv-qr {
+  max-width: 20rem;
+  margin: var(--space-4) auto 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--base);
+}
+
+.bv-qr__code {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--ink);
+}
+
+.bv-qr__address {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  color: var(--ink-muted);
 }
 
 /* FE-18 · Versión de la app al pie de la cuenta (CTA-A11). */
@@ -891,7 +926,7 @@
 
 /*
  * FE-17 · Aviso de versión nueva (APA-A11, 007 tech §5.1). Barra fija abajo, no
- * modal: no tapa la pantalla ni roba el foco. Sobre el CTA de la Home (z 1), que
+ * modal: no tapa la pantalla ni roba el foco. Sobre el CTA fijo del detalle (z 1), que
  * sube su alto mientras está (UpdateNotice publica --bv-update-bar en la raíz); el
  * body reserva lo mismo para que el final de cada pantalla siga alcanzable.
  */

@@ -44,7 +44,7 @@
 
 10. **Búsqueda y posición** (`FE-39`): la búsqueda vive en un contexto en memoria (`HomeSearchProvider`) dentro de la sesión, así cerrar sesión la borra. `ScrollRestoration` con `getKey`: la ruta para `/`, la entrada del historial para el resto. La lista llega de la copia local en el primer render, que es lo que permite restaurar la posición.
 
-11. **Destino tras cerrar sesión** (`FE-34`): `signOut` navega a `/login` sin `state` antes de cerrar. Si `RequireAuth` ganara la carrera, guardaría `/cuenta`; por eso el destino se limpia también al montar `Login` cuando el cierre fue pedido desde la app.
+11. **Destino tras cerrar sesión** (`FE-34`): `signOut` navega a `/login` sin `state` antes de cerrar. Si `RequireAuth` ganara la carrera, guardaría `/cuenta`; por eso el destino se limpia también al montar `Login` cuando el cierre fue pedido desde la app. _(implementado distinto, ver bitácora 2026-12-22: la sesión queda marcada `onPurpose` y el guard no guarda el destino)_
 
 12. **QR generado una vez** (`FE-44`): `scripts/generate-qr.mjs` escribe `src/ui/appQr.ts` con el `path` del SVG y la dirección que codifica. Un test compara esa dirección con `BRAND.url`.
 

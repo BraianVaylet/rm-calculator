@@ -405,8 +405,12 @@
 .bv-header__brand { display: flex; align-items: center; gap: var(--space-2\.5); min-height: var(--size-control-md); text-decoration: none; color: var(--ink); }
 .bv-header__name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 /* El último ícono termina en el borde de la columna: se descuenta el aire de su botón. */
-.bv-header__actions { display: flex; align-items: center; gap: var(--space-0\.5); margin-inline-end: calc(-1 * var(--space-3)); }
+.bv-header__actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-0\.5); margin-inline-start: auto; margin-inline-end: calc(-1 * var(--space-3)); }
 .bv-header__brand:active { color: var(--ink-muted); }
+/* Pantallas que no son el inicio (spec 015): «‹» + título + acciones. El chevron empieza en el borde de la columna. */
+.bv-header__inner--page { justify-content: flex-start; gap: var(--space-1); }
+.bv-header__back { flex: 0 0 auto; margin-inline-start: calc(-1 * var(--space-3)); }
+.bv-header__title { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bv-main { max-width: var(--size-container); margin-inline: auto; padding: var(--space-5) var(--space-4) var(--space-28); }
 .bv-stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .bv-stack--tight { gap: var(--space-2\.5); }
@@ -426,10 +430,10 @@
 
 .bv-link { color: var(--accent-ink); font-weight: 500; text-decoration: none; }
 @media (hover: hover) { .bv-link:hover { text-decoration: underline; } }
-.bv-back { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 14px; font-weight: 500; color: var(--ink-muted); text-decoration: none; }
-@media (hover: hover) { .bv-back:hover { color: var(--ink); } }
-.bv-link:active, .bv-back:active { color: var(--ink); text-decoration: underline; }
-.bv-back svg { width: 16px; height: 16px; }
+.bv-link:active { color: var(--ink); text-decoration: underline; }
+/* Una acción destructiva que no compite con el resto de la pantalla (USO-A18). */
+.bv-link[data-tone="danger"] { color: var(--danger); }
+.bv-link[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 
 /* ───────────────────────── Rows ───────────────────────── */
 .bv-row {

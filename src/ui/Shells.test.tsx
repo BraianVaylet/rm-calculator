@@ -8,11 +8,12 @@ import { ThemeProvider } from '../app/theme';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { BRAND } from '../domain/brand';
 import { AppError } from '../domain/errors';
-import { installPrompt } from '../lib/pwaInstall';
 import { fakeRepositories } from '../test/fakes';
 import { AppHeader } from './AppHeader';
 import { AuthLayout } from './AuthLayout';
 import { ButtonLink } from './ButtonLink';
+import { PageHeader } from './PageHeader';
+import { Screen } from './Screen';
 import { Splash } from './Splash';
 
 function inRouter(element: ReactNode, path = '/') {
@@ -85,7 +86,7 @@ describe('AuthLayout', () => {
 });
 
 describe('AppHeader', () => {
-  it('marca que lleva al inicio y acciones en orden: instalar · color · tema · cuenta (FUN-A2)', () => {
+  it('USO-A13: marca que lleva al inicio y acciones en orden: instalar · estadísticas · cuenta (FUN-A2)', () => {
     inRouter(<AppHeader install={<button type="button">Instalar app</button>} />);
     const header = screen.getByRole('banner');
     const brand = within(header).getByRole('link', { name: BRAND.name });
@@ -96,31 +97,51 @@ describe('AppHeader', () => {
     const names = [...(actions?.querySelectorAll('button, a') ?? [])].map(
       (el) => el.getAttribute('aria-label') ?? el.textContent,
     );
-    expect(names).toEqual([
-      'Instalar app',
-      'Cambiar color de la app',
-      'Usar tema oscuro',
-      'Tu cuenta',
-    ]);
+    // El color y el tema viven en «Tu cuenta».
+    expect(names).toEqual(['Instalar app', 'Estadísticas', 'Tu cuenta']);
+    expect(within(header).getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      '/estadisticas',
+    );
     expect(within(header).getByRole('link', { name: 'Tu cuenta' })).toHaveAttribute(
       'href',
       '/cuenta',
     );
   });
 
-  it('sin botón de instalar, arranca por el color', () => {
+  it('sin botón de instalar, arranca por «Estadísticas»', () => {
     inRouter(<AppHeader />);
     const actions = screen.getByRole('banner').querySelector('.bv-header__actions');
-    expect(actions?.firstElementChild?.querySelector('button')).toHaveAccessibleName(
-      'Cambiar color de la app',
-    );
+    expect(actions?.firstElementChild).toHaveAccessibleName('Estadísticas');
   });
 });
 
 function renderLayout() {
   const { repositories } = fakeRepositories();
   const router = createMemoryRouter(
-    [{ element: <AppLayout />, children: [{ path: '/', element: <h1>Tus ejercicios</h1> }] }],
+    [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            path: '/',
+            element: (
+              <Screen header={<AppHeader />}>
+                <h1>Tus ejercicios</h1>
+              </Screen>
+            ),
+          },
+          {
+            path: '/otra',
+            element: (
+              <Screen header={<PageHeader title="Otra" back={{ to: '/', label: 'Volver' }} />}>
+                <p>contenido</p>
+              </Screen>
+            ),
+          },
+        ],
+      },
+    ],
     { initialEntries: ['/'] },
   );
   render(
@@ -130,7 +151,7 @@ function renderLayout() {
       </ThemeProvider>
     </RepositoriesProvider>,
   );
-  return repositories.pending;
+  return Object.assign(repositories.pending, { router });
 }
 
 function deferred() {
@@ -146,28 +167,12 @@ function deferred() {
 const SYNC_MESSAGE = 'No pudimos guardar un cambio. Revisá los datos y probá de nuevo.';
 
 describe('AppLayout', () => {
-  it('header arriba y la página en la columna principal', () => {
+  it('cada pantalla pone su encabezado arriba y su contenido en la columna principal', () => {
     renderLayout();
     expect(screen.getByRole('banner')).toBeInTheDocument();
     const main = screen.getByRole('main');
     expect(main).toHaveClass('bv-main');
     expect(within(main).getByRole('heading', { name: 'Tus ejercicios' })).toBeInTheDocument();
-  });
-
-  it('el header muestra «Instalar app» primero cuando el navegador ofrece instalar (APA-A7)', () => {
-    renderLayout();
-    const header = screen.getByRole('banner');
-    expect(within(header).queryByRole('button', { name: 'Instalar app' })).toBeNull();
-    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
-      prompt: async () => {},
-      userChoice: new Promise(() => {}),
-    });
-    act(() => {
-      window.dispatchEvent(event);
-    });
-    const actions = within(header).getAllByRole('button');
-    expect(actions[0]).toHaveAccessibleName('Instalar app');
-    act(() => installPrompt.clear());
   });
 
   it('aviso de pendientes arriba de la página hasta que se sincroniza la última (OFF-A4)', async () => {
@@ -203,6 +208,16 @@ describe('AppLayout', () => {
     const second = deferred();
     act(() => pending.track(second.promise));
     await act(async () => second.reject(new Error('cualquier cosa')));
+    expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
+  });
+
+  it('un rechazo sigue a la vista al cambiar de pantalla (OFF-A5)', async () => {
+    const pending = renderLayout();
+    const first = deferred();
+    act(() => pending.track(first.promise));
+    await act(async () => first.reject(new AppError('SYNC_FAILED')));
+    await act(() => pending.router.navigate('/otra'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Otra' })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
   });
 });

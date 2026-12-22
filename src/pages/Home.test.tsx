@@ -6,6 +6,7 @@ import { SessionProvider } from '../app/session';
 import type { ExercisesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
+import { installPrompt } from '../lib/pwaInstall';
 import { pressEscape } from '../test/dialog';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { Home } from './Home';
@@ -110,11 +111,14 @@ describe('Home (EJE-A3..A8)', () => {
     expect(await screen.findByText('Hola, Ana Pérez')).toBeVisible();
   });
 
-  it('EJE-A6: mientras carga muestra 3 skeletons y nada más', async () => {
+  it('EJE-A6: mientras carga muestra 3 skeletons, sin buscador ni estado vacío', async () => {
     const { container } = await renderHome({ watchList: never });
     await screen.findByRole('heading', { level: 1, name: 'Tus ejercicios' });
     expect(container.querySelectorAll('.bv-skeleton')).toHaveLength(3);
-    expect(screen.queryByRole('link', { name: 'Nuevo ejercicio' })).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByText('Todavía no cargaste ejercicios')).toBeNull();
+    // USO-A16: crear no depende de la lista.
+    expect(screen.getByRole('link', { name: 'Nuevo ejercicio' })).toBeVisible();
   });
 
   it('EJE-A6: un error de carga muestra el banner y no deja skeletons', async () => {
@@ -158,15 +162,14 @@ describe('Home (EJE-A3..A8)', () => {
     expect(screen.getByRole('link', { name: /Back SQ/ })).toBeVisible();
   });
 
-  it('EJE-A7: sin ejercicios muestra el estado vacío con una sola salida', async () => {
+  it('EJE-A7, USO-A16: sin ejercicios, el estado vacío conserva su botón con texto', async () => {
     await renderHome();
-    expect(
-      await screen.findByRole('heading', { name: 'Todavía no cargaste ejercicios' }),
-    ).toBeVisible();
+    const title = await screen.findByRole('heading', { name: 'Todavía no cargaste ejercicios' });
+    expect(title).toBeVisible();
     expect(screen.getByText('Registrá tu primer RM para empezar a calcular cargas.')).toBeVisible();
-    const links = screen.getAllByRole('link', { name: 'Nuevo ejercicio' });
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAttribute('href', '/exercises/new');
+    const button = screen.getByText('Nuevo ejercicio');
+    expect(button).toHaveClass('bv-button');
+    expect(button).toHaveAttribute('href', '/exercises/new');
   });
 
   it('EJE-A4: lista en orden alfabético sin distinguir mayúsculas', async () => {
@@ -187,13 +190,17 @@ describe('Home (EJE-A3..A8)', () => {
     expect(row).toHaveTextContent('72,5 kg');
   });
 
-  it('EJE-A8: con ejercicios, CTA flotante «Nuevo ejercicio» y sin estado vacío', async () => {
+  it('EJE-A8, USO-A16: «Nuevo ejercicio» es un «+» junto al título, sin barra fija abajo', async () => {
     await renderHome({ names: ['Back SQ'] });
     await screen.findByRole('link', { name: /Back SQ/ });
-    const ctas = screen.getAllByRole('link', { name: 'Nuevo ejercicio' });
-    expect(ctas).toHaveLength(1);
-    expect(ctas[0]).toHaveAttribute('href', '/exercises/new');
-    expect(ctas[0]?.closest('.bv-cta-bar')).not.toBeNull();
+    const add = screen.getByRole('link', { name: 'Nuevo ejercicio' });
+    expect(add).toHaveAttribute('href', '/exercises/new');
+    expect(add).toHaveClass('bv-icon-button');
+    const title = screen.getByRole('heading', { level: 1, name: 'Tus ejercicios' });
+    expect(title.parentElement).toContainElement(add);
+    // El título no suma el nombre del botón.
+    expect(title).not.toContainElement(add);
+    expect(document.querySelector('.bv-cta-bar')).toBeNull();
     expect(screen.queryByText('Todavía no cargaste ejercicios')).toBeNull();
   });
 });
@@ -239,6 +246,26 @@ describe('Catálogo del profe (CAT-A7, A13, A14)', () => {
     const row = screen.getByRole('link', { name: /Snatch/ });
     expect(row).toHaveTextContent('Eliminado por el profe');
     expect(row).toHaveTextContent('70 kg');
+  });
+});
+
+describe('Encabezado del inicio (USO-A13)', () => {
+  it('muestra «Instalar app» primero cuando el navegador ofrece instalar (APA-A7)', async () => {
+    await renderHome({ names: ['Clean'] });
+    const header = await screen.findByRole('banner');
+    expect(within(header).getByRole('link', { name: 'Estadísticas' })).toBeVisible();
+    expect(within(header).queryByRole('button', { name: 'Instalar app' })).toBeNull();
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: async () => {},
+          userChoice: new Promise(() => {}),
+        }),
+      );
+    });
+    const actions = header.querySelector('.bv-header__actions');
+    expect(actions?.firstElementChild).toHaveAccessibleName('Instalar app');
+    act(() => installPrompt.clear());
   });
 });
 
@@ -353,7 +380,7 @@ describe('Buscar (EJE-A23, EJE-A25)', () => {
     expect(shownNames()).toEqual(['Back SQ', 'Snatch']);
   });
 
-  it('EJE-A23: la búsqueda no se recuerda al volver a la Home', async () => {
+  it('EJE-A23: la búsqueda no se recuerda al cerrar y volver a abrir la app', async () => {
     const user = userEvent.setup();
     const { unmount } = await renderHome({ names: ['Back SQ', 'Snatch'] });
     await screen.findByRole('link', { name: /Back SQ/ });
@@ -365,7 +392,7 @@ describe('Buscar (EJE-A23, EJE-A25)', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar ejercicio' })).toHaveValue('');
   });
 
-  it('EJE-A25: sin coincidencias, mensaje con la búsqueda, «Limpiar búsqueda» y el CTA visible', async () => {
+  it('EJE-A25, USO-A16: sin coincidencias, mensaje con la búsqueda, «Limpiar búsqueda» y el «+» visible', async () => {
     const user = userEvent.setup();
     await renderHome({ names: ['Back SQ'] });
     await screen.findByRole('link', { name: /Back SQ/ });

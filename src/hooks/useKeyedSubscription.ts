@@ -9,21 +9,23 @@ export type SubscriptionState<T> = {
   error: AppError | null;
 };
 
-function initial<T>(key: string): SubscriptionState<T> & { key: string } {
-  return { key, value: undefined, error: null };
+function initial<T>(key: string, value?: T): SubscriptionState<T> & { key: string } {
+  return { key, value, error: null };
 }
 
 /**
  * Suscripción de la UI a un `watch*` del repositorio. El estado guarda de qué
  * `key` es (uid, o uid + id): al cambiar se descarta en el mismo render, sin
  * mostrar ni un cuadro los datos de la cuenta o el ejercicio anterior.
- * `subscribe` tiene que ser estable mientras no cambie `key`.
+ * `subscribe` tiene que ser estable mientras no cambie `key`. `seed` da el valor del
+ * primer render, si ya se conoce.
  */
 export function useKeyedSubscription<T>(
   key: string,
   subscribe: (onData: (value: T) => void, onError: ErrorCallback) => Unsubscribe,
+  seed?: (key: string) => T | undefined,
 ): SubscriptionState<T> {
-  const [state, setState] = useState(() => initial<T>(key));
+  const [state, setState] = useState(() => initial(key, seed?.(key)));
 
   useEffect(() => {
     const update = (patch: Partial<SubscriptionState<T>>) =>

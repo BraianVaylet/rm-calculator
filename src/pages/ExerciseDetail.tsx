@@ -17,7 +17,6 @@ import { type EntryEditor, entryText, useEntryEditor } from '../hooks/useEntryEd
 import { useExercise } from '../hooks/useExercise';
 import { useRemoveExercise } from '../hooks/useRemoveExercise';
 import { Alert } from '../ui/Alert';
-import { BackLink } from '../ui/BackLink';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Calculator } from '../ui/Calculator';
@@ -28,10 +27,12 @@ import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
 import { OrphanNotice } from '../ui/OrphanNotice';
+import { PageHeader } from '../ui/PageHeader';
 import { ProgressChart } from '../ui/ProgressChart';
 import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { RmEstimate } from '../ui/RmEstimate';
 import { SavedNotice, savedMessage } from '../ui/SavedNotice';
+import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 
 /** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
@@ -50,23 +51,32 @@ function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: 
   const catalogItem = detail?.source === 'catalog' && isAdmin && !detail.orphaned;
   const removal = useRemoveExercise(uid, id, catalogItem);
   const banner = error ?? removal.error;
+  const missing = detail === null && !removal.leaving;
+  // Editar y eliminar: uno propio, o uno del catálogo para el profe.
+  const manage = detail?.source === 'own' || catalogItem;
 
   return (
-    <div className="bv-stack">
+    <Screen
+      header={
+        <PageHeader
+          title={detail?.name ?? (missing ? 'Ejercicio' : null)}
+          back={{ to: '/', label: 'Volver a Ejercicios' }}
+          actions={manage && <ManageActions id={id} onAskRemove={removal.ask} />}
+        />
+      }
+    >
       {detail ? (
         <DetailContent
           uid={uid}
           detail={detail}
           banner={banner?.message ?? null}
-          manage={detail.source === 'own' || catalogItem}
           onAskRemove={removal.ask}
         />
       ) : (
         <>
-          <BackLink to="/">Ejercicios</BackLink>
           {banner && <Alert announce>{banner.message}</Alert>}
           {detail === undefined && !banner && <LoadingDetail />}
-          {detail === null && !removal.leaving && <ExerciseNotFound />}
+          {missing && <ExerciseNotFound />}
         </>
       )}
       {detail && (
@@ -76,15 +86,32 @@ function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: 
           kind={detail.orphaned ? 'orphan' : catalogItem ? 'catalog' : 'own'}
         />
       )}
-    </div>
+    </Screen>
   );
 }
 
-/** Título y card de base: lo primero que se ve (003 tech §6). */
+function ManageActions({ id, onAskRemove }: { id: string; onAskRemove: () => void }) {
+  return (
+    <>
+      <Link
+        to={`/exercises/${encodeURIComponent(id)}/edit`}
+        className="bv-icon-button"
+        aria-label="Editar ejercicio"
+      >
+        <Icon name="pencil" />
+      </Link>
+      <IconButton label="Eliminar ejercicio" tone="danger" onClick={onAskRemove}>
+        <Icon name="trash" />
+      </IconButton>
+    </>
+  );
+}
+
+/** La card de base y los porcentajes: lo primero que se ve (003 tech §6). */
 function LoadingDetail() {
   return (
     <div className="bv-stack" aria-busy="true">
-      <Skeleton height={30} width="60%" />
+      <Skeleton height={112} radius="lg" />
       <Skeleton height={112} radius="lg" />
     </div>
   );
@@ -94,15 +121,20 @@ type DetailContentProps = {
   uid: string;
   detail: ExerciseDetail;
   banner: string | null;
-  /** Lleva editar y eliminar ejercicio: uno propio, o uno del catálogo para el profe. */
-  manage: boolean;
   onAskRemove: () => void;
 };
 
-function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailContentProps) {
+function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps) {
   const { exercises } = useRepositories();
-  const { id, name, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
+  const { id, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
   const own = source === 'own';
+  // USO-A14: el encabezado lleva solo el nombre; los badges van con la marca.
+  const badges = (
+    <>
+      {gimnastico && <Badge tone="accent">Gimnástico</Badge>}
+      {!own && <Badge>Recomendado</Badge>}
+    </>
+  );
   const [baseId, setBaseId] = useState<string | null>(null);
   // Formulario de registro abierto y con qué valores (vacío, o el estimado de EST-A5). Sin
   // marcas arranca abierto (USO-A12). Es estado inicial y no se deriva de `entries`: borrar la
@@ -176,30 +208,6 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
 
   return (
     <>
-      <div className="bv-detail-top">
-        <BackLink to="/">Ejercicios</BackLink>
-        {manage && (
-          <div className="bv-detail-top__actions">
-            <Link
-              to={`/exercises/${encodeURIComponent(id)}/edit`}
-              className="bv-icon-button"
-              aria-label="Editar ejercicio"
-            >
-              <Icon name="pencil" />
-            </Link>
-            <IconButton label="Eliminar ejercicio" tone="danger" onClick={onAskRemove}>
-              <Icon name="trash" />
-            </IconButton>
-          </div>
-        )}
-      </div>
-
-      <div className="bv-detail-title">
-        <h1 className="title-xl">{name}</h1>
-        {gimnastico && <Badge tone="accent">Gimnástico</Badge>}
-        {!own && <Badge>Recomendado</Badge>}
-      </div>
-
       {orphaned && (
         <OrphanNotice keeping={keep.busy === 'keep'} onKeep={keepOrphan} onRemove={onAskRemove} />
       )}
@@ -207,17 +215,21 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
       {message && <Alert announce>{message}</Alert>}
 
       {empty ? (
-        <p className="bv-detail-empty">
-          {gimnastico
-            ? 'Todavía no registraste tu marca en este ejercicio.'
-            : 'Todavía no registraste tu RM en este ejercicio.'}
-        </p>
+        <div className="bv-detail-empty">
+          <p className="bv-detail-empty__text">
+            {gimnastico
+              ? 'Todavía no registraste tu marca en este ejercicio.'
+              : 'Todavía no registraste tu RM en este ejercicio.'}
+          </p>
+          {(gimnastico || !own) && <div className="bv-badges">{badges}</div>}
+        </div>
       ) : (
         <BaseCard
           base={base}
           gimnastico={gimnastico}
           current={base === entries[0]}
           best={bestEntry(entries, gimnastico)}
+          badges={badges}
         />
       )}
 
@@ -387,10 +399,12 @@ type BaseCardProps = {
   /** La base elegida es la vigente. */
   current: boolean;
   best: RmEntry | null;
+  /** «Gimnástico» y «Recomendado». */
+  badges: ReactNode;
 };
 
 /** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
-function BaseCard({ base, gimnastico, current, best }: BaseCardProps) {
+function BaseCard({ base, gimnastico, current, best, badges }: BaseCardProps) {
   const labelId = useId();
   // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
   const value = base ? entryValue(base, gimnastico) : null;
@@ -404,6 +418,7 @@ function BaseCard({ base, gimnastico, current, best }: BaseCardProps) {
           {gimnastico ? 'Máximo de reps' : 'RM base'}
         </h2>
         {current ? <Badge tone="accent">Vigente</Badge> : <Badge>Histórico</Badge>}
+        {badges}
       </div>
       <p className="bv-base__value">
         <span className="display-lg bv-num">{value == null ? '—' : formatNumber(value)}</span>

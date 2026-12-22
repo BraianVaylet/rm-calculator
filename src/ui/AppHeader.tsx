@@ -1,17 +1,15 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { BRAND } from '../domain/brand';
-import { AccentPicker } from './AccentPicker';
 import { Icon } from './Icons';
 import { Logo } from './Logo';
-import { ThemeToggle } from './ThemeToggle';
 
 type AppHeaderProps = {
   /** Botón de instalar la PWA cuando aplica (spec 007, FE-8). */
   install?: ReactNode;
 };
 
-// FUN-A2: logo al inicio, instalar · color · tema · cuenta. Sin título de página.
+// USO-A13: logo al inicio, instalar · estadísticas · cuenta. Sin título de página.
 export function AppHeader({ install }: AppHeaderProps) {
   return (
     <header className="bv-header">
@@ -22,8 +20,9 @@ export function AppHeader({ install }: AppHeaderProps) {
         </Link>
         <div className="bv-header__actions">
           {install}
-          <AccentPicker />
-          <ThemeToggle />
+          <Link to="/estadisticas" className="bv-icon-button" aria-label="Estadísticas">
+            <Icon name="chart" />
+          </Link>
           <Link to="/cuenta" className="bv-icon-button" aria-label="Tu cuenta">
             <Icon name="user" />
           </Link>

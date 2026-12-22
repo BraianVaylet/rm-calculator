@@ -78,7 +78,7 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
   it('muestra link, acciones, título y la base vigente', async () => {
     const { id } = await setup((repo) => create(repo));
     await title('Clean & Jerk');
-    expect(screen.getByRole('link', { name: 'Ejercicios' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Volver a Ejercicios' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Editar ejercicio' })).toHaveAttribute(
       'href',
       `/exercises/${id}/edit`,
@@ -240,9 +240,27 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
       vi.spyOn(repo, 'watchDetail').mockImplementation(() => () => {});
       return id;
     });
-    await screen.findByRole('link', { name: 'Ejercicios' });
+    await screen.findByRole('link', { name: 'Volver a Ejercicios' });
     expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+});
+
+describe('Encabezado y badges (USO-A14)', () => {
+  it('USO-A14: los badges van en la card de base', async () => {
+    await setup((repo) =>
+      create(
+        repo,
+        common({
+          name: 'Muscle-up',
+          gimnastico: true,
+          entry: { rmKg: null, reps: 5, date: '2026-12-01', comment: null },
+        }),
+      ),
+    );
+    await title('Muscle-up');
+    expect(within(baseCard()).getByText('Gimnástico')).toBeInTheDocument();
+    expect(within(baseCard()).getByText('Vigente')).toBeInTheDocument();
   });
 });
 
@@ -579,7 +597,9 @@ describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
   it('CAT-A11, MEJ-A2: badge «Recomendado» y observación, sin editar, eliminar ni «Genera dolor»', async () => {
     await setup(catalogSnatch([[60, '2026-12-01']], { observacion: 'Agarre en gancho' }));
     await title('Snatch');
-    expect(screen.getByText('Recomendado')).toHaveClass('bv-badge');
+    // USO-A14: el título ocupa el encabezado; los badges van con la base.
+    const base = screen.getByRole('region', { name: 'RM base' });
+    expect(within(base).getByText('Recomendado')).toHaveClass('bv-badge');
     expect(screen.queryByText('Del profe')).toBeNull();
     expect(screen.getByText('Agarre en gancho')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar ejercicio' })).toBeNull();
@@ -596,7 +616,9 @@ describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
   it('CAT-A8, USO-A12: sin marcas, el texto y el formulario abierto; sin base, calculadora ni historial', async () => {
     await setup(catalogSnatch());
     await title('Snatch');
-    expect(screen.getByText('Todavía no registraste tu RM en este ejercicio.')).toBeInTheDocument();
+    const notice = screen.getByText('Todavía no registraste tu RM en este ejercicio.');
+    // USO-A14: sin card de base, «Recomendado» va con el aviso.
+    expect(notice.parentElement).toContainElement(screen.getByText('Recomendado'));
     const form = screen.getByRole('region', { name: 'Registrar RM' });
     expect(within(form).getByRole('textbox', { name: 'RM (kg)' })).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Registrar RM' })).toBeNull();

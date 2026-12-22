@@ -20,6 +20,13 @@ const PATHS = {
       <line x1="6.5" y1="12" x2="17.5" y2="12" />
     </>
   ),
+  chart: (
+    <>
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </>
+  ),
   check: <polyline points="20 6 9 17 4 12" />,
   'chevron-left': <polyline points="15 18 9 12 15 6" />,
   'chevron-right': <polyline points="9 18 15 12 9 6" />,

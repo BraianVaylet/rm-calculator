@@ -1,19 +1,22 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { type SessionUser, useSession } from '../app/session';
+import { type SessionUser, useAuthFlow, useSession } from '../app/session';
 import { APP_VERSION } from '../app/version';
 import { useRepositories } from '../data/RepositoriesContext';
 import { type AccountDeletion, useAccountDeletion } from '../hooks/useAccountDeletion';
 import { useAction } from '../hooks/useAction';
 import { usePendingWrites } from '../hooks/usePendingWrites';
+import { AccentPicker } from '../ui/AccentPicker';
 import { Alert } from '../ui/Alert';
-import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
-import { ButtonLink } from '../ui/ButtonLink';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
+import { PageHeader } from '../ui/PageHeader';
+import { Screen } from '../ui/Screen';
+import { ShareApp } from '../ui/ShareApp';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
-// Spec 002: ver la cuenta, cerrar sesión y eliminarla. Layout compuesto con
+// Spec 002: ver la cuenta, cerrar sesión y eliminarla; el admin también comparte la app (015). Layout compuesto con
 // piezas existentes (002 plan, decisión 9). RequireAuth garantiza la sesión.
 export function AccountPage() {
   const session = useSession();
@@ -23,20 +26,22 @@ export function AccountPage() {
 
 function AccountScreen({ user }: { user: SessionUser }) {
   const { auth } = useRepositories();
+  const { endSession } = useAuthFlow();
   const { count } = usePendingWrites();
   const blocked = count > 0;
   const logout = useAction<'logout'>();
   const [askLogout, setAskLogout] = useState(false);
   const deletion = useAccountDeletion(user, blocked);
-  const dangerId = useId();
+  const appearanceId = useId();
+  const deleteHintId = useId();
   const banner = logout.error ?? deletion.error;
 
-  const signOut = () => logout.run('logout', () => auth.signOut());
+  const signOut = () => logout.run('logout', () => endSession(() => auth.signOut()));
 
   return (
-    <div className="bv-stack">
-      <BackLink to="/">Ejercicios</BackLink>
-      <h1 className="title-xl">Tu cuenta</h1>
+    <Screen
+      header={<PageHeader title="Tu cuenta" back={{ to: '/', label: 'Volver a Ejercicios' }} />}
+    >
       {banner && <Alert announce>{banner.message}</Alert>}
 
       <section className="bv-card bv-identity" aria-label="Datos de la cuenta">
@@ -44,9 +49,16 @@ function AccountScreen({ user }: { user: SessionUser }) {
         {user.email && <p className="bv-identity__email">{user.email}</p>}
       </section>
 
-      <ButtonLink to="/estadisticas" full>
-        Estadísticas
-      </ButtonLink>
+      {/* USO-A13: antes estaban en el encabezado, en todas las pantallas. */}
+      <section className="bv-card bv-stack bv-stack--form" aria-labelledby={appearanceId}>
+        <h2 className="bv-card__title" id={appearanceId}>
+          Apariencia
+        </h2>
+        <AccentPicker />
+        <ThemeToggle />
+      </section>
+
+      {user.isAdmin && <ShareApp />}
 
       <Button
         full
@@ -56,24 +68,24 @@ function AccountScreen({ user }: { user: SessionUser }) {
         Cerrar sesión
       </Button>
 
-      <section className="bv-card bv-card--danger" aria-labelledby={dangerId}>
-        <h2 className="bv-card__title" id={dangerId}>
-          Borrar mi cuenta
-        </h2>
-        <p className="bv-card__text">
-          {blocked
-            ? 'Esperá a que se sincronicen tus cambios para poder eliminarla.'
-            : 'Se borran tu cuenta y todos tus RMs.'}
-        </p>
-        <Button
-          variant="danger"
-          full
+      {/* USO-A18: casi nadie lo busca, así que no es lo que más resalta. */}
+      <div className="bv-account__delete">
+        <button
+          type="button"
+          className="bv-link"
+          data-tone="danger"
+          aria-describedby={deleteHintId}
           aria-disabled={blocked ? true : undefined}
           onClick={deletion.ask}
         >
           Eliminar cuenta
-        </Button>
-      </section>
+        </button>
+        <p className="caption bv-account__hint" id={deleteHintId}>
+          {blocked
+            ? 'Esperá a que se sincronicen tus cambios para poder eliminarla.'
+            : 'Se borran tu cuenta y todos tus RMs.'}
+        </p>
+      </div>
 
       <p className="caption bv-account__version">Versión {APP_VERSION}</p>
 
@@ -96,7 +108,7 @@ function AccountScreen({ user }: { user: SessionUser }) {
         onCancel={deletion.cancel}
       />
       <PasswordModal deletion={deletion} />
-    </div>
+    </Screen>
   );
 }
 

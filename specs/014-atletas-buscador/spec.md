@@ -18,8 +18,8 @@
 
 ### Un atleta
 
-- **ATL-A4** — Al tocar una fila se abre la vista del atleta. Muestra el alias como título, el botón «Todos los atletas», el selector «Período» y, por cada ejercicio, lo que fija MEJ-A10: nombre, RM vigente, % de evolución y gráfico. Con «Todos los atletas» o con el atrás del celular se vuelve a la lista, con la búsqueda y el orden como estaban y el foco en la fila del atleta que se abrió.
-- **ATL-A5** — La vista de un atleta tiene dirección propia (`/estadisticas?vista=atletas&atleta={uid}`). La lista también la tiene (`/estadisticas?vista=atletas`). Recargar o abrir esas direcciones muestra lo mismo. Si el atleta no está en la lista de activos o no tiene ejercicios con marca, se muestra «Este atleta no tiene marcas.» con el botón «Todos los atletas».
+- **ATL-A4** — Al tocar una fila se abre la vista del atleta. Muestra el alias como título, el botón «Todos los atletas», el selector «Período» y, por cada ejercicio, lo que fija MEJ-A10: nombre, RM vigente, % de evolución y gráfico. Con «Todos los atletas» o con el atrás del celular se vuelve a la lista, con la búsqueda y el orden como estaban y el foco en la fila del atleta que se abrió. _(enmienda 2026-12-22, spec 015)_ El alias es el título del encabezado y «‹» «Volver a Atletas» reemplaza al botón «Todos los atletas»; el selector «Mías» / «Atletas» se ve solo en la lista (USO-A14).
+- **ATL-A5** — La vista de un atleta tiene dirección propia (`/estadisticas?vista=atletas&atleta={uid}`). La lista también la tiene (`/estadisticas?vista=atletas`). Recargar o abrir esas direcciones muestra lo mismo. Si el atleta no está en la lista de activos o no tiene ejercicios con marca, se muestra «Este atleta no tiene marcas.» con el botón «Todos los atletas». _(enmienda 2026-12-22, spec 015)_ Sin el botón: se vuelve con «‹».
 
 ### Estados
 

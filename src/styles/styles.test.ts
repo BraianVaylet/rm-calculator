@@ -129,6 +129,33 @@ describe('bundle.css', () => {
     expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
   });
 
+  it('USO-A14: un título largo se corta con puntos suspensivos y no tapa las acciones', () => {
+    const title = bundle.match(/\.bv-header__title\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(title).toMatch(/flex:\s*1 1 auto/);
+    expect(title).toMatch(/min-width:\s*0/);
+    expect(title).toMatch(/overflow:\s*hidden/);
+    expect(title).toMatch(/text-overflow:\s*ellipsis/);
+    expect(title).toMatch(/white-space:\s*nowrap/);
+    const actions = bundle.match(/\.bv-header__actions\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(actions).toMatch(/flex:\s*0 0 auto/);
+  });
+
+  it('USO-A16: sin barra fija el contenido llega abajo y respeta el borde del teléfono', () => {
+    const css = app.replace(/\/\*[\s\S]*?\*\//g, '');
+    const main = css.match(/\n\.bv-main\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(main).toMatch(/padding-bottom:\s*calc\([^;]*env\(safe-area-inset-bottom\)/);
+    expect(main).not.toMatch(/space-28/);
+    // Solo donde hay barra fija se reserva su alto.
+    const withBar = css.match(/\.bv-main:has\(\.bv-cta-bar--fixed\)\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(withBar).toMatch(/padding-bottom:\s*calc\(var\(--space-28\)/);
+  });
+
+  it('USO-A18: «Eliminar cuenta» es texto en `danger` con el mínimo táctil', () => {
+    expect(bundle).toMatch(/\.bv-link\[data-tone="danger"\]\s*\{[^}]*color:\s*var\(--danger\)/);
+    const rule = app.match(/\.bv-account__delete \.bv-link\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/min-height:\s*var\(--size-control-md\)/);
+  });
+
   // UI-8: reglas que nombran `selector:active`, sueltas o en una lista con comas.
   const activeRules = (source: string, selector: string) =>
     source
@@ -153,7 +180,6 @@ describe('bundle.css', () => {
     '.bv-hrow',
     '.bv-swatch',
     '.bv-link',
-    '.bv-back',
     '.bv-check',
   ])('USO-A1: %s cambia al presionarlo, sin moverse', (selector) => {
     const rules = activeRules(bundle, selector);
@@ -220,11 +246,6 @@ describe('app.css (adaptaciones propias)', () => {
   it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {
     expect(css).not.toMatch(/(^|[\s,}])(html|body)\s*\{[^}]*overflow/);
     expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);
-  });
-
-  it('el panel de acento se ancla a las acciones del header, no al botón', () => {
-    expect(css).toMatch(/\.bv-header__actions\s*\{[^}]*position:\s*relative/);
-    expect(css).not.toMatch(/\.bv-accent-anchor\s*\{/);
   });
 
   it('no repite reglas que ya viven en bundle.css', () => {

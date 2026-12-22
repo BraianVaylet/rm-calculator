@@ -30,7 +30,8 @@ export type SessionUser = AuthUser & {
 
 export type Session =
   | { status: 'loading'; user: null }
-  | { status: 'signedOut'; user: null }
+  /** `onPurpose`: la cerró la persona; el próximo ingreso va al inicio (USO-A15). */
+  | { status: 'signedOut'; user: null; onPurpose: boolean }
   | { status: 'signedIn'; user: SessionUser };
 
 export type AuthFlow = {
@@ -41,6 +42,11 @@ export type AuthFlow = {
   clearRedirectError(): void;
   /** Alias tipeado en el registro: lo usa la precarga si hay que completarla después. */
   rememberAlias(alias: string): void;
+  /**
+   * Corre `work`, que termina la sesión a pedido de la persona (cerrar o eliminar la
+   * cuenta), y la marca `onPurpose`. Si `work` falla, no queda marcada.
+   */
+  endSession(work: () => Promise<void>): Promise<void>;
 };
 
 /**
@@ -102,6 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const currentUser = useRef<AuthUser | null>(null);
   const rememberedAlias = useRef<string | null>(null);
   const admin = useRef<AdminLookup | null>(null);
+  const leaving = useRef(false);
 
   /**
    * Pregunta el rol una vez por login. Si es el profe, completa la precarga del
@@ -130,12 +137,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const id = ++sequence.current;
       const isCurrent = () => id === sequence.current;
       currentUser.current = user;
+      const onPurpose = leaving.current;
       if (!user) {
+        leaving.current = false;
         admin.current = null;
         // MEJ-A8: sin sesión no queda nada de la cuenta en el dispositivo.
         saved.current = null;
         snapshot.clear();
-        setSession({ status: 'signedOut', user: null });
+        setSession({ status: 'signedOut', user: null, onPurpose });
         return;
       }
       if (saved.current && saved.current.uid !== user.uid) {
@@ -226,14 +235,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     rememberedAlias.current = alias;
   }, []);
 
+  const endSession = useCallback(async (work: () => Promise<void>) => {
+    leaving.current = true;
+    try {
+      await work();
+    } catch (error) {
+      leaving.current = false;
+      throw error;
+    }
+  }, []);
+
   const flow = useMemo<AuthFlow>(
     () => ({
       refresh: (user) => resolve(user ?? currentUser.current),
       redirectError,
       clearRedirectError: () => setRedirectError(null),
       rememberAlias,
+      endSession,
     }),
-    [resolve, redirectError, rememberAlias],
+    [resolve, redirectError, rememberAlias, endSession],
   );
 
   return (

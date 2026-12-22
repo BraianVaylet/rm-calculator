@@ -14,6 +14,56 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-43` y `FE-44` — Vista previa del link y «Compartir la app»
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/compartir-la-app`, sin deploy.
+
+El link de la app muestra nombre, descripción y logo al pegarlo en un chat. En «Tu cuenta», el profe tiene «Compartir la app»: un QR para escanear de su pantalla y «Enviar por WhatsApp» con el mensaje escrito. Anda sin señal y no lee Firestore. Con esto se cierra el Bloque K.
+
+**Decisiones:**
+- **La dirección pública vive en `BRAND.url`.** La usan la vista previa, el QR y el mensaje, así que son los mismos aunque la app se abra desde otro lado.
+- **La vista previa es una imagen de 1200×630 con el logo solo,** dentro del recorte cuadrado que hacen los chats. Sale del mismo script que los íconos y no entra en la precarga de la app.
+- **El test vuelve a generar el QR** y lo compara con el del repo: falla si cambia la dirección o si alguien toca el dibujo.
+- **Corrección de errores Q (25 %):** con esta dirección ocupa lo mismo que la M y tolera mejor un reflejo o una rajadura de la pantalla.
+- **Debajo del QR va la dirección escrita,** para dictarla si una cámara no lo toma.
+- **Un diálogo más alto que la pantalla se desplaza** (teléfono acostado), sin dejar «Cerrar» afuera. Vale para todos los diálogos.
+
+**Cambios del design system:** «Compartir la app» en `/cuenta` (`01-paginas.md`), README de `Modal` y de `Brand`.
+
+**Dependencias:** `qrcode-generator` 2.0.4 (MIT, publicada el 2025-08-07), solo de desarrollo; justificada en el plan 015. No aparece en el bundle.
+
+**Desvíos:** ninguno.
+
+**Tests:** los nuevos se vieron fallar primero. `share.spec.ts` abre el diálogo sin red a 320 px y mide el QR (246 px). Un decodificador aparte, que no quedó en el repo, leyó la dirección a 74, 246 y 370 px. Gate: 1.604 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 346,5 kB de 360. Aikido sin hallazgos en 22 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 320 px oscuro y 360 px claro, y con el teléfono acostado. Falta 👤, anotado en `REL-3`: la vista previa en WhatsApp después del deploy y escanear el QR con un Android y un iPhone.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-22 · `FE-34`, `FE-39`, `FE-40`, `FE-41` y `FE-42` — Encabezado por pantalla y volver a la lista como estaba
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/encabezado-y-navegacion`, sin deploy.
+
+Cada pantalla tiene arriba «‹», su título y sus acciones en una sola fila; el logo queda para el inicio, junto con «Estadísticas» y «Tu cuenta». Al volver de un ejercicio, la búsqueda y la posición de la lista están como se dejaron, también sin señal. «Nuevo ejercicio» es un «+» junto al título y «Eliminar cuenta», un enlace al final de «Tu cuenta».
+
+**Decisiones:**
+- **Cada pantalla monta su encabezado** con `Screen`, y los avisos de sincronización llegan por contexto desde `AppLayout`: no se reinician al cambiar de pantalla.
+- **La lista se lee de la copia local en el primer render** (`LocalSnapshot.readList`). Antes llegaba un instante después y la pantalla medía tres esqueletos, así que no había dónde restaurar la posición. De paso, el inicio ya no parpadea al volver.
+- **La búsqueda y la posición duran lo mismo:** hasta cerrar la app o la sesión. Quien entra después empieza arriba y sin búsqueda.
+- **El «+» se ve siempre,** también mientras carga la lista: crear un ejercicio no depende de ella.
+- **La versión sigue al pie de «Tu cuenta»** (CTA-A11); «Eliminar cuenta» es la última acción, justo arriba.
+- **En «Estadísticas», un atleta es una pantalla más adentro:** su alias es el título, «‹» vuelve a Atletas y el selector «Mías» / «Atletas» se ve solo en la lista (enmienda de ATL-A4 y ATL-A5).
+
+**Cambios del design system:** `AppHeader` con dos variantes, inicio y página · `BackLink` y `.bv-back` retirados · `.bv-link[data-tone="danger"]` · `AccentPicker` en «Apariencia» · ícono `chart` · barra fija del inicio retirada; el pie reserva `space-6` y el borde del teléfono (`01-paginas.md` y README de los componentes).
+
+**Desvíos:** el plan 015 (decisión 11) navegaba a `/login` antes de cerrar la sesión. Se marca en cambio el cierre como pedido por la persona y el guard no guarda el destino: cubre también eliminar la cuenta, sin carrera posible. Si la sesión se cae sola, el destino se conserva.
+
+**Tests:** los nuevos se vieron fallar primero. `navigation.spec.ts` cubre un nombre de 60 caracteres a 320 px, «‹» desde un link directo y volver con «‹» y con el atrás del teléfono. Gate: 1.592 en verde. E2E: 36 en verde en Pixel 7 e iPhone y 2 salteados (instalar en iPhone, que solo corre en ese dispositivo). Eliminar la cuenta no tiene E2E: lo cubren los tests de la pantalla. Bundle: 345,5 kB de 360. Aikido sin hallazgos en 31 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro (inicio, detalle sin marcas, «Tu cuenta») y 320 px oscuro (inicio, detalle, atletas, un atleta y «Tu cuenta»), sin desborde. Falta 👤 en un iPhone instalado: la barra de arriba y el borde de abajo.
+
+**Deuda:** ninguna nueva.
+
 ## 2026-12-22 · `DATA-17`, `DOM-16`, `FE-32` y `FE-33` — Registrar con confirmación e inicio con lo tuyo primero
 
 **Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/registro-e-inicio`, sin deploy.

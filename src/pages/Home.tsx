@@ -1,4 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useHomeSearch } from '../app/homeSearch';
 import { type SessionUser, useSession } from '../app/session';
 import {
   filterByQuery,
@@ -12,6 +14,7 @@ import type { ExerciseListItem } from '../domain/models';
 import { useExercises } from '../hooks/useExercises';
 import { useSort } from '../hooks/useSort';
 import { Alert } from '../ui/Alert';
+import { AppHeader } from '../ui/AppHeader';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ButtonLink } from '../ui/ButtonLink';
@@ -19,7 +22,9 @@ import { EmptyState } from '../ui/EmptyState';
 import { ExerciseRow } from '../ui/ExerciseRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
+import { InstallButton } from '../ui/InstallButton';
 import { Modal } from '../ui/Modal';
+import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 
 const NEW_EXERCISE = '/exercises/new';
@@ -39,8 +44,8 @@ export function Home() {
 
 function HomeContent({ user }: { user: SessionUser }) {
   const { items, error } = useExercises(user.uid);
-  // Vive en la pantalla: al salir de la Home se pierde (EJE-A23).
-  const [query, setQuery] = useState('');
+  // Sigue al volver de un ejercicio (EJE-A23, USO-A17).
+  const [query, setQuery] = useHomeSearch();
   const searchRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useSort();
   const [sortOpen, setSortOpen] = useState(false);
@@ -62,14 +67,20 @@ function HomeContent({ user }: { user: SessionUser }) {
   }
 
   return (
-    <div className="bv-stack">
+    <Screen header={<AppHeader install={<InstallButton />} />}>
       <div>
         <div className="bv-greeting">
           <p className="caption bv-greeting__text">Hola, {user.alias}</p>
           {/* MEJ-A1: solo con el rol confirmado; el `false` provisorio no lo muestra. */}
           {user.isAdmin && <Badge tone="selected">ADMINISTRADOR</Badge>}
         </div>
-        <h1 className="title-xl">Tus ejercicios</h1>
+        <div className="bv-home-title">
+          <h1 className="title-xl">Tus ejercicios</h1>
+          {/* USO-A16: siempre visible, también mientras carga o con una búsqueda vacía. */}
+          <Link to={NEW_EXERCISE} className="bv-icon-button" aria-label="Nuevo ejercicio">
+            <Icon name="plus" />
+          </Link>
+        </div>
       </div>
 
       {error && <Alert announce>{error.message}</Alert>}
@@ -154,14 +165,9 @@ function HomeContent({ user }: { user: SessionUser }) {
                 ))}
             </>
           )}
-          <div className="bv-cta-bar bv-cta-bar--fixed">
-            <ButtonLink to={NEW_EXERCISE} variant="primary" size="lg" full>
-              Nuevo ejercicio
-            </ButtonLink>
-          </div>
         </>
       )}
-    </div>
+    </Screen>
   );
 }
 
