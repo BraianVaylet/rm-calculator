@@ -1,5 +1,5 @@
 import type { FirebaseOptions } from 'firebase/app';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 // Configuración del cliente Firebase desde import.meta.env (DATA-2). Pura:
 // recibe las variables y devuelve qué inicializar, o falla con un mensaje que
@@ -20,7 +20,7 @@ export type FirebaseEnv =
 
 type RawEnv = Record<string, string | boolean | undefined>;
 
-const required = z.string().trim().min(1);
+const required = z.string().check(z.trim(), z.minLength(1));
 
 const productionSchema = z.object({
   VITE_FIREBASE_API_KEY: required,

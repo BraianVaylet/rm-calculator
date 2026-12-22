@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   writeBatch,
 } from 'firebase/firestore';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { fromZodError } from '../../domain/errors';
 import { aliasSchema } from '../../domain/schemas';
 import type { AccountRepository } from '../ports';

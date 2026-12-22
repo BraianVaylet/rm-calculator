@@ -36,6 +36,8 @@ El botón de registro queda siempre a la vista y, al guardar, un aviso dice cuá
 
 **Verificación visual:** 360 px claro y 320 px oscuro, sin desborde y sin contenido tapado al final.
 
+**Peso del bundle:** CI frenó este grupo con 360,9 kB contra el presupuesto de 360,0 (`REL-1`). No se subió el tope: los esquemas pasan a `zod/mini`, de la misma dependencia, que no trae el generador de JSON Schema ni los textos en inglés. Queda en 344,1 kB con las mismas validaciones y los mismos mensajes, que fijan los tests de dominio.
+
 **Deuda:** ninguna nueva.
 
 ## 2026-12-22 · `UI-8`, `FE-31` y spec 015 de `DEC-6` — Controles y porcentajes a la vista

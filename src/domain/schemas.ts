@@ -1,8 +1,10 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { ALIAS_PATTERN, ISO_DATE_PATTERN, isExistingIsoDate, LIMITS } from './limits';
 
 // Esquemas de la capa cliente (UX y forma). La autoridad final son las
 // Security Rules, que se testean contra los mismos LIMITS (Art. IV.3).
+// `zod/mini`: la misma validación sin el generador de JSON Schema ni los textos en
+// inglés, que la app no usa y pesan en el bundle (REL-1).
 
 export const VALIDATION_MESSAGES = {
   aliasLength: `Entre ${LIMITS.alias.min} y ${LIMITS.alias.max} caracteres`,
@@ -26,40 +28,56 @@ const MSG = VALIDATION_MESSAGES;
 
 /** Texto opcional: recorta, limita, y vacío / ausente se guarda como `null`. */
 const optionalText = (max: number, message: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, message)
-    .nullish()
-    .transform((value) => (value ? value : null));
+  z.pipe(
+    z.nullish(z.string().check(z.trim(), z.maxLength(max, message))),
+    z.transform((value) => (value ? value : null)),
+  );
+
+/** Ausente se guarda como `null`. */
+const orNull = <T extends z.ZodMiniType>(schema: T) =>
+  z.pipe(
+    z.nullish(schema),
+    z.transform((value) => value ?? null),
+  );
 
 export const aliasSchema = z
   .string()
-  .trim()
-  .min(LIMITS.alias.min, MSG.aliasLength)
-  .max(LIMITS.alias.max, MSG.aliasLength)
-  .regex(ALIAS_PATTERN, MSG.aliasPattern);
+  .check(
+    z.trim(),
+    z.minLength(LIMITS.alias.min, MSG.aliasLength),
+    z.maxLength(LIMITS.alias.max, MSG.aliasLength),
+    z.regex(ALIAS_PATTERN, MSG.aliasPattern),
+  );
 
-export const emailSchema = z.string().trim().toLowerCase().pipe(z.email(MSG.email));
+export const emailSchema = z.pipe(z.string().check(z.trim(), z.toLowerCase()), z.email(MSG.email));
 
 export const passwordSchema = z
   .string()
-  .min(LIMITS.password.min, MSG.passwordLength)
-  .max(LIMITS.password.max, MSG.passwordLength);
+  .check(
+    z.minLength(LIMITS.password.min, MSG.passwordLength),
+    z.maxLength(LIMITS.password.max, MSG.passwordLength),
+  );
 
 // Zod 4 corre este refine aunque fallen las longitudes de otros campos: la
 // pantalla muestra todos los errores juntos (001 tech §3).
 export const registerSchema = z
   .object({ alias: aliasSchema, email: emailSchema, password: passwordSchema, confirm: z.string() })
-  .refine((data) => data.password === data.confirm, {
-    path: ['confirm'],
-    message: MSG.passwordMismatch,
-  });
+  .check(
+    z.refine((data) => data.password === data.confirm, {
+      path: ['confirm'],
+      message: MSG.passwordMismatch,
+    }),
+  );
 
 /** En el login no se revelan reglas de longitud: solo se exige que haya contraseña. */
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, MSG.passwordRequired).max(LIMITS.password.max, MSG.passwordLength),
+  password: z
+    .string()
+    .check(
+      z.minLength(1, MSG.passwordRequired),
+      z.maxLength(LIMITS.password.max, MSG.passwordLength),
+    ),
 });
 
 /** Recuperar contraseña: solo el email (001 tech §5). */
@@ -67,42 +85,51 @@ export const resetSchema = z.object({ email: emailSchema });
 
 export const exerciseNameSchema = z
   .string()
-  .trim()
-  .min(LIMITS.exerciseName.min, MSG.nameRequired)
-  .max(LIMITS.exerciseName.max, MSG.nameMax);
+  .check(
+    z.trim(),
+    z.minLength(LIMITS.exerciseName.min, MSG.nameRequired),
+    z.maxLength(LIMITS.exerciseName.max, MSG.nameMax),
+  );
 
 export const rmKgSchema = z
   .number(MSG.positive)
-  .positive(MSG.positive)
-  .max(LIMITS.rmKg.max, MSG.outOfRange);
+  .check(z.positive(MSG.positive), z.maximum(LIMITS.rmKg.max, MSG.outOfRange));
 
 export const repsSchema = z
   .number(MSG.positiveInt)
-  .int(MSG.positiveInt)
-  .min(LIMITS.reps.min, MSG.positiveInt)
-  .max(LIMITS.reps.max, MSG.outOfRange);
+  .check(
+    z.int(MSG.positiveInt),
+    z.minimum(LIMITS.reps.min, MSG.positiveInt),
+    z.maximum(LIMITS.reps.max, MSG.outOfRange),
+  );
 
 /** Estimación de RM (010 tech §1): peso como rmKg, pero con un único texto (EST-A3). */
 export const estimateInputSchema = z.strictObject({
-  kg: z.number(MSG.positive).positive(MSG.positive).max(LIMITS.rmKg.max, MSG.positive),
+  kg: z
+    .number(MSG.positive)
+    .check(z.positive(MSG.positive), z.maximum(LIMITS.rmKg.max, MSG.positive)),
   reps: z
     .number(MSG.estimateReps)
-    .int(MSG.estimateReps)
-    .min(LIMITS.estimateReps.min, MSG.estimateReps)
-    .max(LIMITS.estimateReps.max, MSG.estimateReps),
+    .check(
+      z.int(MSG.estimateReps),
+      z.minimum(LIMITS.estimateReps.min, MSG.estimateReps),
+      z.maximum(LIMITS.estimateReps.max, MSG.estimateReps),
+    ),
 });
 
 export const isoDateSchema = z
   .string()
-  .regex(ISO_DATE_PATTERN, { error: MSG.dateFormat, abort: true })
-  .refine(isExistingIsoDate, MSG.dateMissing);
+  .check(
+    z.regex(ISO_DATE_PATTERN, { error: MSG.dateFormat, abort: true }),
+    z.refine(isExistingIsoDate, MSG.dateMissing),
+  );
 
 export const commentSchema = optionalText(LIMITS.comment.max, MSG.commentMax);
 export const observacionSchema = optionalText(LIMITS.observacion.max, MSG.observacionMax);
 
 export const entryInputSchema = z.strictObject({
-  rmKg: rmKgSchema.nullish().transform((value) => value ?? null),
-  reps: repsSchema.nullish().transform((value) => value ?? null),
+  rmKg: orNull(rmKgSchema),
+  reps: orNull(repsSchema),
   date: isoDateSchema,
   comment: commentSchema,
 });
@@ -128,7 +155,7 @@ export const catalogInputSchema = z.strictObject({
 });
 
 /** Modificación parcial del catálogo: valida solo los campos que trae. */
-export const catalogUpdateSchema = catalogInputSchema.partial();
+export const catalogUpdateSchema = z.partial(catalogInputSchema);
 
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
