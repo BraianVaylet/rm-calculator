@@ -21,8 +21,20 @@ export function formatDate(isoDate: string): string {
   return `${day}/${month}/${year}`;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 /** Fecha local del dispositivo como `YYYY-MM-DD`. Nunca derivada de UTC. */
 export function todayLocal(now: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Si el instante cae en la fecha local de `now`: no son 24 horas, es el mismo día (ATL-A7). */
+export function isToday(timestamp: number, now: Date = new Date()): boolean {
+  return todayLocal(new Date(timestamp)) === todayLocal(now);
+}
+
+/** Instante → `dd/mm/aaaa a las hh:mm`, en hora local (ATL-A7). */
+export function formatDateTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${formatDate(todayLocal(date))} a las ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AthleteExercise, AthleteSummary } from '../domain/athletes';
+import { AppError } from '../domain/errors';
 import type { ExerciseListItem } from '../domain/models';
 import { createLocalSnapshot, createMemoryStorage, type SessionSnapshot } from './localSnapshot';
-import type { ExerciseDetail, ExercisesRepository } from './ports';
+import type { AthletesRepository, ExerciseDetail, ExercisesRepository } from './ports';
 
 // MEJ-A7, A8: copia local de la sesión y de lo último visto, para entrar sin
 // esperar a Auth ni a la red (stale-while-revalidate), y que se borra al salir.
@@ -178,5 +180,176 @@ describe('localSnapshot.clear (MEJ-A8)', () => {
     snapshot.writeSession(session);
     snapshot.clear();
     expect(storage.getItem('bv-install-never')).toBe('1');
+  });
+});
+
+describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
+  const ana: AthleteSummary = {
+    uid: 'ana',
+    alias: 'Ana',
+    lastMarkDate: '2026-12-01',
+    exerciseCount: 1,
+  };
+  const clean: AthleteExercise = {
+    id: 'clean',
+    name: 'Clean',
+    gimnastico: false,
+    entries: detail.entries,
+    current: { value: 80, date: '2026-12-01' },
+  };
+
+  /** Servidor de prueba: cuenta lo que se le pide y fecha cada lectura. */
+  function server() {
+    return {
+      list: vi.fn<AthletesRepository['list']>(async () => ({ data: [ana], readAt: Date.now() })),
+      load: vi.fn<AthletesRepository['load']>(async () => ({ data: [clean], readAt: Date.now() })),
+    };
+  }
+  const at = (day: number, hour: number) => vi.setSystemTime(new Date(2026, 11, day, hour));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    at(22, 9);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('ATL-A7: en el mismo día la lista sale de lo guardado, con la fecha de su lectura', async () => {
+    const storage = createMemoryStorage();
+    const repo = server();
+    const first = await createLocalSnapshot(storage).wrapAthletes(repo).list('profe');
+    at(22, 23);
+    // Otra instancia sobre el mismo almacenamiento: como recargar o reabrir la app.
+    const later = await createLocalSnapshot(storage).wrapAthletes(repo).list('profe');
+
+    expect(first).toEqual({ data: [ana], readAt: new Date(2026, 11, 22, 9).getTime() });
+    expect(later).toEqual(first);
+    expect(repo.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('ATL-A7: al cambiar la fecha local la primera apertura vuelve a leer', async () => {
+    const repo = server();
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+    at(22, 23);
+    await athletes.list('profe');
+    // Pasaron dos horas, no 24: alcanza con que sea otro día.
+    at(23, 1);
+    const next = await athletes.list('profe');
+
+    expect(next.readAt).toBe(new Date(2026, 11, 23, 1).getTime());
+    expect(repo.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('ATL-A7: cada atleta se lee una vez por día, también al recargar', async () => {
+    const storage = createMemoryStorage();
+    const repo = server();
+    const open = (uid: string) => createLocalSnapshot(storage).wrapAthletes(repo).load(uid);
+    const first = await open('ana');
+    await open('beto');
+    at(22, 20);
+
+    expect(await open('ana')).toEqual(first);
+    expect(repo.load.mock.calls).toEqual([['ana'], ['beto']]);
+    at(23, 8);
+    await open('ana');
+    expect(repo.load).toHaveBeenCalledTimes(3);
+  });
+
+  it('ATL-A7: dos pedidos a la vez hacen una sola lectura', async () => {
+    const repo = server();
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+    const [a, b] = await Promise.all([athletes.list('profe'), athletes.list('profe')]);
+
+    expect(a).toEqual(b);
+    expect(repo.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('ATL-A7: una lectura que falla no cuenta y la siguiente apertura reintenta', async () => {
+    const repo = server();
+    repo.list.mockRejectedValueOnce(new AppError('NETWORK'));
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+
+    await expect(athletes.list('profe')).rejects.toMatchObject({ code: 'NETWORK' });
+    expect((await athletes.list('profe')).data).toEqual([ana]);
+  });
+
+  it('ATL-A6: sin señal un día nuevo muestra la lectura anterior con su fecha', async () => {
+    const repo = server();
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+    const list = await athletes.list('profe');
+    const load = await athletes.load('ana');
+    at(23, 9);
+    repo.list.mockRejectedValue(new AppError('NETWORK'));
+    repo.load.mockRejectedValue(new AppError('NETWORK'));
+
+    expect(await athletes.list('profe')).toEqual(list);
+    expect(await athletes.load('ana')).toEqual(load);
+  });
+
+  it('MEJ-A11: si el servidor lo niega, no se muestra la lectura anterior', async () => {
+    const repo = server();
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+    await athletes.list('profe');
+    at(23, 9);
+    // Un permiso denegado (dejó de ser admin) llega como ERROR.
+    repo.list.mockRejectedValue(new AppError('ERROR'));
+
+    await expect(athletes.list('profe')).rejects.toMatchObject({ code: 'ERROR' });
+  });
+
+  it('ATL-A7: la lectura de un día nuevo borra los atletas guardados antes', async () => {
+    const storage = createMemoryStorage();
+    const repo = server();
+    const athletes = createLocalSnapshot(storage).wrapAthletes(repo);
+    await athletes.list('profe');
+    await athletes.load('ana');
+    await athletes.load('beto');
+    expect(storage.length).toBe(3);
+    at(23, 9);
+    await athletes.list('profe');
+
+    expect(storage.length).toBe(1);
+  });
+
+  it('MEJ-A8: clear borra la lista y los atletas guardados', async () => {
+    const storage = createMemoryStorage();
+    const snapshot = createLocalSnapshot(storage);
+    const athletes = snapshot.wrapAthletes(server());
+    await athletes.list('profe');
+    await athletes.load('ana');
+    snapshot.clear();
+
+    expect(storage.length).toBe(0);
+  });
+
+  it('MEJ-A8: una lectura que llega después de cerrar sesión no se guarda', async () => {
+    const storage = createMemoryStorage();
+    const snapshot = createLocalSnapshot(storage);
+    const reading = snapshot.wrapAthletes(server()).list('profe');
+    snapshot.clear();
+    await reading;
+
+    expect(storage.length).toBe(0);
+  });
+
+  it('otra cuenta admin no recibe la lista guardada', async () => {
+    const repo = server();
+    const athletes = createLocalSnapshot(createMemoryStorage()).wrapAthletes(repo);
+    await athletes.list('profe');
+    await athletes.list('otro');
+
+    expect(repo.list.mock.calls).toEqual([['profe'], ['otro']]);
+  });
+
+  it('sin almacenamiento o con una copia corrupta, lee del servidor', async () => {
+    const repo = server();
+    expect((await createLocalSnapshot(null).wrapAthletes(repo).list('profe')).data).toEqual([ana]);
+
+    const storage = createMemoryStorage();
+    storage.setItem('rmdq:v1:profe:athletes', '{"readAt":"hoy","data":[]}');
+    const athletes = createLocalSnapshot(storage).wrapAthletes(repo);
+    expect((await athletes.list('profe')).data).toEqual([ana]);
   });
 });

@@ -9,7 +9,7 @@ import {
   sortAthletes,
 } from '../domain/athletes';
 import type { AppError } from '../domain/errors';
-import { formatDate, formatNumber, todayLocal } from '../domain/format';
+import { formatDate, formatDateTime, formatNumber, todayLocal } from '../domain/format';
 import { evolution, formatPercent, PERIODS, type Period, periodStart } from '../domain/stats';
 import { useAthleteSort } from '../hooks/useAthleteSort';
 import { useAthleteExercises, useAthletes } from '../hooks/useAthletes';
@@ -31,7 +31,7 @@ const ROW_HEIGHT = 101;
  * atletas ya leídos siguen (ATL-A4, MEJ-A13).
  */
 export function AthletesStats({ adminUid }: { adminUid: string }) {
-  const { athletes, error } = useAthletes(adminUid);
+  const { athletes, readAt, error } = useAthletes(adminUid);
   const [params] = useSearchParams();
   const openUid = params.get('atleta');
   // ATL-A5: el alias sale de la lista; un uid ajeno a ella no se lee.
@@ -54,17 +54,32 @@ export function AthletesStats({ adminUid }: { adminUid: string }) {
     return <AthleteView athlete={athlete} {...loaded} period={period} onPeriodChange={setPeriod} />;
   }
   if (!athletes) return <Loading height={ROW_HEIGHT} />;
-  if (athletes.length === 0)
-    return <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>;
   return (
-    <AthleteList
-      athletes={athletes}
-      query={query}
-      onQueryChange={setQuery}
-      sort={sort}
-      onSortChange={setSort}
-      lastOpened={lastOpened}
-    />
+    <>
+      <LastUpdate readAt={readAt} />
+      {athletes.length === 0 ? (
+        <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>
+      ) : (
+        <AthleteList
+          athletes={athletes}
+          query={query}
+          onQueryChange={setQuery}
+          sort={sort}
+          onSortChange={setSort}
+          lastOpened={lastOpened}
+        />
+      )}
+    </>
+  );
+}
+
+/** ATL-A7: el admin sabe que lo de hoy puede faltar y de cuándo es lo que ve. */
+function LastUpdate({ readAt }: { readAt: number | undefined }) {
+  if (readAt === undefined) return null;
+  return (
+    <p className="bv-page-hint">
+      Los datos se actualizan una vez por día. Última actualización: {formatDateTime(readAt)}.
+    </p>
   );
 }
 
@@ -170,6 +185,7 @@ function AthleteList({
 function AthleteView({
   athlete,
   exercises,
+  readAt,
   error,
   period,
   onPeriodChange,
@@ -177,6 +193,7 @@ function AthleteView({
   /** `undefined` si no está entre los activos (ATL-A5). */
   athlete: AthleteSummary | undefined;
   exercises: AthleteExercise[] | undefined;
+  readAt: number | undefined;
   error: AppError | null;
   period: Period;
   onPeriodChange: (period: Period) => void;
@@ -202,6 +219,7 @@ function AthleteView({
         <NoMarks />
       ) : (
         <>
+          <LastUpdate readAt={readAt} />
           <div className="bv-stats__period">
             <Segmented
               label="Período"

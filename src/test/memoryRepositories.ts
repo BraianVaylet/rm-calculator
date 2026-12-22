@@ -143,7 +143,7 @@ export class MemoryBackend {
     list: async (adminUid) => {
       if (!this.admins.has(adminUid)) throw new AppError('ERROR');
       const users = [...this.users];
-      return listActiveAthletes({
+      const data = listActiveAthletes({
         adminUid,
         profiles: users.flatMap(([uid, user]) =>
           user.alias == null ? [] : [{ uid, alias: user.alias }],
@@ -159,10 +159,11 @@ export class MemoryBackend {
         ),
         catalog: [...this.catalogItems.values()].map(toCatalogItem),
       });
+      return { data, readAt: Date.now() };
     },
     load: async (uid) => {
       const user = this.users.get(uid);
-      return buildAthleteExercises({
+      const data = buildAthleteExercises({
         exercises: [...(user?.exercises.values() ?? [])].map((e) => ({
           id: e.id,
           source: e.source,
@@ -174,6 +175,7 @@ export class MemoryBackend {
         ),
         catalog: [...this.catalogItems.values()].map(toCatalogItem),
       });
+      return { data, readAt: Date.now() };
     },
   };
 
