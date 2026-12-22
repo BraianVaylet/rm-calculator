@@ -45,6 +45,7 @@ const device = (local: LocalSnapshot) =>
     catalog: createCatalogSource(services, local),
   });
 
+const sorted = (values: (number | null)[]) => [...values].sort((a, b) => (a ?? 0) - (b ?? 0));
 const marks = (detail: ExerciseDetail | null) => (detail?.entries ?? []).map((e) => e.rmKg);
 
 /** Abre el detalle hasta que muestre `expected` y la copia quede guardada, y lo cierra. */
@@ -58,9 +59,10 @@ async function visit(id: string, expected: number[], repo = phone, local = copie
     (d, e) => repo.watchDetail(id, d, e),
     (detail, meta) => !meta.pending && marks(detail).join() === expected.join(),
   );
+  // La copia guarda las marcas como llegan, por id: el orden es de quien las muestra.
   await expect
-    .poll(() => local.readHistory(uid, id)?.entries.map((e) => e.rmKg) ?? [])
-    .toEqual(expected);
+    .poll(() => sorted(local.readHistory(uid, id)?.entries.map((e) => e.rmKg) ?? []))
+    .toEqual(sorted(expected));
   off();
 }
 
