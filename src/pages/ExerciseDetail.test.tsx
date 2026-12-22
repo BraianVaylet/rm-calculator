@@ -433,6 +433,129 @@ describe('Registrar nueva marca (REG-A10)', () => {
   });
 });
 
+describe('Registrar siempre a mano (USO-A6, A7)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const registerButton = () => screen.queryByRole('button', { name: 'Registrar nuevo RM' });
+
+  async function register(user: ReturnType<typeof userEvent.setup>, kg: string, date?: string) {
+    await user.click(registerButton() as HTMLElement);
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), kg);
+    if (date) {
+      await user.clear(screen.getByLabelText('Fecha'));
+      await user.type(screen.getByLabelText('Fecha'), date);
+    }
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+  }
+
+  it('USO-A6: el botón va en la barra fija, y con el formulario abierto no está', async () => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(registerButton()?.closest('.bv-cta-bar--fixed')).not.toBeNull();
+    await user.click(registerButton() as HTMLElement);
+    expect(registerButton()).toBeNull();
+    // Sin botón, la barra no pinta nada encima del formulario.
+    expect(document.querySelector('.bv-cta-bar--fixed')).toHaveAttribute('data-idle');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(document.querySelector('.bv-cta-bar--fixed')).not.toHaveAttribute('data-idle');
+  });
+
+  it('USO-A7: guardar confirma y compara con la marca anterior, también sin señal', async () => {
+    const { user, backend } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    const status = document.querySelector('.bv-cta-bar--fixed [role="status"]');
+    expect(status).toBeEmptyDOMElement();
+    backend.setOnline(false);
+    await register(user, '75');
+    expect(status).toHaveTextContent('Guardado: +2,5 kg contra tu marca anterior.');
+    expect(registerButton()).toHaveFocus();
+  });
+
+  it('USO-A7: con fecha vieja compara con la anterior a esa fecha, no con la vigente', async () => {
+    const { user } = await setup(async (repo) => {
+      const id = await create(repo);
+      await repo.addEntry(id, { rmKg: 50, reps: null, date: '2026-01-01', comment: null });
+      return id;
+    });
+    await title('Clean & Jerk');
+    await register(user, '60', '2026-06-01');
+    expect(screen.getByText('Guardado: +10 kg contra tu marca anterior.')).toBeInTheDocument();
+  });
+
+  it('USO-A7: abrir el formulario de nuevo saca el aviso', async () => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await register(user, '72,5');
+    expect(screen.getByText('Guardado: igual que tu marca anterior.')).toBeInTheDocument();
+    await user.click(registerButton() as HTMLElement);
+    expect(screen.queryByText(/^Guardado/)).toBeNull();
+  });
+
+  it('USO-A7: editar un registro no muestra el aviso', async () => {
+    const { user } = await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Editar registro del 01/12/2026' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(screen.queryByText(/^Guardado/)).toBeNull();
+  });
+});
+
+describe('Mejor marca y diferencias (USO-A8, A9)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const best = () => within(baseCard()).queryByText(/Mejor marca/);
+  const history = (marks: [number, string][]) => setup(catalogSnatch(marks));
+
+  it('USO-A8: si la vigente es menor que la mejor, la card suma la mejor y su fecha', async () => {
+    const { user } = await history([
+      [117.5, '2026-11-03'],
+      [105, '2026-12-01'],
+    ]);
+    await title('Snatch');
+    expect(best()).toHaveTextContent('Mejor marca: 117,5 kg · 03/11/2026');
+    // La base sigue siendo la vigente (REG-A6).
+    expect(within(baseCard()).getByText('105')).toBeInTheDocument();
+
+    // Con una histórica elegida ya se ve de qué marca se trata.
+    await user.click(within(historyList()).getByRole('button', { pressed: false }));
+    expect(best()).toBeNull();
+  });
+
+  it('USO-A8: si la vigente es la mejor, o la iguala, no se muestra', async () => {
+    await history([
+      [100, '2026-11-03'],
+      [100, '2026-12-01'],
+    ]);
+    await title('Snatch');
+    expect(best()).toBeNull();
+  });
+
+  it('USO-A8: en gimnásticos va en reps', async () => {
+    await setup(async (repo, backend) => {
+      const id = await catalogSnatch([], { gimnastico: true })(repo, backend);
+      await repo.addEntry(id, { rmKg: null, reps: 12, date: '2026-11-03', comment: null });
+      await repo.addEntry(id, { rmKg: null, reps: 9, date: '2026-12-01', comment: null });
+      return id;
+    });
+    await title('Snatch');
+    expect(best()).toHaveTextContent('Mejor marca: 12 reps · 03/11/2026');
+  });
+
+  it('USO-A9: cada registro muestra la diferencia con el anterior; el más viejo, no', async () => {
+    await history([
+      [100, '2026-01-01'],
+      [102.5, '2026-02-01'],
+      [102.5, '2026-03-01'],
+      [97.5, '2026-12-01'],
+    ]);
+    await title('Snatch');
+    const changes = within(historyList())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.bv-hrow__change')?.textContent ?? null);
+    expect(changes).toEqual(['−5\u00a0kg', 'igual', '+2,5\u00a0kg', null]);
+  });
+});
+
 type CatalogOptions = { gimnastico?: boolean; observacion?: string | null; deleted?: boolean };
 
 /** Snatch del catálogo del profe; `marks` son las marcas del atleta (kg, fecha). */

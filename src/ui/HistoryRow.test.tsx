@@ -79,6 +79,20 @@ describe('HistoryRow', () => {
     expect(screen.queryByText('Vigente')).not.toBeInTheDocument();
   });
 
+  it('USO-A9: muestra la diferencia con el anterior si hay con qué comparar', () => {
+    const props = { entry, gimnastico: false, current: false, selected: false };
+    const { rerender } = render(<HistoryRow {...props} change={2.5} onSelect={() => {}} />);
+    // En el nombre del botón va separada del valor.
+    expect(screen.getByRole('button')).toHaveAccessibleName(/157,5 ?kg \+2,5\skg/);
+    expect(screen.getByText('+2,5\u00a0kg', { normalizer: (text) => text })).toHaveClass(
+      'bv-hrow__change',
+    );
+    rerender(<HistoryRow {...props} change={0} onSelect={() => {}} />);
+    expect(screen.getByText('igual')).toBeInTheDocument();
+    rerender(<HistoryRow {...props} change={null} onSelect={() => {}} />);
+    expect(document.querySelector('.bv-hrow__change')).toBeNull();
+  });
+
   it('muestra el comentario si hay', () => {
     render(
       <HistoryRow

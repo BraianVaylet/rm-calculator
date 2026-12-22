@@ -1,13 +1,19 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
-import { type EntryFormValues, entryToFormValues } from '../domain/entries';
+import {
+  bestEntry,
+  changeFromPrevious,
+  type EntryFormValues,
+  entryToFormValues,
+  entryValue,
+} from '../domain/entries';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
 import { useAction } from '../hooks/useAction';
-import { type EntryEditor, useEntryEditor } from '../hooks/useEntryEditor';
+import { type EntryEditor, entryText, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
 import { useRemoveExercise } from '../hooks/useRemoveExercise';
 import { Alert } from '../ui/Alert';
@@ -25,6 +31,7 @@ import { OrphanNotice } from '../ui/OrphanNotice';
 import { ProgressChart } from '../ui/ProgressChart';
 import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { RmEstimate } from '../ui/RmEstimate';
+import { SavedNotice, savedMessage } from '../ui/SavedNotice';
 import { Skeleton } from '../ui/Skeleton';
 
 /** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
@@ -101,7 +108,11 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
   const [registering, setRegistering] = useState<{ key: number; initial: EntryFormValues } | null>(
     null,
   );
+  // Último registro guardado acá: el aviso «Guardado» habla de este (USO-A7).
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const clearSaved = useCallback(() => setSavedId(null), []);
   const registerButton = useRef<HTMLButtonElement>(null);
+  const formTop = useRef<HTMLDivElement>(null);
   const reopened = useRef(false);
   const historyId = useId();
   const keep = useAction<'keep'>();
@@ -117,19 +128,30 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
   });
   // Una base borrada (o todavía sin elegir) vuelve sola a la vigente (CAL-A8).
   const base = entries.find((entry) => entry.id === baseId) ?? entries[0];
+  const savedText = savedId === null ? null : savedMessage(entries, savedId, gimnastico);
 
   // Al cerrar el formulario, el foco vuelve al botón que lo abrió.
   useEffect(() => {
     if (!registering && reopened.current) registerButton.current?.focus();
   }, [registering]);
 
-  function closeForm(savedId?: string) {
-    if (savedId) setBaseId(savedId);
+  // El botón está fijo: el formulario puede abrirse lejos de lo que se está mirando. Corre
+  // después del foco del formulario (hijo), que solo garantiza que se vea el campo.
+  useEffect(() => {
+    if (registering) formTop.current?.scrollIntoView?.({ block: 'start' });
+  }, [registering]);
+
+  function closeForm(entryId?: string) {
+    if (entryId) {
+      setBaseId(entryId);
+      setSavedId(entryId);
+    }
     reopened.current = true;
     setRegistering(null);
   }
 
   function openForm(initial: EntryFormValues) {
+    setSavedId(null);
     // `key` nueva: con el formulario ya abierto, «Guardar como RM» lo vuelve a armar.
     setRegistering((prev) => ({ key: (prev?.key ?? 0) + 1, initial }));
   }
@@ -188,7 +210,12 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
             : 'Todavía no registraste tu RM en este ejercicio.'}
         </p>
       ) : (
-        <BaseCard base={base} gimnastico={gimnastico} current={base === entries[0]} />
+        <BaseCard
+          base={base}
+          gimnastico={gimnastico}
+          current={base === entries[0]}
+          best={bestEntry(entries, gimnastico)}
+        />
       )}
 
       {dolor && <Alert icon="zap">Genera dolor</Alert>}
@@ -200,29 +227,37 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
       {observacion && <Observation text={observacion} />}
 
       {/* El registro va antes de la estimación (EST-A1). */}
-      {registering ? (
-        <EntryForm
-          key={registering.key}
-          title={registerLabel}
-          gimnastico={gimnastico}
-          initial={registering.initial}
-          save={async (input) => {
-            // Resuelve con el id local sin esperar al servidor (spec 006).
-            const { value: entryId } = await exercises(uid).addEntry(id, input);
-            closeForm(entryId);
-          }}
-          onCancel={() => closeForm()}
-        />
-      ) : (
-        <Button
-          ref={registerButton}
-          variant="soft"
-          full
-          onClick={() => openForm(emptyEntryValues(todayLocal()))}
-        >
-          {registerLabel}
-        </Button>
+      {registering && (
+        <div ref={formTop} className="bv-register-form">
+          <EntryForm
+            key={registering.key}
+            title={registerLabel}
+            gimnastico={gimnastico}
+            initial={registering.initial}
+            save={async (input) => {
+              // Resuelve con el id local sin esperar al servidor (spec 006).
+              const { value: entryId } = await exercises(uid).addEntry(id, input);
+              closeForm(entryId);
+            }}
+            onCancel={() => closeForm()}
+          />
+        </div>
       )}
+      {/* USO-A6, A7: la barra va siempre, por la región del aviso; sin botón no pinta nada. */}
+      <div className="bv-cta-bar bv-cta-bar--fixed" data-idle={registering ? '' : undefined}>
+        <SavedNotice text={savedText} onExpire={clearSaved} />
+        {!registering && (
+          <Button
+            ref={registerButton}
+            variant="soft"
+            size="lg"
+            full
+            onClick={() => openForm(emptyEntryValues(todayLocal()))}
+          >
+            {registerLabel}
+          </Button>
+        )}
+      </div>
 
       {/* EST-A1; «RM vigente» es el registro más nuevo (EST-A4). */}
       {!gimnastico && (
@@ -252,6 +287,7 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
                   gimnastico={gimnastico}
                   current={index === 0}
                   selected={entry === base}
+                  change={changeFromPrevious(entries, entry.id, gimnastico)}
                   onSelect={(picked) => setBaseId(picked.id)}
                 />
               );
@@ -342,13 +378,22 @@ function Observation({ text }: { text: string }) {
   );
 }
 
-type BaseCardProps = { base: RmEntry | undefined; gimnastico: boolean; current: boolean };
+type BaseCardProps = {
+  base: RmEntry | undefined;
+  gimnastico: boolean;
+  /** La base elegida es la vigente. */
+  current: boolean;
+  best: RmEntry | null;
+};
 
 /** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
-function BaseCard({ base, gimnastico, current }: BaseCardProps) {
+function BaseCard({ base, gimnastico, current, best }: BaseCardProps) {
   const labelId = useId();
   // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
-  const value = gimnastico ? base?.reps : base?.rmKg;
+  const value = base ? entryValue(base, gimnastico) : null;
+  const top = best && entryValue(best, gimnastico);
+  // USO-A8: la vigente manda (REG-A6), pero si bajó se dice cuál fue la mejor.
+  const showBest = current && value !== null && top !== null && top > value;
   return (
     <section className="bv-card" aria-labelledby={labelId}>
       <div className="bv-base__head">
@@ -362,6 +407,12 @@ function BaseCard({ base, gimnastico, current }: BaseCardProps) {
         <span className="bv-base__unit">{gimnastico ? 'reps' : 'kg'}</span>
         {base && <span className="bv-base__date bv-num">{formatDate(base.date)}</span>}
       </p>
+      {showBest && best && (
+        <p className="bv-base__best">
+          Mejor marca: <span className="bv-num">{entryText(best, gimnastico)}</span> ·{' '}
+          <span className="bv-num">{formatDate(best.date)}</span>
+        </p>
+      )}
       {base?.comment && <p className="bv-base__comment">{base.comment}</p>}
     </section>
   );

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  formatChange,
   formatDate,
   formatDateTime,
   formatNumber,
@@ -35,6 +36,17 @@ describe('formatNumber', () => {
     [0.1 + 0.2, '0,3'],
   ])('%s → %s', (value, expected) => {
     expect(formatNumber(value)).toBe(expected);
+  });
+});
+
+describe('formatChange (USO-A9)', () => {
+  it.each([
+    [2.5, 'kg', '+2,5\u00a0kg'],
+    [-5, 'kg', '−5\u00a0kg'],
+    [4, 'reps', '+4\u00a0reps'],
+    [0, 'kg', 'igual'],
+  ] as const)('%s %s → %s', (change, unit, expected) => {
+    expect(formatChange(change, unit)).toBe(expected);
   });
 });
 

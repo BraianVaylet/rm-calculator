@@ -473,7 +473,9 @@
 .bv-hrow:active { border-color: var(--line-control); background: var(--raised); }
 .bv-hrow__date { font-size: 14px; font-weight: 500; }
 .bv-hrow__comment { font-size: 13px; color: var(--ink-muted); }
-.bv-hrow__value { margin-left: auto; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bv-hrow__value { margin-left: auto; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* Diferencia con el registro anterior: sin color, el signo dice la dirección. */
+.bv-hrow__change { display: block; margin-top: var(--space-0\.5); font: var(--text-num); color: var(--ink-muted); }
 
 /* ───────────────────────── Accent picker ───────────────────────── */
 .bv-accents { display: flex; gap: var(--space-2); }
