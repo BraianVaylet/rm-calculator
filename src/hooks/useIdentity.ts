@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { z } from 'zod';
+import type * as z from 'zod/mini';
 import { useAuthFlow } from '../app/session';
 import type { AuthUser } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
@@ -23,7 +23,7 @@ export type Identity = {
 };
 
 /** Valida con el esquema; si falla, AppError('VALIDATION') con todos los campos juntos. */
-function parse<S extends z.ZodType>(schema: S, values: unknown): z.output<S> {
+function parse<S extends z.ZodMiniType>(schema: S, values: unknown): z.output<S> {
   const result = schema.safeParse(values);
   if (!result.success) throw fromZodError(result.error);
   return result.data;

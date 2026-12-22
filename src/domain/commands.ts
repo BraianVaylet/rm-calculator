@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { buildEntry, type EntryFormValues, entryFormToInput } from './entries';
 import { AppError, type FieldErrors, fromZodError } from './errors';
 import type { EntryData } from './models';
@@ -21,7 +21,7 @@ import {
 // Lo que entra a una escritura, ya validado y normalizado. Lo usan todas las
 // implementaciones de ExercisesRepository: el fake y el adaptador validan igual.
 
-function parse<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
+function parse<T extends z.ZodMiniType>(schema: T, value: unknown): z.output<T> {
   const result = schema.safeParse(value);
   if (!result.success) throw fromZodError(result.error);
   return result.data;

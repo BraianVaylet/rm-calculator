@@ -31,7 +31,7 @@ Cada una: qué aporta, por qué no a mano, costo. Las de producción son las ún
 | --- | --- | --- | --- |
 | `react`, `react-dom` | Componentes y render reactivo | Base de toda la UI; reescribirlo no tiene sentido | ~60 KB gz, la base del bundle |
 | `react-router` | Rutas, guardas con redirección y `state`, 404 | Guardas con destino recordado (FUN-A4/A5), history y scroll son fáciles de hacer mal | ~15 KB gz |
-| `zod` | Esquemas de dominio y `fields` de `VALIDATION` | Validación con mensajes por campo y tipos inferidos; los límites salen de `limits.ts` | ~15 KB gz; con import selectivo menos |
+| `zod` | Esquemas de dominio y `fields` de `VALIDATION` | Validación con mensajes por campo y tipos inferidos; los límites salen de `limits.ts` | ~15 KB gz; con import selectivo menos _(desde 2026-12-22 se importa de `zod/mini`: 17 kB gz menos)_ |
 | `@fontsource/archivo`, `@fontsource/ibm-plex-mono` _(UI-1)_ | Archivo 400/500/600 e IBM Plex Mono 500/600 como woff2 del mismo origen | Bajarlas a mano de Google Fonts y mantener los `@font-face` con `unicode-range` es trabajo repetitivo; el paquete es solo CSS + archivos de fuente, sin JS | ~73 KB de woff2, solo subset latin, cacheados con hash inmutable. Licencia OFL-1.1 |
 | `firebase` | Auth, Firestore offline, App Check | Es la plataforma (Art. V). SDK oficial, sin capa encima | El más grande: solo módulos usados (`firebase/auth`, `firebase/firestore`, `firebase/app-check`). Se mide en `INF-4` |
 
