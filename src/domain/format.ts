@@ -39,6 +39,14 @@ export function isToday(timestamp: number, now: Date = new Date()): boolean {
   return todayLocal(new Date(timestamp)) === todayLocal(now);
 }
 
+/** «hoy», «ayer» o «hace {n} días», por fecha local y no por horas (ACC-A10). */
+export function formatDaysAgo(timestamp: number, now: Date = new Date()): string {
+  const day = (date: Date) => Date.parse(todayLocal(date));
+  const days = (day(now) - day(new Date(timestamp))) / 86_400_000;
+  if (days <= 0) return 'hoy';
+  return days === 1 ? 'ayer' : `hace ${days} días`;
+}
+
 /** Instante → `dd/mm/aaaa a las hh:mm`, en hora local (ATL-A7). */
 export function formatDateTime(timestamp: number): string {
   const date = new Date(timestamp);

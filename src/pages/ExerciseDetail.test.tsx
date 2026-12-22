@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -620,7 +620,10 @@ describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
     // USO-A14: sin card de base, «Recomendado» va con el aviso.
     expect(notice.parentElement).toContainElement(screen.getByText('Recomendado'));
     const form = screen.getByRole('region', { name: 'Registrar RM' });
-    expect(within(form).getByRole('textbox', { name: 'RM (kg)' })).toHaveFocus();
+    // El foco lo pone un efecto, que con la máquina cargada llega después del título.
+    await waitFor(() =>
+      expect(within(form).getByRole('textbox', { name: 'RM (kg)' })).toHaveFocus(),
+    );
     expect(screen.queryByRole('button', { name: 'Registrar RM' })).toBeNull();
     expect(screen.queryByRole('region', { name: /RM base/ })).toBeNull();
     expect(calculator()).toBeNull();

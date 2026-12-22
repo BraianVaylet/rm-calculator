@@ -109,13 +109,25 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 
 **Cambia:** la zona destructiva pasa a `Card --danger` con borde `danger` pleno (antes `border-danger/30`); los botones de guardado de cada card quedan `secondary` para que el único primario de la pantalla sea el que el usuario busca.
 
-## `/cuenta` — Tu cuenta (agregados de las specs 011 y 015)
+## `/cuenta` — Tu cuenta (agregados de las specs 011, 015 y 016)
 
 1. `PageHeader`: «‹» a Ejercicios y «Tu cuenta».
-2. Después de la card de alias y email, `Card` **Apariencia** (`FE-34`): «Color» con las cinco pastillas del `AccentPicker` y un `Button` `secondary` a ancho completo con el tema al que se cambia. «Estadísticas» ya no está acá: se abre desde el encabezado del inicio.
-3. Solo para el admin, `Button` `secondary` a ancho completo «Compartir la app» (`FE-44`). Abre un `Modal` con una línea de `bv-modal__text`, el QR, la dirección en `caption` `ink-muted` centrada y «Enviar por WhatsApp» como único primario. El QR es `ink` sobre `base` dentro de un recuadro con `data-theme="light"` y `radius-md`: oscuro sobre blanco también en tema oscuro. Ocupa el ancho del panel hasta 320 px, con el margen de 4 módulos adentro.
+2. En la card de alias y email, `IconButton` `pencil` «Editar alias» a la derecha del alias (`FE-37`). Abre un `Modal` con un `Field` «Alias», la ayuda «Así te mostramos en la app.» y Cancelar / Guardar. Después de esa card, `Card` **Apariencia** (`FE-34`): «Color» con las cinco pastillas del `AccentPicker` y un `Button` `secondary` a ancho completo con el tema al que se cambia. «Estadísticas» ya no está acá: se abre desde el encabezado del inicio.
+3. Solo para el admin, `ButtonLink` `secondary` a ancho completo «Código de acceso», que abre `/cuenta/codigo` (`FE-36`), y debajo `Button` `secondary` a ancho completo «Compartir la app» (`FE-44`). Abre un `Modal` con una línea de `bv-modal__text`, el QR, la dirección en `caption` `ink-muted` centrada y «Enviar por WhatsApp» como único primario. El QR es `ink` sobre `base` dentro de un recuadro con `data-theme="light"` y `radius-md`: oscuro sobre blanco también en tema oscuro. Ocupa el ancho del panel hasta 320 px, con el margen de 4 módulos adentro. Con un código publicado, debajo de la dirección va «Código de acceso» en `label` `ink-muted` y el código en `title-lg` `font-mono`, centrado; si no se pudo leer, un `Alert` y «Reintentar» ocupan el lugar del primario.
 4. `Button` `secondary` a ancho completo «Cerrar sesión» y, debajo, «Eliminar cuenta»: un `.bv-link` con `data-tone="danger"` y área de 44 px, con la explicación al lado en `caption` e `ink-muted` (`FE-42`). No lleva `Card --danger` ni botón rojo; el rojo pleno queda para la confirmación.
 5. Al pie: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
+
+## `/cuenta/codigo` — Código de acceso (solo el profe, spec 016)
+
+1. `PageHeader`: «‹» a Tu cuenta y «Código de acceso».
+2. Sin código: una línea en `ink-muted` y `Button` `primary` `lg` a ancho completo «Publicar un código».
+3. Con código, `Card`: el código en `display-lg` `font-mono` con espaciado, para leerlo en voz alta o copiarlo a la pizarra, y `Button` `secondary` «Copiar», que pasa 2 segundos a `check` «Copiado». Un código largo se parte y el botón baja. Debajo, hace cuánto se publicó y cuántos lo cargaron en `caption` `ink-muted`; el comentario, tras una línea `line`.
+4. `Button` `secondary` a ancho completo «Publicar un código nuevo». Abre un `Modal` con el aviso, `Field` «Código» y «Comentario (opcional)», y Cancelar / Publicar.
+5. `Card` «Ver quién lo cargó»: el `title-md` es un botón de 44 px con `chevron-right` que gira 90°, como «Estimación de RM». Arranca cerrada. Adentro, «Última actualización» y las listas «Con el código» y «Sin el código», por alias, sin borde por fila ni chevron porque no se tocan.
+
+## Código de acceso — la pantalla del atleta (spec 016)
+
+No tiene dirección propia: ocupa el lugar de la que se iba a abrir. Un `AuthLayout` con el título y una línea; el comentario del profe en `.bv-note`, sin etiqueta; `Field` «Código» y `Button` `primary` `lg` «Entrar». Al pie, «Cerrar sesión» y «Eliminar cuenta» como en «Tu cuenta».
 
 ## `/estadisticas` — Estadísticas
 
@@ -124,7 +136,7 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 3. Sección **Evolución** (`title-md`): `Segmented` «Período» a ancho completo con 3 meses / 6 meses / 1 año / Todo. Debajo, una `Card` centrada con `caption` «Promedio», la cifra en `display-lg` `font-mono` («+8,3 %») y `caption` «en {n} ejercicios», ambos en `ink-muted`. Después, una fila por ejercicio con el mismo `.bv-row` de la Home: nombre, debajo «100 → 112,5 kg» en `ink-dim`, y a la derecha el % en `font-mono`; sin % va «Una sola marca» o «Sin marcas en el período» en `caption` `ink-dim`. El % no lleva color: el signo dice la dirección (el acento queda para la selección). Sin ningún %: «Todavía no hay marcas para comparar en este período.» en `ink-muted`.
 4. Sección **RM por ejercicio** (`title-md`): `ExerciseRow` de la Home para cada ejercicio con marca, por nombre.
 5. Primera carga: dos `Skeleton` de 81 px por sección.
-6. **Atletas** (solo el profe): debajo del primer `Segmented`, otro igual, «Ver», con «Por atleta» y «Por ejercicio». En «Por ejercicio», una `.bv-row` por ejercicio con «{n} atletas» en `ink-dim` y el chevron. Al abrir uno, una sola `Card` con una línea por atleta (`.bv-marks`): alias entero (17/500, puede ocupar varias líneas), fecha y «Hace más de 90 días» en `ink-dim`, y el valor en `font-mono` a la derecha. Las líneas no tienen borde propio ni chevron porque no se tocan.
+6. **Atletas** (solo el profe): debajo del primer `Segmented`, otro igual, «Ver», con «Por atleta» y «Por ejercicio». En «Por ejercicio», una `.bv-row` por ejercicio con «{n} atletas» en `ink-dim` y el chevron. Al abrir uno, una sola `Card` con una línea por atleta (`.bv-marks`): alias entero (17/500, puede ocupar varias líneas), fecha y «Hace más de 90 días» en `ink-dim`, y el valor en `font-mono` a la derecha. Las líneas no tienen borde propio ni chevron porque no se tocan. Con un código publicado aparecen solo quienes lo cargaron (`FE-36`).
 7. Si la lectura falló y no hay nada guardado: `Alert` y `Button` `secondary` «Reintentar», que gira mientras vuelve a leer.
 
 ## `*` — No encontrada

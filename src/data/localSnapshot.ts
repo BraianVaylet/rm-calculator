@@ -1,3 +1,4 @@
+import type { Access } from '../domain/access';
 import type { AthleteExercise, AthletesOverview } from '../domain/athletes';
 import { isAppError } from '../domain/errors';
 import { isToday } from '../domain/format';
@@ -25,6 +26,9 @@ export type SessionSnapshot = AuthUser & {
   /** Alta de la cuenta en ms (USO-A11); `null` si no se conoce. */
   accountCreatedAt: number | null;
 };
+
+/** `checking` no se guarda: es no saber. */
+export type KnownAccess = Exclude<Access, { state: 'checking' }>;
 
 /** Un ítem del catálogo tal como se lee: con su alta en ms, `null` si está sin confirmar. */
 export type CatalogRecord = CatalogItem & { createdAt: number | null };
@@ -58,6 +62,9 @@ export interface LocalCopies {
 export interface LocalSnapshot extends LocalCopies {
   readSession(): SessionSnapshot | null;
   writeSession(session: SessionSnapshot): void;
+  /** Lo último que se supo del código de acceso (ACC-A6); `null` si no se sabe nada. */
+  readAccess(uid: string): KnownAccess | null;
+  writeAccess(uid: string, access: KnownAccess): void;
   /**
    * Copia de la lista, para el primer render: la pantalla ya mide lo que medía y se puede
    * restaurar la posición (USO-A17). `undefined` si no hay.
@@ -81,6 +88,7 @@ export type SnapshotStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
 const PREFIX = 'rmdq:v2:';
 const OLD_PREFIXES = ['rmdq:v1:'];
 const SESSION_KEY = `${PREFIX}session`;
+const accessKey = (uid: string) => `${PREFIX}${uid}:access`;
 const listKey = (uid: string) => `${PREFIX}${uid}:list`;
 const detailKey = (uid: string, id: string) => `${PREFIX}${uid}:detail:${id}`;
 const historyKey = (uid: string, id: string) => `${PREFIX}${uid}:history:${id}`;
@@ -105,6 +113,13 @@ function isSession(value: unknown): value is SessionSnapshot {
   );
 }
 
+function isKnownAccess(value: unknown): value is KnownAccess {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  if (v.state === 'allowed') return true;
+  return v.state === 'required' && (v.message === null || typeof v.message === 'string');
+}
+
 function isReading<T>(value: unknown, isData: (data: unknown) => data is T): value is Reading<T> {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
@@ -114,7 +129,8 @@ function isReading<T>(value: unknown, isData: (data: unknown) => data is T): val
 function isOverview(value: unknown): value is AthletesOverview {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  return Array.isArray(v.athletes) && Array.isArray(v.exercises);
+  // `access` es `null` sin código publicado; ausente, la copia es de una versión anterior.
+  return Array.isArray(v.athletes) && Array.isArray(v.exercises) && v.access !== undefined;
 }
 
 const isExerciseList = (value: unknown): value is AthleteExercise[] => Array.isArray(value);
@@ -223,6 +239,14 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
 
     writeSession(session) {
       write(SESSION_KEY, session);
+    },
+
+    readAccess(uid) {
+      const value = read(accessKey(uid));
+      return isKnownAccess(value) ? value : null;
+    },
+    writeAccess(uid, access) {
+      write(accessKey(uid), access);
     },
 
     readList,

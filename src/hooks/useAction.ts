@@ -6,7 +6,7 @@ export type Action<K extends string> = {
   busy: K | null;
   /** Error para el banner. */
   error: AppError | null;
-  /** Primer mensaje por campo de un error VALIDATION. */
+  /** Primer mensaje por campo de un error VALIDATION o de un código de acceso incorrecto. */
   fields: Record<string, string>;
   run(kind: K, action: () => Promise<unknown>): Promise<void>;
   clearError(): void;
@@ -41,7 +41,8 @@ export function useAction<K extends string>(): Action<K> {
       await action();
     } catch (thrown) {
       const appError = toAppError(thrown);
-      if (appError.code === 'VALIDATION') setFields(firstMessages(appError.fields));
+      if (appError.code === 'VALIDATION' || appError.code === 'ACCESS_CODE')
+        setFields(firstMessages(appError.fields));
       else if (appError.code !== 'CANCELLED') setError(appError);
     } finally {
       running.current = false;

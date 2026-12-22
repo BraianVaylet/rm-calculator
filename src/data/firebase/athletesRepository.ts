@@ -2,7 +2,9 @@ import {
   collection,
   collectionGroup,
   type DocumentSnapshot,
+  doc,
   type Firestore,
+  getDocFromServer,
   getDocsFromServer,
 } from 'firebase/firestore';
 import { buildAthleteExercises, summarizeAthletes } from '../../domain/athletes';
@@ -13,8 +15,8 @@ import { type CatalogSource, createCatalogSource } from './catalogSource';
 import { mapFirestoreError } from './firestoreErrors';
 
 // AthletesRepository sobre Firestore (DATA-14, DATA-15, spec 012). La lista no lee
-// registros (MEJ-A13): perfiles, `collectionGroup` de ejercicios (con su `current`) y
-// el catálogo. Los registros se piden por atleta, solo de los ejercicios con marca.
+// registros (MEJ-A13): perfiles, `collectionGroup` de ejercicios (con su `current`), el
+// catálogo y la versión del código de acceso (ACC-A12, A13). Los registros se piden por atleta, solo de los ejercicios con marca.
 // El uid de cada ejercicio sale de su ruta (`users/{uid}/exercises/{id}`).
 // Lee siempre del servidor (`getDocsFromServer`): sin señal rechaza con NETWORK en lugar de
 // mostrar una caché parcial como si fuera la base completa (DATA-16, ATL-A6). Cada pedido
@@ -80,15 +82,21 @@ export function createAthletesRepository(
     async list(adminUid) {
       const db = services.db;
       try {
-        const [users, exercises, catalog] = await Promise.all([
+        const [users, exercises, catalog, access] = await Promise.all([
           getDocsFromServer(collection(db, 'users')),
           getDocsFromServer(collectionGroup(db, 'exercises')),
           catalogSource.fetch(),
+          getDocFromServer(doc(db, 'access', 'current')),
         ]);
         return readNow(
           summarizeAthletes({
             adminUid,
-            profiles: users.docs.map((d) => ({ uid: d.id, alias: text(d, 'alias') ?? '' })),
+            accessVersion: number(access, 'version'),
+            profiles: users.docs.map((d) => ({
+              uid: d.id,
+              alias: text(d, 'alias') ?? '',
+              accessVersion: number(d, 'accessVersion'),
+            })),
             exercises: exercises.docs.flatMap((d) => {
               const uid = d.ref.parent.parent?.id;
               if (!uid) return [];

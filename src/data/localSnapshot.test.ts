@@ -178,6 +178,37 @@ describe('localSnapshot: sesión', () => {
   });
 });
 
+describe('localSnapshot: acceso (ACC-A6)', () => {
+  it('ACC-A6: guarda lo último que se supo de cada cuenta', () => {
+    const snapshot = createLocalSnapshot(createMemoryStorage());
+    expect(snapshot.readAccess('ana')).toBeNull();
+    snapshot.writeAccess('ana', { state: 'required', message: 'Pasá por recepción' });
+    expect(snapshot.readAccess('ana')).toEqual({
+      state: 'required',
+      message: 'Pasá por recepción',
+    });
+    expect(snapshot.readAccess('beto')).toBeNull();
+    snapshot.writeAccess('ana', { state: 'allowed' });
+    expect(snapshot.readAccess('ana')).toEqual({ state: 'allowed' });
+  });
+
+  it.each(['{', '"allowed"', '{"state":"checking"}', '{"state":"required","message":5}'])(
+    'una copia de otra forma se ignora: %s',
+    (raw) => {
+      const storage = createMemoryStorage();
+      storage.setItem('rmdq:v2:ana:access', raw);
+      expect(createLocalSnapshot(storage).readAccess('ana')).toBeNull();
+    },
+  );
+
+  it('MEJ-A8: clear la borra', () => {
+    const snapshot = createLocalSnapshot(createMemoryStorage());
+    snapshot.writeAccess('ana', { state: 'allowed' });
+    snapshot.clear();
+    expect(snapshot.readAccess('ana')).toBeNull();
+  });
+});
+
 describe('localSnapshot: datos (stale-while-revalidate)', () => {
   it('MEJ-A7: la lista emite primero la copia y después lo que llega del repositorio', () => {
     const storage = createMemoryStorage();
@@ -291,6 +322,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
   };
   const overview: AthletesOverview = {
     athletes: [ana],
+    access: { version: 7, members: [{ uid: 'ana', alias: 'Ana', enabled: true }] },
     exercises: [
       {
         id: 'snatch',
@@ -463,9 +495,12 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
     expect(repo.list.mock.calls).toEqual([['profe'], ['otro']]);
   });
 
-  it('LEC-A6: una lista guardada por la versión anterior, sin ejercicios, se vuelve a leer', async () => {
+  it.each([
+    ['LEC-A6: sin ejercicios', [ana]],
+    ['ACC-A12: sin quién cargó el código', { athletes: [ana], exercises: [] }],
+  ])('una lista guardada por una versión anterior se vuelve a leer; %s', async (_, data) => {
     const storage = createMemoryStorage();
-    const old = { readAt: Date.now(), data: [ana] };
+    const old = { readAt: Date.now(), data };
     storage.setItem('rmdq:v2:profe:athletes', JSON.stringify(old));
     const repo = server();
     const athletes = createLocalSnapshot(storage).wrapAthletes(repo);

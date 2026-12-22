@@ -83,6 +83,22 @@ describe('rutas privadas sin sesión (FUN-A4)', () => {
   });
 });
 
+describe('código de acceso (spec 016)', () => {
+  it.each(['/', '/exercises/abc', '/cuenta', '/estadisticas', '/cuenta/codigo'])(
+    'ACC-A2: %s pide el código a quien no lo cargó',
+    async (path) => {
+      const router = renderAt(path, new FakeAuthService(makeUser()), (backend) => {
+        void backend.access.publish({ code: 'BOX234', message: null });
+      });
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Código de acceso' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Código' })).toBeInTheDocument();
+      expect(at(router)).toBe(path);
+    },
+  );
+});
+
 describe('rutas de auth con sesión (FUN-A5)', () => {
   it.each(['/login', '/register', '/recover'])('%s redirige a /', async (path) => {
     const router = renderAt(path, new FakeAuthService(makeUser()));

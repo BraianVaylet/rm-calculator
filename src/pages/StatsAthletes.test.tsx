@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 import { createLocalSnapshot, createMemoryStorage } from '../data/localSnapshot';
 import type { AthletesRepository } from '../data/ports';
 import { AppError } from '../domain/errors';
+import type { MemoryBackend } from '../test/memoryRepositories';
 import { openAthletes, renderStats, viewSelector } from '../test/renderStats';
 
 // Spec 012 (MEJ-A9, A10, A12, A13): «Mías» / «Atletas» en Estadísticas para el profe,
@@ -365,6 +366,31 @@ describe('Estadísticas de atletas (MEJ-A10)', () => {
     // Base = vigente al inicio del período (80, de enero) → 90: sigue +12,5 %.
     expect(within(card('Zercher')).getByText('+12,5 %')).toBeVisible();
   });
+});
+
+describe('Estadísticas de atletas: código de acceso (ACC-A13)', () => {
+  const publish = (backend: MemoryBackend) =>
+    backend.access.publish({ code: 'BOX234', message: null });
+
+  it('ACC-A13: solo aparecen los que lo cargaron', async () => {
+    const { user } = await renderStats({
+      prepare: async (backend) => {
+        await publish(backend);
+        await backend.access.redeem('ana', 'BOX234');
+      },
+    });
+    await openAthletes(user);
+    expect(await screen.findByRole('link', { name: /^Ana/ })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /^Beto/ })).toBeNull();
+  });
+
+  it.each(['atletas', 'ejercicios'])(
+    'ACC-A13: si no lo cargó nadie lo dice, en lugar de «no hay marcas»: %s',
+    async (vista) => {
+      await renderStats({ initialEntries: [`/estadisticas?vista=${vista}`], prepare: publish });
+      expect(await screen.findByText('Todavía nadie cargó el código de acceso.')).toBeVisible();
+    },
+  );
 });
 
 describe('Estadísticas de atletas: estados (MEJ-A12)', () => {

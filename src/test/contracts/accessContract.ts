@@ -102,7 +102,8 @@ export function runAccessContract(label: string, setup: () => Promise<AccessCont
 
     it('ACC-A15: el alias se cambia al instante y no toca el resto del perfil', async () => {
       const before = await ctx.account.getProfile(ctx.uid);
-      const { synced } = await ctx.account.updateAlias(ctx.uid, ' Otro alias ');
+      const { value, synced } = await ctx.account.updateAlias(ctx.uid, ' Otro alias ');
+      expect(value).toBe('Otro alias');
       await synced;
       expect(await ctx.account.getProfile(ctx.uid)).toEqual({ ...before, alias: 'Otro alias' });
     });

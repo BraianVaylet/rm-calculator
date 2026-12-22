@@ -109,7 +109,7 @@ export class MemoryBackend {
         throw new AppError('VALIDATION', { alias: parsed.error.issues.map((i) => i.message) });
       }
       this.user(uid).alias = parsed.data;
-      return this.commit(PROFILE_OWNER, uid, undefined);
+      return this.commit(PROFILE_OWNER, uid, parsed.data);
     },
   };
 
@@ -198,8 +198,9 @@ export class MemoryBackend {
       const users = [...this.users];
       const data = summarizeAthletes({
         adminUid,
+        accessVersion: this.code?.version ?? null,
         profiles: users.flatMap(([uid, user]) =>
-          user.alias == null ? [] : [{ uid, alias: user.alias }],
+          user.alias == null ? [] : [{ uid, alias: user.alias, accessVersion: user.accessVersion }],
         ),
         exercises: users.flatMap(([uid, user]) =>
           [...user.exercises.values()].map((e) => ({

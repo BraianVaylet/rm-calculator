@@ -21,7 +21,7 @@ import { Icon } from '../ui/Icons';
 import { ProgressChart } from '../ui/ProgressChart';
 import { Segmented } from '../ui/Segmented';
 import { ExercisesStats } from './StatsExercises';
-import { LastUpdate, Loading, STATUS_TEXT } from './statsShared';
+import { LastUpdate, Loading, NOBODY_ENABLED, ReadError, STATUS_TEXT } from './statsShared';
 
 /** Alto de `AthleteRow`: nombre y dos líneas de meta. */
 const ROW_HEIGHT = 101;
@@ -51,7 +51,9 @@ export function AthletesStats({
   byExercise,
   titleRef,
 }: AthletesStatsProps) {
-  const { athletes, exercises, readAt, error } = list;
+  const { athletes, exercises, access, readAt, error } = list;
+  // ACC-A13: están vacías por el código y no por falta de marcas.
+  const nobodyEnabled = access != null && !access.members.some((member) => member.enabled);
   const loaded = useAthleteExercises(athlete?.uid);
   // Viven acá y no en la lista o la vista: siguen al abrir y cerrar un atleta (ATL-A4).
   const [query, setQuery] = useState('');
@@ -64,10 +66,20 @@ export function AthletesStats({
     if (openUid !== null) lastOpened.current = openUid;
   }, [openUid]);
 
-  if (error) return <ReadError list={list} error={error} titleRef={titleRef} />;
+  if (error) {
+    return (
+      <ReadError error={error} retrying={list.retrying} onRetry={list.retry} titleRef={titleRef} />
+    );
+  }
   if (byExercise) {
     return (
-      <ExercisesStats exercises={exercises} readAt={readAt} {...byExercise} titleRef={titleRef} />
+      <ExercisesStats
+        exercises={exercises}
+        nobodyEnabled={nobodyEnabled}
+        readAt={readAt}
+        {...byExercise}
+        titleRef={titleRef}
+      />
     );
   }
   if (openUid !== null) {
@@ -87,7 +99,9 @@ export function AthletesStats({
     <>
       <LastUpdate readAt={readAt} />
       {athletes.length === 0 ? (
-        <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>
+        <p className="bv-stats__empty">
+          {nobodyEnabled ? NOBODY_ENABLED : 'Todavía ningún atleta registró marcas.'}
+        </p>
       ) : (
         <AthleteList
           athletes={athletes}
@@ -98,33 +112,6 @@ export function AthletesStats({
           lastOpened={lastOpened}
         />
       )}
-    </>
-  );
-}
-
-/** LEC-A6: no hay nada guardado que mostrar, así que se puede volver a intentar. */
-function ReadError({
-  list,
-  error,
-  titleRef,
-}: {
-  list: ReturnType<typeof useAthletes>;
-  error: AppError;
-  titleRef: RefObject<HTMLHeadingElement | null>;
-}) {
-  // Si la lectura sale bien, el botón se va con el foco adentro: pasa al título.
-  useEffect(
-    () => () => {
-      if (document.activeElement === document.body) titleRef.current?.focus();
-    },
-    [titleRef],
-  );
-  return (
-    <>
-      <Alert announce>{error.message}</Alert>
-      <Button variant="secondary" loading={list.retrying} onClick={list.retry}>
-        Reintentar
-      </Button>
     </>
   );
 }

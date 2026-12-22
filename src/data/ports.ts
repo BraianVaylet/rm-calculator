@@ -76,8 +76,8 @@ export interface AccountRepository {
   /** Precarga idempotente de la cuenta (003 tech §3). Requiere red. */
   ensureSeeded(uid: string, alias: string, today: IsoDate): Promise<'created' | 'existing'>;
   getProfile(uid: string): Promise<Profile | null>;
-  /** Vale al instante, también sin señal (ACC-A15). */
-  updateAlias(uid: string, alias: string): Promise<WriteResult>;
+  /** Vale al instante, también sin señal. `value` es el alias como quedó guardado (ACC-A15). */
+  updateAlias(uid: string, alias: string): Promise<WriteResult<string>>;
   deleteAllData(uid: string): Promise<void>;
   /**
    * ¿Es la cuenta del profe? (009 tech §2). Solo decide qué se muestra: lo que se

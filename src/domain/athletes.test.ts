@@ -7,6 +7,7 @@ import {
   listActiveAthletes,
   parseAthleteSort,
   sortAthletes,
+  summarizeAthletes,
   summarizeByExercise,
 } from './athletes';
 import type { RmEntry } from './models';
@@ -38,7 +39,7 @@ const ids = (entries: readonly RmEntry[]) => entries.map((e) => e.date);
 
 // MEJ-A13: la lista se arma sin leer registros: «activo» sale del `current` de cada
 // ejercicio en su modo (kg en común, reps en gimnástico).
-type ListSources = Parameters<typeof listActiveAthletes>[0];
+type ListSources = Parameters<typeof summarizeAthletes>[0];
 
 const kg = (rmKg: number) => ({ rmKg, reps: null, date: '2026-11-01' });
 const reps = (n: number) => ({ rmKg: null, reps: n, date: '2026-11-01' });
@@ -46,11 +47,12 @@ const reps = (n: number) => ({ rmKg: null, reps: n, date: '2026-11-01' });
 function listSources(patch: Partial<ListSources> = {}): ListSources {
   return {
     adminUid: 'profe',
+    accessVersion: null,
     profiles: [
-      { uid: 'ana', alias: 'Ana' },
-      { uid: 'beto', alias: 'beto' },
-      { uid: 'carla', alias: 'Carla' },
-      { uid: 'profe', alias: 'Profe' },
+      { uid: 'ana', alias: 'Ana', accessVersion: null },
+      { uid: 'beto', alias: 'beto', accessVersion: null },
+      { uid: 'carla', alias: 'Carla', accessVersion: null },
+      { uid: 'profe', alias: 'Profe', accessVersion: null },
     ],
     exercises: [
       { uid: 'ana', id: 'own1', source: 'own', gimnastico: false, current: kg(90) },
@@ -150,6 +152,52 @@ describe('listActiveAthletes (MEJ-A10, MEJ-A13)', () => {
   });
 });
 
+// ACC-A12, A13: con un código publicado, quién lo cargó. Sale de los mismos documentos.
+describe('summarizeAthletes con código de acceso (spec 016)', () => {
+  const profiles = [
+    { uid: 'zoe', alias: 'zoe', accessVersion: 7 },
+    { uid: 'ana', alias: 'Ana', accessVersion: 7 },
+    { uid: 'beto', alias: 'beto', accessVersion: 3 },
+    { uid: 'carla', alias: '', accessVersion: null },
+    { uid: 'profe', alias: 'Profe', accessVersion: null },
+  ];
+  const catalog = [
+    { id: 'bs', name: 'Back squat', gimnastico: false, observacion: null, deleted: false },
+  ];
+  const exercises = ['ana', 'beto'].map(
+    (uid) => ({ uid, id: 'bs', source: 'catalog', gimnastico: null, current: kg(90) }) as const,
+  );
+
+  it('ACC-A13: las estadísticas quedan solo con los que cargaron el vigente', () => {
+    const result = summarizeAthletes(
+      listSources({ accessVersion: 7, profiles, catalog, exercises }),
+    );
+    expect(result.athletes.map((a) => a.uid)).toEqual(['ana']);
+    expect(result.exercises.map((e) => e.marks.map((m) => m.uid))).toEqual([['ana']]);
+  });
+
+  it('ACC-A12: todas las cuentas sin el profe, por alias, también sin marcas', () => {
+    const result = summarizeAthletes(
+      listSources({ accessVersion: 7, profiles, catalog, exercises }),
+    );
+    expect(result.access).toEqual({
+      version: 7,
+      members: [
+        { uid: 'ana', alias: 'Ana', enabled: true },
+        { uid: 'beto', alias: 'beto', enabled: false },
+        { uid: 'carla', alias: 'Sin alias', enabled: false },
+        { uid: 'zoe', alias: 'zoe', enabled: true },
+      ],
+    });
+  });
+
+  it('ACC-A1: sin código publicado están todos y no hay nada que listar', () => {
+    const result = summarizeAthletes(listSources({ profiles, catalog, exercises }));
+    expect(result.athletes.map((a) => a.uid)).toEqual(['ana', 'beto']);
+    expect(result.access).toBeNull();
+  });
+});
+
 // LEC-A3, A4: quién tiene marca en cada ejercicio del catálogo, con los mismos documentos.
 describe('summarizeByExercise (LEC-A3, LEC-A4)', () => {
   const item = (id: string, name: string, patch: Partial<ListSources['catalog'][number]> = {}) => ({
@@ -199,9 +247,9 @@ describe('summarizeByExercise (LEC-A3, LEC-A4)', () => {
     const [squat] = summarizeByExercise(
       listSources({
         profiles: [
-          { uid: 'u1', alias: 'Zoe' },
-          { uid: 'u2', alias: 'ana' },
-          { uid: 'u3', alias: 'Zoe' },
+          { uid: 'u1', alias: 'Zoe', accessVersion: null },
+          { uid: 'u2', alias: 'ana', accessVersion: null },
+          { uid: 'u3', alias: 'Zoe', accessVersion: null },
         ],
         catalog: [item('bs', 'Back squat')],
         exercises: [link('u1', 'bs', kg(80)), link('u2', 'bs', kg(80)), link('u3', 'bs', kg(80))],

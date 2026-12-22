@@ -14,6 +14,29 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-35`, `FE-36`, `FE-37` y `SEC-5` — Código de acceso: pantallas
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/codigo-acceso-pantallas`, sin deploy.
+
+El profe publica el código desde «Tu cuenta», ve quién lo cargó y lo comparte junto con la app. El atleta que no lo cargó ve una pantalla para hacerlo en lugar de la que iba a abrir. Además, cualquiera puede cambiar su alias. **Mientras nadie publique un código, nada cambia.**
+
+**Decisiones:**
+- **El acceso vive en la guarda de rutas, no en la sesión** (`016 tech` §6 enmendado). La sesión no depende de un dato que solo mira una pantalla.
+- **Con mala señal y nada guardado se espera 3 segundos y se entra.** Lo que no corresponde ver lo niega el servidor igual; si faltaba el código, se pide cuando llega la respuesta.
+- **«Compartir la app» no ofrece el mensaje si no pudo leer el código:** mandarlo sin él obligaría a mandar otro después.
+- **El código y las cuentas que lo cargaron se leen al abrir la pantalla;** la lista de nombres sale de la lectura del día de «Atletas». Con un código más nuevo que esa lectura se avisa que la lista está mañana.
+- **Estadísticas sin nadie habilitado tiene un texto propio,** que la spec no traía: se sumó a ACC-A13.
+
+**Seguridad (`SEC-5`):** `/security-review` y Aikido (41 archivos) sin hallazgos. La pantalla no protege nada por sí sola: quien la saltee no puede leer el catálogo ni el código, porque lo niegan las reglas. Probar códigos al azar sigue siendo posible: el propuesto tiene más de 800 millones de combinaciones y cada intento gasta cupo, pero **uno elegido a mano, como el nombre del box y el año, se adivina**. App Check (`SEC-1`) lo frena más.
+
+**Cambios del design system:** `/cuenta`, `/cuenta/codigo`, la pantalla del código y `/estadisticas` (`01-paginas.md`).
+
+**Desvíos:** el plan pedía un revisor nuevo para las reglas. Las revisó la misma sesión que las escribió; conviene sumar otra mirada antes de `REL-4`.
+
+**Tests:** los nuevos se vieron fallar primero. Gate: 1.870 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados; el recorrido del código se suma en `TEST-4`. Bundle: 354,0 kB de 360. Un test del detalle (foco al abrir el formulario) fallaba a veces con la máquina cargada: ahora espera al foco.
+
+**Verificación visual:** 360 px claro y 320 px oscuro, con un código de 20 caracteres, un comentario de casi 300 con un link largo y un alias de 40: sin desborde ni controles de menos de 44 px.
+
 ## 2026-12-22 · `DEC-6`, `DOM-17`, `DATA-18` y `DATA-19` — Código de acceso: reglas y datos
 
 **Autor:** Claude Opus 5.6 (TDD) · **Estado:** completado en la rama `feat/codigo-acceso`, sin deploy.

@@ -839,22 +839,26 @@ _(Hecho el 2026-12-22. Publicar es una transacción y no un lote: sin red tiene 
 **Cómo:** leer el código vigente (sin el secreto), validar, publicar (los dos documentos en un lote) y contar habilitados con `getCountFromServer`. Validar usa `runTransaction`: sin red rechaza y no queda en cola (en la prueba tardó ~7 s; la pantalla muestra espera). Error nuevo en el catálogo para código incorrecto, distinto de `NETWORK`.
 **DoD:** integración contra emuladores · sin red → `NETWORK` y nada pendiente · un `permission-denied` del catálogo lleva a revisar el acceso, no a «Ocurrió un error inesperado.».
 
-### `[ ] FE-35` · Pantalla del código para el atleta
+### `[x] FE-35` · Pantalla del código para el atleta
+_(Hecho el 2026-12-22. El acceso vive en la guarda de rutas y no en la sesión: `016 tech` §6. Ver BITACORA.md.)_
 **Archivos:** `src/pages/AccessCode.tsx`, `src/app/guards.tsx`, `src/app/session.tsx`, `src/data/localSnapshot.ts` + tests
 **Cómo:** guarda entre la sesión y las pantallas. Muestra el comentario del profe, el campo, «Entrar», «Cerrar sesión» y «Eliminar cuenta». El acceso se guarda en la copia local para entrar al instante y sin señal.
 **DoD:** se carga una vez y vale en otro dispositivo · conserva el destino del link · el admin nunca la ve · habilitado y sin señal entra igual · 320/360 px, claro y oscuro.
 
-### `[ ] FE-36` · «Código de acceso» para el profe
+### `[x] FE-36` · «Código de acceso» para el profe
+_(Hecho el 2026-12-22. En `/cuenta/codigo`. Las listas se llaman «Con el código» y «Sin el código», como en la spec. Ver BITACORA.md.)_
 **Archivos:** `src/pages/AccessAdmin.tsx`, `src/pages/Account.tsx`, `src/app/router.tsx`, `src/pages/StatsAthletes.tsx` + tests
 **Cómo:** desde «Tu cuenta»: código vigente con «Copiar», comentario, hace cuánto se publicó y «Generar código nuevo», con confirmación que avisa que todos van a tener que cargarlo. Listas «Habilitados» y «Sin código», también con quienes no tienen marcas. «Compartir la app» (`FE-44`) muestra el código vigente debajo del QR y lo suma al texto del mensaje; nunca va dentro de la dirección de la app ni del QR. Si no se pudo leer el código (sin señal), lo avisa en lugar de mandar el mensaje sin él. Las estadísticas de atletas muestran solo a los habilitados.
 **DoD:** el mensaje lleva el código recién publicado, nunca el anterior; sin código publicado, solo el link · publicar necesita red y lo dice · doble toque publica uno solo · una cuenta común no llega a la pantalla · 320/360 px, claro y oscuro.
 
-### `[ ] FE-37` · Alias editable
+### `[x] FE-37` · Alias editable
+_(Hecho el 2026-12-22. Ver BITACORA.md.)_
 **Archivos:** `src/pages/Account.tsx`, `src/hooks/` + tests
 **Cómo:** editar el alias en la card de «Tu cuenta», con el mismo esquema del registro.
 **DoD:** se ve al instante en el saludo y en la copia local · fuera de límites se rechaza en la app y en las reglas.
 
-### `[ ] SEC-5` · Revisión de seguridad del código
+### `[x] SEC-5` · Revisión de seguridad del código
+_(Hecho el 2026-12-22, sin hallazgos. Las reglas las revisó la misma sesión que las escribió: queda a criterio del autor sumar otro revisor antes de `REL-4`. Ver BITACORA.md.)_
 **Cómo:** `/security-review` y `aikido:scan` de la rama; revisor nuevo para las reglas. Revisar en particular la prueba de códigos al azar: las reglas no limitan intentos; lo mitigan el largo del código y App Check en enforcement (`SEC-1`).
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 

@@ -30,6 +30,8 @@ export function useAthletes(adminUid: string | null): {
   athletes: AthletesOverview['athletes'] | undefined;
   /** De la misma lectura que `athletes`. */
   exercises: AthletesOverview['exercises'] | undefined;
+  /** Quién cargó el código de acceso; `null` si no había uno publicado (ACC-A12). */
+  access: AthletesOverview['access'] | undefined;
   /** Cuándo se leyó la lista del servidor (ATL-A7). */
   readAt: number | undefined;
   error: AppError | null;
@@ -70,7 +72,15 @@ export function useAthletes(adminUid: string | null): {
 
   // Otra cuenta en el mismo render: nada de la anterior.
   const { data, readAt, error, retrying } = state.key === key ? state : initial(key);
-  return { athletes: data?.athletes, exercises: data?.exercises, readAt, error, retry, retrying };
+  return {
+    athletes: data?.athletes,
+    exercises: data?.exercises,
+    access: data?.access,
+    readAt,
+    error,
+    retry,
+    retrying,
+  };
 }
 
 type Loaded = { exercises?: AthleteExercise[]; readAt?: number; error?: AppError };
