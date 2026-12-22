@@ -1,12 +1,17 @@
 import { Link } from 'react-router';
 import { formatDate, formatNumber } from '../domain/format';
 import type { ExerciseListItem } from '../domain/models';
+import { Badge } from './Badge';
 import { Icon } from './Icons';
 
-type ExerciseRowProps = { item: ExerciseListItem };
+type ExerciseRowProps = {
+  item: ExerciseListItem;
+  /** Tag «Nuevo» (USO-A11): el profe lo sumó y el atleta todavía no cargó su marca. */
+  isNew?: boolean;
+};
 
 /** Ítem de la Home (EJE-A5): toda la fila es el link al detalle. */
-export function ExerciseRow({ item }: ExerciseRowProps) {
+export function ExerciseRow({ item, isNew = false }: ExerciseRowProps) {
   // EJE-A16: el modo actual decide qué marca se muestra; los registros no cambian.
   const mark = item.gimnastico
     ? item.currentReps && {
@@ -21,6 +26,7 @@ export function ExerciseRow({ item }: ExerciseRowProps) {
       <span className="bv-row__main">
         <span className="bv-row__name">
           <span>{item.name}</span>
+          {isNew && <Badge>Nuevo</Badge>}
           {item.dolor && (
             <Icon
               name="zap"

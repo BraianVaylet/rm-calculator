@@ -9,7 +9,6 @@ test('modo avión: el registro se ve al instante, sincroniza al volver y la app 
   await registerNewUser(page);
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
   // v2: el catálogo llega sin marcas; el primer RM se carga con señal.
-  await page.getByRole('button', { name: 'Registrar RM' }).tap();
   await page.getByLabel('RM (kg)').fill('20');
   await page.getByRole('button', { name: 'Guardar', exact: true }).tap();
   await expect(page.getByRole('img', { name: /de 20 kg/ })).toBeVisible();

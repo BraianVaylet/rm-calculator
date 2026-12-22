@@ -240,6 +240,11 @@
   list-style: none;
 }
 
+/* «Sin marca» (USO-A10): separa los dos grupos de la Home. */
+.bv-list-title {
+  margin: 0;
+}
+
 /*
  * CTA flotante de la Home (EJE-A8, 003 plan decisión 6) y del detalle (USO-A6): fijo al
  * pie de la columna aunque la lista sea corta. El degradado no captura toques, así no

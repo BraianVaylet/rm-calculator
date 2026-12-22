@@ -593,33 +593,51 @@ describe('Ejercicio del catálogo (CAT-A8..A11)', () => {
     expect(screen.queryByText('Recomendado')).toBeNull();
   });
 
-  it('CAT-A8: sin marcas, el texto y «Registrar RM»; sin base, calculadora ni historial', async () => {
+  it('CAT-A8, USO-A12: sin marcas, el texto y el formulario abierto; sin base, calculadora ni historial', async () => {
     await setup(catalogSnatch());
     await title('Snatch');
     expect(screen.getByText('Todavía no registraste tu RM en este ejercicio.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Registrar RM' })).toBeInTheDocument();
+    const form = screen.getByRole('region', { name: 'Registrar RM' });
+    expect(within(form).getByRole('textbox', { name: 'RM (kg)' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Registrar RM' })).toBeNull();
     expect(screen.queryByRole('region', { name: /RM base/ })).toBeNull();
     expect(calculator()).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Historial' })).toBeNull();
   });
 
+  it('USO-A12: «Cancelar» cierra el formulario y deja el botón', async () => {
+    const { user } = await setup(catalogSnatch());
+    await title('Snatch');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('textbox', { name: 'RM (kg)' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar RM' })).toHaveFocus();
+  });
+
+  it('USO-A12: con marcas el formulario arranca cerrado', async () => {
+    await setup(catalogSnatch([[60, '2026-12-01']]));
+    await title('Snatch');
+    expect(screen.queryByRole('textbox', { name: 'RM (kg)' })).toBeNull();
+  });
+
   it('CAT-A8: en gimnásticos dice «tu marca» y «Registrar marca»', async () => {
-    await setup(catalogSnatch([], { gimnastico: true }));
+    const { user } = await setup(catalogSnatch([], { gimnastico: true }));
     await title('Snatch');
     expect(
       screen.getByText('Todavía no registraste tu marca en este ejercicio.'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Registrar marca' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('button', { name: 'Registrar marca' })).toBeInTheDocument();
   });
 
   it('CAT-A9: la primera marca aparece como base con la calculadora', async () => {
     const { user } = await setup(catalogSnatch());
     await title('Snatch');
-    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
     await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '70');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await within(baseCard()).findByText('70')).toBeInTheDocument();
     expect(calculator()).not.toBeNull();
+    expect(screen.getByText('Guardado. Es tu primera marca.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toBeInTheDocument();
   });
 
@@ -774,7 +792,6 @@ describe('El profe en el detalle (CAT-A5, A6)', () => {
     const { user, repo } = await setup(catalogItem, { admin: true });
     await title('Snatch');
     await screen.findByRole('link', { name: 'Editar ejercicio' });
-    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
     await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '75');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await within(baseCard()).findByText('75')).toBeInTheDocument();
@@ -825,7 +842,7 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
     await user.type(screen.getByLabelText('Repeticiones'), reps);
   }
 
-  const registerButton = (name = 'Registrar nuevo RM') => screen.getByRole('button', { name });
+  const registerButton = () => screen.getByRole('button', { name: 'Registrar nuevo RM' });
 
   it('EST-A1: en uno común va debajo de la calculadora y del registro, antes del historial, cerrada con RM', async () => {
     await setup((repo) => create(repo));
@@ -844,16 +861,13 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('EST-A1: sin marcas va debajo del aviso y de «Registrar RM», también cerrada', async () => {
+  it('EST-A1: sin marcas va debajo del aviso y del formulario, también cerrada', async () => {
     await setup(catalogSnatch());
     await title('Snatch');
     const notice = screen.getByText('Todavía no registraste tu RM en este ejercicio.');
-    expect(notice.compareDocumentPosition(registerButton('Registrar RM'))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(registerButton('Registrar RM').compareDocumentPosition(estimate() as Node)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    const form = screen.getByRole('region', { name: 'Registrar RM' });
+    expect(notice.compareDocumentPosition(form)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(form.compareDocumentPosition(estimate() as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -908,7 +922,6 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
   it('EST-A5: con el formulario ya abierto, «Guardar como RM» lo vuelve a llenar', async () => {
     const { user } = await setup(catalogSnatch());
     await title('Snatch');
-    await user.click(screen.getByRole('button', { name: 'Registrar RM' }));
     expect(screen.getByRole('textbox', { name: 'RM (kg)' })).toHaveValue('');
     await estimateFor(user, '100', '5');
     await user.click(screen.getByRole('button', { name: 'Guardar como RM' }));

@@ -1,6 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { type SessionUser, useSession } from '../app/session';
-import { filterByQuery, SORT_OPTIONS, type SortOption, sortExercises } from '../domain/exercises';
+import {
+  filterByQuery,
+  isNew,
+  SORT_OPTIONS,
+  type SortOption,
+  sortExercises,
+  splitByMark,
+} from '../domain/exercises';
+import type { ExerciseListItem } from '../domain/models';
 import { useExercises } from '../hooks/useExercises';
 import { useSort } from '../hooks/useSort';
 import { Alert } from '../ui/Alert';
@@ -36,9 +44,10 @@ function HomeContent({ user }: { user: SessionUser }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useSort();
   const [sortOpen, setSortOpen] = useState(false);
-  // Primero el filtro y después el orden (003 tech).
-  const shown = useMemo(
-    () => (items ? sortExercises(filterByQuery(items, query), sort) : []),
+  const unmarkedId = useId();
+  // Primero el filtro, después el orden (003 tech) y al final los grupos (USO-A10).
+  const { marked, unmarked } = useMemo(
+    () => splitByMark(items ? sortExercises(filterByQuery(items, query), sort) : []),
     [items, query, sort],
   );
 
@@ -119,7 +128,7 @@ function HomeContent({ user }: { user: SessionUser }) {
               ))}
             </div>
           </Modal>
-          {shown.length === 0 ? (
+          {marked.length + unmarked.length === 0 ? (
             <div className="bv-empty">
               <p className="bv-empty__text">
                 No hay ejercicios que coincidan con «{query.trim()}».
@@ -129,13 +138,21 @@ function HomeContent({ user }: { user: SessionUser }) {
               </Button>
             </div>
           ) : (
-            <ul className="bv-stack bv-stack--tight bv-list">
-              {shown.map((item) => (
-                <li key={item.id}>
-                  <ExerciseRow item={item} />
-                </li>
-              ))}
-            </ul>
+            <>
+              {marked.length > 0 && <ExerciseList items={marked} user={user} />}
+              {unmarked.length > 0 &&
+                // El título solo separa: con un grupo solo no dice nada.
+                (marked.length > 0 ? (
+                  <section className="bv-stack bv-stack--tight" aria-labelledby={unmarkedId}>
+                    <h2 className="title-md bv-list-title" id={unmarkedId}>
+                      Sin marca
+                    </h2>
+                    <ExerciseList items={unmarked} user={user} />
+                  </section>
+                ) : (
+                  <ExerciseList items={unmarked} user={user} />
+                ))}
+            </>
           )}
           <div className="bv-cta-bar bv-cta-bar--fixed">
             <ButtonLink to={NEW_EXERCISE} variant="primary" size="lg" full>
@@ -145,6 +162,18 @@ function HomeContent({ user }: { user: SessionUser }) {
         </>
       )}
     </div>
+  );
+}
+
+function ExerciseList({ items, user }: { items: ExerciseListItem[]; user: SessionUser }) {
+  return (
+    <ul className="bv-stack bv-stack--tight bv-list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <ExerciseRow item={item} isNew={isNew(item, user.accountCreatedAt)} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

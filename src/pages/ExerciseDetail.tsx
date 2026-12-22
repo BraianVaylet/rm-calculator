@@ -104,9 +104,11 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
   const { id, name, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
   const own = source === 'own';
   const [baseId, setBaseId] = useState<string | null>(null);
-  // Formulario de registro abierto y con qué valores (vacío, o el estimado de EST-A5).
+  // Formulario de registro abierto y con qué valores (vacío, o el estimado de EST-A5). Sin
+  // marcas arranca abierto (USO-A12). Es estado inicial y no se deriva de `entries`: borrar la
+  // única marca no lo reabre y una sincronización no borra lo que se está escribiendo.
   const [registering, setRegistering] = useState<{ key: number; initial: EntryFormValues } | null>(
-    null,
+    () => (entries.length === 0 ? { key: 0, initial: emptyEntryValues(todayLocal()) } : null),
   );
   // Último registro guardado acá: el aviso «Guardado» habla de este (USO-A7).
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -136,9 +138,10 @@ function DetailContent({ uid, detail, banner, manage, onAskRemove }: DetailConte
   }, [registering]);
 
   // El botón está fijo: el formulario puede abrirse lejos de lo que se está mirando. Corre
-  // después del foco del formulario (hijo), que solo garantiza que se vea el campo.
+  // después del foco del formulario (hijo), que solo garantiza que se vea el campo. El que se
+  // abrió solo al entrar (`key` 0) no se lleva la pantalla: taparía el nombre del ejercicio.
   useEffect(() => {
-    if (registering) formTop.current?.scrollIntoView?.({ block: 'start' });
+    if (registering && registering.key > 0) formTop.current?.scrollIntoView?.({ block: 'start' });
   }, [registering]);
 
   function closeForm(entryId?: string) {

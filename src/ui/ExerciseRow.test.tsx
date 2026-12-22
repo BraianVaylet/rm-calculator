@@ -32,6 +32,15 @@ describe('ExerciseRow', () => {
     expect(within(link).getByText('Back squat')).toBeInTheDocument();
   });
 
+  it('USO-A11: con `isNew` lleva el tag «Nuevo»', () => {
+    const item = { ...base, currentRm: null, source: 'catalog' as const };
+    const { unmount } = inRouter(<ExerciseRow item={item} isNew />);
+    expect(screen.getByText('Nuevo')).toHaveClass('bv-badge');
+    unmount();
+    inRouter(<ExerciseRow item={item} />);
+    expect(screen.queryByText('Nuevo')).toBeNull();
+  });
+
   it('muestra el RM vigente en es-AR, en cifra tabular, con su fecha', () => {
     inRouter(<ExerciseRow item={base} />);
     const value = screen.getByText('112,5');

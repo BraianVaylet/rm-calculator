@@ -449,6 +449,8 @@
 .bv-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bv-row__name { display: flex; align-items: center; gap: var(--space-1\.5); min-width: 0; font-size: 17px; font-weight: 500; }
 .bv-row__name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El tag «Nuevo» va entero: el que se corta con puntos suspensivos es el nombre. */
+.bv-row__name .bv-badge { flex: 0 0 auto; overflow: visible; }
 .bv-row__meta { font-size: 13px; color: var(--ink-dim); }
 .bv-row__value { flex: 0 0 auto; font-family: var(--font-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bv-row__unit { font-family: var(--font-sans); font-size: 13px; font-weight: 400; color: var(--ink-muted); }
