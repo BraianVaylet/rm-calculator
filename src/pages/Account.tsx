@@ -32,7 +32,7 @@ function AccountScreen({ user }: { user: SessionUser }) {
   const [askLogout, setAskLogout] = useState(false);
   const deletion = useAccountDeletion(user, blocked);
   const appearanceId = useId();
-  const dangerId = useId();
+  const deleteHintId = useId();
   const banner = logout.error ?? deletion.error;
 
   const signOut = () => logout.run('logout', () => endSession(() => auth.signOut()));
@@ -65,24 +65,24 @@ function AccountScreen({ user }: { user: SessionUser }) {
         Cerrar sesión
       </Button>
 
-      <section className="bv-card bv-card--danger" aria-labelledby={dangerId}>
-        <h2 className="bv-card__title" id={dangerId}>
-          Borrar mi cuenta
-        </h2>
-        <p className="bv-card__text">
-          {blocked
-            ? 'Esperá a que se sincronicen tus cambios para poder eliminarla.'
-            : 'Se borran tu cuenta y todos tus RMs.'}
-        </p>
-        <Button
-          variant="danger"
-          full
+      {/* USO-A18: casi nadie lo busca, así que no es lo que más resalta. */}
+      <div className="bv-account__delete">
+        <button
+          type="button"
+          className="bv-link"
+          data-tone="danger"
+          aria-describedby={deleteHintId}
           aria-disabled={blocked ? true : undefined}
           onClick={deletion.ask}
         >
           Eliminar cuenta
-        </Button>
-      </section>
+        </button>
+        <p className="caption bv-account__hint" id={deleteHintId}>
+          {blocked
+            ? 'Esperá a que se sincronicen tus cambios para poder eliminarla.'
+            : 'Se borran tu cuenta y todos tus RMs.'}
+        </p>
+      </div>
 
       <p className="caption bv-account__version">Versión {APP_VERSION}</p>
 

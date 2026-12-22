@@ -41,7 +41,6 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
 export const PENDING_CRITERIA: Readonly<Record<string, string>> = {
   'USO-A16': 'FE-41',
   'USO-A17': 'FE-39',
-  'USO-A18': 'FE-42',
   'USO-A19': 'FE-43',
   'USO-A20': 'FE-44',
   'USO-A21': 'FE-44',

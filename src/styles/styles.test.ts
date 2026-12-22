@@ -140,6 +140,12 @@ describe('bundle.css', () => {
     expect(actions).toMatch(/flex:\s*0 0 auto/);
   });
 
+  it('USO-A18: «Eliminar cuenta» es texto en `danger` con el mínimo táctil', () => {
+    expect(bundle).toMatch(/\.bv-link\[data-tone="danger"\]\s*\{[^}]*color:\s*var\(--danger\)/);
+    const rule = app.match(/\.bv-account__delete \.bv-link\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/min-height:\s*var\(--size-control-md\)/);
+  });
+
   // UI-8: reglas que nombran `selector:active`, sueltas o en una lista con comas.
   const activeRules = (source: string, selector: string) =>
     source

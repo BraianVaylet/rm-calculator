@@ -431,6 +431,9 @@
 .bv-link { color: var(--accent-ink); font-weight: 500; text-decoration: none; }
 @media (hover: hover) { .bv-link:hover { text-decoration: underline; } }
 .bv-link:active { color: var(--ink); text-decoration: underline; }
+/* Una acción destructiva que no compite con el resto de la pantalla (USO-A18). */
+.bv-link[data-tone="danger"] { color: var(--danger); }
+.bv-link[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 
 /* ───────────────────────── Rows ───────────────────────── */
 .bv-row {

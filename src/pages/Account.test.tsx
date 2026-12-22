@@ -94,8 +94,7 @@ async function setup({
 }
 
 const dialog = (name: string) => screen.getByRole('dialog', { name });
-const dangerZone = () => screen.getByRole('region', { name: 'Borrar mi cuenta' });
-const deleteButton = () => within(dangerZone()).getByRole('button', { name: 'Eliminar cuenta' });
+const deleteButton = () => screen.getByRole('button', { name: 'Eliminar cuenta' });
 
 async function confirmDeletion(user: ReturnType<typeof userEvent.setup>) {
   await user.click(deleteButton());
@@ -109,15 +108,13 @@ afterEach(() => {
 });
 
 describe('Tu cuenta (CTA-A1)', () => {
-  it('link a Ejercicios, alias y email, cerrar sesión y zona de peligro', async () => {
+  it('link a Ejercicios, alias y email, cerrar sesión y eliminar la cuenta', async () => {
     await setup();
     expect(screen.getByRole('link', { name: 'Volver a Ejercicios' })).toHaveAttribute('href', '/');
     expect(screen.getByText('Ana Paula')).toBeInTheDocument();
     expect(screen.getByText('ana@example.com')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
-    expect(
-      within(dangerZone()).getByRole('heading', { level: 2, name: 'Borrar mi cuenta' }),
-    ).toBeInTheDocument();
+    expect(deleteButton()).toBeInTheDocument();
   });
 });
 
@@ -212,22 +209,28 @@ describe('Cerrar sesión (CTA-A2, A3, A4)', () => {
   });
 });
 
-describe('Zona de peligro (CTA-A8)', () => {
+describe('«Eliminar cuenta» (CTA-A8, USO-A18)', () => {
+  it('USO-A18: es un enlace en `danger` al final, sin card ni botón rojo', async () => {
+    await setup();
+    expect(deleteButton()).toHaveClass('bv-link');
+    expect(deleteButton()).toHaveAttribute('data-tone', 'danger');
+    expect(deleteButton().closest('.bv-card')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Borrar mi cuenta' })).toBeNull();
+    // Es la última acción de la pantalla.
+    expect(within(screen.getByRole('main')).getAllByRole('button').at(-1)).toBe(deleteButton());
+  });
+
   it('sin pendientes: texto de baja y botón activo', async () => {
     await setup();
-    expect(
-      within(dangerZone()).getByText('Se borran tu cuenta y todos tus RMs.'),
-    ).toBeInTheDocument();
+    expect(deleteButton()).toHaveAccessibleDescription('Se borran tu cuenta y todos tus RMs.');
     expect(deleteButton()).not.toHaveAttribute('aria-disabled');
   });
 
   it('con pendientes: texto de espera y botón deshabilitado que no abre nada', async () => {
     const { user } = await setup({ pending: 1 });
-    expect(
-      within(dangerZone()).getByText(
-        'Esperá a que se sincronicen tus cambios para poder eliminarla.',
-      ),
-    ).toBeInTheDocument();
+    expect(deleteButton()).toHaveAccessibleDescription(
+      'Esperá a que se sincronicen tus cambios para poder eliminarla.',
+    );
     expect(deleteButton()).toHaveAttribute('aria-disabled', 'true');
     await user.click(deleteButton());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

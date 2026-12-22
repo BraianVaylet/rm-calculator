@@ -113,7 +113,8 @@ La pantalla donde vive el producto. Orden de arriba a abajo:
 
 1. `PageHeader`: «‹» a Ejercicios y «Tu cuenta».
 2. Después de la card de alias y email, `Card` **Apariencia** (`FE-34`): «Color» con las cinco pastillas del `AccentPicker` y un `Button` `secondary` a ancho completo con el tema al que se cambia. «Estadísticas» ya no está acá: se abre desde el encabezado del inicio.
-3. Al pie: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
+3. `Button` `secondary` a ancho completo «Cerrar sesión» y, debajo, «Eliminar cuenta»: un `.bv-link` con `data-tone="danger"` y área de 44 px, con la explicación al lado en `caption` e `ink-muted` (`FE-42`). No lleva `Card --danger` ni botón rojo; el rojo pleno queda para la confirmación.
+4. Al pie: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
 
 ## `/estadisticas` — Estadísticas
 
