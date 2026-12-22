@@ -14,6 +14,31 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `DATA-21` — «Atletas» se lee una vez por día
+
+**Autor:** Claude Opus 5.6 (análisis, spec, TDD y verificación en navegador) · **Estado:** completado, sin commit ni deploy.
+
+La lista de atletas y cada atleta se leen del servidor en la primera apertura del día; después salen de la copia local, también al recargar. El profe ve «Los datos se actualizan una vez por día» con la fecha y la hora de la última lectura (spec 014, ATL-A7; enmiendas de ATL-A6 y MEJ-A13).
+
+**Decisiones:**
+- **Sin botón «Actualizar»** (del autor): primero, economizar. Lo que se carga después de la lectura se ve al día siguiente.
+- **Por fecha local, no 24 horas.** Con 24 horas, quien abre a las 19 vería datos de ayer hasta las 19 de hoy. El gasto es casi el mismo.
+- **Cada atleta tiene su propia lectura del día y muestra su propia fecha.** Puede ser posterior a la de la lista; con una sola fecha para todo, una de las dos vistas mentiría.
+- **Sin señal se muestra la última lectura, aunque sea de otro día.** Solo con `NETWORK`: un permiso denegado llega como `ERROR` y ahí no se muestra nada de los atletas.
+- **El límite vive en la app, no en las reglas.** El objetivo es evitar un gasto accidental de alguien de confianza; en las reglas costaría más lecturas y un documento contador.
+- **La copia es un decorador del puerto en `localSnapshot`,** como la de los ejercicios: se borra con la sesión sin código nuevo, y una lectura que llega después de cerrar sesión no se guarda.
+
+**Desvíos:** se adelantó del Bloque M y quedó en la spec 014, no en la 017. No reusa el catálogo ni los ejercicios ya leídos al abrir un atleta (~40 de ~160 lecturas), como decía el plan.
+
+**Tests:** los nuevos cubren la fecha local, la copia (mismo día, día nuevo, pedidos simultáneos, fallos, sin señal, cierre de sesión, otra cuenta, copia corrupta) y la pantalla. Se vieron fallar primero. Gate: 1.491 en verde. E2E sin correr: ninguno pasa por «Atletas». Aikido sin hallazgos en los 8 archivos de código (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro y 320 px claro y oscuro, sin desborde. Al cerrar sesión no queda nada en el dispositivo.
+
+**Deuda:**
+- Con la cuota agotada (no sin señal) se ve el error y no la última lectura guardada: `DATA-20`.
+- A quien deja de ser admin la copia le queda en el dispositivo hasta que cierre sesión; la app no se la muestra: `SEC-6`.
+- `docs/TRAZABILIDAD.md` sigue desactualizado desde la spec 013: `TEST-4`.
+
 ## 2026-12-19 · `DOM-15`, `DATA-16`, `FE-30`, `SEC-4` — Buscar y abrir atletas en Estadísticas
 
 **Autor:** Claude Opus 5.5 (análisis, spec 014, coordinación y revisión final) con subagentes Sonnet (implementación por tarea, TDD) y Opus (revisión de toda la rama) · **Estado:** completado en la rama `feat/atletas-buscador`.

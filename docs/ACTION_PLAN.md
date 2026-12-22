@@ -667,6 +667,233 @@ _(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: b
 
 ---
 
+# Fase 7 — v3: uso diario, código de acceso y menos lecturas · P1
+
+Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Tres bloques, en este orden. Cada uno se puede publicar solo.
+
+**La app sigue siendo simple:** su único propósito es registrar la evolución de los RM. Quedan fuera las notificaciones push, los rankings entre atletas, la calculadora de discos y las rutinas.
+
+**Cuota de referencia** (plan Spark: 50.000 lecturas por día; estimaciones para 176 ingresos diarios, no medidas en producción):
+
+| Consumo | Hoy | Con la fase completa |
+|---|---|---|
+| Todos los atletas, por día | ~16.000 | ~3.500 |
+| Cada apertura de «Atletas» del profe | ~2.800 | ~2.800, una vez por día (`DATA-21`, hecha) |
+
+## Mapa de dependencias
+
+```
+DEC-6 (specs 015, 016 y 017)
+ ├─► Bloque K:  UI-8 ─► FE-31 ⭐ ;  DATA-17 ─► DOM-16 ─► FE-32, FE-33
+ │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39 ;  FE-34, FE-43 ─► FE-44
+ ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► REL-4 👤
+ └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
+REL-2 👤 y REL-3 👤 (siguen abiertas) ─► REL-4 👤
+```
+
+### `[~] DEC-6` · Decisiones, specs y enmiendas de la v3
+_(En curso. Decisiones tomadas con el autor el 2026-12-22; faltan las specs. Cada spec se cierra antes de empezar su bloque.)_
+**Decisiones:**
+- **Quien deja el box pierde el acceso por código, no por baja manual.** El profe publica un código con un comentario; cada atleta lo carga una vez. Un código nuevo vence el anterior para todos. Quien vuelve carga el actual y recupera sus marcas.
+- **El código no vence solo.** La app muestra hace cuánto se publicó y el profe decide cuándo renovarlo: con un vencimiento automático, nadie podría entrar hasta que publique otro.
+- **El profe no necesita código.** Mientras no haya ninguno publicado, la app funciona como hoy.
+- **Tag «Nuevo»** en los ejercicios del catálogo sin marca del atleta, creados **después** que su cuenta, hasta que cargue la primera. Sin aviso, sin compartir y sin vencimiento.
+- **La búsqueda del inicio se conserva al volver de un ejercicio.** Cambia EJE-A23, que decía «no se recuerda al salir de la Home»: hoy cada consulta obliga a buscar de nuevo. Se sigue olvidando al cerrar la app o la sesión.
+- **«Nuevo ejercicio» deja de ser el botón principal del inicio.** Con el catálogo del profe se usa poco, y fijo abajo tapa la lista.
+- **El profe invita desde la app,** con un QR en su pantalla o un mensaje de WhatsApp. Se comparte el link, que es público: la opción se muestra solo al admin para no sumar ruido a los atletas, no por seguridad. Con un código de acceso publicado, el mensaje lleva **link y código**, así quien se suma entra sin pedir nada más; se acepta que un mensaje reenviado también lleva el código, y publicar uno nuevo lo vence.
+- **«Atletas» se lee una vez por día, sin botón para actualizar.** Primero, economizar: el cupo de lecturas es uno solo para toda la app. El profe ve cuándo se actualizó; lo que se carga después lo ve al día siguiente.
+- **Guardar en el dispositivo y pedir solo lo que cambió.** No se deja de consultar al entrar: hacen falta los cambios del profe, las marcas de otro celular y el código vigente.
+
+**A confirmar en la spec 016:** el comentario lo ven los atletas en la pantalla del código · el código se pide al abrir la app, sin interrumpir a quien la está usando.
+**Archivos:** `specs/015-uso-diario/`, `specs/016-codigo-acceso/`, `specs/017-lecturas-y-ejercicios/` (`spec.md`, `tech.md`, `plan.md`, `tasks.md`), `specs/constitution.md`, `CLAUDE.md`
+**Enmiendas:** constitución Art. IV.2 (el catálogo lo lee una cuenta autenticada **y habilitada**) · `CLAUDE.md` regla 3 (validar el código es la segunda transacción permitida: necesita red) · FUN-A2, APA-A1 y APA-A4 (color y tema pasan a «Tu cuenta»; encabezado según la pantalla) · FUN-A4 y FUN-A5 (destino tras cerrar sesión) · CAL-A3 y CAL-A6 (orden y tamaño; en cada chip manda el peso) · REG-A10 (botón fijo y confirmación) · EJE-A4, A5 y A24 (primero con marca y tag «Nuevo») · EJE-A8 y A25 («+» en lugar del botón fijo) · EJE-A23 (la búsqueda se conserva al volver) · EJE-A19, CTA-A1, CTA-A12 y STA-A1 (volver desde el encabezado; «Estadísticas» vuelve al inicio) · CTA-A1 y A8 («Eliminar cuenta» como enlace) · CTA, criterio nuevo («Compartir la app», solo admin) · CAT-A8 (formulario abierto sin marcas) · CTA «Fuera de alcance» (alias editable) · STA «Fuera de alcance» y MEJ-A9 (vista por ejercicio) · ATL-A6, ATL-A7 y MEJ-A13 (una lectura por día; hecho en `DATA-21`).
+**DoD:** tres specs sin `[NEEDS CLARIFICATION]` · enmiendas con fecha · entrada en la bitácora.
+
+## Bloque K — Calculadora, registro e inicio (spec 015)
+
+Lo que usan todos, todos los días. No cambia las reglas de seguridad.
+
+### `[ ] UI-8` · Controles: respuesta al tocar, tamaño y tipografía
+**Por qué:** ningún control cambia al presionarlo (no hay `:active` y el destello del navegador está apagado): con señal mala no se sabe si tomó el toque. Los campos miden 15 px de letra, y Safari en iPhone suele hacer zoom solo al enfocar menos de 16. Los íconos miden 36×36, contra el mínimo de 44 del proyecto.
+**Archivos:** `design-system/components/bundle.css` y los README de `IconButton` y `Segmented`, `design-system/tokens.json` (+ `pnpm sync:ds`), `src/styles/app.css`, `e2e/`
+**Cómo:**
+- Estado presionado en todo lo que se toca, con tokens existentes, y `touch-action: manipulation`.
+- Letra de 16 px en los campos. **No** se desactiva el zoom del navegador: es accesibilidad.
+- `IconButton` con área de 44 px y el mismo ícono de 20. Hoy los centros están a 38–40 px: agrandar solo el área las superpone, hay que separarlos (encabezado, y editar/borrar del historial).
+- Opciones del `Segmented` en `font-sans`: `mono` queda solo para datos numéricos, como dice el design system.
+
+**DoD:** E2E que mide ≥ 44 px sin superposición y ≥ 16 px en los campos, a 320 y 360 px · presionado visible en claro y oscuro, sin movimiento con `prefers-reduced-motion` · README de `IconButton` y `Segmented` corregidos · zoom probado en un iPhone real 👤 · cambio del design system en la bitácora.
+
+### `[ ] DATA-17` · Fechas de alta de la cuenta y del catálogo
+**Archivos:** `src/data/ports.ts`, `src/data/firebase/accountRepository.ts`, `src/data/firebase/exercisesRepository.ts`, `src/data/localSnapshot.ts`, `src/domain/models.ts`, `src/app/session.tsx` + tests
+**Cómo:** `Profile` y `SessionUser` suman `createdAt` (ya está en `users/{uid}`). `CatalogItem` y `ExerciseListItem` suman la fecha de alta del catálogo (ya está en `catalog/{id}` y hoy se descarta al leer). La copia local cambia de forma: subir la versión de su clave.
+**DoD:** sin lecturas ni campos nuevos en Firestore · una copia local de la versión anterior se ignora sin error, con test.
+
+### `[ ] DOM-16` · «Nuevo», mejor marca, diferencia y grupos del inicio
+**Archivos:** `src/domain/exercises.ts`, `src/domain/entries.ts` + tests
+**Cómo:** funciones puras: `isNew` (del catálogo, no borrado, sin marca y creado después de la cuenta), mejor marca histórica, diferencia contra la marca anterior y separación con marca / sin marca respetando el orden elegido. La vigente sigue siendo la más reciente (REG-A6).
+**DoD:** tests de tablas: gimnástico en reps, dos marcas el mismo día, marca menor que la mejor, ejercicio propio (nunca es «Nuevo»), cuenta más nueva que el catálogo (ninguno es «Nuevo»).
+
+### `[ ] FE-31` · Porcentajes a la vista ⭐
+**Por qué:** a 360×640 los porcentajes empiezan a los 633 px y quedan fuera de la pantalla. Rompe el requisito duro: abrís, tocás y ves el peso. Además, en cada chip el peso va a 11 px en gris y el porcentaje a 16: el dato que se busca es el más chico.
+**Archivos:** `src/ui/Calculator.tsx`, `src/ui/PercentGrid.tsx`, `src/ui/LoadDial.tsx`, `src/pages/ExerciseDetail.tsx`, `design-system/components/` (+ `pnpm sync:ds`) + tests
+**Cómo:** los seis porcentajes arriba del dial, dial más chico y «Observación» debajo de la calculadora. En el chip se invierte la jerarquía: peso en `num-lg` y color `ink`, porcentaje en `num` e `ink-muted` (es lo que ya describen los tokens).
+**DoD:** a 360×640 se ven los seis porcentajes sin desplazarse, también con observación (E2E) · a 320 px entra un peso de cinco cifras («111,5 kg») sin cortarse · 320/360 px, claro y oscuro · cambio del design system en la bitácora.
+
+### `[ ] FE-32` · Registrar siempre a mano y con confirmación
+**Por qué:** el botón está a 983 px y guardar no confirma nada. Con 117,5 kg cargados, registrar 105 baja la base de la calculadora sin avisar.
+**Archivos:** `src/pages/ExerciseDetail.tsx`, `src/ui/HistoryRow.tsx` + tests
+**Cómo:** «Registrar nuevo RM» fijo abajo (`bv-cta-bar--fixed`, la barra que hoy usa el inicio). Al guardar, «Guardado» con la diferencia contra la marca anterior, anunciado como estado. Si la vigente es menor que la mejor, la card de base muestra la mejor marca y su fecha. El historial muestra la diferencia de cada marca.
+**DoD:** confirma también sin señal (no espera al servidor) · el botón fijo no tapa contenido ni el teclado · 320/360 px, claro y oscuro.
+
+### `[ ] FE-33` · Inicio: primero lo tuyo y tag «Nuevo»
+**Archivos:** `src/pages/Home.tsx`, `src/ui/ExerciseRow.tsx`, `src/pages/ExerciseDetail.tsx` + tests
+**Cómo:** primero los ejercicios con marca y después «Sin marca», cada grupo con el orden elegido. Tag «Nuevo» (`Badge`) según `isNew`. Un ejercicio sin marcas abre con el formulario de registro listo.
+**DoD:** el tag desaparece al cargar la primera marca, también sin señal · un atleta recién registrado no ve ningún «Nuevo» · buscar y ordenar siguen andando · 320/360 px, claro y oscuro.
+
+### `[ ] FE-34` · «Estadísticas» en el encabezado y destino tras cerrar sesión
+**Archivos:** `src/ui/AppHeader.tsx`, `src/pages/Account.tsx`, `src/app/guards.tsx` + tests
+**Cómo:** link a «Estadísticas» en el encabezado; color y tema pasan a una card «Apariencia» en «Tu cuenta». Cerrar sesión a propósito no guarda el destino: hoy el siguiente ingreso cae en «Tu cuenta», aunque sea otra persona.
+**DoD:** un link directo sin sesión sigue volviendo a su destino (FUN-A4) · tras cerrar sesión se entra al inicio · sin parpadeo de tema al cargar · toques ≥ 44 px a 320 px.
+
+### `[ ] FE-39` · Volver a la lista como la dejaste
+**Por qué:** al buscar, abrir un ejercicio y tocar «Ejercicios», se borra la búsqueda y la lista arranca de arriba.
+**Archivos:** `src/pages/Home.tsx`, `src/hooks/`, `src/app/AppLayout.tsx` + tests
+**Cómo:** la búsqueda se guarda en memoria mientras la app está abierta y `ScrollRestoration` de React Router recuerda la posición del inicio por ruta, no por entrada del historial: volver con el link es una navegación nueva. Las demás pantallas abren arriba. Va después de `FE-41`: las dos tocan la Home.
+**DoD:** E2E con el link y con el botón atrás del celular · también sin señal · cerrar sesión borra la búsqueda.
+
+### `[ ] FE-40` · Encabezado según la pantalla
+**Por qué:** dentro de un ejercicio, el logo y el link para volver ocupan dos filas. La fila del link sola suma 64 px antes del contenido.
+**Archivos:** `src/ui/AppHeader.tsx`, `src/ui/BackLink.tsx`, `src/app/AppLayout.tsx`, detalle, alta y edición de ejercicios, «Tu cuenta» y «Estadísticas», `design-system/01-paginas.md`, `design-system/components/AppHeader/` + tests
+**Cómo:** el inicio conserva el logo y sus accesos. El resto muestra «‹» y el título (el `h1`), con las acciones de la pantalla a la derecha. «‹» lleva a la pantalla de arriba, no al historial: un link directo también tiene a dónde volver. En el detalle, los badges pasan a la card de base.
+**DoD:** un solo `h1` por pantalla · «‹» anuncia su destino («Volver a Ejercicios») · un nombre de 60 caracteres se trunca sin tapar acciones a 320 px · barra del iPhone instalado respetada (`safe-area`) · el botón de instalar sigue en el inicio · claro y oscuro.
+
+### `[ ] FE-41` · «Nuevo ejercicio» como «+» junto al título
+**Por qué:** es lo más llamativo del inicio aunque se usa poco. A 360×640, la lista ocupa 333 de los 640 px.
+**Archivos:** `src/pages/Home.tsx`, `src/styles/app.css`, `design-system/01-paginas.md` + tests
+**Cómo:** `IconButton` «+» en la fila de «Tus ejercicios», con nombre accesible «Nuevo ejercicio». Sale la barra fija y el espacio que reservaba. El estado vacío (EJE-A7) conserva su botón con texto.
+**DoD:** la lista llega al borde inferior y respeta `safe-area` · el aviso de versión nueva sigue bien ubicado · sigue visible con una búsqueda sin resultados · el profe crea en el catálogo igual que hoy.
+
+### `[ ] FE-42` · «Eliminar cuenta» sin botón rojo
+**Por qué:** es lo que más resalta en «Tu cuenta» y casi nadie lo busca.
+**Archivos:** `src/pages/Account.tsx`, `design-system/01-paginas.md` + tests
+**Cómo:** al final de la pantalla, un enlace con texto en `danger` en lugar de la card con botón. La confirmación, la reautenticación y el bloqueo con cambios sin sincronizar no cambian (CTA-A5 a A9).
+**DoD:** toque ≥ 44 px · con cambios pendientes sigue deshabilitado y dice por qué · los E2E de borrado pasan.
+
+### `[ ] FE-43` · Vista previa al compartir el link
+**Por qué:** `index.html` no tiene etiquetas `og:`, y el link se comparte por WhatsApp.
+**Archivos:** `index.html`, `src/domain/brand.ts` (dirección pública de la app), `src/build/brandHtml.ts`, `scripts/generate-icons.mjs`, `public/`, `src/build/pwaOptions.ts` + tests
+**Cómo:** `og:title`, `og:description`, `og:url`, `og:image` (dirección absoluta) y `twitter:card`, con los textos de `brand.ts`. La imagen lleva solo el logo: así el nombre sigue viviendo en un único lugar. Hay que excluirla de la precarga de la PWA, que hoy toma todos los `.png`.
+**DoD:** test de las etiquetas en el HTML generado · todos los links muestran la misma vista, sin datos de nadie · tras el deploy, probado en WhatsApp 👤.
+
+### `[ ] FE-44` · «Compartir la app» para el profe
+**Por qué:** hoy, para sumar a alguien, el profe tiene que dictarle o pasarle la dirección por su cuenta.
+**Archivos:** `src/pages/Account.tsx`, `src/ui/ShareApp.tsx`, `src/ui/appQr.ts` (generado), `scripts/generate-qr.mjs`, `src/domain/brand.ts`, `src/styles/app.css` + tests
+**Cómo:** en «Tu cuenta», solo para el admin, «Compartir la app» abre un `Modal` con dos opciones:
+- **QR:** en pantalla, para escanear con la cámara. La dirección es fija, así que el dibujo se genera una vez con un script y queda en el repo como SVG: anda sin señal, no suma peso de librería a la app y no pasa por servicios de terceros. La librería que lo genera es solo de desarrollo y se justifica en el `plan.md` (Art. III).
+- **«Enviar por WhatsApp»:** link a `https://wa.me/?text=…` con el mensaje ya escrito; el profe elige el contacto o el grupo y lo envía. Texto literal en la spec 015.
+
+El QR siempre va oscuro sobre blanco con su margen, también con tema oscuro (contenedor con `data-theme="light"`): invertido, muchos lectores no lo toman.
+**DoD:** un atleta no ve la opción · el QR y el mensaje llevan la dirección de producción aunque se abra desde otro host, y un test falla si la dirección cambia y el QR no se regeneró · QR de 240 px o más a 320 px de ancho · se abre sin señal · sin lecturas de Firestore · escaneado en Android y iPhone 👤, siguiendo hasta crear la cuenta con Google: los navegadores internos de algunas apps bloquean ese ingreso.
+
+## Bloque L — Código de acceso y alias editable (spec 016)
+
+Van juntos porque los dos abren la escritura del perfil en las reglas: una sola revisión de seguridad y un solo deploy. El alias importa más con el código, porque es lo único que ve el profe para reconocer a alguien.
+
+**Prueba previa (2026-12-22):** el diseño se probó en el emulador con una copia descartable de las reglas. Funciona sin Cloud Functions: el código se compara dentro de las reglas y el atleta nunca puede leerlo.
+
+### `[ ] DOM-17` · Código: formato y estado de acceso
+**Archivos:** `src/domain/access.ts`, `src/domain/limits.ts`, `src/domain/schemas.ts` + tests
+**Cómo:** generar un código de 6 letras y números sin caracteres confundibles (0/O, 1/I/L), con `crypto.getRandomValues`. Normalizar lo tipeado (mayúsculas, sin espacios). Mínimo 6 caracteres si lo escribe el profe. Estado de acceso puro: abierto (sin código publicado), habilitado, falta código, o desconocido por falta de señal.
+**DoD:** límites solo en `limits.ts` · sin señal, quien ya estaba habilitado sigue entrando, con test de tablas.
+
+### `[ ] DATA-18` · Modelo y Security Rules del código ⭐
+**Archivos:** `firestore.rules`, `tests/rules/access.test.ts`, `tests/rules/users.test.ts`, `tests/rules/catalog.test.ts`
+**Modelo:**
+- `access/current` `{ version, message, publishedAt }`: lo lee toda cuenta con sesión.
+- `accessSecret/current` `{ code, version }`: lo lee y escribe solo el admin; las reglas lo consultan con `get()`.
+- `users/{uid}` suma `accessCode`, `accessVersion` y `accessAt`, opcionales: los perfiles actuales siguen siendo válidos.
+
+**Reglas:** el atleta actualiza solo esos tres campos, solo en su perfil y solo si código y versión coinciden con los vigentes. Puede actualizar `alias` por separado, con los límites de hoy. El catálogo lo lee quien está habilitado o es admin; sin código publicado, toda cuenta con sesión. **Las marcas propias no exigen código:** si lo exigieran, una marca cargada sin señal se perdería cuando el código cambia antes de sincronizar.
+**DoD:** permitido y denegado de cada regla · código viejo, código ajeno y versión sin código rechazados · código nuevo deja afuera a todos sin tocar sus perfiles · marca pendiente se guarda después del cambio de código · el atleta no lee `accessSecret`.
+
+### `[ ] DATA-19` · `AccessRepository` y `updateAlias`
+**Archivos:** `src/data/ports.ts`, `src/data/firebase/accessRepository.ts`, `src/data/firebase/accountRepository.ts`, `src/domain/errors.ts`, `src/test/memoryRepositories.ts` + tests de integración
+**Cómo:** leer el código vigente (sin el secreto), validar, publicar (los dos documentos en un lote) y contar habilitados con `getCountFromServer`. Validar usa `runTransaction`: sin red rechaza y no queda en cola (en la prueba tardó ~7 s; la pantalla muestra espera). Error nuevo en el catálogo para código incorrecto, distinto de `NETWORK`.
+**DoD:** integración contra emuladores · sin red → `NETWORK` y nada pendiente · un `permission-denied` del catálogo lleva a revisar el acceso, no a «Ocurrió un error inesperado.».
+
+### `[ ] FE-35` · Pantalla del código para el atleta
+**Archivos:** `src/pages/AccessCode.tsx`, `src/app/guards.tsx`, `src/app/session.tsx`, `src/data/localSnapshot.ts` + tests
+**Cómo:** guarda entre la sesión y las pantallas. Muestra el comentario del profe, el campo, «Entrar», «Cerrar sesión» y «Eliminar cuenta». El acceso se guarda en la copia local para entrar al instante y sin señal.
+**DoD:** se carga una vez y vale en otro dispositivo · conserva el destino del link · el admin nunca la ve · habilitado y sin señal entra igual · 320/360 px, claro y oscuro.
+
+### `[ ] FE-36` · «Código de acceso» para el profe
+**Archivos:** `src/pages/AccessAdmin.tsx`, `src/pages/Account.tsx`, `src/app/router.tsx`, `src/pages/StatsAthletes.tsx` + tests
+**Cómo:** desde «Tu cuenta»: código vigente con «Copiar», comentario, hace cuánto se publicó y «Generar código nuevo», con confirmación que avisa que todos van a tener que cargarlo. Listas «Habilitados» y «Sin código», también con quienes no tienen marcas. «Compartir la app» (`FE-44`) muestra el código vigente debajo del QR y lo suma al texto del mensaje; nunca va dentro de la dirección de la app ni del QR. Si no se pudo leer el código (sin señal), lo avisa en lugar de mandar el mensaje sin él. Las estadísticas de atletas muestran solo a los habilitados.
+**DoD:** el mensaje lleva el código recién publicado, nunca el anterior; sin código publicado, solo el link · publicar necesita red y lo dice · doble toque publica uno solo · una cuenta común no llega a la pantalla · 320/360 px, claro y oscuro.
+
+### `[ ] FE-37` · Alias editable
+**Archivos:** `src/pages/Account.tsx`, `src/hooks/` + tests
+**Cómo:** editar el alias en la card de «Tu cuenta», con el mismo esquema del registro.
+**DoD:** se ve al instante en el saludo y en la copia local · fuera de límites se rechaza en la app y en las reglas.
+
+### `[ ] SEC-5` · Revisión de seguridad del código
+**Cómo:** `/security-review` y `aikido:scan` de la rama; revisor nuevo para las reglas. Revisar en particular la prueba de códigos al azar: las reglas no limitan intentos; lo mitigan el largo del código y App Check en enforcement (`SEC-1`).
+**DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
+
+### `[ ] REL-4` 👤 · Publicar el código en producción
+**Orden (importa):** 1) `REL-2` y `REL-3` cerradas · 2) deploy de reglas y app juntas · 3) esperar unos días a que los celulares tomen la versión nueva · 4) recién ahí el profe publica el primer código.
+**Por qué el paso 3:** con el código publicado, una versión vieja de la app pierde el catálogo y muestra un error en lugar de la pantalla del código.
+**DoD:** reglas publicadas = repo (MCP `firebase`) · probado con una cuenta común: sin código, con código y con código viejo · bitácora.
+
+## Bloque M — Estadísticas por ejercicio y menos lecturas (spec 017)
+
+### `[ ] DATA-20` · Error propio para cuota agotada
+**Archivos:** `src/domain/errors.ts`, `src/data/firebase/firestoreErrors.ts`, `specs/000-fundaciones/tech.md` §5 + tests
+**Cómo:** `resource-exhausted` pasa de `ERROR` a un código propio, con un texto que diga que las marcas quedan guardadas en el celular y se sincronizan después.
+**A revisar:** guardar una marca lee antes el historial; con la cuota agotada esa lectura puede fallar y la marca no se guardaría. Y «Atletas» debería mostrar la última lectura guardada (hoy lo hace solo sin señal).
+**DoD:** test del mapeo · comprobar qué error entrega el SDK en una lectura del servidor con la cuota agotada: puede llegar como `unavailable`; si es así, anotarlo en la bitácora.
+
+### `[ ] DOM-18` · Resumen por ejercicio
+**Archivos:** `src/domain/athletes.ts` + tests
+**Cómo:** con los mismos datos que ya trae la lista de atletas (el `current` de cada ejercicio), agrupar por ejercicio del catálogo: cuántos atletas tienen marca, la lista ordenada por valor y quiénes tienen una marca de hace más de 90 días. Los ejercicios propios de cada atleta no se agrupan.
+**DoD:** tests de tablas: gimnástico en reps, ejercicio borrado, empates, sin marcas, atletas no habilitados y el admin afuera.
+
+### `[x] DATA-21` · «Atletas» se lee una vez por día
+_(Hecho el 2026-12-22, adelantado a la fase porque el riesgo ya estaba en producción. Spec 014, ATL-A7. 22 tests nuevos; gate con 1.491. Probado en el emulador: una marca nueva no aparece el mismo día y sí al cambiar la fecha. Sin publicar. Ver BITACORA.md.)_
+**Por qué:** cada apertura de «Atletas» lee ~2.800 documentos, también al ir a «Mías» y volver. Con ~12 aperturas en un día se agota la cuota de todos.
+**Archivos:** `src/data/localSnapshot.ts`, `src/data/ports.ts`, `src/data/firebase/athletesRepository.ts`, `src/domain/format.ts`, `src/hooks/useAthletes.ts`, `src/pages/StatsAthletes.tsx` + tests
+**Cómo:** la primera apertura de cada fecha local lee del servidor; el resto del día sale de la copia local, también al recargar. Lo mismo por cada atleta. Un texto dice que los datos se actualizan una vez por día, con la fecha y la hora de la última lectura. Sin botón para forzarla. Se borra al cerrar sesión (MEJ-A8).
+**DoD:** segunda apertura en el día sin lecturas, con test · otra cuenta nunca ve la copia · sin señal muestra lo guardado **con su fecha**, nunca como si fuera actual (enmienda ATL-A6).
+
+### `[ ] FE-38` · «Por atleta» y «Por ejercicio»
+**Archivos:** `src/pages/Stats.tsx`, `src/pages/StatsAthletes.tsx`, `src/pages/StatsExercises.tsx` + tests
+**Cómo:** dentro de «Atletas», un selector entre las dos vistas. Cada ejercicio muestra cuántos atletas tienen marca y se abre en su lista, con dirección propia. Usa la misma lectura del día y el mismo aviso de ATL-A7, sin «Actualizar». «Reintentar» solo si la lectura falló y no hay nada guardado.
+**Fuera de alcance:** % de evolución por ejercicio, porque obliga a leer el historial de todos.
+**DoD:** cambiar de vista no lee nada, con test · un atleta (no admin) no llega a la vista · 320/360 px, claro y oscuro, con 200 atletas.
+
+### `[ ] DATA-22` · Catálogo: solo lo que cambió
+**Por qué:** cada ingreso relee el catálogo entero (~30 lecturas). La caché actual da velocidad pero no ahorra: pasados 30 minutos, Firestore cobra la consulta completa.
+**Archivos:** `src/data/firebase/catalogRepository.ts`, `src/data/firebase/exercisesRepository.ts`, `src/data/localSnapshot.ts` + tests
+**Cómo:** catálogo guardado en el dispositivo más una consulta de lo modificado después del último `updatedAt` visto. Alcanza porque el borrado es lógico (`deleted: true`) y también actualiza `updatedAt`. La marca de tiempo es siempre la del servidor, nunca el reloj del celular. El detalle toma el ejercicio del catálogo de esa copia.
+**DoD:** sin cambios, una lectura por ingreso · alta, edición y borrado del profe llegan en el siguiente ingreso · dispositivo nuevo o tras cerrar sesión, lectura completa · las escrituras del profe sin señal se ven al instante.
+
+### `[ ] DATA-23` · Historial desde lo guardado
+**Por qué:** cada ejercicio que se abre lee ~10 documentos aunque no haya marcas nuevas.
+**Archivos:** `src/data/firebase/exercisesRepository.ts`, `src/data/localSnapshot.ts` + tests
+**Cómo:** la lista de ejercicios del atleta (~12 lecturas) **sigue consultándose al entrar**: es la que avisa qué cambió, también desde otro celular. Alta, edición y borrado de una marca ya actualizan el `updatedAt` del ejercicio en el mismo lote. Si coincide con el de la copia, el historial sale de la copia; si no, se lee. La lectura previa a guardar una marca también usa la copia cuando está al día. «Mías» se beneficia sin cambios.
+**DoD:** reabrir un ejercicio sin cambios no lee registros, con test de integración · una marca cargada en otro dispositivo aparece · con una escritura pendiente, el historial es correcto · la lista servida desde la caché no alcanza para dar por buena la copia.
+
+### `[ ] SEC-6` · Revisión de las copias locales
+**Cómo:** `/security-review` y `aikido:scan`. Foco en que no quede nada de atletas ni de otra cuenta en el dispositivo tras cerrar sesión, borrar la cuenta o cambiar de usuario.
+**DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
+
+### `[ ] TEST-4` · E2E, trazabilidad y consumo de la v3
+**Cómo:** E2E de porcentajes a 360×640, registrar con confirmación, volver a la lista con búsqueda y posición, tamaños de toque, «Nuevo» que desaparece, compartir solo para el admin, código (sin, con y vencido) y vista por ejercicio. `pnpm trace` con los criterios de 015, 016 y 017. Tras el deploy, comparar el consumo real en la consola de Firebase con la tabla de esta fase.
+**DoD:** `pnpm test:e2e` en verde en Pixel 7 e iPhone · trazabilidad sin pendientes · consumo real anotado en la bitácora.
+
+---
+
 # Backlog · P2
 
 _(`BK-1` pasó a `FE-15`.)_
