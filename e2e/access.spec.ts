@@ -91,6 +91,12 @@ test('el código de acceso: sin cargar, cargado y vencido', async ({
   await coach.getByRole('button', { name: 'Ver quién lo cargó' }).click();
   await expect(coach.getByRole('list', { name: 'Con el código' })).toContainText(alias);
 
+  // ATL-A8: en «Atletas», activo es el que lo cargó; las demás cuentas de la suite, inactivas.
+  await coach.goto('/estadisticas?vista=atletas');
+  const count = coach.getByRole('region', { name: 'Cantidad de atletas' }).getByRole('definition');
+  await expect(count.first()).toHaveText('1');
+  await expect(count.last()).toHaveText(/^[1-9]\d*$/);
+
   // ACC-A14: el código va en el mensaje y nunca en la dirección.
   await coach.goto('/cuenta');
   await coach.getByRole('button', { name: 'Compartir la app' }).click();

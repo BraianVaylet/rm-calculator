@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-234 criterios, 7 con una parte manual, 0 pendientes de implementar.
+235 criterios, 7 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -265,6 +265,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | ATL-A5 | `src/pages/StatsAthletes.test.tsx` |  |
 | ATL-A6 | `src/data/localSnapshot.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
 | ATL-A7 | `src/data/localSnapshot.test.ts`<br>`src/domain/format.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| ATL-A8 | `e2e/access.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx` |  |
 
 ## Spec 015 — Uso diario: calculadora, registro, inicio y compartir
 

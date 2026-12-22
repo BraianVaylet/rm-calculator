@@ -667,7 +667,7 @@ _(Hecho. El profe precarga el catálogo (proyecto `setup`, `4f7e709`). Nuevos: b
 
 # Fase 7 — v3: uso diario, código de acceso y menos lecturas · P1
 
-Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Con la fase desarrollada se pidieron `FE-45` y `FE-46`, y la versión pasó a 1.0.0. Tres bloques, en este orden. Cada uno se puede publicar solo.
+Pedido del autor del 2026-12-22, después de un análisis de UX y de cuota sobre `main` (`847c5a4`). El mismo día se sumaron diez mejoras de comodidad y aspecto (`UI-8`, `FE-31` y `FE-39` a `FE-43`) y compartir la app (`FE-44`). Con la fase desarrollada se pidieron `FE-45`, `FE-46` y `FE-47`, y la versión pasó a 1.0.0. Tres bloques, en este orden. Cada uno se puede publicar solo.
 
 **La app sigue siendo simple:** su único propósito es registrar la evolución de los RM. Quedan fuera las notificaciones push, los rankings entre atletas, la calculadora de discos y las rutinas.
 
@@ -685,7 +685,7 @@ DEC-6 (specs 015, 016 y 017)
  ├─► Bloque K:  UI-8 ─► FE-31 ⭐ ;  DATA-17 ─► DOM-16 ─► FE-32, FE-33
  │              FE-34 ─► FE-40, FE-42 ;  FE-33 ─► FE-41 ─► FE-39, FE-45 ;  FE-34, FE-43 ─► FE-44
  ├─► Bloque L:  DOM-17 ─► DATA-18 ⭐ ─► DATA-19 ─► FE-35, FE-36, FE-37 ─► SEC-5 ─► FE-46 ─► REL-4 👤
- └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
+ └─► Bloque M:  DATA-21 (hecha) ;  DATA-20 ;  DOM-18 ─► FE-38 ─► FE-47 ;  DATA-22 ─► DATA-23 ;  todo ─► SEC-6, TEST-4
 REL-3 👤 (sigue abierta) ─► REL-4 👤
 ```
 
@@ -906,6 +906,13 @@ _(Hecho el 2026-12-22. `StatsExercises.tsx`. «Reintentar» también en «Por at
 **Cómo:** dentro de «Atletas», un selector entre las dos vistas. Cada ejercicio muestra cuántos atletas tienen marca y se abre en su lista, con dirección propia. Usa la misma lectura del día y el mismo aviso de ATL-A7, sin «Actualizar». «Reintentar» solo si la lectura falló y no hay nada guardado.
 **Fuera de alcance:** % de evolución por ejercicio, porque obliga a leer el historial de todos.
 **DoD:** cambiar de vista no lee nada, con test · un atleta (no admin) no llega a la vista · 320/360 px, claro y oscuro, con 200 atletas.
+
+### `[x] FE-47` · Cuántos atletas activos e inactivos
+_(Hecho el 2026-12-22. Sin lecturas nuevas. Ver BITACORA.md.)_
+**Por qué:** pedido del autor. La lista muestra solo a quienes tienen marcas: no se sabía cuánta gente hay en la app ni cuántos no cargaron el código.
+**Archivos:** `src/domain/athletes.ts`, `src/data/localSnapshot.ts`, `src/hooks/useAthletes.ts`, `src/pages/StatsAthletes.tsx`, `src/styles/app.css`, `e2e/access.spec.ts` + tests
+**Cómo:** se cuentan los perfiles, que «Atletas» ya lee una vez por día. Activo es quien cargó el código vigente; sin código publicado, todos.
+**DoD:** ATL-A8 con test · sin lecturas nuevas · la copia guardada por una versión anterior se vuelve a leer sin error · 320 y 360 px, claro y oscuro.
 
 ### `[x] DATA-22` · Catálogo: solo lo que cambió
 _(Hecho el 2026-12-22. `catalogSource.ts`, compartido por la lista, el detalle, el catálogo del profe y «Atletas». Lectura completa cada 30 días. Ver BITACORA.md.)_

@@ -70,6 +70,68 @@ describe('Lista de atletas (ATL-A1)', () => {
   });
 });
 
+describe('Cuántos atletas hay (ATL-A8)', () => {
+  const counts = async () => {
+    const region = await screen.findByRole('region', { name: 'Cantidad de atletas' });
+    const values = within(region)
+      .getAllByRole('definition')
+      .map((value) => value.textContent);
+    const labels = within(region)
+      .getAllByRole('term')
+      .map((label) => label.textContent);
+    return { region, ...Object.fromEntries(labels.map((label, i) => [label, values[i]])) };
+  };
+  const publish = (redeemedBy: string[]) => async (backend: MemoryBackend) => {
+    await backend.access.publish({ code: 'BOX234', message: null });
+    for (const uid of redeemedBy) await backend.access.redeem(uid, 'BOX234');
+  };
+
+  it('ATL-A8: activos los que cargaron el código e inactivos el resto, sin el profe', async () => {
+    const { user } = await renderStats({ prepare: publish(['ana']) });
+    await openAthletes(user);
+    const { region, ...shown } = await counts();
+    expect(shown).toEqual({ Activos: '1', Inactivos: '2' });
+    expect(region).toHaveTextContent('Activos son los que cargaron el código de acceso.');
+    expect(region).not.toHaveTextContent('En la lista');
+  });
+
+  it('ATL-A8: sin código publicado todos están activos, y dice quién falta en la lista', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    const { region, ...shown } = await counts();
+    expect(shown).toEqual({ Activos: '3', Inactivos: '0' });
+    expect(region).toHaveTextContent(
+      'Sin un código de acceso publicado, todos cuentan como activos. En la lista falta 1, que todavía no tiene marcas.',
+    );
+  });
+
+  it('ATL-A8: con más de uno sin marcas lo dice en plural', async () => {
+    const { user } = await renderStats({
+      prepare: (backend) => backend.account.ensureSeeded('dani', 'Dani', '2026-12-01'),
+    });
+    await openAthletes(user);
+    const { region } = await counts();
+    expect(region).toHaveTextContent('En la lista faltan 2, que todavía no tienen marcas.');
+  });
+
+  it('ATL-A8: también cuando nadie cargó el código, sin hablar de una lista que no está', async () => {
+    const { user } = await renderStats({ prepare: publish([]) });
+    await openAthletes(user);
+    const { region, ...shown } = await counts();
+    expect(shown).toEqual({ Activos: '0', Inactivos: '3' });
+    expect(region).not.toHaveTextContent('En la lista');
+  });
+
+  it('ATL-A8: buscar no cambia la cantidad, y no está al abrir un atleta', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar atleta' }), 'bet');
+    expect(await counts()).toMatchObject({ Activos: '3' });
+    await openAthlete(user, 'Beto');
+    expect(screen.queryByRole('region', { name: 'Cantidad de atletas' })).toBeNull();
+  });
+});
+
 describe('Buscar atletas (ATL-A2)', () => {
   it('ATL-A2: filtra mientras se escribe y «Borrar búsqueda» vacía el campo y le devuelve el foco', async () => {
     const { user } = await renderStats();

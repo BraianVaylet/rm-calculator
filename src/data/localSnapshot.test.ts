@@ -323,6 +323,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
   const overview: AthletesOverview = {
     athletes: [ana],
     access: { version: 7, members: [{ uid: 'ana', alias: 'Ana', enabled: true }] },
+    counts: { active: 1, inactive: 0 },
     exercises: [
       {
         id: 'snatch',
@@ -498,6 +499,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
   it.each([
     ['LEC-A6: sin ejercicios', [ana]],
     ['ACC-A12: sin quién cargó el código', { athletes: [ana], exercises: [] }],
+    ['ATL-A8: sin cuántos hay', { athletes: [ana], exercises: [], access: null }],
   ])('una lista guardada por una versión anterior se vuelve a leer; %s', async (_, data) => {
     const storage = createMemoryStorage();
     const old = { readAt: Date.now(), data };

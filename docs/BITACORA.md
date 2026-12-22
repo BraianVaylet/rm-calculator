@@ -14,6 +14,23 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-47` — «Atletas»: cuántos activos e inactivos
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+Al entrar a «Estadísticas» → «Atletas», el profe ve cuántos atletas están activos (cargaron el código vigente) y cuántos inactivos. Sin código publicado, todos cuentan como activos.
+
+**Decisiones:**
+- **Cuentan todas las cuentas, tengan marcas o no,** menos la del profe. La lista de abajo muestra solo a quienes tienen marcas, así que los números pueden no coincidir. Cuando pasa, lo dice: «En la lista faltan 3, que todavía no tienen marcas.».
+- **Sin lecturas nuevas.** Los perfiles ya se leían una vez por día para esa pantalla. El costo: si se publica un código después de la lectura del día, la cantidad cambia al día siguiente. Cuántos cargaron el nuevo se ve al momento en «Código de acceso».
+- **Sin color en las cifras:** el rojo y el verde ya quieren decir otra cosa en la app.
+
+**Compatibilidad:** la copia del día guardada por una versión anterior no trae las cantidades. Se descarta y se lee de nuevo, una sola vez.
+
+**Tests:** todos vistos fallar primero: 2 de dominio, 1 de copia local, 5 de pantalla y 1 E2E ampliado. Gate: 1.890 tests en verde (1.525 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,4 kB, Aikido sin hallazgos.
+
+**Verificación visual:** 360 px claro y 320 px oscuro, con y sin código publicado. Sin desborde.
+
 ## 2026-12-22 · `FE-45`, `FE-46` y versión 1.0.0 — «+» con el color de la app y código por WhatsApp
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.

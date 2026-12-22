@@ -32,6 +32,8 @@ export function useAthletes(adminUid: string | null): {
   exercises: AthletesOverview['exercises'] | undefined;
   /** Quién cargó el código de acceso; `null` si no había uno publicado (ACC-A12). */
   access: AthletesOverview['access'] | undefined;
+  /** Cuántos activos e inactivos hay (ATL-A8). */
+  counts: AthletesOverview['counts'] | undefined;
   /** Cuándo se leyó la lista del servidor (ATL-A7). */
   readAt: number | undefined;
   error: AppError | null;
@@ -76,6 +78,7 @@ export function useAthletes(adminUid: string | null): {
     athletes: data?.athletes,
     exercises: data?.exercises,
     access: data?.access,
+    counts: data?.counts,
     readAt,
     error,
     retry,

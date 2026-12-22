@@ -1131,6 +1131,31 @@ body {
   color: var(--ink-muted);
 }
 
+/* FE-47 · Cuántos atletas hay (ATL-A8): dos cifras y qué quieren decir. */
+.bv-count__values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.bv-count__values dt {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.bv-count__values dd {
+  margin: var(--space-0\.5) 0 0;
+  font: var(--text-title-lg);
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.bv-count__note {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-muted);
+}
+
 /* FE-24 · Estadísticas de atletas (spec 012): una card por ejercicio con nombre y %,
    RM vigente y gráfico. El % sin color, como en «Mías». */
 .bv-athlete__line {
