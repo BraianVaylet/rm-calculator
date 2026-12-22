@@ -19,6 +19,7 @@ export const PREFIXES = [
   'INS',
   'ATL',
   'USO',
+  'ACC',
   'LEC',
 ] as const;
 

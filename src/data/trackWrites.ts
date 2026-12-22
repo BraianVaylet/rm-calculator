@@ -1,5 +1,10 @@
 import type { PendingTracker } from './pendingTracker';
-import type { CatalogRepository, ExercisesRepository, WriteResult } from './ports';
+import type {
+  AccountRepository,
+  CatalogRepository,
+  ExercisesRepository,
+  WriteResult,
+} from './ports';
 
 // Decorador: registra en el tracker de la app el `synced` de cada escritura
 // (006 tech §3). Lo usan la app y los fakes, así las pantallas no tienen que
@@ -30,6 +35,21 @@ export function trackWrites(
     updateEntry: (id, entryId, input) => tracked(repo.updateEntry(id, entryId, input)),
     removeEntry: (id, entryId) => tracked(repo.removeEntry(id, entryId)),
     keepOrphan: (id) => tracked(repo.keepOrphan(id)),
+  };
+}
+
+/** Lo mismo para la cuenta: el alias se puede cambiar sin señal (ACC-A15). */
+export function trackAccountWrites(
+  repo: AccountRepository,
+  tracker: PendingTracker,
+): AccountRepository {
+  const tracked = trackerOf(tracker);
+  return {
+    ensureSeeded: (uid, alias, today) => repo.ensureSeeded(uid, alias, today),
+    getProfile: (uid) => repo.getProfile(uid),
+    updateAlias: (uid, alias) => tracked(repo.updateAlias(uid, alias)),
+    deleteAllData: (uid) => repo.deleteAllData(uid),
+    isAdmin: (uid) => repo.isAdmin(uid),
   };
 }
 

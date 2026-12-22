@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ExerciseDetail } from '../data/ports';
 import type { ExerciseListItem } from '../domain/models';
+import { runAccessContract } from './contracts/accessContract';
 import { runCatalogContract } from './contracts/catalogContract';
 import { nextEmission, runDataContract } from './contracts/dataContract';
 import { MemoryBackend } from './memoryRepositories';
@@ -19,6 +20,12 @@ runCatalogContract('fake en memoria', async () => {
   const backend = new MemoryBackend();
   backend.setAdmin('profe');
   return { catalog: backend.catalog, account: backend.account, adminUid: 'profe' };
+});
+
+runAccessContract('fake en memoria', async () => {
+  const backend = new MemoryBackend();
+  backend.setAdmin('u1');
+  return { account: backend.account, access: backend.access, uid: 'u1' };
 });
 
 const input = {
@@ -89,6 +96,15 @@ describe('MemoryBackend sin señal (spec 006)', () => {
       code: 'NETWORK',
     });
     await expect(backend.account.deleteAllData('u1')).rejects.toMatchObject({ code: 'NETWORK' });
+    for (const work of [
+      () => backend.access.status('u1'),
+      () => backend.access.published(),
+      () => backend.access.enabledCount(1),
+      () => backend.access.redeem('u1', 'ABC23D'),
+      () => backend.access.publish({ code: 'ABC23D' }),
+    ]) {
+      await expect(work()).rejects.toMatchObject({ code: 'NETWORK' });
+    }
   });
 });
 

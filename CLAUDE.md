@@ -36,7 +36,7 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 
 1. **Capas estrictas.** `src/domain/` (puro, sin I/O) ← `src/data/ports.ts` (contratos) ← `src/data/firebase/` (adaptadores). La UI (`src/pages`, `src/ui`, `src/hooks`) solo conoce puertos y dominio. **Ningún import de `firebase/*` fuera de `src/data/firebase/`.**
 2. **Límites en un solo lugar:** `src/domain/limits.ts`. Los esquemas Zod del cliente y las tablas de tests de `firestore.rules` salen de ahí.
-3. **Offline-first.** Ninguna escritura espera al servidor para actualizar la UI o navegar (`WriteResult.value` vs `synced`). **Sin transacciones con lectura** en operaciones que deben andar offline; única excepción: la precarga de cuenta.
+3. **Offline-first.** Ninguna escritura espera al servidor para actualizar la UI o navegar (`WriteResult.value` vs `synced`). **Sin transacciones con lectura** en operaciones que deben andar offline; excepciones: la precarga de cuenta, y cargar o publicar el código de acceso (spec 016), que sin red tienen que fallar en lugar de quedar en cola.
 4. **Security Rules deny-by-default**, ownership por `request.auth.uid`, campos permitidos, límites y `request.time`. Ninguna regla sin test del caso permitido **y** del denegado.
 5. **Dev y tests solo contra emuladores** (`demo-rm-calculator`). Nunca contra el proyecto real.
 6. **CSS propio sobre tokens.** Solo `var(--token)` de `tokens.css` y clases `bv-*` de `bundle.css`. Nunca hex, `#fff` ni `#000` literales. Sin Tailwind ni librerías de UI, íconos o gráficos.

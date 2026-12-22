@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryBackend } from '../test/memoryRepositories';
 import { createPendingTracker } from './pendingTracker';
-import { trackWrites } from './trackWrites';
+import { trackAccountWrites, trackWrites } from './trackWrites';
 
 // Cada WriteResult.synced de los repositorios se registra en el tracker de la
 // app (006 tech §3), sin que la UI tenga que acordarse.
@@ -62,5 +62,22 @@ describe('trackWrites', () => {
       );
     });
     expect(items).toEqual([]);
+  });
+});
+
+describe('trackAccountWrites', () => {
+  it('ACC-A15: el alias cambiado sin señal cuenta como pendiente', async () => {
+    const backend = new MemoryBackend();
+    const tracker = createPendingTracker();
+    const account = trackAccountWrites(backend.account, tracker);
+    await account.ensureSeeded('u1', 'Atleta', '2026-06-10');
+    backend.setOnline(false);
+    await account.updateAlias('u1', 'Otro alias');
+    expect(tracker.count()).toBe(1);
+    expect(await account.getProfile('u1')).toMatchObject({ alias: 'Otro alias' });
+
+    backend.setOnline(true);
+    await flush();
+    expect(tracker.count()).toBe(0);
   });
 });

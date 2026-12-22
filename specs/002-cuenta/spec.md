@@ -14,7 +14,7 @@ La persona tiene que poder ver con qué cuenta está, salir de forma segura (sin
 
 ## Criterios de aceptación
 
-- **CTA-A1** — Pantalla "Tu cuenta" (`/cuenta`, acceso desde el ícono de usuario del header) con link "Ejercicios" para volver, card con alias (display) y email, botón "Cerrar sesión" y una zona de peligro "Borrar mi cuenta" _(enmienda 2026-12-22, spec 015: es el enlace «Eliminar cuenta» al final, sin card ni título; USO-A18)_. _(enmienda 2026-12-22, spec 015)_ Se vuelve desde el encabezado (USO-A14). Suma la card «Apariencia» (USO-A13) y, para el admin, «Compartir la app» (USO-A20). La zona de peligro pasa a ser un enlace al final (USO-A18).
+- **CTA-A1** — Pantalla "Tu cuenta" (`/cuenta`, acceso desde el ícono de usuario del header) con link "Ejercicios" para volver, card con alias (display) y email, botón "Cerrar sesión" y una zona de peligro "Borrar mi cuenta" _(enmienda 2026-12-22, spec 015: es el enlace «Eliminar cuenta» al final, sin card ni título; USO-A18)_. _(enmienda 2026-12-22, spec 015)_ Se vuelve desde el encabezado (USO-A14). Suma la card «Apariencia» (USO-A13) y, para el admin, «Compartir la app» (USO-A20). La zona de peligro pasa a ser un enlace al final (USO-A18). _(enmienda 2026-12-22, spec 016)_ Suma «Editar alias» (ACC-A15) y, para el admin, «Código de acceso» (ACC-A9).
 - **CTA-A2** — "Cerrar sesión" sin cambios pendientes cierra directo y vuelve al login.
 - **CTA-A3** — Con cambios sin sincronizar (spec 006), "Cerrar sesión" abre una confirmación: "¿Cerrar sesión?" / "Tenés cambios sin sincronizar. Si cerrás sesión sin conexión se van a perder." / botón "Cerrar sesión igual".
 - **CTA-A4** — Al cerrar sesión o eliminar la cuenta no quedan datos del usuario guardados en el dispositivo, y navegar hacia atrás no muestra datos.
@@ -35,6 +35,6 @@ La persona tiene que poder ver con qué cuenta está, salir de forma segura (sin
 
 ## Fuera de alcance
 
-- Editar perfil (alias, email, contraseña).
+- Editar perfil (alias, email, contraseña). _(enmienda 2026-12-22, spec 016)_ El alias se edita (ACC-A15); email y contraseña siguen afuera.
 - Exportar datos antes de borrar.
 - Período de gracia / restaurar cuenta eliminada.

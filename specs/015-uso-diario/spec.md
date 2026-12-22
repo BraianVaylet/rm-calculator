@@ -50,9 +50,9 @@ La app sigue siendo simple: registra la evolución de los RM. Nada de esta spec 
 ### Compartir la app
 
 - **USO-A19** — Al pegar el link de la app en un chat se ve una vista previa con el nombre, la descripción y el logo. Es la misma para todos los links y no muestra datos de nadie.
-- **USO-A20** — En «Tu cuenta», solo el admin ve «Compartir la app». Abre un diálogo con un QR y el botón «Enviar por WhatsApp». Un atleta no ve la opción. Funciona sin señal y no lee Firestore.
+- **USO-A20** — En «Tu cuenta», solo el admin ve «Compartir la app». Abre un diálogo con un QR y el botón «Enviar por WhatsApp». Un atleta no ve la opción. Funciona sin señal y no lee Firestore. _(enmienda 2026-12-22, spec 016)_ El QR sigue sin necesitar señal; el código de acceso sí se lee del servidor al abrir el diálogo (ACC-A14).
 - **USO-A21** — El QR lleva la dirección pública de la app, aunque se la abra desde otra dirección. Va oscuro sobre blanco y con margen, también con tema oscuro, y mide 240 px o más a 320 px de ancho.
-- **USO-A22** — «Enviar por WhatsApp» abre WhatsApp con el mensaje escrito; el profe elige a quién y lo envía. El texto es «Sumate a RM-DQ, la app del box para registrar tus RMs y saber cuánto cargar: {dirección}». La spec 016 le suma el código de acceso cuando hay uno publicado.
+- **USO-A22** — «Enviar por WhatsApp» abre WhatsApp con el mensaje escrito; el profe elige a quién y lo envía. El texto es «Sumate a RM-DQ, la app del box para registrar tus RMs y saber cuánto cargar: {dirección}». _(enmienda 2026-12-22, spec 016)_ Con un código de acceso publicado, suma «Código de acceso: {código}» en otra línea; si no se pudo leer, el botón no se ofrece (ACC-A14).
 
 ## Edge cases
 

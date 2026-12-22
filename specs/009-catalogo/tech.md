@@ -134,6 +134,7 @@ R6 admins/{uid}
 
 R7 catalog/{id}
   get, list: request.auth != null
+             // enmienda 2026-12-22 (spec 016): y habilitada, si hay un código publicado; o admin
   create: isAdmin() && validCatalog(nuevo) && createdAt == request.time && deleted == false
   update: isAdmin() && validCatalog(nuevo) && createdAt sin cambios
   delete: negado

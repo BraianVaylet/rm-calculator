@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type * as z from 'zod/mini';
 import { LIMITS } from './limits';
 import {
+  accessCodeSchema,
+  accessInputSchema,
   aliasSchema,
   commentSchema,
   createExerciseSchema,
@@ -248,5 +250,47 @@ describe('createExerciseSchema (003 tech §4)', () => {
 
   it('rechaza campos extra (esquema estricto)', () => {
     expect(createExerciseSchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
+  });
+});
+
+describe('accessCodeSchema (ACC-A4)', () => {
+  it('ACC-A4: acepta minúsculas y espacios, y guarda mayúsculas sin espacios', () => {
+    expect(accessCodeSchema.parse(' abc 23d ')).toBe('ABC23D');
+  });
+
+  it('ACC-A4: vacío pide el código', () => {
+    expect(errorOf(accessCodeSchema, '')).toBe('Ingresá el código');
+    expect(errorOf(accessCodeSchema, '   ')).toBe('Ingresá el código');
+  });
+
+  it.each([
+    ['A'.repeat(LIMITS.accessCode.min), undefined],
+    ['A'.repeat(LIMITS.accessCode.min - 1), 'Entre 6 y 20 letras o números'],
+    ['A'.repeat(LIMITS.accessCode.max), undefined],
+    ['A'.repeat(LIMITS.accessCode.max + 1), 'Entre 6 y 20 letras o números'],
+    ['ABC-23', 'Entre 6 y 20 letras o números'],
+    ['ÑANDU2', 'Entre 6 y 20 letras o números'],
+  ])('%s → %s', (code, error) => {
+    expect(errorOf(accessCodeSchema, code)).toBe(error);
+  });
+});
+
+describe('accessInputSchema (ACC-A11)', () => {
+  it('ACC-A11: el comentario es opcional, se recorta y vacío queda en null', () => {
+    const parse = (message?: string) => accessInputSchema.parse({ code: 'abc23d', message });
+    expect(parse()).toEqual({ code: 'ABC23D', message: null });
+    expect(parse('   ')).toEqual({ code: 'ABC23D', message: null });
+    expect(parse(' Está en la pizarra ')).toEqual({
+      code: 'ABC23D',
+      message: 'Está en la pizarra',
+    });
+  });
+
+  it('ACC-A11: el comentario tiene un máximo', () => {
+    const at = (length: number) => ({ code: 'ABC23D', message: 'a'.repeat(length) });
+    expect(fieldErrors(accessInputSchema, at(LIMITS.accessMessage.max))).toEqual({});
+    expect(fieldErrors(accessInputSchema, at(LIMITS.accessMessage.max + 1))).toEqual({
+      message: 'Máximo 300 caracteres',
+    });
   });
 });

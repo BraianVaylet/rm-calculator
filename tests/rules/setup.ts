@@ -22,6 +22,10 @@ export const CATALOG_PATH = 'catalog';
 export const CATALOG_ID = 'back-sq';
 export const CATALOG_ITEM_PATH = `${CATALOG_PATH}/${CATALOG_ID}`;
 
+/** Código de acceso (spec 016): lo público y el secreto. */
+export const ACCESS_PATH = 'access/current';
+export const SECRET_PATH = 'accessSecret/current';
+
 export const USER_PATH = `users/${OWNER}`;
 export const EXERCISES_PATH = `users/${OWNER}/exercises`;
 export const EXERCISE_PATH = `${EXERCISES_PATH}/ex1`;
@@ -62,6 +66,27 @@ export const validCatalogItem = () => ({
   deleted: false,
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
+});
+
+export const validAccess = (version = 1) => ({
+  version,
+  message: null,
+  publishedAt: serverTimestamp(),
+});
+
+/** Código publicado, sin pasar por las reglas. */
+export async function withCode(code: string, version = 1) {
+  await asAdmin(async (db) => {
+    await setDoc(doc(db, ACCESS_PATH), validAccess(version));
+    await setDoc(doc(db, SECRET_PATH), { code, version });
+  });
+}
+
+/** Lo que escribe el atleta en su perfil al cargar un código. */
+export const redeemFields = (code: string, version = 1) => ({
+  accessCode: code,
+  accessVersion: version,
+  accessAt: serverTimestamp(),
 });
 
 export const validEntry = () => ({

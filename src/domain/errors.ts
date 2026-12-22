@@ -18,11 +18,16 @@ export const ERROR_MESSAGES = {
     'Es el único registro del ejercicio. Si querés sacarlo, eliminá el ejercicio completo.',
   SYNC_FAILED: 'No pudimos guardar un cambio. Revisá los datos y probá de nuevo.',
   CATALOG_READ_ONLY: 'Este ejercicio lo carga el profe: solo podés registrar tus marcas.',
+  ACCESS_CODE: 'El código no es correcto. Pedile el actual a tu profe.',
+  ACCESS_REQUIRED: 'Para ver los ejercicios del box necesitás el código de acceso.',
   ERROR: 'Ocurrió un error inesperado.',
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;
 export type FieldErrors = Record<string, string[]>;
+
+/** Errores que se muestran debajo de un campo y no en un banner. */
+const FIELD_OF: Partial<Record<ErrorCode, string>> = { EMAIL_TAKEN: 'email', ACCESS_CODE: 'code' };
 
 export class AppError extends Error {
   readonly code: ErrorCode;
@@ -32,8 +37,8 @@ export class AppError extends Error {
     super(ERROR_MESSAGES[code]);
     this.name = 'AppError';
     this.code = code;
-    this.fields =
-      code === 'EMAIL_TAKEN' ? { email: [ERROR_MESSAGES.EMAIL_TAKEN], ...fields } : fields;
+    const field = FIELD_OF[code];
+    this.fields = field ? { [field]: [ERROR_MESSAGES[code]], ...fields } : fields;
   }
 }
 

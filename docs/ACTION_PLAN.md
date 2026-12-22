@@ -692,8 +692,8 @@ DEC-6 (specs 015, 016 y 017)
 REL-2 👤 y REL-3 👤 (siguen abiertas) ─► REL-4 👤
 ```
 
-### `[~] DEC-6` · Decisiones, specs y enmiendas de la v3
-_(En curso. Decisiones tomadas con el autor el 2026-12-22. Specs 015 y 017 cerradas con sus enmiendas; falta la 016. Cada spec se cierra antes de empezar su bloque.)_
+### `[x] DEC-6` · Decisiones, specs y enmiendas de la v3
+_(Hecho el 2026-12-22. Decisiones tomadas con el autor. Specs 015, 016 y 017 cerradas con sus enmiendas. Ver BITACORA.md.)_
 **Decisiones:**
 - **Quien deja el box pierde el acceso por código, no por baja manual.** El profe publica un código con un comentario; cada atleta lo carga una vez. Un código nuevo vence el anterior para todos. Quien vuelve carga el actual y recupera sus marcas.
 - **El código no vence solo.** La app muestra hace cuánto se publicó y el profe decide cuándo renovarlo: con un vencimiento automático, nadie podría entrar hasta que publique otro.
@@ -705,7 +705,7 @@ _(En curso. Decisiones tomadas con el autor el 2026-12-22. Specs 015 y 017 cerra
 - **«Atletas» se lee una vez por día, sin botón para actualizar.** Primero, economizar: el cupo de lecturas es uno solo para toda la app. El profe ve cuándo se actualizó; lo que se carga después lo ve al día siguiente.
 - **Guardar en el dispositivo y pedir solo lo que cambió.** No se deja de consultar al entrar: hacen falta los cambios del profe, las marcas de otro celular y el código vigente.
 
-**A confirmar en la spec 016:** el comentario lo ven los atletas en la pantalla del código · el código se pide al abrir la app, sin interrumpir a quien la está usando.
+**Quedaron en la spec 016 con la opción propuesta:** el comentario lo ven los atletas en la pantalla del código · el código se pide al abrir la app, sin interrumpir a quien la está usando.
 **Archivos:** `specs/015-uso-diario/`, `specs/016-codigo-acceso/`, `specs/017-lecturas-y-ejercicios/` (`spec.md`, `tech.md`, `plan.md`, `tasks.md`), `specs/constitution.md`, `CLAUDE.md`
 **Enmiendas:** constitución Art. IV.2 (el catálogo lo lee una cuenta autenticada **y habilitada**) · `CLAUDE.md` regla 3 (validar el código es la segunda transacción permitida: necesita red) · FUN-A2, APA-A1 y APA-A4 (color y tema pasan a «Tu cuenta»; encabezado según la pantalla) · FUN-A4 y FUN-A5 (destino tras cerrar sesión) · CAL-A3 y CAL-A6 (orden y tamaño; en cada chip manda el peso) · REG-A10 (botón fijo y confirmación) · EJE-A4, A5 y A24 (primero con marca y tag «Nuevo») · EJE-A8 y A25 («+» en lugar del botón fijo) · EJE-A23 (la búsqueda se conserva al volver) · EJE-A19, CTA-A1, CTA-A12 y STA-A1 (volver desde el encabezado; «Estadísticas» vuelve al inicio) · CTA-A1 y A8 («Eliminar cuenta» como enlace) · CTA, criterio nuevo («Compartir la app», solo admin) · CAT-A8 (formulario abierto sin marcas) · CTA «Fuera de alcance» (alias editable) · STA «Fuera de alcance» y MEJ-A9 (vista por ejercicio) · ATL-A6, ATL-A7 y MEJ-A13 (una lectura por día; hecho en `DATA-21`).
 **DoD:** tres specs sin `[NEEDS CLARIFICATION]` · enmiendas con fecha · entrada en la bitácora.
@@ -816,12 +816,14 @@ Van juntos porque los dos abren la escritura del perfil en las reglas: una sola 
 
 **Prueba previa (2026-12-22):** el diseño se probó en el emulador con una copia descartable de las reglas. Funciona sin Cloud Functions: el código se compara dentro de las reglas y el atleta nunca puede leerlo.
 
-### `[ ] DOM-17` · Código: formato y estado de acceso
+### `[x] DOM-17` · Código: formato y estado de acceso
+_(Hecho el 2026-12-22. Ver BITACORA.md.)_
 **Archivos:** `src/domain/access.ts`, `src/domain/limits.ts`, `src/domain/schemas.ts` + tests
 **Cómo:** generar un código de 6 letras y números sin caracteres confundibles (0/O, 1/I/L), con `crypto.getRandomValues`. Normalizar lo tipeado (mayúsculas, sin espacios). Mínimo 6 caracteres si lo escribe el profe. Estado de acceso puro: abierto (sin código publicado), habilitado, falta código, o desconocido por falta de señal.
 **DoD:** límites solo en `limits.ts` · sin señal, quien ya estaba habilitado sigue entrando, con test de tablas.
 
-### `[ ] DATA-18` · Modelo y Security Rules del código ⭐
+### `[x] DATA-18` · Modelo y Security Rules del código ⭐
+_(Hecho el 2026-12-22. La versión es la hora de publicación y no un contador. Ver BITACORA.md.)_
 **Archivos:** `firestore.rules`, `tests/rules/access.test.ts`, `tests/rules/users.test.ts`, `tests/rules/catalog.test.ts`
 **Modelo:**
 - `access/current` `{ version, message, publishedAt }`: lo lee toda cuenta con sesión.
@@ -831,7 +833,8 @@ Van juntos porque los dos abren la escritura del perfil en las reglas: una sola 
 **Reglas:** el atleta actualiza solo esos tres campos, solo en su perfil y solo si código y versión coinciden con los vigentes. Puede actualizar `alias` por separado, con los límites de hoy. El catálogo lo lee quien está habilitado o es admin; sin código publicado, toda cuenta con sesión. **Las marcas propias no exigen código:** si lo exigieran, una marca cargada sin señal se perdería cuando el código cambia antes de sincronizar.
 **DoD:** permitido y denegado de cada regla · código viejo, código ajeno y versión sin código rechazados · código nuevo deja afuera a todos sin tocar sus perfiles · marca pendiente se guarda después del cambio de código · el atleta no lee `accessSecret`.
 
-### `[ ] DATA-19` · `AccessRepository` y `updateAlias`
+### `[x] DATA-19` · `AccessRepository` y `updateAlias`
+_(Hecho el 2026-12-22. Publicar es una transacción y no un lote: sin red tiene que fallar. Ver BITACORA.md.)_
 **Archivos:** `src/data/ports.ts`, `src/data/firebase/accessRepository.ts`, `src/data/firebase/accountRepository.ts`, `src/domain/errors.ts`, `src/test/memoryRepositories.ts` + tests de integración
 **Cómo:** leer el código vigente (sin el secreto), validar, publicar (los dos documentos en un lote) y contar habilitados con `getCountFromServer`. Validar usa `runTransaction`: sin red rechaza y no queda en cola (en la prueba tardó ~7 s; la pantalla muestra espera). Error nuevo en el catálogo para código incorrecto, distinto de `NETWORK`.
 **DoD:** integración contra emuladores · sin red → `NETWORK` y nada pendiente · un `permission-denied` del catálogo lleva a revisar el acceso, no a «Ocurrió un error inesperado.».

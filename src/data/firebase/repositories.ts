@@ -2,7 +2,8 @@ import { isStandaloneDisplay } from '../../lib/pwaInstall';
 import { browserStorage, createLocalSnapshot } from '../localSnapshot';
 import { createPendingTracker } from '../pendingTracker';
 import type { Repositories } from '../RepositoriesContext';
-import { trackCatalogWrites, trackWrites } from '../trackWrites';
+import { trackAccountWrites, trackCatalogWrites, trackWrites } from '../trackWrites';
+import { createAccessRepository } from './accessRepository';
 import { createAccountRepository } from './accountRepository';
 import { type FirebaseServices, getFirebase } from './app';
 import { createAthletesRepository } from './athletesRepository';
@@ -35,7 +36,8 @@ export function createFirebaseRepositories(
       },
       isStandalone: isStandaloneDisplay,
     }),
-    account: createAccountRepository(services),
+    account: trackAccountWrites(createAccountRepository(services), pending),
+    access: createAccessRepository(services),
     // MEJ-A7: la copia local va debajo del tracker; solo intercepta lecturas.
     exercises: (uid) =>
       trackWrites(
