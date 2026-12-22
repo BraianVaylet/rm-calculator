@@ -33,9 +33,9 @@ describe('copias del design system', () => {
 });
 
 describe('tokens.css', () => {
-  it('el dial de carga mide 200 px (UI-7, enmienda v2 de 005)', () => {
+  it('el dial de carga mide 168 px (FE-31): entra debajo de los porcentajes a 360×640', () => {
     // Va en el `:root` de medidas, no en un bloque de tema.
-    expect(dsTokens.match(/--size-dial:\s*([^;]+);/)?.[1]).toBe('200px');
+    expect(dsTokens.match(/--size-dial:\s*([^;]+);/)?.[1]).toBe('168px');
   });
 
   it.each(['light', 'dark'] as const)(
@@ -127,6 +127,62 @@ describe('bundle.css', () => {
   it('la opción de Segmented llega al mínimo táctil (decisión UI-2)', () => {
     const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
+  });
+
+  // UI-8: reglas que nombran `selector:active`, sueltas o en una lista con comas.
+  const activeRules = (source: string, selector: string) =>
+    source
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split('}')
+      .map((rule) => rule.split('{'))
+      .filter(([selectors]) =>
+        selectors?.split(',').some((part) => part.trim().startsWith(`${selector}:active`)),
+      )
+      .map(([, body]) => body ?? '');
+
+  it.each([
+    '.bv-button[data-variant="primary"]',
+    '.bv-button[data-variant="secondary"]',
+    '.bv-button[data-variant="soft"]',
+    '.bv-button[data-variant="ghost"]',
+    '.bv-button[data-variant="danger"]',
+    '.bv-icon-button',
+    '.bv-pct',
+    '.bv-segmented label',
+    '.bv-row',
+    '.bv-hrow',
+    '.bv-swatch',
+    '.bv-link',
+    '.bv-back',
+    '.bv-check',
+  ])('USO-A1: %s cambia al presionarlo, sin moverse', (selector) => {
+    const rules = activeRules(bundle, selector);
+    expect(rules).not.toHaveLength(0);
+    for (const body of rules) expect(body).not.toMatch(/transform|scale|translate/);
+  });
+
+  it.each(['.bv-note__toggle', '.bv-estimate__toggle'])(
+    'USO-A1: %s también, desde app.css',
+    (selector) => {
+      expect(activeRules(app, selector)).not.toHaveLength(0);
+    },
+  );
+
+  it('USO-A2: los campos usan 16 px, para que el iPhone no haga zoom al enfocar', () => {
+    const rule = bundle.match(/\.bv-field__input\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/font-size:\s*16px/);
+  });
+
+  it('USO-A3: IconButton llega al mínimo táctil con el mismo ícono', () => {
+    const rule = bundle.match(/\.bv-icon-button\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/width:\s*var\(--size-control-md\)/);
+    expect(rule).toMatch(/height:\s*var\(--size-control-md\)/);
+    expect(bundle).toMatch(/\.bv-icon-button svg\s*\{\s*width:\s*20px/);
+  });
+
+  it('UI-8: las opciones de Segmented van en sans; mono queda para datos numéricos', () => {
+    const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/font-family:\s*var\(--font-sans\)/);
   });
 
   it('el arco del dial anima 500 ms y no se mueve con movimiento reducido (CAL-A7)', () => {

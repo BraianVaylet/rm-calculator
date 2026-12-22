@@ -35,9 +35,9 @@ App **mobile-first** para que atletas de CrossFit registren sus máximos (RM en 
 ## Criterios de aceptación
 
 - **FUN-A1** — Toda pantalla vive en una columna de máx. 448 px centrada, sin scroll horizontal en anchos desde 320 px.
-- **FUN-A2** — Las pantallas con sesión comparten un header fijo arriba con: logo (lleva a la Home), botón de instalar (cuando aplica, spec 007), selector de color, alternador claro/oscuro y acceso a "Tu cuenta".
+- **FUN-A2** — Las pantallas con sesión comparten un header fijo arriba con: logo (lleva a la Home), botón de instalar (cuando aplica, spec 007), selector de color, alternador claro/oscuro y acceso a "Tu cuenta". _(enmienda 2026-12-22, spec 015)_ El logo, instalar, «Estadísticas» y «Tu cuenta» van solo en el inicio (USO-A13); las demás pantallas muestran «‹», su título y sus acciones (USO-A14). El color y el tema pasan a «Tu cuenta».
 - **FUN-A3** — Mientras se determina si hay sesión se muestra un spinner de pantalla completa; nunca un parpadeo de la pantalla equivocada.
-- **FUN-A4** — Sin sesión, cualquier ruta privada redirige a `/login` recordando el destino; tras iniciar sesión se vuelve a ese destino (o a `/` si no había).
+- **FUN-A4** — Sin sesión, cualquier ruta privada redirige a `/login` recordando el destino; tras iniciar sesión se vuelve a ese destino (o a `/` si no había). _(enmienda 2026-12-22, spec 015)_ Cerrar sesión a propósito no guarda destino (USO-A15).
 - **FUN-A5** — Con sesión, `/login`, `/register` y `/recover` redirigen al destino recordado o a `/`.
 - **FUN-A6** — Una ruta inexistente muestra "404 · Esta página no existe · Capaz el link está mal escrito o la página se movió." y un botón "Ir al inicio".
 - **FUN-A7** — Toda la UI está en español rioplatense; números y fechas con formato argentino (`78,25`, `10/06/2026`).

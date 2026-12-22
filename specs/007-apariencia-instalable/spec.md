@@ -16,13 +16,13 @@ Se usa en gimnasios con luz muy variable y a toda hora: el tema oscuro es necesa
 
 ### Tema
 
-- **APA-A1** — Primera visita: tema según la preferencia del sistema. Botón en el header con ícono de luna ("Usar tema oscuro") o sol ("Usar tema claro") que alterna y recuerda la elección en el dispositivo.
+- **APA-A1** — Primera visita: tema según la preferencia del sistema. Botón en el header con ícono de luna ("Usar tema oscuro") o sol ("Usar tema claro") que alterna y recuerda la elección en el dispositivo. _(enmienda 2026-12-22, spec 015)_ El control pasa a la card «Apariencia» de «Tu cuenta» (USO-A13).
 - **APA-A2** — Al cargar no hay parpadeo: la primera pintura ya tiene el tema y el color correctos. La barra del navegador del celular toma el color de fondo del tema.
 - **APA-A3** — Toda pantalla y componente se ve correcto en ambos temas.
 
 ### Color de acento
 
-- **APA-A4** — Botón de paleta en el header ("Cambiar color de la app") que abre un menú "Color de la app" con 5 opciones _(enmienda v2; paleta v3 del 2026-12-16)_, cada una con muestra de color y nombre: Azul (por defecto), Celeste, Oliva, Ámbar, Naranja. La elegida tiene un check. Elegir cierra el menú.
+- **APA-A4** — Botón de paleta en el header ("Cambiar color de la app") que abre un menú "Color de la app" con 5 opciones _(enmienda v2; paleta v3 del 2026-12-16)_, cada una con muestra de color y nombre: Azul (por defecto), Celeste, Oliva, Ámbar, Naranja. La elegida tiene un check. Elegir cierra el menú. _(enmienda 2026-12-22, spec 015)_ Las cinco muestras van a la vista en la card «Apariencia», sin menú (USO-A13).
 - **APA-A5** — El menú se cierra tocando afuera o con Escape.
 - **APA-A6** — El color se aplica a botones primarios, links, chips activos, foco y badges, manteniendo texto legible sobre el acento en ambos temas. Se recuerda en el dispositivo.
 

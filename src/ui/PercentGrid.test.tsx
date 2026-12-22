@@ -30,8 +30,8 @@ describe('PercentGrid', () => {
       '90 %',
       '95 %',
     ]);
-    expect(within(buttons[0] as HTMLElement).getByText('107,5 kg')).toHaveClass('bv-pct__kg');
-    expect(within(buttons[3] as HTMLElement).getByText('140,5 kg')).toBeInTheDocument();
+    expect(buttons[0]?.querySelector('.bv-pct__kg')).toHaveTextContent(/^107,5 kg$/);
+    expect(buttons[3]).toHaveTextContent('140,5 kg');
   });
 
   it('el activo lleva aria-pressed y ninguno con % personalizado', () => {
@@ -79,7 +79,15 @@ describe('PercentGrid en el design system', () => {
     expect(bundle).not.toContain('.bv-pct__tick');
   });
 
-  // Colores de texto de tokens.css: el porcentaje en ink y los kg en ink-muted.
+  // USO-A5: lo que se busca es el peso; antes iba a 11 px en gris.
+  it('USO-A5: en el chip manda el peso, con el porcentaje más chico y en gris', () => {
+    expect(rule('.bv-pct__kg')).toContain('font: var(--text-num-lg)');
+    expect(rule('.bv-pct__kg')).toContain('color: var(--ink)');
+    expect(rule('.bv-pct__pct')).toContain('font: var(--text-num)');
+    expect(rule('.bv-pct__pct')).toContain('color: var(--ink-muted)');
+  });
+
+  // Colores de texto de tokens.css: el peso en ink y el porcentaje en ink-muted.
   const inkOf = (theme: Theme, token: 'ink' | 'ink-muted') => {
     const block =
       theme === 'light'

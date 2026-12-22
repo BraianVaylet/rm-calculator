@@ -7,7 +7,10 @@ type PercentGridProps = {
   onSelect: (pct: number) => void;
 };
 
-/** Los seis presets de CAL-A3 en 3×2. Sin marca de nivel (v2): el nivel está en el dial. */
+/**
+ * Los seis presets de CAL-A3 en 3×2. Manda el peso (USO-A5). Sin marca de nivel (v2): el
+ * nivel está en el dial.
+ */
 export function PercentGrid({ chips, onSelect }: PercentGridProps) {
   return (
     <div className="bv-pct-grid">
@@ -20,7 +23,10 @@ export function PercentGrid({ chips, onSelect }: PercentGridProps) {
           onClick={() => onSelect(chip.pct)}
         >
           <span className="bv-pct__pct">{formatNumber(chip.pct)} %</span>
-          <span className="bv-pct__kg">{formatNumber(chip.weight)} kg</span>
+          <span className="bv-pct__kg">
+            {formatNumber(chip.weight)}
+            <span className="bv-pct__unit"> kg</span>
+          </span>
         </button>
       ))}
     </div>

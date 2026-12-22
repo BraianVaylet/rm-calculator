@@ -31,8 +31,8 @@ Cada ejercicio guarda **todas** sus marcas (RM en kg o máximo de repeticiones) 
 
 ### En el detalle
 
-- **REG-A9** — Sección "Historial" con la ayuda "Tocá uno para usarlo de base". Cada registro: fecha (dd/mm/aaaa), badge "Vigente" en el primero, comentario truncado si hay, y el valor ("72,5 kg" / "12 reps" / "— reps"). Tocar uno lo elige como base de la calculadora (spec 005) y queda resaltado.
-- **REG-A10** — Botón "Registrar nuevo RM" ("Registrar nueva marca" en gimnásticos) que despliega el formulario con "Cancelar" / "Guardar". Al guardar, el registro nuevo pasa a ser la base elegida y el formulario se cierra y resetea.
+- **REG-A9** — Sección "Historial" con la ayuda "Tocá uno para usarlo de base". Cada registro: fecha (dd/mm/aaaa), badge "Vigente" en el primero, comentario truncado si hay, y el valor ("72,5 kg" / "12 reps" / "— reps"). Tocar uno lo elige como base de la calculadora (spec 005) y queda resaltado. _(enmienda 2026-12-22, spec 015)_ Muestra la diferencia con el anterior (USO-A9).
+- **REG-A10** — Botón "Registrar nuevo RM" ("Registrar nueva marca" en gimnásticos) que despliega el formulario con "Cancelar" / "Guardar". Al guardar, el registro nuevo pasa a ser la base elegida y el formulario se cierra y resetea. _(enmienda 2026-12-22, spec 015)_ El botón queda fijo abajo (USO-A6) y guardar confirma con un aviso (USO-A7). Sin marcas, el formulario arranca abierto (USO-A12).
 
 ### En la edición
 

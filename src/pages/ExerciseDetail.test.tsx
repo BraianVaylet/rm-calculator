@@ -121,6 +121,39 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
     expect(note).not.toBeVisible();
   });
 
+  it('USO-A4: primero los porcentajes, después el dial y la observación al final', async () => {
+    await setup((repo) => create(repo, common({ observacion: 'Agarre ancho', dolor: true })));
+    await title('Clean & Jerk');
+    const order = [
+      baseCard(),
+      screen.getByText('Genera dolor'),
+      screen.getByRole('button', { name: /^65 %/ }),
+      dial(),
+      screen.getByRole('textbox', { name: 'Porcentaje personalizado' }),
+      screen.getByRole('button', { name: 'Observación' }),
+      screen.getByRole('button', { name: 'Registrar nuevo RM' }),
+    ];
+    for (const [i, node] of order.slice(1).entries()) {
+      expect(order[i]?.compareDocumentPosition(node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  it('USO-A4: en un gimnástico la observación va debajo de la card de base', async () => {
+    await setup((repo) =>
+      create(
+        repo,
+        common({
+          gimnastico: true,
+          observacion: 'Agarre ancho',
+          entry: { rmKg: null, reps: 12, date: '2026-12-10', comment: null },
+        }),
+      ),
+    );
+    await title('Clean & Jerk');
+    const note = screen.getByRole('button', { name: 'Observación' });
+    expect(baseCard().compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('sin observación no hay encabezado «Observación»', async () => {
     await setup((repo) => create(repo));
     await title('Clean & Jerk');
