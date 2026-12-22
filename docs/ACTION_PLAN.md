@@ -693,7 +693,7 @@ REL-2 👤 y REL-3 👤 (siguen abiertas) ─► REL-4 👤
 ```
 
 ### `[~] DEC-6` · Decisiones, specs y enmiendas de la v3
-_(En curso. Decisiones tomadas con el autor el 2026-12-22. Spec 015 cerrada con sus enmiendas; faltan la 016 y la 017. Cada spec se cierra antes de empezar su bloque.)_
+_(En curso. Decisiones tomadas con el autor el 2026-12-22. Specs 015 y 017 cerradas con sus enmiendas; falta la 016. Cada spec se cierra antes de empezar su bloque.)_
 **Decisiones:**
 - **Quien deja el box pierde el acceso por código, no por baja manual.** El profe publica un código con un comentario; cada atleta lo carga una vez. Un código nuevo vence el anterior para todos. Quien vuelve carga el actual y recupera sus marcas.
 - **El código no vence solo.** La app muestra hace cuánto se publicó y el profe decide cuándo renovarlo: con un vencimiento automático, nadie podría entrar hasta que publique otro.
@@ -862,7 +862,8 @@ Van juntos porque los dos abren la escritura del perfil en las reglas: una sola 
 
 ## Bloque M — Estadísticas por ejercicio y menos lecturas (spec 017)
 
-### `[ ] DATA-20` · Error propio para cuota agotada
+### `[x] DATA-20` · Error propio para cuota agotada
+_(Hecho el 2026-12-22. Código `QUOTA`. Con el cupo agotado el SDK sigue como sin señal y las lecturas del servidor llegan como `unavailable`; solo las transacciones devuelven `resource-exhausted`. Ver BITACORA.md.)_
 **Archivos:** `src/domain/errors.ts`, `src/data/firebase/firestoreErrors.ts`, `specs/000-fundaciones/tech.md` §5 + tests
 **Cómo:** `resource-exhausted` pasa de `ERROR` a un código propio, con un texto que diga que las marcas quedan guardadas en el celular y se sincronizan después.
 **A revisar:** guardar una marca lee antes el historial; con la cuota agotada esa lectura puede fallar y la marca no se guardaría. Y «Atletas» debería mostrar la última lectura guardada (hoy lo hace solo sin señal).
@@ -886,13 +887,15 @@ _(Hecho el 2026-12-22, adelantado a la fase porque el riesgo ya estaba en produc
 **Fuera de alcance:** % de evolución por ejercicio, porque obliga a leer el historial de todos.
 **DoD:** cambiar de vista no lee nada, con test · un atleta (no admin) no llega a la vista · 320/360 px, claro y oscuro, con 200 atletas.
 
-### `[ ] DATA-22` · Catálogo: solo lo que cambió
+### `[x] DATA-22` · Catálogo: solo lo que cambió
+_(Hecho el 2026-12-22. `catalogSource.ts`, compartido por la lista, el detalle, el catálogo del profe y «Atletas». Lectura completa cada 30 días. Ver BITACORA.md.)_
 **Por qué:** cada ingreso relee el catálogo entero (~30 lecturas). La caché actual da velocidad pero no ahorra: pasados 30 minutos, Firestore cobra la consulta completa.
 **Archivos:** `src/data/firebase/catalogRepository.ts`, `src/data/firebase/exercisesRepository.ts`, `src/data/localSnapshot.ts` + tests
 **Cómo:** catálogo guardado en el dispositivo más una consulta de lo modificado después del último `updatedAt` visto. Alcanza porque el borrado es lógico (`deleted: true`) y también actualiza `updatedAt`. La marca de tiempo es siempre la del servidor, nunca el reloj del celular. El detalle toma el ejercicio del catálogo de esa copia.
 **DoD:** sin cambios, una lectura por ingreso · alta, edición y borrado del profe llegan en el siguiente ingreso · dispositivo nuevo o tras cerrar sesión, lectura completa · las escrituras del profe sin señal se ven al instante.
 
-### `[ ] DATA-23` · Historial desde lo guardado
+### `[x] DATA-23` · Historial desde lo guardado
+_(Hecho el 2026-12-22. El contrato de datos corre también con las copias del dispositivo. Una marca propia hace releer ese historial una vez. Ver BITACORA.md.)_
 **Por qué:** cada ejercicio que se abre lee ~10 documentos aunque no haya marcas nuevas.
 **Archivos:** `src/data/firebase/exercisesRepository.ts`, `src/data/localSnapshot.ts` + tests
 **Cómo:** la lista de ejercicios del atleta (~12 lecturas) **sigue consultándose al entrar**: es la que avisa qué cambió, también desde otro celular. Alta, edición y borrado de una marca ya actualizan el `updatedAt` del ejercicio en el mismo lote. Si coincide con el de la copia, el historial sale de la copia; si no, se lee. La lectura previa a guardar una marca también usa la copia cuando está al día. «Mías» se beneficia sin cambios.
