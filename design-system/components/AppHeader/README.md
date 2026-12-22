@@ -17,4 +17,4 @@ Cada pantalla con sesión monta la suya, junto con el `main` de la columna de 44
 ## Reglas
 - Fondo opaco `base`, sin blur ni transparencia: en un sistema blanco/negro el vidrio ensucia el texto que pasa debajo.
 - El primer y el último ícono terminan en el borde de la columna: se descuentan los 12px de aire de su botón.
-- El `main` reserva `space-28` abajo para que el CTA flotante no tape la última fila.
+- El `main` reserva `space-28` abajo sólo en las pantallas con barra fija (el detalle); en el resto, `space-6` más el borde del teléfono.

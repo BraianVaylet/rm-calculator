@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
 import {
   filterByQuery,
@@ -72,7 +73,13 @@ function HomeContent({ user }: { user: SessionUser }) {
           {/* MEJ-A1: solo con el rol confirmado; el `false` provisorio no lo muestra. */}
           {user.isAdmin && <Badge tone="selected">ADMINISTRADOR</Badge>}
         </div>
-        <h1 className="title-xl">Tus ejercicios</h1>
+        <div className="bv-home-title">
+          <h1 className="title-xl">Tus ejercicios</h1>
+          {/* USO-A16: siempre visible, también mientras carga o con una búsqueda vacía. */}
+          <Link to={NEW_EXERCISE} className="bv-icon-button" aria-label="Nuevo ejercicio">
+            <Icon name="plus" />
+          </Link>
+        </div>
       </div>
 
       {error && <Alert announce>{error.message}</Alert>}
@@ -157,11 +164,6 @@ function HomeContent({ user }: { user: SessionUser }) {
                 ))}
             </>
           )}
-          <div className="bv-cta-bar bv-cta-bar--fixed">
-            <ButtonLink to={NEW_EXERCISE} variant="primary" size="lg" full>
-              Nuevo ejercicio
-            </ButtonLink>
-          </div>
         </>
       )}
     </Screen>

@@ -55,12 +55,12 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 `AppHeader` (logo · nombre · instalar · estadísticas · cuenta) y columna con `space-5` entre bloques.
 
-1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios».
+1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios» y, a la derecha, `IconButton` `plus` «Nuevo ejercicio», siempre visible (enmienda 2026-12-22, `FE-41`).
 2. `Alert` si falló la carga.
 3. Mientras `items === undefined`: tres `Skeleton` de 81px, el alto de `ExerciseRow` con fecha.
 4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio».
 5. Con datos: lista de `ExerciseRow` separadas `space-2.5`. Primero los que tienen marca y después, bajo el título `title-md` «Sin marca», el resto (spec 015); con un solo grupo no hay título. Cada una con nombre, `Badge` neutro «Nuevo» si el profe lo sumó y todavía no tiene marca, flags (`zap` dolor en `danger`, `message-square` observación en `ink-dim`), fecha de la marca y el valor en `font-mono` (kg o reps).
-6. CTA flotante al pie: `ButtonLink` `primary` `lg` a ancho completo sobre un degradado desde `base`, respetando `env(safe-area-inset-bottom)`.
+6. ~~CTA flotante al pie~~ (retirado el 2026-12-22, `FE-41`): la lista llega hasta abajo, con `space-6` de aire y `env(safe-area-inset-bottom)`.
 
 **Cambia:** los valores pasan a `font-mono` tabular y alinean en columna; el hover de la fila ya no tiñe el borde de acento sino de `line-control`; el CTA conserva la sombra pero ahora es `shadow-pop` sin tinte de color.
 

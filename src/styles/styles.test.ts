@@ -140,6 +140,16 @@ describe('bundle.css', () => {
     expect(actions).toMatch(/flex:\s*0 0 auto/);
   });
 
+  it('USO-A16: sin barra fija el contenido llega abajo y respeta el borde del teléfono', () => {
+    const css = app.replace(/\/\*[\s\S]*?\*\//g, '');
+    const main = css.match(/\n\.bv-main\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(main).toMatch(/padding-bottom:\s*calc\([^;]*env\(safe-area-inset-bottom\)/);
+    expect(main).not.toMatch(/space-28/);
+    // Solo donde hay barra fija se reserva su alto.
+    const withBar = css.match(/\.bv-main:has\(\.bv-cta-bar--fixed\)\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(withBar).toMatch(/padding-bottom:\s*calc\(var\(--space-28\)/);
+  });
+
   it('USO-A18: «Eliminar cuenta» es texto en `danger` con el mínimo táctil', () => {
     expect(bundle).toMatch(/\.bv-link\[data-tone="danger"\]\s*\{[^}]*color:\s*var\(--danger\)/);
     const rule = app.match(/\.bv-account__delete \.bv-link\s*\{([^}]*)\}/)?.[1] ?? '';
