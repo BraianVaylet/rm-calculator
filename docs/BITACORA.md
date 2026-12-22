@@ -14,6 +14,35 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `DATA-20`, `DATA-22` y `DATA-23` — Leer del servidor solo lo que cambió
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/menos-lecturas`, sin deploy.
+
+El catálogo y el historial de cada ejercicio quedan guardados en el celular. En cada ingreso se pide solo lo que cambió: sin cambios, una lectura en lugar de unas 30 por el catálogo y ninguna por las marcas de un ejercicio ya visto. Con el cupo del día agotado, crear una cuenta dice qué pasa en lugar de mostrar un error genérico.
+
+**Cuánto se ahorra (estimado, sin medir en producción):** de unas 90 lecturas por ingreso a unas 30, y de unas 16.000 por día a unas 5.500, con 176 ingresos, 4 ejercicios abiertos y una marca nueva en cada uno. El uso real se ve en la consola de Firebase después del deploy.
+
+**Decisiones:**
+- **Qué cambió lo dice el servidor.** La copia lleva el `updatedAt` más nuevo que se vio, con sus nanosegundos; el reloj del celular no participa.
+- **La copia avanza solo con una respuesta del servidor y sin cambios pendientes.** Lo que sale de la caché puede estar incompleto y dejaría un cambio afuera para siempre.
+- **El catálogo se lee completo cada 30 días** (`limits.ts`), por si algo se tocó desde la consola sin pasar por la app.
+- **Una marca propia hace releer ese historial una vez.** Evitarlo obligaría a suponer que nadie escribió desde otro lado.
+- **«Atletas» y el catálogo del profe usan la misma fuente,** así que también dejan de releer el catálogo.
+
+**Lo que se encontró en el SDK de Firestore (13.4.0):**
+- **Con el cupo agotado la app sigue como sin señal:** muestra lo guardado, y las marcas quedan en cola y se reintentan. Una lectura que exige servidor llega como `unavailable` (`NETWORK`); `resource-exhausted` solo sale de las transacciones, como la de crear la cuenta. Se leyó en el código del SDK: el emulador no simula el cupo.
+- **Un cambio sin sincronizar no coincide con `updatedAt > versión`,** porque su hora todavía no existe. Por eso, al lado de la consulta se escucha la caché, que no gasta lecturas.
+
+**Cambios del design system:** ninguno.
+
+**Desvíos:** el plan 017 suponía que la consulta traía también lo pendiente; se corrigió la decisión 3 antes de implementar.
+
+**Tests:** los nuevos se vieron fallar primero. El emulador no cuenta lecturas: los tests cambian un documento sin tocar `updatedAt`, algo que la app nunca hace, y comprueban que no se ve. El contrato de datos corre dos veces, sin copias y con copias. Gate: 1.662 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 347,4 kB de 360. Aikido sin hallazgos en 22 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** la pantalla no cambia. En el navegador, con la cuenta de prueba, el catálogo y el historial quedan guardados al abrir un ejercicio.
+
+**Deuda:** `SEC-6` revisa las copias del dispositivo.
+
 ## 2026-12-22 · `FE-43` y `FE-44` — Vista previa del link y «Compartir la app»
 
 **Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/compartir-la-app`, sin deploy.

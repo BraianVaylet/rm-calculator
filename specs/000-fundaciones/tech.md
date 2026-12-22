@@ -133,6 +133,7 @@ AppError { code: string, message: string (texto para el usuario), fields?: Recor
 | `NETWORK` | "Necesitás conexión para esto. Revisá tu señal y probá de nuevo." | Operación que requiere red |
 | `CANCELLED` | "Se canceló el inicio de sesión." | Usuario cerró el flujo de Google (no se muestra como error) |
 | `RATE_LIMITED` | "Demasiados intentos. Esperá unos minutos." | Anti-abuso |
+| `QUOTA` | "La app llegó al límite de uso de hoy. Lo que registres queda guardado en el celular y se sincroniza después." | Cupo diario agotado en una operación que requiere red (LEC-A1, spec 017) |
 | `REAUTH_REQUIRED` | "Por seguridad, volvé a identificarte para continuar." | Operación sensible |
 | `USE_ORIGINAL_METHOD` | "Ya tenés una cuenta con ese email. Entrá con el método que usaste al registrarte." | Conflicto de proveedor |
 | `LAST_ENTRY` | "Es el único registro del ejercicio. Si querés sacarlo, eliminá el ejercicio completo." | Borrar registro |

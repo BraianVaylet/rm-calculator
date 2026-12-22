@@ -12,6 +12,9 @@ export const LIMITS = {
   estimateReps: { min: 1, max: 20 },
 } as const;
 
+/** Cada cuántos días se vuelve a leer el catálogo completo en cada dispositivo (LEC-A7). */
+export const FULL_CATALOG_READ_DAYS = 30;
+
 /** Letras (con o sin acento), números, espacio, punto, guion y guion bajo. */
 export const ALIAS_PATTERN = /^[\p{L}\p{N} ._-]+$/u;
 
