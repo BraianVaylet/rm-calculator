@@ -7,7 +7,7 @@ import {
 } from 'firebase/firestore';
 import { buildAthleteExercises, listActiveAthletes } from '../../domain/athletes';
 import type { CatalogItem, Current, ExerciseSource } from '../../domain/models';
-import type { AthletesRepository } from '../ports';
+import type { AthletesRepository, Reading } from '../ports';
 import { mapFirestoreError } from './firestoreErrors';
 
 // AthletesRepository sobre Firestore (DATA-14, DATA-15, spec 012). La lista no lee
@@ -15,7 +15,10 @@ import { mapFirestoreError } from './firestoreErrors';
 // el catálogo. Los registros se piden por atleta, solo de los ejercicios con marca.
 // El uid de cada ejercicio sale de su ruta (`users/{uid}/exercises/{id}`).
 // Lee siempre del servidor (`getDocsFromServer`): sin señal rechaza con NETWORK en lugar de
-// mostrar una caché parcial como si fuera la base completa (DATA-16, ATL-A6).
+// mostrar una caché parcial como si fuera la base completa (DATA-16, ATL-A6). Cada pedido
+// lee: que sea una vez por día lo decide `LocalSnapshot.wrapAthletes` (DATA-21, ATL-A7).
+
+const readNow = <T>(data: T): Reading<T> => ({ data, readAt: Date.now() });
 
 export type AthletesRepositoryDeps = { readonly db: Firestore };
 
@@ -89,17 +92,19 @@ export function createAthletesRepository(services: AthletesRepositoryDeps): Athl
           getDocsFromServer(collectionGroup(db, 'exercises')),
           catalogItems(),
         ]);
-        return listActiveAthletes({
-          adminUid,
-          profiles: users.docs.map((d) => ({ uid: d.id, alias: text(d, 'alias') ?? '' })),
-          exercises: exercises.docs.flatMap((d) => {
-            const uid = d.ref.parent.parent?.id;
-            if (!uid) return [];
-            const { id, source, gimnastico } = toExercise(d);
-            return [{ uid, id, source, gimnastico, current: toCurrent(d) }];
+        return readNow(
+          listActiveAthletes({
+            adminUid,
+            profiles: users.docs.map((d) => ({ uid: d.id, alias: text(d, 'alias') ?? '' })),
+            exercises: exercises.docs.flatMap((d) => {
+              const uid = d.ref.parent.parent?.id;
+              if (!uid) return [];
+              const { id, source, gimnastico } = toExercise(d);
+              return [{ uid, id, source, gimnastico, current: toCurrent(d) }];
+            }),
+            catalog,
           }),
-          catalog,
-        });
+        );
       } catch (error) {
         throw mapFirestoreError(error);
       }
@@ -121,11 +126,13 @@ export function createAthletesRepository(services: AthletesRepositoryDeps): Athl
             ),
           ),
         );
-        return buildAthleteExercises({
-          exercises: exercises.docs.map(toExercise),
-          entries: entries.flat(),
-          catalog,
-        });
+        return readNow(
+          buildAthleteExercises({
+            exercises: exercises.docs.map(toExercise),
+            entries: entries.flat(),
+            catalog,
+          }),
+        );
       } catch (error) {
         throw mapFirestoreError(error);
       }

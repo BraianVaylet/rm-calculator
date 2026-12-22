@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { SessionProvider } from '../app/session';
+import { createLocalSnapshot, createMemoryStorage } from '../data/localSnapshot';
 import type { AthletesRepository } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
@@ -320,7 +321,7 @@ describe('Direcciones de «Atletas» (ATL-A5)', () => {
 
   it('ATL-A5: un atleta sin ejercicios con marca muestra el mismo texto', async () => {
     const { user } = await renderStats({
-      wrapAthletes: (athletes) => spying(athletes, async () => []),
+      wrapAthletes: (athletes) => spying(athletes, async () => ({ data: [], readAt: Date.now() })),
     });
     await openAthletes(user);
     await openAthlete(user, 'Beto');
@@ -480,7 +481,7 @@ describe('Estadísticas de atletas: estados (MEJ-A12)', () => {
     const { user } = await renderStats({
       athletes: {
         list: async () => Promise.reject(new AppError('NETWORK')),
-        load: async () => [],
+        load: async () => ({ data: [], readAt: Date.now() }),
       },
     });
     await openAthletes(user);
@@ -540,5 +541,58 @@ describe('Estadísticas de atletas: lectura acotada (MEJ-A13)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
     // Se puede volver a la lista y abrir a otro atleta.
     expect(screen.getByRole('button', { name: 'Todos los atletas' })).toBeVisible();
+  });
+});
+
+describe('«Atletas» se actualiza una vez por día (ATL-A7)', () => {
+  const updated = (when: string) =>
+    `Los datos se actualizan una vez por día. Última actualización: ${when}.`;
+
+  it('ATL-A7: la lista avisa cuándo se actualizó y no ofrece actualizar', async () => {
+    const { user } = await renderStats();
+    expect(screen.queryByText(/Última actualización/)).toBeNull();
+    await openAthletes(user);
+    expect(await screen.findByText(updated('16/12/2026 a las 10:00'))).toBeVisible();
+    expect(screen.queryByRole('button', { name: /actualizar/i })).toBeNull();
+  });
+
+  it('ATL-A7: también avisa si todavía no hay atletas con marcas', async () => {
+    const { user } = await renderStats({ seed: false });
+    await openAthletes(user);
+    expect(await screen.findByText(updated('16/12/2026 a las 10:00'))).toBeVisible();
+  });
+
+  it('ATL-A7: cada atleta muestra la fecha de su propia lectura', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await screen.findByRole('list', { name: 'Atletas' });
+    vi.setSystemTime(new Date(2026, 11, 16, 18, 30));
+    await openAthlete(user, 'Ana');
+    await screen.findByRole('heading', { level: 3, name: 'Zercher' });
+    expect(screen.getByText(updated('16/12/2026 a las 18:30'))).toBeVisible();
+
+    await backToList(user);
+    expect(screen.getByText(updated('16/12/2026 a las 10:00'))).toBeVisible();
+  });
+
+  it('ATL-A7: ir a «Mías» y volver a «Atletas» no lee de nuevo la lista ni el atleta', async () => {
+    const list = vi.fn<AthletesRepository['list']>();
+    const load = vi.fn<AthletesRepository['load']>();
+    const { user } = await renderStats({
+      wrapAthletes: (athletes) => {
+        list.mockImplementation(athletes.list);
+        load.mockImplementation(athletes.load);
+        return createLocalSnapshot(createMemoryStorage()).wrapAthletes({ list, load });
+      },
+    });
+    for (let visit = 0; visit < 2; visit++) {
+      await openAthletes(user);
+      await openAthlete(user, 'Ana');
+      await screen.findByRole('heading', { level: 3, name: 'Zercher' });
+      await user.click(screen.getByRole('radio', { name: 'Mías' }));
+      await screen.findByRole('region', { name: 'Evolución' });
+    }
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

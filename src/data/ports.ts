@@ -158,19 +158,23 @@ export interface ExercisesRepository {
 
 export type { AthleteExercise, AthleteSummary };
 
+/** Una lectura del servidor y su instante (`Date.now()`): la «Última actualización» de ATL-A7. */
+export type Reading<T> = { readonly data: T; readonly readAt: number };
+
 /**
  * Estadísticas de los atletas para el profe (spec 012, MEJ-A10, A11, A13). Solo lee, con
- * una tanda de consultas por pedido; las reglas niegan todo a quien no es admin.
+ * una tanda de consultas por pedido; las reglas niegan todo a quien no es admin. La app usa
+ * la versión de `LocalSnapshot.wrapAthletes`, que lee una vez por día (ATL-A7).
  */
 export interface AthletesRepository {
   /**
    * Atletas activos sin `adminUid`, por alias. No lee registros (MEJ-A13). Lee del servidor:
    * sin señal rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
    */
-  list(adminUid: string): Promise<AthleteSummary[]>;
+  list(adminUid: string): Promise<Reading<AthleteSummary[]>>;
   /**
    * Ejercicios con marca del atleta `uid`, con sus registros. Lee del servidor: sin señal
    * rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
    */
-  load(uid: string): Promise<AthleteExercise[]>;
+  load(uid: string): Promise<Reading<AthleteExercise[]>>;
 }

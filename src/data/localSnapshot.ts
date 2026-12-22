@@ -1,5 +1,13 @@
+import { isAppError } from '../domain/errors';
+import { isToday } from '../domain/format';
 import type { ExerciseListItem } from '../domain/models';
-import type { AuthUser, ExerciseDetail, ExercisesRepository } from './ports';
+import type {
+  AthletesRepository,
+  AuthUser,
+  ExerciseDetail,
+  ExercisesRepository,
+  Reading,
+} from './ports';
 
 // Copia local de la sesión y de lo último visto (spec 012, MEJ-A7, A8).
 //
@@ -17,6 +25,8 @@ export interface LocalSnapshot {
   writeSession(session: SessionSnapshot): void;
   /** `watchList` y `watchDetail` emiten primero la copia, si hay, y la renuevan. */
   wrapExercises(uid: string, repo: ExercisesRepository): ExercisesRepository;
+  /** `list` y `load` van al servidor una vez por día; después responden con la copia (ATL-A7). */
+  wrapAthletes(repo: AthletesRepository): AthletesRepository;
   /** Borra la sesión y todas las copias (logout, baja, otra cuenta). Deja las preferencias. */
   clear(): void;
 }
@@ -31,6 +41,9 @@ const PREFIX = 'rmdq:v1:';
 const SESSION_KEY = `${PREFIX}session`;
 const listKey = (uid: string) => `${PREFIX}${uid}:list`;
 const detailKey = (uid: string, id: string) => `${PREFIX}${uid}:detail:${id}`;
+const athletesKey = (adminUid: string) => `${PREFIX}${adminUid}:athletes`;
+const ATHLETE_PREFIX = `${PREFIX}athlete:`;
+const athleteKey = (uid: string) => `${ATHLETE_PREFIX}${uid}`;
 
 function isSession(value: unknown): value is SessionSnapshot {
   if (typeof value !== 'object' || value === null) return false;
@@ -45,6 +58,12 @@ function isSession(value: unknown): value is SessionSnapshot {
     nullableString(v.email) &&
     nullableString(v.displayName)
   );
+}
+
+function isReading(value: unknown): value is Reading<unknown[]> {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.readAt === 'number' && Array.isArray(v.data);
 }
 
 export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnapshot {
@@ -65,6 +84,58 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
       else storage?.setItem(key, JSON.stringify(value));
     } catch {
       // Sin copia, el próximo arranque espera a la red: se pierde velocidad, no datos.
+    }
+  }
+
+  function removeKeys(prefix: string) {
+    try {
+      if (!storage) return;
+      const keys: string[] = [];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key?.startsWith(prefix)) keys.push(key);
+      }
+      for (const key of keys) storage.removeItem(key);
+    } catch {
+      // Sin almacenamiento no había nada guardado.
+    }
+  }
+
+  // Lecturas de «Atletas» en curso, por clave. `clear` las olvida: la que llega después
+  // de cerrar sesión no se guarda (MEJ-A8).
+  let inFlight = new Map<string, Promise<Reading<unknown[]>>>();
+
+  /** Una lectura del servidor por fecha local (ATL-A7). */
+  async function daily<T>(
+    key: string,
+    fetch: () => Promise<Reading<T[]>>,
+    beforeWrite?: () => void,
+  ): Promise<Reading<T[]>> {
+    const value = read(key);
+    const saved = isReading(value) ? (value as Reading<T[]>) : null;
+    if (saved && isToday(saved.readAt)) return saved;
+
+    const requests = inFlight;
+    let request = requests.get(key) as Promise<Reading<T[]>> | undefined;
+    if (!request) {
+      request = fetch()
+        .then((reading) => {
+          if (requests === inFlight) {
+            beforeWrite?.();
+            write(key, reading);
+          }
+          return reading;
+        })
+        .finally(() => requests.delete(key));
+      requests.set(key, request);
+    }
+    try {
+      return await request;
+    } catch (error) {
+      // Sin señal vale la de otro día, con su fecha (ATL-A6). Otro error puede ser un
+      // permiso denegado: ahí no se muestra nada de los atletas.
+      if (saved && isAppError(error) && error.code === 'NETWORK') return saved;
+      throw error;
     }
   }
 
@@ -106,18 +177,23 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
       };
     },
 
+    wrapAthletes(repo) {
+      return {
+        // La lista del día borra los atletas guardados antes: no se acumulan, y un admin
+        // nunca recibe los que abrió otro.
+        list: (adminUid) =>
+          daily(
+            athletesKey(adminUid),
+            () => repo.list(adminUid),
+            () => removeKeys(ATHLETE_PREFIX),
+          ),
+        load: (uid) => daily(athleteKey(uid), () => repo.load(uid)),
+      };
+    },
+
     clear() {
-      try {
-        if (!storage) return;
-        const keys: string[] = [];
-        for (let i = 0; i < storage.length; i++) {
-          const key = storage.key(i);
-          if (key?.startsWith(PREFIX)) keys.push(key);
-        }
-        for (const key of keys) storage.removeItem(key);
-      } catch {
-        // Sin almacenamiento no había nada guardado.
-      }
+      inFlight = new Map();
+      removeKeys(PREFIX);
     },
   };
 }

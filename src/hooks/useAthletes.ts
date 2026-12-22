@@ -3,29 +3,43 @@ import type { AthleteExercise, AthleteSummary } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
 import { type AppError, toAppError } from '../domain/errors';
 
-type State = { key: string; athletes: AthleteSummary[] | undefined; error: AppError | null };
+type State = {
+  key: string;
+  athletes: AthleteSummary[] | undefined;
+  readAt: number | undefined;
+  error: AppError | null;
+};
+
+const initial = (key: string): State => ({
+  key,
+  athletes: undefined,
+  readAt: undefined,
+  error: null,
+});
 
 /**
- * Atletas activos para el profe (spec 012, MEJ-A10, A13). Se cargan una vez al abrir
- * «Atletas», sin registros: son datos de consulta y no hace falta escucharlos en vivo.
+ * Atletas activos para el profe (spec 012, MEJ-A10, A13). Se piden al abrir «Atletas», sin
+ * registros y sin escuchar en vivo; el repositorio lee del servidor una vez por día (ATL-A7).
  */
 export function useAthletes(adminUid: string): {
   /** `undefined` mientras carga. */
   athletes: AthleteSummary[] | undefined;
+  /** Cuándo se leyó la lista del servidor (ATL-A7). */
+  readAt: number | undefined;
   error: AppError | null;
 } {
   const { athletes: repo } = useRepositories();
-  const [state, setState] = useState<State>({ key: adminUid, athletes: undefined, error: null });
+  const [state, setState] = useState<State>(() => initial(adminUid));
 
   useEffect(() => {
     let active = true;
-    setState({ key: adminUid, athletes: undefined, error: null });
+    setState(initial(adminUid));
     repo.list(adminUid).then(
-      (athletes) => {
-        if (active) setState({ key: adminUid, athletes, error: null });
+      ({ data, readAt }) => {
+        if (active) setState({ key: adminUid, athletes: data, readAt, error: null });
       },
       (error: unknown) => {
-        if (active) setState({ key: adminUid, athletes: undefined, error: toAppError(error) });
+        if (active) setState({ ...initial(adminUid), error: toAppError(error) });
       },
     );
     return () => {
@@ -34,18 +48,21 @@ export function useAthletes(adminUid: string): {
   }, [adminUid, repo]);
 
   // Otra cuenta en el mismo render: nada de la anterior.
-  return state.key === adminUid ? state : { athletes: undefined, error: null };
+  return state.key === adminUid ? state : initial(adminUid);
 }
 
-type Loaded = { exercises?: AthleteExercise[]; error?: AppError };
+type Loaded = { exercises?: AthleteExercise[]; readAt?: number; error?: AppError };
 
 /**
  * Ejercicios con marca del atleta elegido (MEJ-A13). Cada atleta se pide una sola vez
- * mientras la pantalla está abierta; si falla, se reintenta al volver a elegirlo.
+ * mientras la pantalla está abierta, y se lee del servidor una vez por día (ATL-A7); si
+ * falla, se reintenta al volver a elegirlo.
  */
 export function useAthleteExercises(uid: string | undefined): {
   /** `undefined` mientras carga. */
   exercises: AthleteExercise[] | undefined;
+  /** Cuándo se leyó este atleta del servidor (ATL-A7): puede ser después que la lista. */
+  readAt: number | undefined;
   error: AppError | null;
 } {
   const { athletes: repo } = useRepositories();
@@ -64,7 +81,7 @@ export function useAthleteExercises(uid: string | undefined): {
       return next;
     });
     repo.load(uid).then(
-      (exercises) => setLoaded((map) => new Map(map).set(uid, { exercises })),
+      ({ data, readAt }) => setLoaded((map) => new Map(map).set(uid, { exercises: data, readAt })),
       (error: unknown) => {
         requested.current.delete(uid);
         setLoaded((map) => new Map(map).set(uid, { error: toAppError(error) }));
@@ -73,5 +90,5 @@ export function useAthleteExercises(uid: string | undefined): {
   }, [uid, repo]);
 
   const entry = uid ? loaded.get(uid) : undefined;
-  return { exercises: entry?.exercises, error: entry?.error ?? null };
+  return { exercises: entry?.exercises, readAt: entry?.readAt, error: entry?.error ?? null };
 }

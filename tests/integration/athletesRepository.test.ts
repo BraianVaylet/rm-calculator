@@ -74,10 +74,15 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const repo = createAthletesRepository(services);
 
-    expect(await repo.list(profe)).toEqual([
+    const before = Date.now();
+    const list = await repo.list(profe);
+    expect(list.data).toEqual([
       { uid: ana, alias: 'Ana', lastMarkDate: '2026-11-15', exerciseCount: 2 },
     ]);
-    const exercises = await repo.load(ana);
+    const { data: exercises, readAt } = await repo.load(ana);
+    // ATL-A7: cada lectura lleva su instante, para «Última actualización».
+    expect(list.readAt).toBeGreaterThanOrEqual(before);
+    expect(readAt).toBeGreaterThanOrEqual(list.readAt);
     expect(exercises.map((e) => [e.name, e.current.value, e.entries.length])).toEqual([
       ['Back squat', 120, 1],
       ['Zercher', 90, 2],
@@ -100,7 +105,7 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const repo = createAthletesRepository(services);
     // Con red: la caché queda con datos, que es justo lo que no debe mostrarse sin señal.
-    expect(await repo.list(profe)).toHaveLength(1);
+    expect((await repo.list(profe)).data).toHaveLength(1);
     await repo.load(ana);
 
     await disableNetwork(services.db);

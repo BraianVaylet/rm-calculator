@@ -37,7 +37,8 @@ export function createFirebaseRepositories(
     exercises: (uid) =>
       trackWrites(snapshot.wrapExercises(uid, createExercisesRepository(services, uid)), pending),
     catalog: trackCatalogWrites(createCatalogRepository(services), pending),
-    athletes: createAthletesRepository(services),
+    // ATL-A7: «Atletas» lee del servidor una vez por día; el resto sale de la copia local.
+    athletes: snapshot.wrapAthletes(createAthletesRepository(services)),
     pending,
     snapshot,
   };
