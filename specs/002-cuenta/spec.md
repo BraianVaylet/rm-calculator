@@ -14,18 +14,18 @@ La persona tiene que poder ver con qué cuenta está, salir de forma segura (sin
 
 ## Criterios de aceptación
 
-- **CTA-A1** — Pantalla "Tu cuenta" (`/cuenta`, acceso desde el ícono de usuario del header) con link "Ejercicios" para volver, card con alias (display) y email, botón "Cerrar sesión" y una zona de peligro "Borrar mi cuenta".
+- **CTA-A1** — Pantalla "Tu cuenta" (`/cuenta`, acceso desde el ícono de usuario del header) con link "Ejercicios" para volver, card con alias (display) y email, botón "Cerrar sesión" y una zona de peligro "Borrar mi cuenta". _(enmienda 2026-12-22, spec 015)_ Se vuelve desde el encabezado (USO-A14). Suma la card «Apariencia» (USO-A13) y, para el admin, «Compartir la app» (USO-A20). La zona de peligro pasa a ser un enlace al final (USO-A18).
 - **CTA-A2** — "Cerrar sesión" sin cambios pendientes cierra directo y vuelve al login.
 - **CTA-A3** — Con cambios sin sincronizar (spec 006), "Cerrar sesión" abre una confirmación: "¿Cerrar sesión?" / "Tenés cambios sin sincronizar. Si cerrás sesión sin conexión se van a perder." / botón "Cerrar sesión igual".
 - **CTA-A4** — Al cerrar sesión o eliminar la cuenta no quedan datos del usuario guardados en el dispositivo, y navegar hacia atrás no muestra datos.
 - **CTA-A5** — "Eliminar cuenta" pide confirmación: "¿Eliminar tu cuenta?" / "Se van a borrar tu cuenta y todos tus datos. No se puede deshacer." / "Eliminar cuenta".
 - **CTA-A6** — Si la plataforma exige un login reciente: con Google se reabre el flujo de Google; con email se abre "Confirmá que sos vos" / "Por seguridad, ingresá tu contraseña para eliminar la cuenta." con campo Contraseña y botón "Confirmar y eliminar". Contraseña incorrecta muestra el error dentro de ese modal y permite reintentar.
 - **CTA-A7** — Al terminar, la cuenta y todos sus datos dejan de existir y la app vuelve al login.
-- **CTA-A8** — Con cambios pendientes, el texto de la zona de peligro dice "Esperá a que se sincronicen tus cambios para poder eliminarla." y el botón queda deshabilitado. Sin pendientes dice "Se borran tu cuenta y todos tus RMs.".
+- **CTA-A8** — Con cambios pendientes, el texto de la zona de peligro dice "Esperá a que se sincronicen tus cambios para poder eliminarla." y el botón queda deshabilitado. Sin pendientes dice "Se borran tu cuenta y todos tus RMs.". _(enmienda 2026-12-22, spec 015)_ El botón es un enlace en `danger` (USO-A18); los textos y el bloqueo no cambian.
 - **CTA-A9** — Eliminar la cuenta requiere conexión; sin señal muestra el mensaje de conexión.
 - **CTA-A10** — Cancelar la reautenticación de Google no muestra error.
 - **CTA-A11** _(enmienda 2026-12-16, spec 011)_ — Al pie de "Tu cuenta", en `caption` `ink-muted`, "Versión {versión}" con la versión de la app (`package.json`, p. ej. "Versión 0.1.0").
-- **CTA-A12** _(enmienda 2026-12-16, spec 011)_ — Debajo de la card de alias y email, un botón-link "Estadísticas" a ancho completo que lleva a `/estadisticas` (STA-A1).
+- **CTA-A12** _(enmienda 2026-12-16, spec 011)_ — Debajo de la card de alias y email, un botón-link "Estadísticas" a ancho completo que lleva a `/estadisticas` (STA-A1). _(enmienda 2026-12-22, spec 015)_ Retirado: «Estadísticas» se abre desde el encabezado del inicio (USO-A13).
 
 ## Edge cases
 
