@@ -54,7 +54,7 @@ export function InstallPrompt({
 
   useEffect(() => {
     if (!offerable || session.shown) return;
-    // INS-A3: preferencia del dispositivo, fuera de `rmdq:v1:`: sobrevive al cierre de sesión.
+    // INS-A3: preferencia del dispositivo, fuera de `rmdq:v2:`: sobrevive al cierre de sesión.
     if (readPref('bv-install-never') === '1') return;
     session.shown = true;
     setOpen(true);

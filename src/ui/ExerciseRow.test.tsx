@@ -20,6 +20,7 @@ const base: ExerciseListItem = {
   currentReps: null,
   source: 'own',
   orphaned: false,
+  addedAt: null,
 };
 
 describe('ExerciseRow', () => {

@@ -16,6 +16,7 @@ const session: SessionSnapshot = {
   provider: 'password',
   alias: 'Anita',
   isAdmin: false,
+  accountCreatedAt: 1000,
 };
 
 const item: ExerciseListItem = {
@@ -28,6 +29,7 @@ const item: ExerciseListItem = {
   currentReps: null,
   source: 'own',
   orphaned: false,
+  addedAt: null,
 };
 
 const detail: ExerciseDetail = {
@@ -78,10 +80,28 @@ describe('localSnapshot: sesión', () => {
   it('una copia corrupta o de otra forma se ignora', () => {
     const storage = createMemoryStorage();
     const snapshot = createLocalSnapshot(storage);
-    storage.setItem('rmdq:v1:session', '{nope');
+    storage.setItem('rmdq:v2:session', '{nope');
     expect(snapshot.readSession()).toBeNull();
-    storage.setItem('rmdq:v1:session', JSON.stringify({ uid: 3 }));
+    storage.setItem('rmdq:v2:session', JSON.stringify({ uid: 3 }));
     expect(snapshot.readSession()).toBeNull();
+  });
+
+  it('DATA-17: una copia de la versión anterior se ignora sin error y se borra', () => {
+    const storage = createMemoryStorage();
+    storage.setItem('rmdq:v1:session', JSON.stringify(session));
+    storage.setItem('rmdq:v1:ana:list', JSON.stringify([item]));
+    storage.setItem('bv-sort', 'load');
+    const snapshot = createLocalSnapshot(storage);
+    expect(snapshot.readSession()).toBeNull();
+    expect(storage.getItem('rmdq:v1:session')).toBeNull();
+    expect(storage.getItem('rmdq:v1:ana:list')).toBeNull();
+    expect(storage.getItem('bv-sort')).toBe('load');
+  });
+
+  it('DATA-17: sin fecha de alta conocida la sesión vale igual', () => {
+    const snapshot = createLocalSnapshot(createMemoryStorage());
+    snapshot.writeSession({ ...session, accountCreatedAt: null });
+    expect(snapshot.readSession()?.accountCreatedAt).toBeNull();
   });
 
   it('sin almacenamiento disponible no rompe y no recuerda nada', () => {
@@ -348,7 +368,7 @@ describe('localSnapshot: «Atletas» se lee una vez por día (ATL-A7)', () => {
     expect((await createLocalSnapshot(null).wrapAthletes(repo).list('profe')).data).toEqual([ana]);
 
     const storage = createMemoryStorage();
-    storage.setItem('rmdq:v1:profe:athletes', '{"readAt":"hoy","data":[]}');
+    storage.setItem('rmdq:v2:profe:athletes', '{"readAt":"hoy","data":[]}');
     const athletes = createLocalSnapshot(storage).wrapAthletes(repo);
     expect((await athletes.list('profe')).data).toEqual([ana]);
   });

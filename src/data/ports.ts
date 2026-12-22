@@ -67,7 +67,8 @@ export type SnapshotMeta = { pending: boolean };
 
 export type ErrorCallback = (error: AppError) => void;
 
-export type Profile = { alias: string };
+/** `createdAt`: alta de la cuenta en ms; `null` si no se conoce (USO-A11). */
+export type Profile = { alias: string; createdAt: number | null };
 
 export interface AccountRepository {
   /** Precarga idempotente de la cuenta (003 tech §3). Requiere red. */

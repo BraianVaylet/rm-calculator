@@ -32,6 +32,7 @@ describe('createFirebaseRepositories: limpiar datos locales vacía el tracker', 
       provider: 'password',
       alias: 'Ana',
       isAdmin: false,
+      accountCreatedAt: null,
     });
     await repos.auth.signOut();
     expect(repos.snapshot.readSession()).toBeNull();

@@ -75,7 +75,7 @@ describe('useIdentity', () => {
       await result.current.identity.register(validRegister).catch(() => {});
     });
     await waitFor(async () =>
-      expect(await backend.account.getProfile('u1')).toEqual({ alias: 'Braian' }),
+      expect(await backend.account.getProfile('u1')).toMatchObject({ alias: 'Braian' }),
     );
     for (const call of spies.seed.mock.calls) expect(call[1]).toBe('Braian');
   });

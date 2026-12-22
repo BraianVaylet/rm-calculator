@@ -121,7 +121,10 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
 
       it('ensureSeeded crea solo el perfil: ningún ejercicio propio (EJE-A1)', async () => {
         expect(await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY)).toBe('created');
-        expect(await ctx.account.getProfile(ctx.uid)).toEqual({ alias: 'Atleta' });
+        expect(await ctx.account.getProfile(ctx.uid)).toEqual({
+          alias: 'Atleta',
+          createdAt: expect.any(Number),
+        });
         expect(await list(ctx.exercises)).toEqual([]);
       });
 
@@ -135,8 +138,8 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         });
         await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY);
         const items = await list(ctx.exercises, (i) => i.length > 0);
-        expect(items.map((i) => [i.id, i.source, i.currentRm])).toEqual([
-          ['back-sq', 'catalog', null],
+        expect(items.map((i) => [i.id, i.source, i.currentRm, i.addedAt])).toEqual([
+          ['back-sq', 'catalog', null, expect.any(Number)],
         ]);
       });
 
@@ -147,7 +150,10 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         ]);
         expect(results.sort()).toEqual(['created', 'existing']);
         expect(await ctx.account.ensureSeeded(ctx.uid, 'Otro', TODAY)).toBe('existing');
-        expect(await ctx.account.getProfile(ctx.uid)).toEqual({ alias: 'Atleta' });
+        expect(await ctx.account.getProfile(ctx.uid)).toEqual({
+          alias: 'Atleta',
+          createdAt: expect.any(Number),
+        });
         expect(await list(ctx.exercises)).toEqual([]);
       });
 
@@ -193,6 +199,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           currentReps: null,
           source: 'own',
           orphaned: false,
+          addedAt: null,
         });
         const d = await detail(ctx.exercises, id, (x) => x != null);
         expect(d).toMatchObject({ id, name: 'Back squat', gimnastico: false });
@@ -405,6 +412,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           currentReps: null,
           source: 'catalog',
           orphaned: false,
+          addedAt: expect.any(Number),
         });
         expect(items[1]).toMatchObject({ source: 'own', orphaned: false });
       });
@@ -530,6 +538,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           currentReps: { reps: 8, date: TODAY },
           source: 'own',
           orphaned: false,
+          addedAt: null,
         });
         // Ya es propio: se edita como cualquiera.
         await ctx.exercises.rename('back-sq', 'Sentadilla');

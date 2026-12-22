@@ -26,6 +26,7 @@ function item(name: string): ExerciseListItem {
     currentReps: null,
     source: 'own',
     orphaned: false,
+    addedAt: null,
   };
 }
 

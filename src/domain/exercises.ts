@@ -1,4 +1,4 @@
-import type { CatalogItem, CatalogLink, Exercise, ExerciseListItem, IsoDate } from './models';
+import type { CatalogLink, DatedCatalogItem, Exercise, ExerciseListItem, IsoDate } from './models';
 
 // Spec 003 tech §1, §2 y §5.
 
@@ -78,6 +78,29 @@ export function hasShownMark(item: SortableItem): boolean {
   return shownMark(item) !== null;
 }
 
+/** Grupos de la Home (USO-A10): con marca y sin marca, cada uno en el orden recibido. */
+export function splitByMark<T extends SortableItem>(
+  items: readonly T[],
+): { marked: T[]; unmarked: T[] } {
+  return {
+    marked: items.filter(hasShownMark),
+    unmarked: items.filter((item) => !hasShownMark(item)),
+  };
+}
+
+/**
+ * Tag «Nuevo» (USO-A11): del catálogo, sin marca del atleta y dado de alta después que su
+ * cuenta. Cuenta cualquier marca, también la de otro modo. Sin alguna de las fechas, no.
+ */
+export function isNew(
+  item: Pick<ExerciseListItem, 'source' | 'orphaned' | 'currentRm' | 'currentReps' | 'addedAt'>,
+  accountCreatedAt: number | null,
+): boolean {
+  if (item.source !== 'catalog' || item.orphaned) return false;
+  if (item.currentRm || item.currentReps) return false;
+  return item.addedAt != null && accountCreatedAt != null && item.addedAt > accountCreatedAt;
+}
+
 /**
  * Orden de la Home (003 tech, filtro y orden). Carga: kg desc, después gimnásticos por reps desc, sin marca al
  * final. Actualización: fecha de la marca vigente desc, sin marca al final. Empates por nombre.
@@ -100,7 +123,11 @@ export function sortExercises<T extends SortableItem>(
 
 export function toListItem(
   exercise: Exercise,
-  origin: Pick<ExerciseListItem, 'source' | 'orphaned'> = { source: 'own', orphaned: false },
+  origin: Pick<ExerciseListItem, 'source' | 'orphaned' | 'addedAt'> = {
+    source: 'own',
+    orphaned: false,
+    addedAt: null,
+  },
 ): ExerciseListItem {
   const { current, ...rest } = exercise;
   return {
@@ -117,7 +144,7 @@ export function toListItem(
  * CAT-A14); un vínculo sin documento del catálogo se omite. Ordenada por nombre.
  */
 export function mergeExercises(
-  catalog: readonly CatalogItem[],
+  catalog: readonly DatedCatalogItem[],
   own: readonly Exercise[],
   links: readonly CatalogLink[],
 ): ExerciseListItem[] {
@@ -133,7 +160,9 @@ export function mergeExercises(
       dolor: false,
       current: link?.current ?? null,
     };
-    return [toListItem(exercise, { source: 'catalog', orphaned: item.deleted })];
+    return [
+      toListItem(exercise, { source: 'catalog', orphaned: item.deleted, addedAt: item.createdAt }),
+    ];
   });
   return sortByName([...fromCatalog, ...own.map((e) => toListItem(e))]);
 }

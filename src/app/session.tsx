@@ -20,7 +20,13 @@ import { todayLocal } from '../domain/format';
  * las reglas. Mientras no se sabe, o sin señal, es `false`; `roleKnown` dice si ya
  * se sabe, para la pantalla que no puede decidir con el `false` provisorio.
  */
-export type SessionUser = AuthUser & { alias: string; isAdmin: boolean; roleKnown: boolean };
+export type SessionUser = AuthUser & {
+  alias: string;
+  isAdmin: boolean;
+  roleKnown: boolean;
+  /** Alta de la cuenta en ms, para el tag «Nuevo» (USO-A11); `null` si no se conoce. */
+  accountCreatedAt: number | null;
+};
 
 export type Session =
   | { status: 'loading'; user: null }
@@ -66,12 +72,14 @@ function withAlias(
     alias: profile?.alias ?? saved?.alias ?? aliasFromProfile(user.displayName, user.email),
     isAdmin: role.known ?? saved?.isAdmin ?? false,
     roleKnown: role.known !== null || saved !== null,
+    accountCreatedAt: profile?.createdAt ?? saved?.accountCreatedAt ?? null,
   };
 }
 
 function toSnapshot(user: SessionUser): SessionSnapshot {
-  const { uid, email, emailVerified, displayName, provider, alias, isAdmin } = user;
-  return { uid, email, emailVerified, displayName, provider, alias, isAdmin };
+  const { uid, email, emailVerified, displayName, provider, alias, isAdmin, accountCreatedAt } =
+    user;
+  return { uid, email, emailVerified, displayName, provider, alias, isAdmin, accountCreatedAt };
 }
 
 /** Lo que se sabe del rol en este login: se pregunta una vez por uid (009 tech §2). */

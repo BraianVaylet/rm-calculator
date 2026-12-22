@@ -18,7 +18,12 @@ import type {
 // un decorador del puerto, la UI no se entera.
 
 /** Lo que hace falta para entrar sin esperar a Auth: la `SessionUser` sin `roleKnown`. */
-export type SessionSnapshot = AuthUser & { alias: string; isAdmin: boolean };
+export type SessionSnapshot = AuthUser & {
+  alias: string;
+  isAdmin: boolean;
+  /** Alta de la cuenta en ms (USO-A11); `null` si no se conoce. */
+  accountCreatedAt: number | null;
+};
 
 export interface LocalSnapshot {
   readSession(): SessionSnapshot | null;
@@ -36,8 +41,10 @@ export type SnapshotStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
   readonly length: number;
 };
 
-// La versión va en la clave: si cambia la forma, las copias viejas se ignoran.
-const PREFIX = 'rmdq:v1:';
+// La versión va en la clave: si cambia la forma, las copias viejas se ignoran y se borran
+// al arrancar. v2 (DATA-17): alta de la cuenta y de cada ejercicio del catálogo.
+const PREFIX = 'rmdq:v2:';
+const OLD_PREFIXES = ['rmdq:v1:'];
 const SESSION_KEY = `${PREFIX}session`;
 const listKey = (uid: string) => `${PREFIX}${uid}:list`;
 const detailKey = (uid: string, id: string) => `${PREFIX}${uid}:detail:${id}`;
@@ -54,6 +61,7 @@ function isSession(value: unknown): value is SessionSnapshot {
     typeof v.alias === 'string' &&
     typeof v.isAdmin === 'boolean' &&
     typeof v.emailVerified === 'boolean' &&
+    (v.accountCreatedAt === null || typeof v.accountCreatedAt === 'number') &&
     (v.provider === 'google' || v.provider === 'password') &&
     nullableString(v.email) &&
     nullableString(v.displayName)
@@ -141,6 +149,8 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
 
   return {
     readSession() {
+      // MEJ-A8: lo de una versión anterior no lo borraría nadie más.
+      for (const prefix of OLD_PREFIXES) removeKeys(prefix);
       const value = read(SESSION_KEY);
       return isSession(value) ? value : null;
     },

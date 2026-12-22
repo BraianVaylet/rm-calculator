@@ -137,6 +137,7 @@ describe('Home (EJE-A3..A8)', () => {
               currentReps: null,
               source: 'own',
               orphaned: false,
+              addedAt: null,
             },
           ],
           { pending: false },
