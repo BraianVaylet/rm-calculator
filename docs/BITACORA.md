@@ -14,6 +14,30 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `DEC-6`, `DOM-17`, `DATA-18` y `DATA-19` — Código de acceso: reglas y datos
+
+**Autor:** Claude Opus 5.6 (TDD) · **Estado:** completado en la rama `feat/codigo-acceso`, sin deploy.
+
+El profe va a poder publicar un código que cada atleta carga una vez. Acá está la parte que no se ve: qué permite el servidor, cómo se publica y se carga, y el alias editable. **Mientras nadie publique un código, la app funciona igual que hoy.** Las pantallas van en el PR siguiente (`FE-35` a `FE-37`).
+
+**Decisiones:**
+- **Los dos puntos que faltaban confirmar** quedaron con la opción propuesta: los atletas ven el comentario del profe, y el código se pide al abrir la app, sin interrumpir a quien la usa.
+- **La versión del código es la hora de publicación, no un contador.** Si alguien borra los documentos desde la consola, un contador volvería a 1 y quien cargó el primer código entraría sin el nuevo.
+- **Los dos documentos se publican juntos o no se publica nada,** y lo exigen las reglas: uno solo dejaría a todos afuera sin un código que cargar.
+- **Cargar y publicar son transacciones** (segunda excepción a la regla 3). Sin red fallan; en cola, la pantalla mostraría un acceso que todavía no existe.
+- **Sin el código, lo ya guardado del catálogo se sigue viendo.** El error `ACCESS_REQUIRED` aparece solo si no hay nada guardado.
+- **Las marcas propias no piden código:** una cargada sin señal antes del cambio se guarda igual.
+
+**Enmiendas:** constitución v4 (Art. IV.2), `CLAUDE.md` regla 3, `000 tech` §4 a §6, `002`, `006 tech`, `009 tech`, ATL-A1, LEC-A3, USO-A20 y USO-A22.
+
+**Desvíos:** el plan pedía publicar en un lote; es una transacción, por lo dicho arriba.
+
+**Tests:** los nuevos se vieron fallar primero. Gate: 1.797 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 349,9 kB de 360. Aikido sin hallazgos en 28 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Para tener en cuenta:** `disableNetwork` no corta las transacciones ni los conteos del SDK, así que un test que lo use para simular la falta de señal pasa por el motivo equivocado. Esos casos se prueban con un puerto cerrado.
+
+**Deuda:** las reglas no limitan los intentos de adivinar el código. Lo cubren sus más de 800 millones de combinaciones y App Check (`SEC-1`); se revisa en `SEC-5`.
+
 ## 2026-12-22 · `DOM-18` y `FE-38` — Marcas por ejercicio para el profe
 
 **Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/por-ejercicio`, sin deploy.
