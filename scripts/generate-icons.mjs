@@ -1,6 +1,7 @@
 // Íconos y versiones del logo (MEJ-A3, MEJ-A13): los dedos cruzados de `LOGO`
 // (src/domain/brand.ts) negros sobre blanco. Genera, sin dependencias:
 //   public/icons/icon.svg, icon-192/512.png, icon-maskable-512.png y favicon.svg;
+//   public/share.png, la vista previa al compartir el link (USO-A19);
 //   design-system/assets/Brand/{icon,favicon,logo-light,logo-dark}.svg.
 // Los trazos se aplanan en segmentos (cápsulas) y cada píxel se pinta con su distancia
 // a la figura (antialias analítico). Uso: `node scripts/generate-icons.mjs` (Node 24
@@ -120,17 +121,18 @@ function capsule(px, py, [[x1, y1], [x2, y2]], radius) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)) - radius;
 }
 
-function png(size) {
+/** PNG con el logo centrado; el alto manda la escala. */
+function png(width, height = width) {
   // Píxel de salida → coordenadas del logo (antes de la escala al viewBox de 512).
-  const toLogo = VIEW / size / SCALE;
+  const toLogo = VIEW / height / SCALE;
   const radius = ICON_STROKE / 2;
-  const stride = size * 3 + 1;
-  const raw = Buffer.alloc(stride * size);
-  for (let y = 0; y < size; y++) {
+  const stride = width * 3 + 1;
+  const raw = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
     raw[y * stride] = 0; // filtro None
-    for (let x = 0; x < size; x++) {
-      const px = CENTER[0] + (((x + 0.5) * VIEW) / size - VIEW / 2) / SCALE;
-      const py = CENTER[1] + (((y + 0.5) * VIEW) / size - VIEW / 2) / SCALE;
+    for (let x = 0; x < width; x++) {
+      const px = CENTER[0] + (x + 0.5 - width / 2) * toLogo;
+      const py = CENTER[1] + (y + 0.5 - height / 2) * toLogo;
       let nearest = Number.POSITIVE_INFINITY;
       for (const segment of SEGMENTS) {
         const distance = capsule(px, py, segment, radius);
@@ -150,8 +152,8 @@ function png(size) {
     return Buffer.concat([head, data, crc]);
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
   ihdr.set([8, 2, 0, 0, 0], 8); // 8 bits, RGB, sin entrelazado
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -201,3 +203,6 @@ for (const [name, size] of [
   writeFileSync(`${root}public/icons/${name}`, png(size));
   console.log(`public/icons/${name}`);
 }
+// Solo el logo: el nombre lo pone og:title, así sigue viviendo en brand.ts.
+writeFileSync(`${root}public/share.png`, png(1200, 630));
+console.log('public/share.png');

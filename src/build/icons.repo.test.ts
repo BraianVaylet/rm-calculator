@@ -117,6 +117,17 @@ describe('ícono de la app instalada (MEJ-A3, MEJ-A13)', () => {
     expect(inkInsideSafeZone(image)).toBe(true);
   });
 
+  it('USO-A19: la imagen de la vista previa es el logo solo, centrado', () => {
+    const image = decodePng('public/share.png');
+    expect([image.width, image.height]).toEqual([1200, 630]);
+    expect(isGrayOpaque(image)).toBe(true);
+    expect(inkRatio(image)).toBeGreaterThan(0.02);
+    // WhatsApp la recorta a un cuadrado cuando la muestra chica: la tinta entra ahí.
+    for (let y = 0; y < image.height; y++) {
+      for (const x of [0, 284, 915, 1199]) expect(pixel(image, x, y)[0]).toBe(255);
+    }
+  });
+
   it('MEJ-A13: el SVG del manifest es el logo, con fondo blanco y trazos solo negros', () => {
     const svg = readFileSync('public/icons/icon.svg', 'utf8');
     expect(svg).toMatch(/<rect[^>]*fill="#ffffff"/i);

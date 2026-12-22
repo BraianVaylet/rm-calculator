@@ -29,15 +29,18 @@ function deferred() {
 async function setup({
   user: overrides = {},
   pending = 0,
+  admin = false,
 }: {
   user?: Partial<AuthUser>;
   pending?: number;
+  admin?: boolean;
 } = {}) {
   const auth = new FakeAuthService(
     makeUser({ uid: 'ana', email: 'ana@example.com', displayName: 'Ana', ...overrides }),
   );
   const { repositories, backend } = fakeRepositories(auth);
   await backend.account.ensureSeeded('ana', 'Ana Paula', '2026-12-01');
+  if (admin) backend.setAdmin('ana');
   const writes = Array.from({ length: pending }, () => deferred());
   for (const write of writes) repositories.pending.track(write.promise);
   const calls: string[] = [];
@@ -137,6 +140,19 @@ describe('Apariencia (USO-A13)', () => {
   it('CTA-A12 (retirado): «Estadísticas» se abre desde el encabezado, no desde acá', async () => {
     await setup();
     expect(screen.queryByRole('link', { name: 'Estadísticas' })).toBeNull();
+  });
+});
+
+describe('Compartir la app (spec 015)', () => {
+  it('USO-A20: el admin la abre desde acá', async () => {
+    const { user } = await setup({ admin: true });
+    await user.click(await screen.findByRole('button', { name: 'Compartir la app' }));
+    expect(dialog('Compartir la app')).toBeInTheDocument();
+  });
+
+  it('USO-A20: un atleta no ve la opción', async () => {
+    await setup();
+    expect(screen.queryByRole('button', { name: 'Compartir la app' })).not.toBeInTheDocument();
   });
 });
 

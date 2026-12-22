@@ -44,6 +44,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+    // La imagen de la vista previa la piden los chats, no la app (USO-A19).
+    globIgnores: ['share.png'],
     // Sin skipWaiting ni clientsClaim: el SW nuevo queda en `waiting` hasta que el usuario
     // acepta (APA-A11); `updateServiceWorker(true)` lo activa y recarga.
     cleanupOutdatedCaches: true,

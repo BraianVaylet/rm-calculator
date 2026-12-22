@@ -5,13 +5,20 @@ export const BRAND = {
   tagline: 'Tus RMs y cargas, listos para entrenar.',
   /** Segundo renglón de la pantalla de inicio (MEJ-A14). */
   motto: 'ES UNA PROMESA',
+  /**
+   * Dirección pública, sin barra final. La llevan la vista previa del link (USO-A19), el QR
+   * y el mensaje para compartir (USO-A21): es fija aunque la app se abra desde otro lado.
+   * Si cambia, hay que regenerar el QR: `node scripts/generate-qr.mjs`.
+   */
+  url: 'https://rm-calculator-bv.web.app',
 } as const;
 
 /**
  * Geometría del logo (MEJ-A13): los dedos cruzados de EmojiOne Monotone
  * (CC BY 4.0, JoyPixels), espejados, girados -15° y en contorno de un solo grosor.
  * La usan el componente `Logo`, la pantalla de inicio de index.html y
- * `scripts/generate-icons.mjs` (íconos y las dos versiones de design-system).
+ * `scripts/generate-icons.mjs` (íconos, imagen de la vista previa y las dos versiones de
+ * design-system).
  */
 export const LOGO = {
   viewBox: '-2.9 -2.5 69 69',

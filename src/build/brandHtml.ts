@@ -25,5 +25,6 @@ export function brandHtml(html: string): string {
   return html
     .replaceAll('%BRAND_NAME%', BRAND.name)
     .replaceAll('%BRAND_TAGLINE%', BRAND.tagline)
+    .replaceAll('%BRAND_URL%', BRAND.url)
     .replaceAll('%BRAND_SPLASH%', splashHtml());
 }

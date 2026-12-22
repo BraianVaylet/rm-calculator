@@ -4,6 +4,35 @@ import { type APIRequestContext, expect, type Locator, type Page } from '@playwr
 const FIRESTORE_REST =
   'http://127.0.0.1:8080/v1/projects/demo-rm-calculator/databases/(default)/documents';
 
+const AUTH_SIGN_UP =
+  'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo';
+
+/**
+ * Crea una cuenta en el emulador de Auth, la marca en `admins/{uid}` como haría el autor
+ * desde la consola (`Bearer owner` solo existe en el emulador) y entra por la UI.
+ */
+export async function signInAsAdmin(page: Page, request: APIRequestContext): Promise<void> {
+  const email = `profe-${crypto.randomUUID()}@example.test`;
+  const password = crypto.randomUUID();
+  const signUp = await request.post(AUTH_SIGN_UP, {
+    data: { email, password, returnSecureToken: true },
+  });
+  expect(signUp.ok()).toBe(true);
+  const { localId } = (await signUp.json()) as { localId: string };
+
+  const admin = await request.patch(`${FIRESTORE_REST}/admins/${localId}`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: {} },
+  });
+  expect(admin.ok()).toBe(true);
+
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tus ejercicios' })).toBeVisible();
+}
+
 /** Registra un usuario nuevo por la UI y espera la Home. Email único y contraseña de un solo uso. */
 export async function registerNewUser(page: Page, alias = 'E2E'): Promise<void> {
   const password = crypto.randomUUID();

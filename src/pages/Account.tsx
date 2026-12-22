@@ -13,9 +13,10 @@ import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { PageHeader } from '../ui/PageHeader';
 import { Screen } from '../ui/Screen';
+import { ShareApp } from '../ui/ShareApp';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
-// Spec 002: ver la cuenta, cerrar sesión y eliminarla. Layout compuesto con
+// Spec 002: ver la cuenta, cerrar sesión y eliminarla; el admin también comparte la app (015). Layout compuesto con
 // piezas existentes (002 plan, decisión 9). RequireAuth garantiza la sesión.
 export function AccountPage() {
   const session = useSession();
@@ -56,6 +57,8 @@ function AccountScreen({ user }: { user: SessionUser }) {
         <AccentPicker />
         <ThemeToggle />
       </section>
+
+      {user.isAdmin && <ShareApp />}
 
       <Button
         full
