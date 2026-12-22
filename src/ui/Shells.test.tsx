@@ -85,7 +85,7 @@ describe('AuthLayout', () => {
 });
 
 describe('AppHeader', () => {
-  it('marca que lleva al inicio y acciones en orden: instalar · color · tema · cuenta (FUN-A2)', () => {
+  it('USO-A13: marca que lleva al inicio y acciones en orden: instalar · estadísticas · cuenta (FUN-A2)', () => {
     inRouter(<AppHeader install={<button type="button">Instalar app</button>} />);
     const header = screen.getByRole('banner');
     const brand = within(header).getByRole('link', { name: BRAND.name });
@@ -96,24 +96,22 @@ describe('AppHeader', () => {
     const names = [...(actions?.querySelectorAll('button, a') ?? [])].map(
       (el) => el.getAttribute('aria-label') ?? el.textContent,
     );
-    expect(names).toEqual([
-      'Instalar app',
-      'Cambiar color de la app',
-      'Usar tema oscuro',
-      'Tu cuenta',
-    ]);
+    // El color y el tema viven en «Tu cuenta».
+    expect(names).toEqual(['Instalar app', 'Estadísticas', 'Tu cuenta']);
+    expect(within(header).getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
+      'href',
+      '/estadisticas',
+    );
     expect(within(header).getByRole('link', { name: 'Tu cuenta' })).toHaveAttribute(
       'href',
       '/cuenta',
     );
   });
 
-  it('sin botón de instalar, arranca por el color', () => {
+  it('sin botón de instalar, arranca por «Estadísticas»', () => {
     inRouter(<AppHeader />);
     const actions = screen.getByRole('banner').querySelector('.bv-header__actions');
-    expect(actions?.firstElementChild?.querySelector('button')).toHaveAccessibleName(
-      'Cambiar color de la app',
-    );
+    expect(actions?.firstElementChild).toHaveAccessibleName('Estadísticas');
   });
 });
 

@@ -1,17 +1,18 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { type SessionUser, useSession } from '../app/session';
+import { type SessionUser, useAuthFlow, useSession } from '../app/session';
 import { APP_VERSION } from '../app/version';
 import { useRepositories } from '../data/RepositoriesContext';
 import { type AccountDeletion, useAccountDeletion } from '../hooks/useAccountDeletion';
 import { useAction } from '../hooks/useAction';
 import { usePendingWrites } from '../hooks/usePendingWrites';
+import { AccentPicker } from '../ui/AccentPicker';
 import { Alert } from '../ui/Alert';
 import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
-import { ButtonLink } from '../ui/ButtonLink';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 // Spec 002: ver la cuenta, cerrar sesión y eliminarla. Layout compuesto con
 // piezas existentes (002 plan, decisión 9). RequireAuth garantiza la sesión.
@@ -23,15 +24,17 @@ export function AccountPage() {
 
 function AccountScreen({ user }: { user: SessionUser }) {
   const { auth } = useRepositories();
+  const { endSession } = useAuthFlow();
   const { count } = usePendingWrites();
   const blocked = count > 0;
   const logout = useAction<'logout'>();
   const [askLogout, setAskLogout] = useState(false);
   const deletion = useAccountDeletion(user, blocked);
+  const appearanceId = useId();
   const dangerId = useId();
   const banner = logout.error ?? deletion.error;
 
-  const signOut = () => logout.run('logout', () => auth.signOut());
+  const signOut = () => logout.run('logout', () => endSession(() => auth.signOut()));
 
   return (
     <div className="bv-stack">
@@ -44,9 +47,14 @@ function AccountScreen({ user }: { user: SessionUser }) {
         {user.email && <p className="bv-identity__email">{user.email}</p>}
       </section>
 
-      <ButtonLink to="/estadisticas" full>
-        Estadísticas
-      </ButtonLink>
+      {/* USO-A13: antes estaban en el encabezado, en todas las pantallas. */}
+      <section className="bv-card bv-stack bv-stack--form" aria-labelledby={appearanceId}>
+        <h2 className="bv-card__title" id={appearanceId}>
+          Apariencia
+        </h2>
+        <AccentPicker />
+        <ThemeToggle />
+      </section>
 
       <Button
         full

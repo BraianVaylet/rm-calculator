@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequireAuth, RequireGuest } from '../app/guards';
 import { SessionProvider } from '../app/session';
+import { ThemeProvider } from '../app/theme';
 import { APP_VERSION } from '../app/version';
 import type { AuthUser } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
@@ -61,6 +62,7 @@ async function setup({
         children: [
           { path: '/', element: <h1>Home</h1> },
           { path: '/cuenta', element: <AccountPage /> },
+          { path: '/exercises/abc', element: <h1>Ejercicio</h1> },
         ],
       },
       { element: <RequireGuest />, children: [{ path: '/login', element: <h1>Login</h1> }] },
@@ -70,7 +72,9 @@ async function setup({
   render(
     <RepositoriesProvider value={repositories}>
       <SessionProvider>
-        <RouterProvider router={router} />
+        <ThemeProvider>
+          <RouterProvider router={router} />
+        </ThemeProvider>
       </SessionProvider>
     </RepositoriesProvider>,
   );
@@ -124,13 +128,18 @@ describe('Versión de la app (CTA-A11)', () => {
   });
 });
 
-describe('Estadísticas (CTA-A12)', () => {
-  it('CTA-A12: link «Estadísticas» a /estadisticas', async () => {
+describe('Apariencia (USO-A13)', () => {
+  it('USO-A13: la card tiene el tema y las cinco muestras de color', async () => {
     await setup();
-    expect(screen.getByRole('link', { name: 'Estadísticas' })).toHaveAttribute(
-      'href',
-      '/estadisticas',
-    );
+    const card = screen.getByRole('region', { name: 'Apariencia' });
+    expect(within(card).getByRole('button', { name: /^Usar tema/ })).toBeInTheDocument();
+    const colors = within(card).getByRole('group', { name: 'Color de la app' });
+    expect(within(colors).getAllByRole('button')).toHaveLength(5);
+  });
+
+  it('CTA-A12 (retirado): «Estadísticas» se abre desde el encabezado, no desde acá', async () => {
+    await setup();
+    expect(screen.queryByRole('link', { name: 'Estadísticas' })).toBeNull();
   });
 });
 
@@ -161,6 +170,36 @@ describe('Cerrar sesión (CTA-A2, A3, A4)', () => {
     );
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument();
+  });
+
+  it('USO-A15: el siguiente ingreso va al inicio, no a «Tu cuenta»', async () => {
+    const { user, auth, router } = await setup();
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await screen.findByRole('heading', { name: 'Login' });
+    act(() => auth.emit(makeUser({ uid: 'beto' })));
+    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('USO-A15, FUN-A4: si la sesión se cae sola, se vuelve a donde se estaba', async () => {
+    const { auth, router } = await setup();
+    await act(() => router.navigate('/exercises/abc'));
+    act(() => auth.emit(null));
+    await screen.findByRole('heading', { name: 'Login' });
+    act(() => auth.emit(makeUser({ uid: 'ana' })));
+    expect(await screen.findByRole('heading', { name: 'Ejercicio' })).toBeInTheDocument();
+  });
+
+  it('USO-A15: si cerrar falla y después la sesión se cae sola, el destino se recuerda', async () => {
+    const { user, auth, signOut, router } = await setup();
+    signOut.mockRejectedValueOnce(new AppError('NETWORK'));
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
+    act(() => auth.emit(null));
+    await screen.findByRole('heading', { name: 'Login' });
+    act(() => auth.emit(makeUser({ uid: 'ana' })));
+    await screen.findByRole('heading', { name: 'Tu cuenta' });
+    expect(router.state.location.pathname).toBe('/cuenta');
   });
 
   it('volver atrás después de cerrar sesión muestra el login, no la cuenta', async () => {
@@ -224,7 +263,7 @@ describe('Eliminar cuenta (CTA-A5, A6, A7)', () => {
   });
 
   it('con email: modal de contraseña, reauth, borrado de datos, de la cuenta y login', async () => {
-    const { user, calls } = await setup();
+    const { user, calls, auth } = await setup();
     await confirmDeletion(user);
     const modal = dialog('Confirmá que sos vos');
     expect(
@@ -235,6 +274,9 @@ describe('Eliminar cuenta (CTA-A5, A6, A7)', () => {
     await user.click(within(modal).getByRole('button', { name: 'Confirmar y eliminar' }));
     expect(calls).toEqual(['reauth:secreto-123', 'deleteAllData:ana', 'deleteAccount']);
     expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    // USO-A15: quien entre después no cae en «Tu cuenta».
+    act(() => auth.emit(makeUser({ uid: 'beto' })));
+    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
   });
 
   it('contraseña vacía: error en el campo y no reautentica', async () => {

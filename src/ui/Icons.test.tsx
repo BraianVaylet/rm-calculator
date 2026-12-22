@@ -35,7 +35,7 @@ describe('Icon', () => {
     const names = Object.keys(references)
       .map((p) => p.replace(/^.*\/(.+)\.svg$/, '$1'))
       .sort();
-    expect(names.length).toBe(18);
+    expect(names.length).toBe(19);
     expect([...ICON_NAMES].sort()).toEqual(names);
   });
 

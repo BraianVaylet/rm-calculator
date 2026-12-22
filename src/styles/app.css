@@ -28,35 +28,15 @@
   overscroll-behavior: contain;
 }
 
-/*
- * Panel del selector de acento (src/ui/AccentPicker.tsx). Se ancla al grupo de
- * acciones del header y no al botón de paleta: con pastillas de 44 px el panel
- * mide ~286 px y, alineado al botón, se saldría por la izquierda a 320-360 px.
- * Borde y no sombra: la sombra es solo del modal y el CTA.
- */
-.bv-header__actions {
-  position: relative;
-}
-
-.bv-accent-menu {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 1;
-  padding: var(--space-4);
-  border: var(--size-hairline) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.bv-accent-menu__group {
+/* Muestras de acento de la card «Apariencia» (USO-A13): <fieldset> sin el marco del navegador. */
+.bv-accent-group {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.bv-accent-menu__title {
+.bv-accent-group__title {
   margin: 0 0 var(--space-3);
   padding: 0;
 }

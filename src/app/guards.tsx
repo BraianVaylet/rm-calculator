@@ -18,14 +18,14 @@ export function safeRedirect(state: unknown): string {
   return from;
 }
 
-/** Rutas con sesión (FUN-A3, A4). */
+/** Rutas con sesión (FUN-A3, A4). Cerrarla a propósito no recuerda el destino (USO-A15). */
 export function RequireAuth() {
   const session = useSession();
   const location = useLocation();
   if (session.status === 'loading') return <Splash />;
   if (session.status === 'signedOut') {
     const from = location.pathname + location.search + location.hash;
-    return <Navigate to="/login" replace state={{ from }} />;
+    return <Navigate to="/login" replace state={session.onPurpose ? null : { from }} />;
   }
   return <Outlet />;
 }

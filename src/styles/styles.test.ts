@@ -222,11 +222,6 @@ describe('app.css (adaptaciones propias)', () => {
     expect(css).toMatch(/\.bv-dialog::backdrop\s*\{[^}]*overscroll-behavior:\s*contain/);
   });
 
-  it('el panel de acento se ancla a las acciones del header, no al botón', () => {
-    expect(css).toMatch(/\.bv-header__actions\s*\{[^}]*position:\s*relative/);
-    expect(css).not.toMatch(/\.bv-accent-anchor\s*\{/);
-  });
-
   it('no repite reglas que ya viven en bundle.css', () => {
     expect(css).not.toMatch(/\.bv-field__(error|help)/);
     expect(css).not.toMatch(/\.bv-spinner/);
