@@ -1,4 +1,10 @@
-import { test as base, type ConsoleMessage, expect, type Page } from '@playwright/test';
+import {
+  type BrowserContext,
+  test as base,
+  type ConsoleMessage,
+  expect,
+  type Page,
+} from '@playwright/test';
 
 type Options = {
   /**
@@ -9,16 +15,22 @@ type Options = {
   silenceInstallPrompt: boolean;
 };
 
+type Fixtures = {
+  /** Abre la app en otro dispositivo: sin nada de lo guardado en `page`. */
+  openDevice: () => Promise<Page>;
+};
+
+const silence = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    localStorage.setItem('bv-install-never', '1');
+  });
+
 // INF-5: `vite preview` sirve la CSP de producción. Cada test falla si alguna página del
 // contexto (popups incluidos) reporta una violación: Chromium las loguea como error.
-export const test = base.extend<Options>({
+export const test = base.extend<Options & Fixtures>({
   silenceInstallPrompt: [true, { option: true }],
   page: async ({ page, silenceInstallPrompt }, use) => {
-    if (silenceInstallPrompt) {
-      await page.context().addInitScript(() => {
-        localStorage.setItem('bv-install-never', '1');
-      });
-    }
+    if (silenceInstallPrompt) await silence(page.context());
     const violations: string[] = [];
     const watch = (target: Page) =>
       target.on('console', (message: ConsoleMessage) => {
@@ -32,6 +44,16 @@ export const test = base.extend<Options>({
     await use(page);
 
     expect(violations, 'violaciones de CSP').toEqual([]);
+  },
+  openDevice: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = [];
+    await use(async () => {
+      const context = await browser.newContext();
+      contexts.push(context);
+      await silence(context);
+      return context.newPage();
+    });
+    for (const context of contexts) await context.close();
   },
 });
 

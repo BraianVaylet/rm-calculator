@@ -865,7 +865,7 @@ _(Hecho el 2026-12-22, sin hallazgos. Las reglas las revisó la misma sesión qu
 ### `[ ] REL-4` 👤 · Publicar el código en producción
 **Orden (importa):** 1) `REL-2` y `REL-3` cerradas · 2) deploy de reglas y app juntas · 3) esperar unos días a que los celulares tomen la versión nueva · 4) recién ahí el profe publica el primer código.
 **Por qué el paso 3:** con el código publicado, una versión vieja de la app pierde el catálogo y muestra un error en lugar de la pantalla del código.
-**DoD:** reglas publicadas = repo (MCP `firebase`) · probado con una cuenta común: sin código, con código y con código viejo · bitácora.
+**DoD:** reglas publicadas = repo (MCP `firebase`) · probado con una cuenta común: sin código, con código y con código viejo · consumo real de un día en la consola de Firebase comparado con la tabla de esta fase (viene de `TEST-4`) · bitácora.
 
 ## Bloque M — Estadísticas por ejercicio y menos lecturas (spec 017)
 
@@ -910,11 +910,13 @@ _(Hecho el 2026-12-22. El contrato de datos corre también con las copias del di
 **Cómo:** la lista de ejercicios del atleta (~12 lecturas) **sigue consultándose al entrar**: es la que avisa qué cambió, también desde otro celular. Alta, edición y borrado de una marca ya actualizan el `updatedAt` del ejercicio en el mismo lote. Si coincide con el de la copia, el historial sale de la copia; si no, se lee. La lectura previa a guardar una marca también usa la copia cuando está al día. «Mías» se beneficia sin cambios.
 **DoD:** reabrir un ejercicio sin cambios no lee registros, con test de integración · una marca cargada en otro dispositivo aparece · con una escritura pendiente, el historial es correcto · la lista servida desde la caché no alcanza para dar por buena la copia.
 
-### `[ ] SEC-6` · Revisión de las copias locales
+### `[x] SEC-6` · Revisión de las copias locales
+_(Hecho el 2026-12-22, sin hallazgos altos ni medios. `e2e/privacy.spec.ts` busca los datos en todo el almacenamiento del navegador después de salir. Ver BITACORA.md.)_
 **Cómo:** `/security-review` y `aikido:scan`. Foco en que no quede nada de atletas ni de otra cuenta en el dispositivo tras cerrar sesión, borrar la cuenta o cambiar de usuario.
 **DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
 
-### `[ ] TEST-4` · E2E, trazabilidad y consumo de la v3
+### `[x] TEST-4` · E2E, trazabilidad y consumo de la v3
+_(Hecho el 2026-12-22. 233 criterios, 0 pendientes. El consumo real solo se puede medir después del deploy: pasó a `REL-4`. Ver BITACORA.md.)_
 **Cómo:** E2E de porcentajes a 360×640, registrar con confirmación, volver a la lista con búsqueda y posición, tamaños de toque, «Nuevo» que desaparece, compartir solo para el admin, código (sin, con y vencido) y vista por ejercicio. `pnpm trace` con los criterios de 015, 016 y 017. Tras el deploy, comparar el consumo real en la consola de Firebase con la tabla de esta fase.
 **DoD:** `pnpm test:e2e` en verde en Pixel 7 e iPhone · trazabilidad sin pendientes · consumo real anotado en la bitácora.
 
