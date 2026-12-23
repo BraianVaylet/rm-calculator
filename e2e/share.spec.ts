@@ -50,7 +50,7 @@ test('un atleta no ve «Compartir la app»', async ({ page }) => {
 // USO-A19: lo que lee quien arma la vista previa es el HTML, sin correr JavaScript.
 test('el HTML trae la vista previa y la imagen se puede bajar', async ({ request }) => {
   const html = await (await request.get('/exercises/abc')).text();
-  expect(html).toContain('<meta property="og:title" content="RM-DQ" />');
+  expect(html).toContain('<meta property="og:title" content="RM DN\'T-QT." />');
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? '';
   expect(image).toBe(`${APP_URL}/share.png`);
   const file = await request.get('/share.png');

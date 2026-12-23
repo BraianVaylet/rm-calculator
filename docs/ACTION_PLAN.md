@@ -1035,6 +1035,36 @@ _(Hecho el 2026-12-22 en `feat/series-datos`. E2E en Pixel 7 e iPhone con el eje
 
 ---
 
+# Fase 9 — Nombre nuevo y orden del detalle · P1
+
+Pedido del autor del 2026-12-23. Son enmiendas de specs existentes, sin reglas ni datos nuevos.
+
+### `[x] DEC-8` · Nombre «RM DN'T-QT.» y orden del detalle
+_(Hecho el 2026-12-23. Enmiendas en 003, 004, 005, 007, 010, 011, 015 y 018, y en `design-system/`. Ver BITACORA.md.)_
+**Decisiones del autor:**
+- **El nombre es «RM DN'T-QT.», con el punto** en todos lados, también en los mensajes.
+- **Las notas del atleta y las del profe van separadas:** «🗨️ Mis notas» y «🗨️ Notas de la profe», cada una solo si hay algo escrito.
+- **«Estadísticas» queda solo con «Evolución»:** «RM por ejercicio» repetía el inicio.
+- **El dial va antes que los porcentajes** y el historial pasa a ser una card plegable.
+- **Cuatro títulos llevan emoji,** como excepción a la regla del design system.
+
+### `[x] FE-52` · Nombre nuevo de la app
+_(Hecho el 2026-12-23 en `feat/nombre-y-orden-detalle`. `generate-icons.mjs` toma el nombre de `brand.ts`: el próximo cambio es de un solo lugar. Ver BITACORA.md.)_
+**Archivos:** `src/domain/brand.ts`, `scripts/generate-icons.mjs`, SVG de marca, `design-system/`, `CLAUDE.md` + tests
+**DoD:** manifest, `<title>`, vista previa del link, encabezado, login, pantalla de inicio y mensajes de WhatsApp con el nombre nuevo · entra a 320 px.
+
+### `[x] FE-53` · Estadísticas: solo «Evolución»
+_(Hecho el 2026-12-23 en `feat/nombre-y-orden-detalle`. STA-A8 retirado. Ver BITACORA.md.)_
+**Archivos:** `src/pages/Stats.tsx` + tests
+**DoD:** una sola sección en «Mías» · «Atletas» del profe no cambia.
+
+### `[x] FE-54` ⭐ · Detalle: orden nuevo, notas separadas e historial plegable
+_(Hecho el 2026-12-23 en `feat/nombre-y-orden-detalle`. El dial y los seis porcentajes entran a 360×640: terminan a 536 px y la barra fija empieza a 560. Ver BITACORA.md.)_
+**Archivos:** `src/pages/ExerciseDetail.tsx`, `src/ui/CollapseHeading.tsx` (nuevo), `src/ui/Calculator.tsx`, `src/ui/SeriesSection.tsx`, `src/ui/RmEstimate.tsx`, `src/styles/app.css` + tests
+**DoD:** orden de USO-A4 con test · notas de cada uno solo si existen · el historial arranca cerrado y conserva editar, borrar, series y gráfico · 320 y 360 px, claro y oscuro.
+
+---
+
 # Backlog · P2
 
 _(`BK-1` pasó a `FE-15`.)_

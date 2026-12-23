@@ -43,8 +43,8 @@ describe('Estadísticas del profe (MEJ-A9)', () => {
     const selector = await screen.findByRole('radiogroup', { name: 'Estadísticas de' });
     expect(within(selector).getByRole('radio', { name: 'Mías' })).toBeChecked();
     expect(within(selector).getByRole('radio', { name: 'Atletas' })).not.toBeChecked();
-    const rm = await screen.findByRole('region', { name: 'RM por ejercicio' });
-    expect(await within(rm).findByText('Snatch')).toBeVisible();
+    const mine = await screen.findByRole('region', { name: 'Evolución' });
+    expect(await within(mine).findByText('Snatch')).toBeVisible();
   });
 });
 
@@ -383,7 +383,7 @@ describe('Estadísticas de atletas (MEJ-A10)', () => {
     await screen.findByRole('list', { name: 'Atletas' });
     expect(rowNames()).toEqual(['Beto', 'Ana']);
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'RM por ejercicio' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Evolución' })).toBeNull();
   });
 
   it('MEJ-A10: por ejercicio, RM vigente, % de evolución y gráfico; ordenados por nombre', async () => {

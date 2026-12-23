@@ -10,6 +10,8 @@ const MIN = 44;
  */
 const touchProblems = (page: Page) =>
   page.evaluate((min) => {
+    // Desde arriba: con la página desplazada, el contenido pasa por debajo del encabezado pegado.
+    window.scrollTo({ top: 0, behavior: 'instant' });
     const selector =
       'a[href], button, label:has(input[type=checkbox]), .bv-segmented label, input:not([type=radio], [type=checkbox]), textarea';
     // La lista pasa por debajo de una barra fija al desplazarse: no son vecinos.
@@ -46,12 +48,12 @@ const touchProblems = (page: Page) =>
   }, MIN);
 
 // USO-A2, USO-A3: con las dos medidas de celular chico, en cada pantalla con controles.
-// La sección «Series» va abierta (SER-A3, A5): dos campos lado a lado y tachos apilados.
+// «Mis Series» (SER-A3, A5) y el historial van abiertos: dos campos lado a lado y tachos apilados.
 test('los controles miden 44 px o más, sin pisarse, y los campos usan 16 px', async ({ page }) => {
   await registerNewUser(page);
   await registerRm(page, 'Back SQ', 100);
-  const series = page.getByRole('region', { name: /^Series/ });
-  const openSeries = () => series.getByRole('button', { name: /^Series/ }).click();
+  const series = page.getByRole('region', { name: /^Mis Series/ });
+  const openSeries = () => series.getByRole('button', { name: /^Mis Series/ }).click();
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
   await openSeries();
   for (const [reps, kg] of [
@@ -71,7 +73,7 @@ test('los controles miden 44 px o más, sin pisarse, y los campos usan 16 px', a
     expect(await touchProblems(page), `inicio a ${width}`).toEqual({ small: [], overlapping: [] });
 
     await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
-    await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
+    await page.getByRole('button', { name: 'Historial' }).click();
     // Con el catálogo, el historial lleva editar y borrar pegados a cada fila.
     await expect(page.getByRole('button', { name: /^Borrar registro/ })).toBeVisible();
     await openSeries();

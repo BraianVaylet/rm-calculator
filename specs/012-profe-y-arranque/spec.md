@@ -28,8 +28,8 @@
 ### Logo y pantalla de inicio
 
 - **MEJ-A13** — El logo de la app son los **dedos cruzados** (contorno, sin acento) en todas partes: header, pantallas de auth, favicon e íconos de la app instalada. Tiene dos versiones: fondo blanco con trazo negro (tema claro) y fondo negro con trazo blanco (tema oscuro). Reemplaza a la mancuerna.
-- **MEJ-A14** — Al abrir la app, mientras carga, se ve la pantalla de inicio: fondo `base`, el logo centrado con un alto del **20 %** de la pantalla y debajo, en dos renglones, el nombre de la marca («RM-DQ») y «ES UNA PROMESA». Sigue el tema (claro: fondo blanco y trazo negro; oscuro: al revés) y aparece desde el primer pintado, antes de que cargue el JavaScript. No agrega espera: se va en cuanto la app puede mostrar la pantalla real.
-- **MEJ-A15** — En login, registro y recuperación, arriba del título va la marca **centrada**, como en la pantalla de inicio: el logo más grande que antes (entre 80 y 120 px de alto según la pantalla; antes 52 px alineado a la izquierda) y debajo el nombre de la marca («RM-DQ»). El resto de la pantalla no cambia. _(Pedido del autor del 2026-12-17.)_
+- **MEJ-A14** — Al abrir la app, mientras carga, se ve la pantalla de inicio: fondo `base`, el logo centrado con un alto del **20 %** de la pantalla y debajo, en dos renglones, el nombre de la marca («RM DN'T-QT.») y «ES UNA PROMESA». Sigue el tema (claro: fondo blanco y trazo negro; oscuro: al revés) y aparece desde el primer pintado, antes de que cargue el JavaScript. No agrega espera: se va en cuanto la app puede mostrar la pantalla real.
+- **MEJ-A15** — En login, registro y recuperación, arriba del título va la marca **centrada**, como en la pantalla de inicio: el logo más grande que antes (entre 80 y 120 px de alto según la pantalla; antes 52 px alineado a la izquierda) y debajo el nombre de la marca («RM DN'T-QT.»). El resto de la pantalla no cambia. _(Pedido del autor del 2026-12-17.)_
 
 ### Ejercicio público o privado del admin
 

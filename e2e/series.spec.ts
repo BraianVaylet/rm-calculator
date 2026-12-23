@@ -10,8 +10,8 @@ test('series del RM vigente: cargar, aviso, RM nuevo e historial', async ({ page
   await exerciseRows(page).filter({ hasText: 'DL' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'DL' })).toBeVisible();
 
-  const section = page.getByRole('region', { name: /^Series/ });
-  const toggle = section.getByRole('button', { name: /^Series/ });
+  const section = page.getByRole('region', { name: /^Mis Series/ });
+  const toggle = section.getByRole('button', { name: /^Mis Series/ });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(section.getByLabel('Repeticiones')).toBeHidden();
   await toggle.tap();
@@ -30,7 +30,7 @@ test('series del RM vigente: cargar, aviso, RM nuevo e historial', async ({ page
   await expect(notice).toBeHidden();
   await add(2, 100);
   await expect(section.getByRole('listitem')).toHaveCount(3);
-  await expect(toggle).toHaveText('Series · 3');
+  await expect(toggle).toHaveText('🏋️ Mis Series · 3');
   await expectNoHorizontalScroll(page);
 
   // El aviso se ve también con la sección cerrada.
@@ -48,10 +48,11 @@ test('series del RM vigente: cargar, aviso, RM nuevo e historial', async ({ page
   await page.getByRole('button', { name: 'Guardar', exact: true }).tap();
 
   await expect(page.getByRole('img', { name: /de 110 kg/ })).toBeVisible();
-  await expect(toggle).toHaveText('Series');
+  await expect(toggle).toHaveText('🏋️ Mis Series');
   await expect(notice).toBeHidden();
 
   // Las tres quedaron con el RM de 100, y verlas no cambia la calculadora.
+  await page.getByRole('button', { name: 'Historial' }).tap();
   const history = page.getByRole('list', { name: 'Historial', exact: true });
   const old = history.getByRole('button', { name: /3 series/ });
   await old.tap();
@@ -68,13 +69,13 @@ test('borrar una serie', async ({ page }) => {
   await registerRm(page, 'Snatch', 60);
   await exerciseRows(page).filter({ hasText: 'Snatch' }).click();
 
-  const section = page.getByRole('region', { name: /^Series/ });
-  const toggle = section.getByRole('button', { name: /^Series/ });
+  const section = page.getByRole('region', { name: /^Mis Series/ });
+  const toggle = section.getByRole('button', { name: /^Mis Series/ });
   await toggle.tap();
   await section.getByLabel('Repeticiones').fill('5');
   await section.getByLabel('Carga (kg)').fill('45,5');
   await section.getByRole('button', { name: 'Agregar serie' }).tap();
-  await expect(toggle).toHaveText('Series · 1');
+  await expect(toggle).toHaveText('🏋️ Mis Series · 1');
 
   const trash = section.getByRole('button', { name: /^Borrar serie de 5 × 45,5/ });
   await trash.tap();
@@ -84,9 +85,9 @@ test('borrar una serie', async ({ page }) => {
 
   await trash.tap();
   await dialog.getByRole('button', { name: 'Borrar' }).tap();
-  await expect(toggle).toHaveText('Series');
+  await expect(toggle).toHaveText('🏋️ Mis Series');
   await expect(toggle).toBeFocused();
 
   await page.reload();
-  await expect(toggle).toHaveText('Series');
+  await expect(toggle).toHaveText('🏋️ Mis Series');
 });

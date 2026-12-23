@@ -140,7 +140,7 @@ describe('el código vigente (ACC-A10)', () => {
     expect([...url.searchParams]).toEqual([
       [
         'text',
-        'Código de acceso de RM-DQ: BOX234\nCuota al día.\nhttps://rm-calculator-bv.web.app',
+        "Código de acceso de RM DN'T-QT.: BOX234\nCuota al día.\nhttps://rm-calculator-bv.web.app",
       ],
     ]);
     // Aparte: la app instalada sigue donde estaba.

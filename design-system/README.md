@@ -1,4 +1,4 @@
-RM-DQ calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una mano, entre series, en un gimnasio con luz de más o de menos. Todo el diseño sale de ahí: una columna, cifras grandes, blanco y negro, y color sólo donde significa algo.
+RM DN'T-QT. calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una mano, entre series, en un gimnasio con luz de más o de menos. Todo el diseño sale de ahí: una columna, cifras grandes, blanco y negro, y color sólo donde significa algo.
 
 ## Principios
 
@@ -18,7 +18,7 @@ Escribí en español rioplatense, con voseo y en segunda persona: «Registrá tu
 - Nombrá la acción, no el sistema: «Guardar ejercicio», no «Enviar formulario».
 - Números con coma decimal (`132,5`) y fechas `dd/mm/aaaa`; el ISO queda en la API.
 - Las unidades van en `ink-muted` al lado de la cifra en `ink`: `165` **kg**, `12` **reps**.
-- Sin emoji en la interfaz. Los estados se dicen con palabras y con el set de íconos.
+- Sin emoji en la interfaz, salvo en cuatro títulos del detalle, a pedido del autor (enmienda 2026-12-23, `DEC-8`): «🗨️ Mis notas», «🗨️ Notas de la profe», «🏋️ Mis Series» y «👀 Estimación de RM». Van con `aria-hidden`: el título se entiende sin ellos. Los estados se dicen con palabras y con el set de íconos.
 
 ## Color
 

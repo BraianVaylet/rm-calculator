@@ -2,8 +2,8 @@ import { useId, useState } from 'react';
 import { estimateComment, estimateState } from '../domain/estimate';
 import { formatNumber, todayLocal } from '../domain/format';
 import { Button } from './Button';
+import { CollapseHeading } from './CollapseHeading';
 import { Field } from './Field';
-import { Icon } from './Icons';
 
 type RmEstimateProps = {
   /** El ejercicio tiene RM vigente: al registrar el primero, la sección se cierra (EST-A4). */
@@ -33,18 +33,15 @@ export function RmEstimate({ hasRm, onSaveAsRm }: RmEstimateProps) {
 
   return (
     <section className="bv-card bv-estimate" aria-labelledby={headingId}>
-      <h2 className="bv-card__title" id={headingId}>
-        <button
-          type="button"
-          className="bv-collapse__toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          Estimación de RM
-          <Icon name="chevron-right" />
-        </button>
-      </h2>
+      <CollapseHeading
+        id={headingId}
+        panelId={panelId}
+        open={open}
+        onToggle={() => setOpen((prev) => !prev)}
+        emoji="👀"
+      >
+        Estimación de RM
+      </CollapseHeading>
       {/* `hidden` y no desmontar: cerrar no borra lo tipeado. */}
       <div className="bv-stack bv-collapse__panel" id={panelId} hidden={!open}>
         <Field label="Peso levantado (kg)" error={touched.kg ? state.errors.kg : null}>

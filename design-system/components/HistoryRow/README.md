@@ -14,5 +14,6 @@ El primero de la lista lleva un `Badge` «Vigente». No hay elegido, así que la
 - La lista desplegada va debajo de la fila, corrida `space-3.5` porque es de ese RM: «5 × 80 kg» en `text-num-lg`, la fecha en `text-num` `ink-muted` y hairline `line` entre filas. Sin tacho: las series se van con su RM.
 - La diferencia va debajo del valor en `text-num` e `ink-muted`: «+2,5 kg», «−5 kg» o «igual». Sin color: bajar no es un error. El más viejo no la lleva (enmienda 2026-12-22, `FE-32`).
 - Fecha y valor en `font-mono`; el comentario trunca a una línea.
+- En el detalle van adentro de la card plegable «Historial»: sin borde ni padding lateral, con hairline `line` entre filas (enmienda 2026-12-23, `FE-54`).
 - Radio `radius-md`, más chico que la fila de ejercicio (`radius-lg`): es una lista secundaria.
 - El menú «Ordenar por» del inicio usa la misma fila con `aria-pressed`: la opción elegida lleva borde `accent` y fondo `accent-soft`.

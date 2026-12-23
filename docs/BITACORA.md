@@ -1,4 +1,4 @@
-# Bitácora — RM-DQ
+# Bitácora — RM DN'T-QT.
 
 Registro de avance. **Se actualiza al terminar cada tarea de [`ACTION_PLAN.md`](ACTION_PLAN.md)** (skill de proyecto `/cerrar-tarea`).
 
@@ -13,6 +13,46 @@ Qué **no** anotar: el detalle de la implementación (para eso está el código)
 Formato: entradas nuevas **arriba**.
 
 ---
+
+## 2026-12-23 · Datos de prueba para usar la app en local (sin tarea del plan)
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/nombre-y-orden-detalle`.
+
+Pedido del autor. `pnpm seed` carga en los emuladores una profe, tres atletas y el catálogo. Rehace `scripts/seed-emulator.mjs`, que fallaba si se corría dos veces.
+
+**Decisiones:**
+- **Se puede repetir.** Rehace solo las cuentas de prueba y el catálogo; las cuentas creadas a mano quedan. `--limpiar` borra todo antes. Las sesiones abiertas de las cuentas de prueba se cierran.
+- **Los ejercicios base usan los mismos ids que la precarga de la app,** así la profe no los duplica al entrar.
+- **Las fechas son relativas a hoy,** para que la marca vieja, el tag «Nuevo» y el aviso de RM estimado se vean siempre.
+- **Direcciones y proyecto `demo-` fijos en el archivo:** no hay forma de apuntarlo a producción.
+
+**Tests:** sin tests automáticos. Probado contra los emuladores: primera vez, repetido, `--limpiar`, opción desconocida y emuladores apagados. En la app, con Ana se agregó una serie y un RM, que pasaron por las reglas; con la profe se abrió «Atletas». Aikido marca la contraseña de prueba: el mismo falso positivo ya anotado.
+
+## 2026-12-23 · `DEC-8`, `FE-52`, `FE-53` y `FE-54` — La app pasa a llamarse RM DN'T-QT. y el detalle cambia de orden
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/nombre-y-orden-detalle`, sin deploy.
+
+Pedido del autor: nombre nuevo, «Estadísticas» solo con «Evolución», y en el ejercicio primero el dial, después los porcentajes y debajo las secciones plegables, con el historial como una más.
+
+**Decisiones:**
+- **El punto es parte del nombre,** confirmado con el autor. En los mensajes queda «Sumate a RM DN'T-QT., la app del box…».
+- **Las notas del catálogo se titulan «Notas de la profe».** El pedido traía el mismo título para las dos secciones; el autor eligió este.
+- **«Mis notas» junta lo que escribe el atleta:** la observación de un ejercicio propio y el comentario del RM vigente, que estaba en la card de base.
+- **«Genera dolor» sigue arriba,** debajo de la card de base. El pedido no lo nombraba y es una advertencia: se lee antes de cargar.
+- **El formulario de registro se abre entre «Mis Series» y «Estimación de RM»,** el mismo lugar relativo que tenía.
+- **«Atletas» del profe no cambia.** El pedido hablaba de las estadísticas del atleta.
+- **Los emoji llevan `aria-hidden`:** el lector de pantalla dice «Mis Series», no la descripción del dibujo.
+
+**Cambios del design system:**
+- Excepción a «sin emoji en la interfaz» para cuatro títulos del detalle.
+- El título plegable es un componente, `CollapseHeading`. Lo usan «Mis Series», «Estimación de RM» e «Historial».
+- Adentro del historial las filas y el formulario de edición van sin borde propio: una card no se anida.
+
+**Desvío:** USO-A4 pedía ver los seis porcentajes sin desplazarse también con «Genera dolor». Con el dial primero, en ese caso la segunda fila queda en parte debajo del botón fijo a 360×640. En los demás entran: terminan a 536 px y la barra empieza a 560. Ayudó sacar el comentario de la card de base.
+
+**Tests:** vistos fallar primero en cada paso, salvo los textos con emoji, que se agregaron después. Gate en verde: lint, tipos y 2008 tests (1593 unitarios, 415 con emuladores). E2E completo: 59 pasan y 2 se saltean; la prueba de tamaños de toque ahora mide desde arriba de la página, porque desplazada contaba como choque lo que pasa por debajo del encabezado pegado. Aikido: 9 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov. Revisado en el navegador a 320 y 360 px, en claro y oscuro, sin desborde. Trazabilidad: 249 criterios, 0 pendientes (STA-A8 retirado).
+
+**Guías en PDF:** se eliminaron las dos de `docs/guias/` (atletas y administradores) por pedido del autor: ya no son necesarias y tenían el nombre y las pantallas anteriores. Quedan en el historial de git.
 
 ## 2026-12-22 · `FE-49`, `FE-50`, `FE-51`, `SEC-7` y `TEST-5` — Series: pantallas, revisión y E2E
 

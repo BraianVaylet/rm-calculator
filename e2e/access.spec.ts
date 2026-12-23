@@ -61,7 +61,7 @@ test('el código de acceso: sin cargar, cargado y vencido', async ({
   const send = coach.getByRole('link', { name: 'Enviar por WhatsApp' });
   expect((await send.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   expect(await whatsappLines(send)).toEqual([
-    `Código de acceso de RM-DQ: ${code}`,
+    `Código de acceso de RM DN'T-QT.: ${code}`,
     'Código de enero',
     'https://rm-calculator-bv.web.app',
   ]);
