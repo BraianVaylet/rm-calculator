@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   announceNewVersion,
+  checkForUpdate,
   configureRegisterSW,
   resetRegisterSW,
   updateCalls,
@@ -67,6 +68,63 @@ describe('UpdateRegistration: oferta (APA-A11)', () => {
     setup({ fingerprint: OLD });
     expect(bar()).toHaveTextContent('Hay una versión nueva de la app.');
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled();
+  });
+});
+
+describe('UpdateRegistration: volver a la app (APA-A11, FE-63)', () => {
+  let visibility: DocumentVisibilityState = 'visible';
+  const goTo = (state: DocumentVisibilityState) => {
+    visibility = state;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  // jsdom no trae service worker. `controller` es el que maneja esta página, si hay.
+  const controlledBy = (controller: object | null) =>
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { controller },
+      configurable: true,
+    });
+  beforeEach(() => {
+    visibility = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    controlledBy({});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+  });
+
+  it('busca una versión nueva cada vez que se vuelve, y solo entonces', () => {
+    setup({ needRefresh: false });
+    advance(60 * 60_000);
+    window.dispatchEvent(new Event('online'));
+    goTo('hidden');
+    expect(checkForUpdate).not.toHaveBeenCalled();
+    goTo('visible');
+    expect(checkForUpdate).toHaveBeenCalledTimes(1);
+    goTo('hidden');
+    goTo('visible');
+    expect(checkForUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it('en la primera visita no busca: sin nada esperando, «Actualizar» fallaría', () => {
+    controlledBy(null);
+    setup({ needRefresh: false });
+    goTo('visible');
+    expect(checkForUpdate).not.toHaveBeenCalled();
+  });
+
+  it('sin señal no muestra nada ni deja un error suelto', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    checkForUpdate.mockRejectedValue(new TypeError('Failed to fetch'));
+    setup({ needRefresh: false });
+    goTo('visible');
+    vi.useRealTimers();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(checkForUpdate).toHaveBeenCalledTimes(1);
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(bar()).toBeNull();
   });
 });
 

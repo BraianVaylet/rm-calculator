@@ -27,10 +27,15 @@ export function UpdateRegistration({
   fingerprint = versionFingerprint,
   reload = () => window.location.reload(),
 }: UpdateRegistrationProps) {
+  const registration = useRef<ServiceWorkerRegistration>(undefined);
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    onRegisteredSW: (_url, found) => {
+      registration.current = found;
+    },
+  });
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
 
@@ -47,6 +52,21 @@ export function UpdateRegistration({
   useEffect(() => {
     const previous = takeUpdateMark();
     if (previous !== null && previous !== currentFingerprint.current()) setPhase('updated');
+  }, []);
+
+  // El navegador busca otra versión solo cuando carga la página. Tocar el ícono con la app
+  // en segundo plano la reanuda sin cargar nada: hay que preguntar acá (FE-63).
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      // Primera visita, todavía sin service worker al mando: la versión nueva se activaría
+      // sin esperar y «Actualizar» no tendría qué activar. La toma la próxima carga.
+      if (!navigator.serviceWorker?.controller) return;
+      // Sin señal rechaza: se vuelve a preguntar la próxima vez.
+      registration.current?.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
   useEffect(() => {
