@@ -18,7 +18,7 @@ Muchos atletas nunca probaron un 1RM real de un ejercicio, o no quieren probarlo
 - **EST-A2** — Campos "Peso levantado (kg)" (placeholder "Ej: 80", acepta coma o punto) y "Repeticiones" (placeholder "Ej: 5", entero).
 - **EST-A3** — Con los dos campos válidos se muestra "RM estimado" y el resultado de `peso / (1,0278 − 0,0278 × repeticiones)` con hasta 2 decimales ("112,51 kg"). Si falta un dato o es inválido, el resultado muestra "—". Errores, bajo el campo al salir de él: peso "Ingresá un número mayor a 0" (> 0 y ≤ 1000); repeticiones "Ingresá un número entero entre 1 y 20".
 - **EST-A4** _(enmienda 2026-12-16)_ — La sección arranca siempre **cerrada**, tenga o no RM vigente: se ve solo el encabezado "Estimación de RM" con un chevron, y tocarlo la abre o la cierra. Si estaba abierta, al registrar el primer RM se cierra. Abierta o cerrada no se recuerda entre visitas.
-- **EST-A5** — El botón "Guardar como RM" (deshabilitado sin resultado) abre el formulario de registro de REG-A10 con RM = el estimado, fecha = hoy y comentario "Estimado con {peso} kg × {reps} reps", todo editable. Recién "Guardar" del formulario crea el registro; "Cancelar" no guarda nada.
+- **EST-A5** — El botón "Guardar como RM" (deshabilitado sin resultado) abre el formulario de registro de REG-A10 con RM = el estimado, fecha = hoy y comentario "Estimado con {peso} kg × {reps} reps", todo editable. Recién "Guardar" del formulario crea el registro; "Cancelar" no guarda nada. _(enmienda 2026-12-22, spec 018, implementa `FE-51`)_ El aviso de RM estimado de «Series» abre el mismo formulario (SER-A12).
 - **EST-A6** — Valores de referencia: 100 kg × 1 = 100; 100 kg × 5 = 112,51; 60 kg × 10 = 80,02.
 - **EST-A7** — Funciona sin conexión.
 
@@ -34,4 +34,4 @@ Muchos atletas nunca probaron un 1RM real de un ejercicio, o no quieren probarlo
 
 - Otras fórmulas (Epley, Lombardi) o elegir la fórmula.
 - Estimar desde una marca ya guardada del historial.
-- Guardar las estimaciones como dato aparte.
+- Guardar las estimaciones como dato aparte. Las series de la spec 018 guardan peso y repeticiones, no el estimado.

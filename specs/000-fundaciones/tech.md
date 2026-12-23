@@ -94,9 +94,10 @@ Entry (pertenece a un Exercise)
   date: 'YYYY-MM-DD'       fecha existente
   comment: string|null     ≤ 300
   createdAt: timestamp     asignado por el servidor, inmutable; desempata el vigente
+  series?: { id, reps, kg, date: 'YYYY-MM-DD' }[]   hasta 20 (spec 018, `018 tech` §1)
 ```
 
-- Cada **registro es una entidad propia** (no un array dentro del ejercicio): permite validar cada uno en la capa confiable y escalar el historial.
+- Cada **registro es una entidad propia** (no un array dentro del ejercicio): permite validar cada uno en la capa confiable y escalar el historial. Las **series** sí van en un array dentro de su registro _(enmienda 2026-12-22, spec 018)_: tienen tope, nadie las consulta sueltas y se agregan o borran de a una, así que las reglas validan cada una sin sumar lecturas.
 - `current` está **desnormalizado** en el ejercicio para listar la Home con una sola consulta. Lo mantiene la capa de datos (spec 004).
 - Índice necesario: registros de un ejercicio por `date desc, createdAt desc`.
 - IDs opacos de tipo string en toda la app (rutas incluidas).
@@ -120,6 +121,7 @@ Un único módulo de dominio exporta los límites; lo usan los esquemas del clie
 | estimateReps | entero 1–20 (spec 010) |
 | accessCode | 6–20, solo `A-Z` y `0-9`; lo tipeado se pasa a mayúsculas y sin espacios (spec 016) |
 | accessMessage | ≤ 300 tras trim; vacío → `null` (spec 016) |
+| series | hasta 20 por registro; `reps` y `kg` con los límites de `reps` y `rmKg` (spec 018) |
 
 ## 5. Errores
 
@@ -154,7 +156,7 @@ AppError { code: string, message: string (texto para el usuario), fields?: Recor
 - **R2** Todo dato bajo un usuario exige identidad autenticada == dueño. Un visitante sin sesión no lee ni escribe nada. Prohibidas las consultas que crucen usuarios (p. ej. "todos los registros de todos").
 - **R3** User: alta con exactamente `{alias, createdAt, schemaVersion}`, `createdAt` = hora del servidor; modificación negada (editar perfil fuera de alcance); baja permitida al dueño. _(enmienda 2026-12-22, spec 016)_ El dueño modifica su alias, o carga el código de acceso vigente; nada más. Detalle en `016 tech` §2, con R8 y R9 (`access` y `accessSecret`).
 - **R4** Exercise: solo campos permitidos, tipos y límites de §4; `updatedAt` = hora del servidor; `createdAt` inmutable.
-- **R5** Entry: ídem, con validación de fecha existente; `createdAt` = hora del servidor al crear e inmutable.
+- **R5** Entry: ídem, con validación de fecha existente; `createdAt` = hora del servidor al crear e inmutable. _(enmienda 2026-12-22, spec 018)_ Las series se agregan o borran de a una, sin tocar otro campo: `018 tech` §2.
 - **R6, R7 y R4'** _(v2)_: `admins` (solo el propio, sin escritura), `catalog` (lee toda cuenta, escribe el admin, sin borrado físico) y las dos formas de Exercise (`own` / vínculo `catalog`). Detalle en `009 tech` §4.
 - **Seguridad vs. integridad:** la capa confiable garantiza dueño, forma y límites. Integridad entre entidades (no borrar el último registro, `current` correcto, modo gimnástico vs. kg) la garantiza la capa de dominio/datos con tests: una integridad rota solo afecta datos propios.
 - Cada regla se testea: dueño / otro usuario / anónimo × leer / listar / crear / modificar / borrar, más tablas de límites.
