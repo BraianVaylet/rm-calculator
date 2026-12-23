@@ -22,7 +22,7 @@ Los dos archivos conservan las tintas de la etapa anterior: tile `#191b16`, barr
 
 En la interfaz la marca no usa estos archivos: usa el componente `Logo`, que es el mismo dibujo en SVG inline con cada parte atada a un token (`ink` el tile, `base` la barra y el centro, `accent` los discos), así se invierte con el tema y cambia con el acento elegido.
 
-No hay wordmark: «RM-DQ» se escribe con la tipografía `sans` en 600 al lado del tile.
+No hay wordmark: «RM DN'T-QT.» se escribe con la tipografía `sans` en 600 al lado del tile.
 
 ## Files
 

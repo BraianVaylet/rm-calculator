@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-250 criterios, 7 con una parte manual, 0 pendientes de implementar.
+249 criterios, 7 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -217,7 +217,6 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | STA-A5 | `src/domain/stats.test.ts`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A6 | `src/domain/stats.test.ts`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A7 | `src/domain/stats.test.ts`<br>`src/pages/Stats.test.tsx` |  |
-| STA-A8 | `src/pages/Stats.test.tsx` |  |
 | STA-A9 | `src/hooks/useStats.test.tsx`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A10 | `src/domain/stats.test.ts` |  |
 

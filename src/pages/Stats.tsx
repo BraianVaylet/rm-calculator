@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
 import { hasShownMark } from '../domain/exercises';
 import { formatNumber, todayLocal } from '../domain/format';
-import type { ExerciseListItem } from '../domain/models';
 import {
   evolution,
   formatPercent,
@@ -16,7 +15,6 @@ import {
 import { useAthletes } from '../hooks/useAthletes';
 import { useStats } from '../hooks/useStats';
 import { Alert } from '../ui/Alert';
-import { ExerciseRow } from '../ui/ExerciseRow';
 import { Icon } from '../ui/Icons';
 import { PageHeader } from '../ui/PageHeader';
 import { Screen } from '../ui/Screen';
@@ -24,7 +22,7 @@ import { Segmented } from '../ui/Segmented';
 import { AthletesStats } from './StatsAthletes';
 import { Loading, STATUS_TEXT } from './statsShared';
 
-/** `/estadisticas` — evolución por período y RM por ejercicio (spec 011). */
+/** `/estadisticas` — evolución por período (spec 011). */
 export function StatsPage() {
   const { user } = useSession();
   // RequireAuth no deja llegar sin sesión; el chequeo es para el tipo.
@@ -134,7 +132,6 @@ function MyStats({ user }: { user: SessionUser }) {
   // STA-A2: «Todo» por defecto, no se recuerda entre visitas.
   const [period, setPeriod] = useState<Period>('all');
   const evolutionId = useId();
-  const rmId = useId();
 
   const marked = useMemo(() => (items ?? []).filter(hasShownMark), [items]);
   const summary = useMemo(() => {
@@ -191,25 +188,6 @@ function MyStats({ user }: { user: SessionUser }) {
               ))}
             </ul>
           </>
-        )}
-      </section>
-
-      <section className="bv-stack bv-stack--tight" aria-labelledby={rmId}>
-        <h2 className="title-md bv-stats__heading" id={rmId}>
-          RM por ejercicio
-        </h2>
-        {items === undefined ? (
-          !error && <Loading />
-        ) : marked.length === 0 ? (
-          <p className="bv-stats__empty">Todavía no registraste ningún RM.</p>
-        ) : (
-          <ul className="bv-stack bv-stack--tight bv-list">
-            {marked.map((item: ExerciseListItem) => (
-              <li key={item.id}>
-                <ExerciseRow item={item} />
-              </li>
-            ))}
-          </ul>
         )}
       </section>
     </>

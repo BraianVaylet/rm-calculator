@@ -42,8 +42,8 @@ test('al cerrar sesión no queda nada del atleta en el dispositivo', async ({ pa
   await registerRm(page, 'Back SQ', 137.5);
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
   await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
-  const series = page.getByRole('region', { name: /^Series/ });
-  await series.getByRole('button', { name: 'Series' }).click();
+  const series = page.getByRole('region', { name: /^Mis Series/ });
+  await series.getByRole('button', { name: 'Mis Series' }).click();
   await series.getByLabel('Repeticiones').fill('5');
   await series.getByLabel('Carga (kg)').fill('61,25');
   await series.getByRole('button', { name: 'Agregar serie' }).click();

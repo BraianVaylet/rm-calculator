@@ -9,7 +9,7 @@ import { AppError } from '../domain/errors';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { StatsPage } from './Stats';
 
-// Spec 011 (STA-A1..A9) con los datos en memoria; «hoy» fijo en 16/12/2026.
+// Spec 011 (STA-A1..A7, A9) con los datos en memoria; «hoy» fijo en 16/12/2026.
 
 type Seed = {
   name: string;
@@ -66,7 +66,6 @@ async function renderStats(
 }
 
 const evolutionSection = () => screen.getByRole('region', { name: 'Evolución' });
-const rmSection = () => screen.getByRole('region', { name: 'RM por ejercicio' });
 const evolutionRow = async (name: string) =>
   (await within(evolutionSection()).findByText(name)).closest('a') as HTMLAnchorElement;
 
@@ -120,6 +119,37 @@ describe('Estadísticas (STA-A1, A2)', () => {
 });
 
 describe('Evolución (STA-A4, A5, A7)', () => {
+  // FE-53: los RM vigentes ya están en el inicio.
+  it('es la única sección: cada ejercicio aparece una sola vez', async () => {
+    await renderStats([
+      {
+        name: 'Clean',
+        marks: [
+          ['2026-01-01', 80],
+          ['2026-10-01', 100],
+        ],
+      },
+    ]);
+    await evolutionRow('Clean');
+    expect(screen.getAllByRole('region')).toEqual([evolutionSection()]);
+    expect(screen.getAllByText('Clean')).toHaveLength(1);
+  });
+
+  it('EJE-A16: un gimnástico con marcas solo en kg no aparece (no tiene marca en su modo)', async () => {
+    await renderStats([
+      {
+        name: 'Clean',
+        marks: [
+          ['2026-01-01', 80],
+          ['2026-10-01', 100],
+        ],
+      },
+      { name: 'Muscle-up', toGimnastico: true, marks: [['2026-09-01', 50]] },
+    ]);
+    await evolutionRow('Clean');
+    expect(within(evolutionSection()).queryByText('Muscle-up')).toBeNull();
+  });
+
   it('STA-A4: fila con %, «base → vigente» y link al detalle', async () => {
     const { ids } = await renderStats([
       {
@@ -196,37 +226,6 @@ describe('Evolución (STA-A4, A5, A7)', () => {
     ).toBeVisible();
     expect(within(evolutionSection()).queryByText('Promedio')).toBeNull();
     expect(within(evolutionSection()).queryByText('Snatch')).toBeNull();
-  });
-});
-
-describe('RM por ejercicio (STA-A8)', () => {
-  it('STA-A8: los ejercicios con marca, por nombre, con la fila de la Home', async () => {
-    await renderStats([
-      { name: 'Snatch', marks: [['2026-10-01', 70]] },
-      { name: 'Clean', marks: [['2026-09-01', 90]] },
-    ]);
-    const rows = await within(rmSection()).findAllByRole('link');
-    expect(rows.map((row) => row.querySelector('.bv-row__name')?.textContent)).toEqual([
-      'Clean',
-      'Snatch',
-    ]);
-    expect(rows[0]).toHaveTextContent('RM del 01/09/2026');
-    expect(rows[0]).toHaveTextContent('90 kg');
-  });
-
-  it('STA-A8: un gimnástico con marcas solo en kg no aparece (no tiene marca en su modo)', async () => {
-    await renderStats([
-      { name: 'Clean', marks: [['2026-09-01', 90]] },
-      { name: 'Muscle-up', toGimnastico: true, marks: [['2026-09-01', 50]] },
-    ]);
-    const rows = await within(rmSection()).findAllByRole('link');
-    expect(rows.map((row) => row.querySelector('.bv-row__name')?.textContent)).toEqual(['Clean']);
-    expect(within(rmSection()).queryByText('Sin marca')).toBeNull();
-  });
-
-  it('STA-A8: sin marcas → «Todavía no registraste ningún RM.»', async () => {
-    await renderStats();
-    expect(await within(rmSection()).findByText('Todavía no registraste ningún RM.')).toBeVisible();
   });
 });
 

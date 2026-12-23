@@ -8,7 +8,7 @@ import { APP_QR } from './appQr';
 import { ShareApp } from './ShareApp';
 
 const MESSAGE =
-  'Sumate a RM-DQ, la app del box para registrar tus RMs y saber cuánto cargar: https://rm-calculator-bv.web.app';
+  "Sumate a RM DN'T-QT., la app del box para registrar tus RMs y saber cuánto cargar: https://rm-calculator-bv.web.app";
 const UNREAD = 'No pudimos leer el código de acceso. Probá de nuevo con conexión.';
 
 async function open(prepare?: (backend: MemoryBackend) => unknown) {

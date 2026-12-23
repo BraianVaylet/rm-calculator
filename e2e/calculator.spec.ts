@@ -1,8 +1,10 @@
 import { expect, test } from './fixtures';
 import { exerciseRows, expectNoHorizontalScroll, registerNewUser, registerRm } from './helpers';
 
-// USO-A4: el requisito duro. Se abre el ejercicio y los seis porcentajes ya se ven.
-test('a 360×640 los seis porcentajes entran enteros sin desplazarse', async ({ page }) => {
+// USO-A4: el requisito duro. Se abre el ejercicio y ya se ven el dial y los seis porcentajes.
+test('a 360×640 el dial y los seis porcentajes entran enteros sin desplazarse', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await registerNewUser(page);
   await registerRm(page, 'Back SQ', 117.5);
@@ -11,7 +13,12 @@ test('a 360×640 los seis porcentajes entran enteros sin desplazarse', async ({ 
 
   const chips = page.locator('.bv-pct');
   await expect(chips).toHaveCount(6);
+  await expect(page.locator('.bv-dial')).toBeInViewport({ ratio: 1 });
   for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 1 });
+  // La barra fija tampoco los tapa.
+  const last = await chips.last().boundingBox();
+  const bar = await page.getByRole('button', { name: 'Registrar nuevo RM' }).boundingBox();
+  expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThan(bar?.y ?? 0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 

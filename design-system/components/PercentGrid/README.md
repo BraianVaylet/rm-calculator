@@ -2,7 +2,7 @@
 
 Los seis porcentajes de trabajo (65, 75, 80, 85, 90, 95) como grilla de 3×2, cada uno con su peso ya calculado.
 
-Es el atajo del gimnasio: se ve el peso de los seis sin tocar nada, y al tocar uno el `LoadDial` se actualiza. Va arriba del dial (enmienda 2026-12-22, `FE-31`). El nivel de carga se lee en el dial y en su chip, no en la grilla.
+Es el atajo del gimnasio: se ve el peso de los seis sin tocar nada, y al tocar uno el `LoadDial` se actualiza. Va debajo del dial (enmienda 2026-12-23, `FE-54`). El nivel de carga se lee en el dial y en su chip, no en la grilla.
 
 ## Lo que provee el consumidor
 - `rmKg` y el redondeo: los pesos se calculan y se muestran ya redondeados.

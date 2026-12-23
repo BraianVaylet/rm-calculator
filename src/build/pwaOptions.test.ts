@@ -72,7 +72,7 @@ describe('pwaOptions', () => {
   });
 
   // APA-A10 (enmienda 2026-12-16, DEC-2): el nombre que se ve instalada.
-  it('APA-A10: la app instalada se llama «RM-DQ»', () => {
-    expect(pwaOptions.manifest).toMatchObject({ name: 'RM-DQ', short_name: 'RM-DQ' });
+  it('APA-A10: la app instalada lleva el nombre nuevo (DEC-8)', () => {
+    expect(pwaOptions.manifest).toMatchObject({ name: "RM DN'T-QT.", short_name: "RM DN'T-QT." });
   });
 });

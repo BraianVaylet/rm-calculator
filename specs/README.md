@@ -26,7 +26,7 @@ Especificaciones **funcionales** (`spec.md`: qué y por qué) y **técnicas agn�
 | [`008-grafico-progresion/`](008-grafico-progresion/) | Gráfico de progresión en el detalle (v2) |
 | [`009-catalogo/`](009-catalogo/) | Admin (profe), catálogo compartido, ejercicios huérfanos (v2) |
 | [`010-estimacion-rm/`](010-estimacion-rm/) | Estimación de RM con peso × repeticiones (v2) |
-| [`011-estadisticas/`](011-estadisticas/) | Estadísticas: % de evolución por período y RM por ejercicio, desde «Tu cuenta» |
+| [`011-estadisticas/`](011-estadisticas/) | Estadísticas: % de evolución por período, desde el inicio |
 | [`012-profe-y-arranque/`](012-profe-y-arranque/) | Rol del profe visible, ejercicio público o privado, estadísticas de atletas, ícono, barras del sistema y arranque instantáneo |
 | [`013-aviso-instalar/`](013-aviso-instalar/) | Aviso para instalar la app: «Cancelar», «No volver a preguntar» y abrirla con Chrome |
 | [`014-atletas-buscador/`](014-atletas-buscador/) | Estadísticas de atletas: lista con buscador y orden, y vista propia de cada atleta |
@@ -47,7 +47,7 @@ Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG`
 
 ## Decisiones abiertas para el `plan.md` de fundaciones
 
-- [x] **Nombre y marca del producto** (2026-12-16: «RM-DQ», `DEC-2`) (logo, ícono de dominio, acento por defecto). Las specs usan textos de bv-cross ("BV Cross", "Tus RMs y cargas…"); ajustar si cambia.
+- [x] **Nombre y marca del producto** (2026-12-23: «RM DN'T-QT.», `DEC-8`; antes «RM-DQ», `DEC-2`) (logo, ícono de dominio, acento por defecto). Las specs usan textos de bv-cross ("BV Cross", "Tus RMs y cargas…"); ajustar si cambia.
 - [ ] **Plataforma de identidad + datos + hosting** que cumpla: Google + email/contraseña, una cuenta por email, anti-enumeración, reglas de autorización declarativas o capa de servidor equivalente, offline-first (006 tech §1), emuladores locales.
 - [ ] **Acceso a datos:** cliente directo bajo reglas de la plataforma vs. API propia. Cualquiera sirve si cumple Art. IV y 006.
 - [ ] **Región** de los datos (cercana a Sudamérica; suele ser irreversible).

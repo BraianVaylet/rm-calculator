@@ -84,7 +84,15 @@ export async function renderStats({
     // Sin marcas: no es un atleta activo.
     await backend.account.ensureSeeded('carla', 'Carla', '2026-12-01');
     // El profe con marcas propias: no aparece en «Atletas».
-    await seedAthlete(backend, 'profe', 'Profe', [{ name: 'Snatch', marks: [['2026-12-01', 60]] }]);
+    await seedAthlete(backend, 'profe', 'Profe', [
+      {
+        name: 'Snatch',
+        marks: [
+          ['2026-11-01', 50],
+          ['2026-12-01', 60],
+        ],
+      },
+    ]);
   }
   await prepare?.(backend);
   const wrapped = wrapAthletes?.(repositories.athletes);

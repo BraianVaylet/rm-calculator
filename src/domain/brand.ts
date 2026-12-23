@@ -1,7 +1,7 @@
-// Textos de marca en un único lugar (DEC-2, 2026-12-16: «RM-DQ»). El manifest,
+// Textos de marca en un único lugar (DEC-8, 2026-12-23: «RM DN'T-QT.», con el punto). El manifest,
 // el <title> y el header salen de acá.
 export const BRAND = {
-  name: 'RM-DQ',
+  name: "RM DN'T-QT.",
   tagline: 'Tus RMs y cargas, listos para entrenar.',
   /** Segundo renglón de la pantalla de inicio (MEJ-A14). */
   motto: 'ES UNA PROMESA',

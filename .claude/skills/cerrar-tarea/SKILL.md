@@ -17,7 +17,7 @@ Si la tarea no tiene el DoD cumplido punto por punto, listar lo que falta y preg
 ## 2. Marcar en `docs/ACTION_PLAN.md`
 
 - Cambiar `[ ]` o `[~]` por `[x]` en el encabezado de la tarea.
-- Agregar debajo del encabezado una nota en cursiva entre paréntesis, como en bv-bahia-archers-league: `_(Hecho. <qué quedó>, <números: tests, cobertura, KB>, <mutaciones probadas si hubo>. Ver BITACORA.md.)_`
+- Agregar debajo del encabezado una nota en cursiva entre paréntesis: `_(Hecho. <qué quedó>, <números: tests, cobertura, KB>, <mutaciones probadas si hubo>. Ver BITACORA.md.)_`
 
 ## 3. Entrada en `docs/BITACORA.md`
 

@@ -14,7 +14,7 @@ Después reemplazá el bloque puente. Las variables legacy `--c-*` se mantienen 
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Alias legacy → tokens RM-DQ. Las clases bg-surface / text-ink-muted / … siguen funcionando. */
+/* Alias legacy → tokens RM DN'T-QT.. Las clases bg-surface / text-ink-muted / … siguen funcionando. */
 :root {
   --c-base: var(--base);
   --c-surface: var(--surface);

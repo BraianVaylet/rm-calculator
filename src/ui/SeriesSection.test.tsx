@@ -53,7 +53,7 @@ function setup(initial: Serie[] = [], { rmKg = 100 }: { rmKg?: number } = {}) {
   return { user: userEvent.setup(), added, onSaveAsRm };
 }
 
-const toggle = () => screen.getByRole('button', { name: /^Series/ });
+const toggle = () => screen.getByRole('button', { name: /^Mis Series/ });
 const repsField = () => screen.getByLabelText('Repeticiones');
 const kgField = () => screen.getByLabelText('Carga (kg)');
 const addButton = () => screen.getByRole('button', { name: 'Agregar serie' });
@@ -67,7 +67,7 @@ async function open(user: ReturnType<typeof userEvent.setup>) {
 describe('SeriesSection: plegado (SER-A1)', () => {
   it('SER-A1: arranca cerrada, y el encabezado la abre y la cierra', async () => {
     const { user } = setup();
-    expect(toggle()).toHaveAccessibleName('Series');
+    expect(toggle()).toHaveAccessibleName('Mis Series');
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
     expect(repsField()).not.toBeVisible();
     await open(user);
@@ -80,7 +80,7 @@ describe('SeriesSection: plegado (SER-A1)', () => {
 
   it('SER-A1: con series, el encabezado dice cuántas', () => {
     setup([serie('a', 5, 80), serie('b', 3, 90), serie('c', 2, 95)]);
-    expect(toggle()).toHaveAccessibleName('Series · 3');
+    expect(toggle()).toHaveAccessibleName('Mis Series · 3');
   });
 });
 
@@ -115,7 +115,7 @@ describe('SeriesSection: cargar (SER-A3, A4, A6)', () => {
     expect(kgField()).toHaveValue('');
     expect(repsField()).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent('Serie agregada.');
-    expect(toggle()).toHaveAccessibleName('Series · 2');
+    expect(toggle()).toHaveAccessibleName('Mis Series · 2');
   });
 
   it('SER-A4: se pueden cargar dos iguales, y el segundo anuncio es un nodo nuevo', async () => {
@@ -228,7 +228,7 @@ describe('SeriesSection: borrar (SER-A5)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Serie borrada.');
     // El tacho ya no está: el foco vuelve al encabezado de la sección.
     expect(toggle()).toHaveFocus();
-    expect(toggle()).toHaveAccessibleName('Series · 1');
+    expect(toggle()).toHaveAccessibleName('Mis Series · 1');
   });
 
   it('cancelar no borra', async () => {

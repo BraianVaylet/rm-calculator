@@ -14,4 +14,4 @@ Todos salen de `LOGO` en `src/domain/brand.ts` con `node scripts/generate-icons.
 
 En la interfaz la marca no usa estos archivos: usa el componente `Logo`, el mismo dibujo en SVG inline con el trazo en `ink` sobre el `base` de la pantalla, así las dos versiones salen solas del tema.
 
-No hay wordmark: «RM-DQ» se escribe con la tipografía `sans` en 600.
+No hay wordmark: «RM DN'T-QT.» se escribe con la tipografía `sans` en 600.
