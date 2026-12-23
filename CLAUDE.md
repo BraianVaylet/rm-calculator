@@ -44,6 +44,7 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 8. **Dark mode y anti-parpadeo** en todo lo visual desde el primer commit.
 9. **Mínimo táctil 44 px.** Columna de 448 px. Probado a 320 y 360 px.
 10. **Errores siempre como `AppError`** del catálogo de `000 tech §5`. Ningún error de Firebase llega crudo a la UI.
+11. **Todo PR sube la versión de la app.** Antes de crearlo, `version` de `package.json` tiene que ser mayor que la de la rama destino, y el cambio va en un commit del mismo PR. Parche (`1.0.1`) para arreglos y cambios internos; menor (`1.1.0`) si el usuario ve algo nuevo o distinto; mayor (`2.0.0`) solo si lo pide el autor. Es la que muestra «Tu cuenta» (CTA-A11).
 
 ---
 
