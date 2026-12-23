@@ -1,20 +1,29 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequireAuth, RequireGuest } from '../app/guards';
 import { SessionProvider } from '../app/session';
 import { ThemeProvider } from '../app/theme';
 import { APP_VERSION } from '../app/version';
 import type { AuthUser } from '../data/ports';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
+import { BOX } from '../domain/brand';
 import { AppError } from '../domain/errors';
 import { VALIDATION_MESSAGES } from '../domain/schemas';
+import { supportWhatsAppUrl } from '../domain/support';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { AccountPage } from './Account';
 
 // Spec 002 (CTA-A1..A10) con el auth fake y los datos en memoria. Las guardas
 // reales deciden a dónde se va cuando la sesión termina.
+
+const SUPPORT_PHONE = '5491100000000';
+
+beforeEach(() => {
+  vi.stubEnv('VITE_SUPPORT_WHATSAPP', SUPPORT_PHONE);
+});
+afterEach(() => vi.unstubAllEnvs());
 
 function deferred() {
   let resolve!: () => void;
@@ -122,6 +131,112 @@ describe('Tu cuenta (CTA-A1)', () => {
   });
 });
 
+describe('Orden de «Tu cuenta» (CTA-A13)', () => {
+  function expectGroups(...names: string[]) {
+    const groups = within(screen.getByRole('main')).getAllByRole('region');
+    expect(groups).toHaveLength(names.length);
+    for (const [index, name] of names.entries()) expect(groups[index]).toHaveAccessibleName(name);
+  }
+
+  it('CTA-A13: el atleta ve sus datos, la apariencia, el box y la ayuda', async () => {
+    await setup();
+    expectGroups('Datos de la cuenta', 'Apariencia', BOX.name, 'Ayuda');
+  });
+
+  it('CTA-A13: el admin tiene «Administración» después de sus datos', async () => {
+    await setup({ admin: true });
+    await screen.findByRole('region', { name: 'Administración' });
+    expectGroups('Datos de la cuenta', 'Administración', 'Apariencia', BOX.name, 'Ayuda');
+  });
+
+  it('CTA-A13: cada fila tiene por nombre su título y al lado dice para qué es', async () => {
+    await setup({ admin: true });
+    const admin = within(await screen.findByRole('region', { name: 'Administración' }));
+    expect(admin.getByRole('link', { name: 'Código de acceso' })).toHaveAccessibleDescription(
+      'Publicalo y mirá quién lo cargó.',
+    );
+    expect(admin.getByRole('button', { name: 'Compartir la app' })).toHaveAccessibleDescription(
+      'QR y link para sumar atletas.',
+    );
+  });
+});
+
+describe('Card del box (CTA-A14)', () => {
+  it('CTA-A14: el logo es el título, y abajo va el aviso de uso exclusivo', async () => {
+    await setup();
+    const card = within(screen.getByRole('region', { name: "Don't Quit" }));
+    const heading = card.getByRole('heading', { level: 2, name: "Don't Quit" });
+    expect(within(heading).getByRole('img', { name: "Don't Quit" })).toBeInTheDocument();
+    expect(card.getByRole('heading', { name: 'Aplicación de uso exclusivo' })).toBeVisible();
+    expect(
+      card.getByText(
+        "Esta aplicación es para uso exclusivo de los atletas que entrenan en Don't Quit. La plataforma se reserva el derecho de admisión.",
+      ),
+    ).toBeVisible();
+    expect(card.getByText('Administrada por Rocio Boxall.')).toBeVisible();
+  });
+
+  it('APA-A14: el logo está una sola vez, no se repite al pie', async () => {
+    await setup();
+    expect(screen.getAllByRole('img', { name: BOX.name })).toHaveLength(1);
+  });
+
+  it('CTA-A14: el Instagram del box se abre en otra pestaña y lo avisa', async () => {
+    await setup();
+    const link = screen.getByRole('link', { name: 'Instagram' });
+    expect(link).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/dontquit.bahiablanca/?hl=es-la',
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAccessibleDescription('@dontquit.bahiablanca. Se abre en otra pestaña.');
+  });
+
+  it("CTA-A14: Don't Quit Program se abre en otra pestaña y lo avisa", async () => {
+    await setup();
+    const card = within(screen.getByRole('region', { name: BOX.name }));
+    const link = card.getByRole('link', { name: "Don't Quit Program" });
+    expect(link).toHaveAttribute('href', 'https://dontquitprogram.com/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAccessibleDescription('dontquitprogram.com. Se abre en otra pestaña.');
+  });
+});
+
+describe('Ayuda (CTA-A15)', () => {
+  const help = () => within(screen.getByRole('region', { name: 'Ayuda' }));
+
+  it('CTA-A15: «WhatsApp», la única opción, abre el chat en otra pestaña y lo avisa', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { user } = await setup();
+    expect(help().getAllByRole('button')).toHaveLength(1);
+    expect(help().queryByRole('link')).toBeNull();
+    const row = help().getByRole('button', { name: 'WhatsApp' });
+    expect(row).toHaveAccessibleDescription(
+      'Consulta técnica por chat directo. Se abre en otra pestaña.',
+    );
+    await user.click(row);
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      supportWhatsAppUrl(SUPPORT_PHONE, { version: APP_VERSION }),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('CTA-A15: el número no está en la página', async () => {
+    await setup();
+    expect(help().getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+    expect(document.documentElement.outerHTML).not.toContain(SUPPORT_PHONE);
+  });
+
+  it('CTA-A15: sin el número no está «Ayuda»', async () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', undefined);
+    await setup();
+    expect(screen.queryByRole('region', { name: 'Ayuda' })).toBeNull();
+  });
+});
+
 describe('Editar el alias (ACC-A15)', () => {
   const alias = () => within(dialog('Editar alias')).getByRole('textbox', { name: 'Alias' });
   const save = () => within(dialog('Editar alias')).getByRole('button', { name: 'Guardar' });
@@ -187,12 +302,12 @@ describe('Versión de la app (CTA-A11)', () => {
 });
 
 describe('Apariencia (USO-A13)', () => {
-  it('USO-A13: la card tiene el tema y las cinco muestras de color', async () => {
+  it('USO-A13: la card tiene el tema y las seis muestras de color', async () => {
     await setup();
     const card = screen.getByRole('region', { name: 'Apariencia' });
     expect(within(card).getByRole('button', { name: /^Usar tema/ })).toBeInTheDocument();
     const colors = within(card).getByRole('group', { name: 'Color de la app' });
-    expect(within(colors).getAllByRole('button')).toHaveLength(5);
+    expect(within(colors).getAllByRole('button')).toHaveLength(6);
   });
 
   it('CTA-A12 (retirado): «Estadísticas» se abre desde el encabezado, no desde acá', async () => {

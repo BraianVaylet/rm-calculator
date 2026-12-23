@@ -10,8 +10,8 @@ Es el atajo del gimnasio: se ve el peso de los seis sin tocar nada, y al tocar u
 - Tocar un preset limpia el porcentaje personalizado, y tipear un personalizado desactiva los presets.
 
 ## Reglas
-- Porcentajes y pesos en `font-mono` tabular: las seis celdas alinean sus cifras.
-- Borde `line-control` en reposo; el activo, borde `accent` y fondo `accent-soft`, con el peso en `ink` y el porcentaje en `ink-muted` (≥ 4,5:1 con los cinco acentos en ambos temas).
+- Porcentajes y pesos en cifras de ancho fijo (`tabular-nums`): las seis celdas alinean sus cifras.
+- Borde `line-control` en reposo; el activo, borde `accent` y fondo `accent-soft`, con el peso en `ink` y el porcentaje en `ink-muted` (≥ 4,5:1 con los seis acentos en ambos temas).
 - Sin marca de nivel en las celdas _(enmienda v2, `UI-6`)_: el tick de 3 px con `load-N` se mezclaba con el acento del activo. El nivel va en el dial, con su palabra.
 - Manda el peso _(enmienda 2026-12-22, `FE-31`)_: `num-lg` en `ink`, con «kg» en `num-sm`; el porcentaje va arriba en `num` e `ink-muted`. Antes era al revés y el dato que se busca era el más chico.
 - Seis celdas fijas. Un séptimo preset rompe la grilla de 3: si hace falta otro valor, es el campo personalizado.

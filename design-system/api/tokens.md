@@ -63,12 +63,13 @@ color: #2b5574;
 | `--accent-strong` | #2b5574 | #688da9 | Hover/active del relleno de acento. |
 | `--accent-ink` | #33658a | #648aa7 | El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre raised, el peor fondo de cada tema (el azul por defecto ya llega en claro: 6.23:1 sobre base y 5.67:1 sobre raised; en oscuro 5.41:1 y 4.54:1). |
 | `--accent-soft` | #33658a29 | #47749633 | Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Se usa con texto ink. |
-| `--on-accent` | #ffffff | #ffffff | Texto e íconos sobre accent: la tinta (#0a0a0a o #ffffff) que más contraste da. Blanca sólo sobre el azul, el único acento oscuro (4.99:1 en oscuro, el peor de los cinco). |
+| `--on-accent` | #ffffff | #ffffff | Texto e íconos sobre accent: la tinta (#0a0a0a o #ffffff) que más contraste da. Blanca sobre el azul y el magenta, los dos acentos oscuros (4.93:1 el magenta en oscuro, el peor de los seis). |
 | `--accent-blue` | #33658a | #33658a | Opción 1 del selector de acento — azul. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
 | `--accent-sky` | #86bbd8 | #86bbd8 | Opción 2 del selector de acento — celeste. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
 | `--accent-olive` | #758e4f | #758e4f | Opción 3 del selector de acento — oliva. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
 | `--accent-amber` | #f6ae2d | #f6ae2d | Opción 4 del selector de acento — ámbar. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
 | `--accent-orange` | #f26419 | #f26419 | Opción 5 del selector de acento — naranja. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
+| `--accent-magenta` | #b5278c | #b5278c | Opción 6 del selector de acento — magenta. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. |
 | `--on-load` | #0a0a0a | #0a0a0a | Texto sobre un relleno load-1 a load-4 (6.5:1 el peor, el naranja). |
 | `--on-load-5` | #ffffff | #ffffff | Texto sobre un relleno load-5: el rojo es el único nivel que pide tinta clara (5.2:1). |
 | `--on-danger` | #ffffff | #ffffff | Texto sobre un relleno danger (5.4:1). |
@@ -125,7 +126,7 @@ Set text in one of the styles below: write its values from the Styles and Famili
 
 ```css
 /* any surface: a style’s values from the Styles and Families tables */
-font: 600 48px/1 Archivo, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; letter-spacing: -0.03em;
+font: 600 48px/1 Montserrat, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; letter-spacing: -0.03em;
 /* a page that links or inlines tokens.css: prefer the variables, so that a change to tokens.css reaches the page */
 font: var(--text-display-xl); letter-spacing: -0.03em;
 font-family: var(--font-sans);   /* the family alone */
@@ -145,16 +146,15 @@ font-family: var(--font-sans);   /* the family alone */
 | `label` | `.label`, `--text-label` | 14px / 1.4 | 500 | `sans` | Label de campo y texto de botón sm. |
 | `caption` | `.caption`, `--text-caption` | 13px / 1.35 | 400 | `sans` | Metadato, hint, texto de ayuda. |
 | `micro` | `.micro`, `--text-micro` | 11px / 1.2, letter-spacing 0.06em | 600 | `sans` | Badge y eyebrow, en mayúsculas. |
-| `num-lg` | `.num-lg`, `--text-num-lg` | 16px / 1.1 | 600 | `mono` | Peso calculado dentro de un chip de %. |
-| `num` | `.num`, `--text-num` | 13px / 1.2 | 500 | `mono` | Porcentajes y pesos en grillas y tablas. |
-| `num-sm` | `.num-sm`, `--text-num-sm` | 11px / 1.2, letter-spacing 0.02em | 500 | `mono` | Pasos de redondeo y cifras auxiliares. |
+| `num-lg` | `.num-lg`, `--text-num-lg` | 16px / 1.1 | 600 | `sans` | Peso calculado dentro de un chip de %. |
+| `num` | `.num`, `--text-num` | 13px / 1.2 | 500 | `sans` | Porcentajes y pesos en grillas y tablas. |
+| `num-sm` | `.num-sm`, `--text-num-sm` | 11px / 1.2, letter-spacing 0.02em | 500 | `sans` | Pasos de redondeo y cifras auxiliares. |
 
 ### Families
 
 | family | CSS variable | stack |
 | --- | --- | --- |
-| `sans` | `--font-sans` | `Archivo, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif` |
-| `mono` | `--font-mono` | `"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` |
+| `sans` | `--font-sans` | `Montserrat, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif` |
 
 ## Spacing
 

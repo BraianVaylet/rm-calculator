@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { AppLayout } from '../app/AppLayout';
 import { ThemeProvider } from '../app/theme';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
-import { BRAND } from '../domain/brand';
+import { BOX, BRAND } from '../domain/brand';
 import { AppError } from '../domain/errors';
+import { NotFound } from '../pages/NotFound';
 import { fakeRepositories } from '../test/fakes';
 import { AppHeader } from './AppHeader';
 import { AuthLayout } from './AuthLayout';
@@ -219,5 +220,37 @@ describe('AppLayout', () => {
     await act(() => pending.router.navigate('/otra'));
     expect(screen.getByRole('heading', { level: 1, name: 'Otra' })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent(SYNC_MESSAGE);
+  });
+});
+
+describe('Logo del box al pie (APA-A14)', () => {
+  const logo = () => screen.getByRole('img', { name: BOX.name });
+
+  it.each([
+    [
+      'una pantalla con sesión',
+      <Screen key="s" header={<AppHeader />}>
+        <p>Último dato</p>
+      </Screen>,
+    ],
+    [
+      'una pantalla sin sesión',
+      <AuthLayout key="a" title="Iniciá sesión" footer="Último dato">
+        <form />
+      </AuthLayout>,
+    ],
+    ['la de no encontrada', <NotFound key="n" />],
+  ])('APA-A14: %s termina con el logo del box', (_name, element) => {
+    inRouter(element);
+    expect(logo().closest('footer')).toBe(screen.getByRole('main').lastElementChild);
+  });
+
+  it('APA-A14: la pantalla que ya lo muestra lo saca del pie', () => {
+    inRouter(
+      <Screen header={<AppHeader />} boxLogo={false}>
+        <p>Último dato</p>
+      </Screen>,
+    );
+    expect(screen.queryByRole('img', { name: BOX.name })).not.toBeInTheDocument();
   });
 });

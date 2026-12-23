@@ -11,6 +11,6 @@ Campo de formulario completo: label, control, y error o ayuda — con input, tex
 ## Reglas
 - Borde `line-control`, no `line`: un control es una marca con significado y necesita 3:1.
 - El foco es el anillo monocromo `focus` más `border-color: ink`; nunca un halo de acento.
-- Los campos numéricos (RM, %, reps) van en `font-mono` con numerales tabulares: al tipear, la cifra no se mueve.
+- Los campos numéricos (RM, %, reps) van con cifras de ancho fijo (`tabular-nums`): al tipear, la cifra no se mueve.
 - Alto fijo `size-control-md` (44px) para todos los controles de una línea, incluido el `input[type=date]` de iOS.
 - El error va **debajo** del campo, nunca como placeholder ni como título del formulario; para el error del submit usá `Alert`.

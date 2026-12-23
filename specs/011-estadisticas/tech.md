@@ -72,8 +72,8 @@ useStats(uid) → { items: ExerciseListItem[] | undefined;
   Alert si error
   section «Evolución» (h2 title-md)
     Segmented label="Período" full, PERIODS
-    Card promedio: caption «Promedio», cifra display (font-mono), caption «en {n} ejercicio(s)»
-    lista de StatsEvolutionRow (Link a /exercises/:id): nombre · % font-mono · «{base} → {vigente} kg»
+    Card promedio: caption «Promedio», cifra display (tabular-nums), caption «en {n} ejercicio(s)»
+    lista de StatsEvolutionRow (Link a /exercises/:id): nombre · % tabular-nums · «{base} → {vigente} kg»
   section «RM por ejercicio» (h2 title-md): ExerciseRow de los items con marca
 /cuenta: ButtonLink secondary full «Estadísticas» bajo la card de identidad; al pie, caption «Versión {APP_VERSION}» en ink-muted
 ```

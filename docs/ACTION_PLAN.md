@@ -614,6 +614,7 @@ _(Hecho, `6b9e1f8` (commit con el ID provisorio `FE-27`, que en `main` quedó pa
 ### `[ ] REL-3` 👤 · Deploy de reglas y verificación en celulares
 **Cómo:** `firebase deploy --only firestore:rules,hosting` (pedido explícito del autor), ícono reinstalando la app, barras en Android e iPhone, entrada con señal mala.
 **Venían de `REL-2`:** actualizar la app instalada a una versión nueva · instalarla desde el aviso, en Android y en iPhone · desplazar la página con el dedo sobre el gráfico de progreso.
+**Volver a la app (`FE-63`):** con la app en segundo plano, publicar una versión, tocar el ícono y ver el aviso sin recargar, en Android y en iPhone. Se nota desde el deploy siguiente al que lleve `FE-63`: el aviso lo muestra la versión instalada.
 **Compartir la app (`FE-43`, `FE-44`):** pegar el link en un chat de WhatsApp y ver la vista previa · escanear el QR desde Android y iPhone, con la pantalla del profe en claro y en oscuro, y seguir hasta crear la cuenta con Google · «Enviar por WhatsApp» desde la app instalada, en «Compartir la app» y en «Código de acceso» (`FE-46`).
 
 ## Bloque I — Aviso para instalar la app (spec 013)
@@ -1062,6 +1063,91 @@ _(Hecho el 2026-12-23 en `feat/nombre-y-orden-detalle`. STA-A8 retirado. Ver BIT
 _(Hecho el 2026-12-23 en `feat/nombre-y-orden-detalle`. El dial y los seis porcentajes entran a 360×640: terminan a 536 px y la barra fija empieza a 560. Ver BITACORA.md.)_
 **Archivos:** `src/pages/ExerciseDetail.tsx`, `src/ui/CollapseHeading.tsx` (nuevo), `src/ui/Calculator.tsx`, `src/ui/SeriesSection.tsx`, `src/ui/RmEstimate.tsx`, `src/styles/app.css` + tests
 **DoD:** orden de USO-A4 con test · notas de cada uno solo si existen · el historial arranca cerrado y conserva editar, borrar, series y gráfico · 320 y 360 px, claro y oscuro.
+
+---
+
+# Fase 10 — Identidad del box y «Tu cuenta» · P1
+
+Pedido del autor del 2026-12-23. Enmiendas de las specs 002, 004 y 007, sin reglas ni datos nuevos.
+
+### `[x] DEC-9` · Tipografía, logo y datos del box
+_(Hecho el 2026-12-23. Enmiendas en 000, 002, 004, 007 y 011, y en `design-system/`. Ver BITACORA.md.)_
+**Decisiones del autor:**
+- **La tipografía es la de dontquitprogram.com,** en toda la app.
+- **El logo del box va al pie de la app y en el perfil,** ni muy chico ni muy grande.
+- **El perfil avisa que la app es de uso exclusivo** de los atletas de Don't Quit, con derecho de admisión, y quién la administra.
+- **Las consultas técnicas van a un correo a la vista.**
+
+### `[x] FE-55` · Montserrat en toda la app
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Una familia en vez de dos. Ver BITACORA.md.)_
+**Archivos:** `src/styles/fonts.css`, `design-system/` (tokens, bundle y vistas previas), `src/styles/app.css` + tests
+**DoD:** APA-A13 con test · cifras de ancho fijo en todos los datos · sin cortes a 320 px · dial y seis porcentajes a la vista a 360×640.
+
+### `[x] FE-56` · Logo del box al pie
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Un PNG de 13 KB sirve para los dos temas. Ver BITACORA.md.)_
+**Archivos:** `src/ui/BoxLogo.tsx` (nuevo), `src/assets/dont-quit.png` (nuevo), `Screen`, `AuthLayout`, `NotFound` + tests y E2E
+**DoD:** APA-A14 con test · abajo de todo con poco contenido · la barra fija no lo tapa.
+
+### `[x] FE-57` ⭐ · «Tu cuenta» agrupada, con el aviso y los contactos
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Ver BITACORA.md.)_
+**Archivos:** `src/pages/Account.tsx`, `src/ui/ActionRow.tsx` (nuevo), `src/ui/ShareApp.tsx`, `src/ui/Icons.tsx`, `src/domain/brand.ts` + tests y E2E
+**DoD:** CTA-A13, A14 y A15 con test · filas de 44 px o más · «Eliminar cuenta» sigue última · 320 y 360 px, claro y oscuro.
+
+### `[x] FE-58` · «📈 Historial»
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. El mismo día `FE-60` cambió el emoji por un ícono. Ver BITACORA.md.)_
+**Archivos:** `src/pages/ExerciseDetail.tsx` + tests
+**DoD:** el emoji se ve y no se lee en voz alta.
+
+### `[x] DEC-10` · Magenta, íconos, explicaciones y ejercicios propios
+_(Hecho el 2026-12-23. Enmiendas en 003, 004, 007, 010 y 018, y en `design-system/`. Ver BITACORA.md.)_
+**Decisiones del autor:**
+- **Magenta es una opción más de color.**
+- **Los títulos del detalle llevan íconos de la app,** no emoji.
+- **Cada sección explica para qué sirve,** en un tono profesional e inspirador.
+- **En el inicio se distingue lo que cargó el atleta de lo que cargó la profe.**
+
+### `[x] FE-59` · Acento magenta
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Seis colores. Ver BITACORA.md.)_
+**Archivos:** `src/domain/accent.ts`, `public/theme-init.js`, `design-system/` (tokens, bundle, `AccentPicker`) + tests
+**DoD:** APA-A4 con test · contraste AA en claro y oscuro · los seis de 44 px, en una fila a 360 px y en dos a 320.
+
+### `[x] FE-60` · Íconos en los títulos del detalle
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Sin emoji en toda la interfaz. Ver BITACORA.md.)_
+**Archivos:** `src/ui/CollapseHeading.tsx`, `src/ui/Icons.tsx`, `src/pages/ExerciseDetail.tsx`, `design-system/assets/Icons/` + tests y E2E
+**DoD:** un ícono por sección · ningún emoji en `src/`, con test.
+
+### `[x] FE-61` · Una explicación en cada sección
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Ver BITACORA.md.)_
+**Archivos:** `src/ui/CollapseHeading.tsx`, `src/pages/ExerciseDetail.tsx`, `src/ui/SeriesSection.tsx`, `src/ui/RmEstimate.tsx` + tests
+**DoD:** se lee con la sección cerrada · el lector de pantalla la anuncia como descripción del botón.
+
+### `[x] FE-62` · Tags «Box» y «Propio» en el inicio
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Primero solo «Propio»; el autor pidió identificar los dos. Ver BITACORA.md.)_
+**Archivos:** `src/ui/ExerciseRow.tsx`, `design-system/components/ExerciseRow/` + tests y E2E
+**DoD:** EJE-A5 con test · tags en un renglón propio, el último de cada fila · sin desborde a 320 px.
+
+### `[x] FE-63` · Buscar la versión nueva al volver a la app
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Solo al volver, por decisión del autor. Falta verlo en un celular (`REL-3`). Ver BITACORA.md.)_
+**Por qué:** después de un deploy, el autor abrió la app desde el ícono y el aviso no salió hasta recargar una o dos veces.
+**Archivos:** `src/app/updateRegistration.tsx`, `src/test/pwaRegisterFake.ts` + tests
+**DoD:** APA-A11 enmendado con test · verificado en Chromium con dos versiones seguidas, sin recargar.
+
+### `[x] DEC-11` · Don't Quit Program y ayuda por WhatsApp
+_(Hecho el 2026-12-23. Enmiendas de CTA-A14 y CTA-A15 en 002, y en `design-system/`. Ver BITACORA.md.)_
+**Decisiones del autor:**
+- **El perfil suma la plataforma Don't Quit Program,** al lado del Instagram.
+- **La ayuda técnica es solo por WhatsApp,** en un chat directo. Se va el correo de `DEC-9`.
+- **El número no se muestra en la app.**
+
+### `[x] FE-64` · Don't Quit Program en «Tu cuenta»
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. Ver BITACORA.md.)_
+**Archivos:** `src/domain/brand.ts`, `src/pages/Account.tsx`, `src/ui/Icons.tsx` + tests y E2E
+**DoD:** CTA-A14 con test · se abre en otra pestaña y lo avisa.
+
+### `[x] FE-65` · Ayuda por WhatsApp
+_(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. El secret `VITE_SUPPORT_WHATSAPP` ya está cargado en GitHub; sin él «Ayuda» no aparece. Falta probarlo en un teléfono 👤. Ver BITACORA.md.)_
+**Archivos:** `src/domain/support.ts` (nuevo), `src/app/support.ts` (nuevo), `src/pages/Account.tsx`, `src/ui/ActionRow.tsx`, `.env.example`, `.github/workflows/ci.yml`, `src/build/workflows.repo.test.ts`, `playwright.config.ts` + tests y E2E
+**DoD:** CTA-A15 con test · el número no está en la página ni en el repositorio · probado en un teléfono con WhatsApp 👤.
 
 ---
 

@@ -39,7 +39,7 @@
     {
       "name": "AccentPicker",
       "group": "Marca",
-      "summary": "Grilla de cinco pastillas para elegir el acento de la app; la elegida lleva borde ink y un tilde en on-accent."
+      "summary": "Grilla de seis pastillas para elegir el acento de la app; la elegida lleva borde ink y un tilde en on-accent."
     },
     {
       "name": "Alert",

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { exerciseRows, registerNewUser, registerRm } from './helpers';
+import { exerciseRows, expectNoHorizontalScroll, registerNewUser, registerRm } from './helpers';
 
 const rowNames = (page: import('@playwright/test').Page) =>
   exerciseRows(page).locator('.bv-row__name > span:first-child').allTextContents();
@@ -42,4 +42,24 @@ test('ordenar por carga y que el orden se recuerde al volver', async ({ page }) 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Ordenar: Carga' })).toBeVisible();
   await expect(exerciseRows(page).first()).toContainText('DL');
+});
+
+// EJE-A5: en la lista se distingue lo que cargó el atleta de lo que cargó la profe.
+test('cada fila dice si el ejercicio es del box o propio', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await registerNewUser(page);
+  await page.getByRole('link', { name: 'Nuevo ejercicio' }).click();
+  const name = 'Sentadilla búlgara con mancuernas';
+  await page.getByLabel('Nombre').fill(name);
+  await page.getByLabel('RM (kg)').fill('40');
+  await page.getByRole('button', { name: 'Guardar ejercicio' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
+
+  await expect(exerciseRows(page)).toHaveCount(12);
+  const tag = page.getByText('Propio', { exact: true });
+  await expect(tag).toHaveCount(1);
+  await expect(exerciseRows(page).filter({ has: tag })).toContainText(name);
+  await expect(exerciseRows(page).getByText('Box', { exact: true })).toHaveCount(11);
+  await expectNoHorizontalScroll(page);
 });

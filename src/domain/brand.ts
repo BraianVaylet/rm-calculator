@@ -13,6 +13,22 @@ export const BRAND = {
   url: 'https://rm-calculator-bv.web.app',
 } as const;
 
+/** El box dueño de la app (DEC-9): el aviso y los contactos de «Tu cuenta», y el logo del pie. */
+export const BOX = {
+  name: "Don't Quit",
+  admin: 'Rocio Boxall',
+  instagram: {
+    handle: '@dontquit.bahiablanca',
+    url: 'https://www.instagram.com/dontquit.bahiablanca/?hl=es-la',
+  },
+  /** La plataforma de entrenamiento del box. */
+  program: {
+    name: "Don't Quit Program",
+    host: 'dontquitprogram.com',
+    url: 'https://dontquitprogram.com/',
+  },
+} as const;
+
 /**
  * Geometría del logo (MEJ-A13): los dedos cruzados de EmojiOne Monotone
  * (CC BY 4.0, JoyPixels), espejados, girados -15° y en contorno de un solo grosor.

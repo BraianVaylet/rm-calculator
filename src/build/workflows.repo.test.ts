@@ -25,9 +25,14 @@ describe('workflows de CI/CD', () => {
     }
   });
 
-  it('ninguno lee secretos: el deploy se autentica por Workload Identity Federation', () => {
+  it('ninguno lee credenciales: el deploy se autentica por Workload Identity Federation', () => {
+    // Única excepción, con nombre: el WhatsApp de «Ayuda» (CTA-A15). No da acceso a nada; va como
+    // secret para que no salga en los logs, que son públicos.
+    const allowed = /VITE_SUPPORT_WHATSAPP: \$\{\{ secrets\.VITE_SUPPORT_WHATSAPP \}\}/;
     for (const { name, text } of workflows) {
-      expect(text, name).not.toMatch(/\$\{\{\s*secrets\./);
+      const deploy = name === 'ci.yml' ? jobBlock(text, 'deploy') : '';
+      const rest = text.replace(deploy, deploy.replace(allowed, ''));
+      expect(rest, name).not.toMatch(/\$\{\{[^}]*\bsecrets\b/);
     }
   });
 
