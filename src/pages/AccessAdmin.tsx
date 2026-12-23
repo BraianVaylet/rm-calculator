@@ -169,7 +169,7 @@ function Members({
       <h2 className="bv-card__title">
         <button
           type="button"
-          className="bv-estimate__toggle"
+          className="bv-collapse__toggle"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
@@ -178,7 +178,7 @@ function Members({
           <Icon name="chevron-right" />
         </button>
       </h2>
-      <div className="bv-estimate__panel bv-stack bv-stack--form" id={panelId} hidden={!open}>
+      <div className="bv-collapse__panel bv-stack bv-stack--form" id={panelId} hidden={!open}>
         {error ? (
           <ReadError error={error} retrying={retrying} onRetry={retry} titleRef={titleRef} />
         ) : access === undefined ? (

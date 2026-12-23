@@ -323,7 +323,7 @@
 .bv-pct__pct { font: var(--text-num); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .bv-pct__kg { font: var(--text-num-lg); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bv-pct__unit { font: var(--text-num-sm); color: var(--ink-muted); }
-/* Activo: igual que el registro elegido del historial (.bv-hrow). */
+/* Activo: igual que el elegido de «Ordenar por» (.bv-hrow). */
 .bv-pct[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .bv-pct:active { border-color: var(--ink-dim); background: var(--raised); }
 
@@ -360,6 +360,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bv-skeleton, .bv-spinner { animation-duration: 4s; }
   .bv-dial__arc { transition: none; }
+  .bv-collapse__toggle svg, .bv-hrow__series svg { transition: none; }
 }
 
 /* ───────────────────────── Empty state ───────────────────────── */
@@ -439,6 +440,30 @@
 .bv-link[data-tone="danger"] { color: var(--danger); }
 .bv-link[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 
+/* ───────────────────────── Collapse ───────────────────────── */
+/* Card que se pliega: el título es el botón. «Estimación de RM», «Series», «Ver quién lo cargó». */
+.bv-collapse__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bv-collapse__toggle:active { color: var(--ink-muted); }
+.bv-collapse__toggle svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--ink-muted); transition: transform .15s ease; }
+.bv-collapse__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.bv-collapse__panel { margin-top: var(--space-3); }
+/* `.bv-stack` pone display: flex, que gana sobre el display: none del atributo `hidden`. */
+.bv-collapse__panel[hidden] { display: none; }
+
 /* ───────────────────────── Rows ───────────────────────── */
 .bv-row {
   display: flex;
@@ -475,15 +500,21 @@
   background: var(--surface);
   color: var(--ink);
   text-align: left;
-  cursor: pointer;
   transition: border-color .15s ease, background-color .15s ease;
 }
-@media (hover: hover) { .bv-hrow:hover { border-color: var(--line-control); } }
+/* Sin series la fila es un <div>: se lee, no se toca. `:where` no suma especificidad. */
+.bv-hrow:where(button) { cursor: pointer; }
+@media (hover: hover) { .bv-hrow:hover:where(button) { border-color: var(--line-control); } }
+/* El elegido de «Ordenar por»; el historial ya no tiene. */
 .bv-hrow[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.bv-hrow:active { border-color: var(--line-control); background: var(--raised); }
+.bv-hrow:active:where(button) { border-color: var(--line-control); background: var(--raised); }
 .bv-hrow__date { font-size: 14px; font-weight: 500; }
 .bv-hrow__comment { font-size: 13px; color: var(--ink-muted); }
 .bv-hrow__value { margin-left: auto; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* Cuántas series tiene el RM; el chevron gira al desplegarlas debajo de la fila. */
+.bv-hrow__series { flex-basis: 100%; display: inline-flex; align-items: center; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink); }
+.bv-hrow__series svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--ink-muted); transition: transform .15s ease; }
+.bv-hrow[aria-expanded="true"] .bv-hrow__series svg { transform: rotate(90deg); }
 /* Diferencia con el registro anterior: sin color, el signo dice la dirección. */
 .bv-hrow__change { display: block; margin-top: var(--space-0\.5); font: var(--text-num); color: var(--ink-muted); }
 

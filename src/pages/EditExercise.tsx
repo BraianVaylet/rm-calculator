@@ -7,7 +7,7 @@ import { entryToFormValues } from '../domain/entries';
 import { AppError } from '../domain/errors';
 import { formatDate, todayLocal } from '../domain/format';
 import { LIMITS } from '../domain/limits';
-import type { RmEntry } from '../domain/models';
+import type { RmWithSeries } from '../domain/series';
 import { useAction } from '../hooks/useAction';
 import { entryText, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
@@ -285,7 +285,7 @@ function MetaCard({ detail, withDolor, save }: MetaCardProps) {
   );
 }
 
-type HistoryProps = { uid: string; id: string; gimnastico: boolean; entries: RmEntry[] };
+type HistoryProps = { uid: string; id: string; gimnastico: boolean; entries: RmWithSeries[] };
 
 /** Historial editable (REG-A11..A15). Un solo formulario abierto a la vez. */
 function History({ uid, id, gimnastico, entries }: HistoryProps) {
