@@ -14,6 +14,79 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-49`, `FE-50`, `FE-51`, `SEC-7` y `TEST-5` — Series: pantallas, revisión y E2E
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/series-datos`, sin deploy. Queda `REL-5`, del autor.
+
+El atleta carga sus series debajo de la calculadora, las ve en cada RM del historial y se entera cuando dicen que su RM subió. El historial ya no cambia la base de la calculadora: es siempre el RM vigente.
+
+**Decisiones:**
+- **Repeticiones y carga van lado a lado,** como se lee la serie. Un error largo baja de línea en su columna.
+- **El aviso de RM estimado va entre el encabezado y el panel,** sin color de acento. Se ve con la sección cerrada y no corre los porcentajes, que están arriba.
+- **En el historial, «3 series» y la flecha van en el último renglón de la fila,** para no quitarle ancho al peso a 320 px.
+- **La sección queda como estaba cuando llega un RM nuevo:** si estaba abierta, sigue abierta y vacía.
+- **La confirmación de borrar un RM nombra sus series también en gimnásticos,** donde no se ven: se borran igual y no vuelven.
+- **Un segundo toque en «Agregar serie» no marca errores** en los campos recién vaciados: devuelve el foco a «Repeticiones».
+- **Al borrar se anuncia «Serie borrada.»** La spec no traía el texto; el DoD pedía el anuncio.
+
+**Cambios del design system:**
+- `HistoryRow` ya no se selecciona. Sin series es un `<div>`, sin estados de toque; con series, el botón que las despliega. Se retira el badge «Histórico».
+- `Card` suma la variante plegable (`bv-collapse`). La usan «Estimación de RM», «Series» y «Ver quién lo cargó», que antes repetían los estilos.
+
+**Desvío:** el plan pedía dos PR, datos y pantallas. Las dos partes quedaron juntas en la misma rama.
+
+**Seguridad (`SEC-7`):** sin hallazgos altos ni medios. Las series las escribe solo su dueño, de a una y con la forma exacta. El profe no las recibe. Al cerrar sesión no queda ninguna en el dispositivo, comprobado con un E2E que busca en todo el almacenamiento. Aikido: 22 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov.
+
+**Tests:** gate en verde, 2.003 tests (1.588 unitarios, 255 de reglas y 160 de integración). E2E completo: 59 y 2 salteados, los de instalación en iPhone que no aplican al Pixel 7. Después hubo un ajuste de estilos y de E2E, y se repitieron los 23 que toca. Los de emulador y los E2E corrieron en puertos propios, porque el autor tenía los suyos abiertos. Medido en el navegador a 360×640: los seis porcentajes terminan a 387 px; toques de 44 px o más y campos de 16 px; sin desborde a 320 y 360 px, en claro y oscuro. Trazabilidad: 250 criterios, 0 pendientes.
+
+**Deuda:**
+- El bundle está en 356,2 kB de 360 (antes 354,3). La próxima función grande va a necesitar recortar algo.
+- Publicar la v3 (`REL-3`) antes de mergear esta fase, y medir el consumo real en `REL-5`.
+
+## 2026-12-22 · `DOM-19`, `DATA-24` y `DATA-25` — Series: dominio, reglas y datos
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/series-datos`, desde `development`. Sin deploy y sin cambios visibles: las pantallas son `FE-49` a `FE-51`.
+
+Las series ya se guardan dentro de su RM, se leen con él y se validan en el servidor. Falta dónde cargarlas.
+
+**Decisiones:**
+- **Editar un RM y tocar sus series son dos escrituras distintas** para las reglas, nunca una sola. Así una versión anterior de la app, que no conoce el campo, edita un RM sin borrarle las series.
+- **Agregar o borrar una serie no lee nada antes.** El RM vigente no cambia, así que no hace falta el historial. El tope lo miran la pantalla y las reglas.
+- **La copia del dispositivo sin series se descarta** y se lee de nuevo, una vez por ejercicio. Cambiar la versión de todas las copias habría borrado también el catálogo y la lectura del día de «Atletas».
+- **El profe no recibe series** en «Atletas».
+- **Los tests de dominio no citan criterios `SER-*`:** casi todos se cumplen en pantalla, y citarlos ahora los daría por cubiertos. Quedan 12 pendientes, cada uno con su tarea.
+
+**Tests:** vistos fallar primero en cada paso. Cubren el tope de 20, dos series iguales, dos dispositivos que agregan a la vez, reabrir sin volver a leer, la copia de una versión anterior y el intento de reemplazar una serie repitiendo otra. Gate: lint y tipos en verde, 1.965 tests (1.550 unitarios, 255 de reglas y 160 de integración). Los de emulador corrieron en puertos propios, porque el autor tenía los suyos abiertos. E2E sin correr. Aikido: 16 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov.
+
+**Deuda:**
+- Revisión de seguridad de las reglas antes de publicar: `SEC-7`.
+- Publicar la v3 (`REL-3`) antes de mergear esta fase.
+
+## 2026-12-22 · `DEC-7` — Series por RM: spec 018 y plan de la fase 8
+
+**Autor:** Claude Opus 5.6, con las decisiones del autor · **Estado:** spec y plan escritos. Sin código de la app.
+
+La profe pidió poder anotar repeticiones con su carga («en Front: 5 con tanto»), porque a veces no hay RM o se está subiendo de a poco. El atleta va a cargar «series» que quedan dentro de su RM vigente. Con un RM nuevo la lista empieza vacía y las anteriores se ven en el historial.
+
+**Decisiones del autor:**
+- **Hace falta un RM para cargar series.** Sin RM la sección no se muestra; quien no lo sabe, lo estima. Se descartó guardar series sueltas, sin RM.
+- **Hasta 20 series por RM.** La propuesta era 100.
+- **«Series» y no «Marcas»:** en la app «marca» ya es el RM.
+- **El historial deja de elegir la base de la calculadora** (enmienda CAL-A8, REG-A9 y REG-A10). Tocar un RM muestra sus series. La base es siempre la vigente.
+- **Un aviso cuando el RM estimado sube,** con «Guardar como RM». No guarda nada solo.
+- **Dentro del registro del RM, no en documentos nuevos,** para no gastar cupo.
+
+**Decisiones propuestas y anotadas en la spec:**
+- **El aviso pide 0,5 kg o más y mira series de hasta 10 repeticiones.** Con muchas repeticiones la fórmula exagera (20 × 60 kg daría 127,17), y acá la app opina sin que se lo pidan.
+- **«El último cargado» se lee como el vigente** (REG-A6): cargar un RM viejo con su fecha no cambia la calculadora.
+- **Sin señal no se promete, pero tampoco se bloquea:** usa la misma escritura que los RM.
+
+**Lo que se comprobó:** las reglas de Firestore no recorren arrays, así que se probó en un emulador aparte, con una prueba descartable de 20 casos, que se puede validar una serie agregada con `arrayUnion`, el tope y que una versión anterior de la app edite un RM sin borrar sus series. Las 20 pasaron.
+
+**Costo estimado, sin medir:** 176 ingresos por día pasan de ~8.300 a ~11.100 lecturas, el 22 % del cupo. Un documento por serie llegaría al 92 % con 500 ingresos.
+
+**Deuda:** producción sigue en `847c5a4`, sin el ahorro de lecturas de la v3. Conviene publicarla (`REL-3`) antes de mergear esta fase.
+
 ## 2026-12-22 · `FE-48` — Actualizar la app es obligatorio
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.

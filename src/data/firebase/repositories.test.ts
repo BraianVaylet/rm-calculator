@@ -49,7 +49,10 @@ describe('createFirebaseRepositories: limpiar datos locales vacía el tracker', 
       createdAt: 1,
     };
     repos.snapshot.writeCatalog({ items: [], version: '1.0', fullAt: 1 });
-    repos.snapshot.writeHistory('u1', 'snatch', { version: '1.0', entries: [entry] });
+    repos.snapshot.writeHistory('u1', 'snatch', {
+      version: '1.0',
+      entries: [{ ...entry, series: [] }],
+    });
     expect(repos.snapshot.readHistory('u1', 'snatch')).not.toBeNull();
     await repos.auth.signOut();
     expect(repos.snapshot.readCatalog()).toBeNull();

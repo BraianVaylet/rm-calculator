@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Security Rules (DATA-3, DATA-8): 000 tech §6 (R1–R5), 004 tech §3, 009 tech §4 (R6, R7, R4', R3'),
-// 016 tech §2 (R3, R7, R8, R9: código de acceso y alias).
+// 016 tech §2 (R3, R7, R8, R9: código de acceso y alias), 018 tech §2 (R5: series de un RM).
 // Deny-by-default: lo que no está permitido acá se niega (R1). Las consultas
 // que cruzan usuarios (collection group) quedan negadas (R2), salvo las de solo
 // lectura del admin para las estadísticas de atletas (MEJ-A11, spec 012).
@@ -177,12 +177,56 @@ service cloud.firestore {
 
     // ───────────────────────── R5: entries ─────────────────────────
 
-    function validEntry(data) {
-      return exactly(data, ['rmKg', 'reps', 'date', 'comment', 'createdAt'])
-        && validRmKg(data.rmKg)
+    function validEntryFields(data) {
+      return validRmKg(data.rmKg)
         && validReps(data.reps)
         && validDate(data.date)
         && optionalText(data.comment, 300);
+    }
+
+    // El alta va sin series: se agregan después, de a una.
+    function validNewEntry(data) {
+      return exactly(data, ['rmKg', 'reps', 'date', 'comment', 'createdAt'])
+        && validEntryFields(data);
+    }
+
+    // Editar el registro no toca las series. Una versión anterior de la app no conoce el campo
+    // y tiene que poder seguir editando (SER-A14).
+    function editsEntry() {
+      return changesOnly(['rmKg', 'reps', 'date', 'comment'])
+        && request.resource.data.keys().hasAll(['rmKg', 'reps', 'date', 'comment'])
+        && validEntryFields(request.resource.data);
+    }
+
+    function validSerie(serie) {
+      return exactly(serie, ['id', 'reps', 'kg', 'date'])
+        && serie.id is string && serie.id.matches('^[A-Za-z0-9]{20}$')
+        && serie.reps != null && validReps(serie.reps)
+        && serie.kg != null && validRmKg(serie.kg)
+        && validDate(serie.date);
+    }
+
+    // Las reglas no recorren listas: de a una, alcanza con validar la que se agrega.
+    function addsOneSerie(before, after) {
+      let added = after.removeAll(before);
+      return after.size() <= 20
+        && after.size() == before.size() + 1
+        && after.hasAll(before)
+        && added.size() == 1
+        && validSerie(added[0]);
+    }
+
+    function removesOneSerie(before, after) {
+      return after.size() == before.size() - 1 && before.hasAll(after);
+    }
+
+    // `series` no existe hasta la primera.
+    function changesSeries() {
+      let before = resource.data.get('series', []);
+      let after = request.resource.data.series;
+      return changesOnly(['series'])
+        && after is list
+        && (addsOneSerie(before, after) || removesOneSerie(before, after));
     }
 
     // ───────────────────────── rutas ─────────────────────────
@@ -215,11 +259,10 @@ service cloud.firestore {
         match /entries/{entryId} {
           allow get, list, delete: if signedInAs(uid);
           allow create: if signedInAs(uid)
-            && validEntry(request.resource.data)
+            && validNewEntry(request.resource.data)
             && request.resource.data.createdAt == request.time;
-          allow update: if signedInAs(uid)
-            && validEntry(request.resource.data)
-            && request.resource.data.createdAt == resource.data.createdAt;
+          // El registro o sus series, nunca las dos cosas juntas.
+          allow update: if signedInAs(uid) && (editsEntry() || changesSeries());
         }
       }
     }

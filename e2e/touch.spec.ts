@@ -46,9 +46,23 @@ const touchProblems = (page: Page) =>
   }, MIN);
 
 // USO-A2, USO-A3: con las dos medidas de celular chico, en cada pantalla con controles.
+// La sección «Series» va abierta (SER-A3, A5): dos campos lado a lado y tachos apilados.
 test('los controles miden 44 px o más, sin pisarse, y los campos usan 16 px', async ({ page }) => {
   await registerNewUser(page);
   await registerRm(page, 'Back SQ', 100);
+  const series = page.getByRole('region', { name: /^Series/ });
+  const openSeries = () => series.getByRole('button', { name: /^Series/ }).click();
+  await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
+  await openSeries();
+  for (const [reps, kg] of [
+    ['5', '80'],
+    ['2', '100'],
+  ] as const) {
+    await series.getByLabel('Repeticiones').fill(reps);
+    await series.getByLabel('Carga (kg)').fill(kg);
+    await series.getByRole('button', { name: 'Agregar serie' }).click();
+    await expect(series.getByRole('listitem').first()).toContainText(`${reps} × ${kg}`);
+  }
 
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 640 });
@@ -60,6 +74,8 @@ test('los controles miden 44 px o más, sin pisarse, y los campos usan 16 px', a
     await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
     // Con el catálogo, el historial lleva editar y borrar pegados a cada fila.
     await expect(page.getByRole('button', { name: /^Borrar registro/ })).toBeVisible();
+    await openSeries();
+    await expect(series.getByRole('button', { name: /^Borrar serie/ })).toHaveCount(2);
     expect(await touchProblems(page), `detalle a ${width}`).toEqual({
       small: [],
       overlapping: [],

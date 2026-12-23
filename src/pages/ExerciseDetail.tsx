@@ -1,4 +1,12 @@
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
@@ -33,6 +41,7 @@ import { RemoveExerciseDialog } from '../ui/RemoveExerciseDialog';
 import { RmEstimate } from '../ui/RmEstimate';
 import { SavedNotice, savedMessage } from '../ui/SavedNotice';
 import { Screen } from '../ui/Screen';
+import { SeriesSection } from '../ui/SeriesSection';
 import { Skeleton } from '../ui/Skeleton';
 
 /** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
@@ -135,7 +144,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       {!own && <Badge>Recomendado</Badge>}
     </>
   );
-  const [baseId, setBaseId] = useState<string | null>(null);
   // Formulario de registro abierto y con qué valores (vacío, o el estimado de EST-A5). Sin
   // marcas arranca abierto (USO-A12). Es estado inicial y no se deriva de `entries`: borrar la
   // única marca no lo reabre y una sincronización no borra lo que se está escribiendo.
@@ -160,8 +168,9 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
     protectLast: own,
     fallbackFocus: registerButton,
   });
-  // Una base borrada (o todavía sin elegir) vuelve sola a la vigente (CAL-A8).
-  const base = entries.find((entry) => entry.id === baseId) ?? entries[0];
+  // La vigente (REG-A6) es la base de la calculadora (CAL-A8) y la dueña de las series que se
+  // cargan (SER-A7). El historial no la cambia (SER-A9).
+  const current = entries[0];
   const savedText = savedId === null ? null : savedMessage(entries, savedId, gimnastico);
 
   // Al cerrar el formulario, el foco vuelve al botón que lo abrió.
@@ -177,10 +186,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   }, [registering]);
 
   function closeForm(entryId?: string) {
-    if (entryId) {
-      setBaseId(entryId);
-      setSavedId(entryId);
-    }
+    if (entryId) setSavedId(entryId);
     reopened.current = true;
     setRegistering(null);
   }
@@ -192,6 +198,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   }
 
   const empty = entries.length === 0;
+  const anySeries = !gimnastico && entries.some((entry) => entry.series.length > 0);
   const registerLabel = empty
     ? gimnastico
       ? 'Registrar marca'
@@ -200,6 +207,11 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       ? 'Registrar nueva marca'
       : 'Registrar nuevo RM';
   const message = banner ?? keep.error?.message ?? editor.removeError?.message ?? null;
+
+  /** EST-A5: abre el formulario precargado; no guarda nada solo. */
+  function saveAsRm({ rmKg, date, comment }: { rmKg: number; date: string; comment: string }) {
+    openForm(entryToFormValues({ rmKg, reps: null, date, comment }));
+  }
 
   function keepOrphan() {
     // Sin esperar al servidor (spec 006): el snapshot local ya lo muestra como propio.
@@ -225,9 +237,8 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
         </div>
       ) : (
         <BaseCard
-          base={base}
+          base={current}
           gimnastico={gimnastico}
-          current={base === entries[0]}
           best={bestEntry(entries, gimnastico)}
           badges={badges}
         />
@@ -236,7 +247,18 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       {dolor && <Alert icon="zap">Genera dolor</Alert>}
 
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
-      {!gimnastico && base?.rmKg != null && <Calculator rmKg={base.rmKg} />}
+      {!gimnastico && current?.rmKg != null && <Calculator rmKg={current.rmKg} />}
+
+      {/* SER-A1, A2: con RM vigente y en modo común; sin RM la sección no existe. */}
+      {!gimnastico && current?.rmKg != null && (
+        <SeriesSection
+          rmKg={current.rmKg}
+          series={current.series}
+          add={async (input) => (await exercises(uid).addSerie(id, current.id, input)).value}
+          remove={(serie) => exercises(uid).removeSerie(id, current.id, serie)}
+          onSaveAsRm={saveAsRm}
+        />
+      )}
 
       {/* USO-A4: debajo de la calculadora, para no empujar los porcentajes. */}
       {observacion && <Observation text={observacion} />}
@@ -275,14 +297,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       </div>
 
       {/* EST-A1; «RM vigente» es el registro más nuevo (EST-A4). */}
-      {!gimnastico && (
-        <RmEstimate
-          hasRm={entries[0]?.rmKg != null}
-          onSaveAsRm={({ rmKg, date, comment }) =>
-            openForm(entryToFormValues({ rmKg, reps: null, date, comment }))
-          }
-        />
-      )}
+      {!gimnastico && <RmEstimate hasRm={current?.rmKg != null} onSaveAsRm={saveAsRm} />}
 
       {!empty && (
         <section className="bv-stack bv-stack--tight" aria-labelledby={historyId}>
@@ -290,29 +305,21 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
             <h2 className="title-md" id={historyId} ref={editor.headingRef} tabIndex={-1}>
               Historial
             </h2>
-            <p className="caption">Tocá uno para usarlo de base</p>
+            {anySeries && <p className="caption">Tocá un RM para ver sus series</p>}
           </div>
           {/* GRA-A1, A2: solo con 2 marcas o más. */}
           <ProgressChart entries={entries} gimnastico={gimnastico} />
           <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={historyId}>
             {entries.map((entry, index) => {
-              const row = (
-                <HistoryRow
-                  entry={entry}
-                  gimnastico={gimnastico}
-                  current={index === 0}
-                  selected={entry === base}
-                  change={changeFromPrevious(entries, entry.id, gimnastico)}
-                  onSelect={(picked) => setBaseId(picked.id)}
-                />
-              );
+              const row = {
+                entry,
+                gimnastico,
+                current: index === 0,
+                change: changeFromPrevious(entries, entry.id, gimnastico),
+              };
               return (
                 <li key={entry.id}>
-                  {own ? (
-                    row
-                  ) : (
-                    <EditableRow editor={editor} entry={entry} gimnastico={gimnastico} row={row} />
-                  )}
+                  {own ? <HistoryRow {...row} /> : <EditableRow editor={editor} {...row} />}
                 </li>
               );
             })}
@@ -325,15 +332,13 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   );
 }
 
-type EditableRowProps = {
+type EditableRowProps = Omit<ComponentProps<typeof HistoryRow>, 'actions'> & {
   editor: EntryEditor;
-  entry: RmEntry;
-  gimnastico: boolean;
-  row: ReactNode;
 };
 
-/** Fila del historial de uno del catálogo: elige la base y además se edita y se borra (CAT-A9). */
-function EditableRow({ editor, entry, gimnastico, row }: EditableRowProps) {
+/** Fila del historial de uno del catálogo: además se edita y se borra (CAT-A9). */
+function EditableRow({ editor, ...row }: EditableRowProps) {
+  const { entry, gimnastico } = row;
   const date = formatDate(entry.date);
   if (editor.editing === entry.id) {
     return (
@@ -348,23 +353,27 @@ function EditableRow({ editor, entry, gimnastico, row }: EditableRowProps) {
     );
   }
   return (
-    <div className="bv-hrow-edit">
-      {row}
-      <IconButton
-        id={editor.editId(entry.id)}
-        label={`Editar registro del ${date}`}
-        onClick={() => editor.open(entry.id)}
-      >
-        <Icon name="pencil" />
-      </IconButton>
-      <IconButton
-        label={`Borrar registro del ${date}`}
-        tone="danger"
-        onClick={() => editor.askDelete(entry)}
-      >
-        <Icon name="trash" />
-      </IconButton>
-    </div>
+    <HistoryRow
+      {...row}
+      actions={
+        <>
+          <IconButton
+            id={editor.editId(entry.id)}
+            label={`Editar registro del ${date}`}
+            onClick={() => editor.open(entry.id)}
+          >
+            <Icon name="pencil" />
+          </IconButton>
+          <IconButton
+            label={`Borrar registro del ${date}`}
+            tone="danger"
+            onClick={() => editor.askDelete(entry)}
+          >
+            <Icon name="trash" />
+          </IconButton>
+        </>
+      }
+    />
   );
 }
 
@@ -396,28 +405,26 @@ function Observation({ text }: { text: string }) {
 type BaseCardProps = {
   base: RmEntry | undefined;
   gimnastico: boolean;
-  /** La base elegida es la vigente. */
-  current: boolean;
   best: RmEntry | null;
   /** «Gimnástico» y «Recomendado». */
   badges: ReactNode;
 };
 
 /** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
-function BaseCard({ base, gimnastico, current, best, badges }: BaseCardProps) {
+function BaseCard({ base, gimnastico, best, badges }: BaseCardProps) {
   const labelId = useId();
   // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
   const value = base ? entryValue(base, gimnastico) : null;
   const top = best && entryValue(best, gimnastico);
   // USO-A8: la vigente manda (REG-A6), pero si bajó se dice cuál fue la mejor.
-  const showBest = current && value !== null && top !== null && top > value;
+  const showBest = value !== null && top !== null && top > value;
   return (
     <section className="bv-card" aria-labelledby={labelId}>
       <div className="bv-base__head">
         <h2 className="bv-base__label" id={labelId}>
           {gimnastico ? 'Máximo de reps' : 'RM base'}
         </h2>
-        {current ? <Badge tone="accent">Vigente</Badge> : <Badge>Histórico</Badge>}
+        <Badge tone="accent">Vigente</Badge>
         {badges}
       </div>
       <p className="bv-base__value">

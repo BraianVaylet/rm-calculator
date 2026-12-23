@@ -35,6 +35,8 @@ vi.mock('firebase/firestore', () => {
         },
       };
     },
+    arrayRemove: vi.fn(),
+    arrayUnion: vi.fn(),
     getDoc: vi.fn(),
     onSnapshot: vi.fn(),
     serverTimestamp: vi.fn(),

@@ -1,6 +1,6 @@
 // Spec 010 tech §1: estimación de RM con la fórmula de Brzycki.
 import { fromZodError } from './errors';
-import { formatNumber, parseDecimal } from './format';
+import { formatNumber, parseDecimal, parseInteger } from './format';
 import { LIMITS } from './limits';
 import { estimateInputSchema } from './schemas';
 
@@ -11,6 +11,11 @@ export function estimateRm(kg: number, reps: number): number {
   const parsed = estimateInputSchema.safeParse({ kg, reps });
   if (!parsed.success) throw fromZodError(parsed.error);
   return kg / ((10278 - 278 * reps) / 10000);
+}
+
+/** El que se muestra y se guarda: a 2 decimales (010 tech §1). */
+export function roundedEstimate(kg: number, reps: number): number {
+  return Math.round(estimateRm(kg, reps) * 100) / 100;
 }
 
 export interface EstimateState {
@@ -33,12 +38,6 @@ function readField(field: Field, text: string, parse: (text: string) => number |
     : { value: null, error: parsed.error.issues[0]?.message };
 }
 
-/** Entero estricto: solo dígitos, sin signo, coma ni exponente. */
-function parseInteger(text: string): number | null {
-  const trimmed = text.trim();
-  return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
-}
-
 export function estimateState(kgText: string, repsText: string): EstimateState {
   const kg = readField('kg', kgText, parseDecimal);
   const reps = readField('reps', repsText, parseInteger);
@@ -46,9 +45,7 @@ export function estimateState(kgText: string, repsText: string): EstimateState {
   if (kg.error) errors.kg = kg.error;
   if (reps.error) errors.reps = reps.error;
   const result =
-    kg.value !== null && reps.value !== null
-      ? Math.round(estimateRm(kg.value, reps.value) * 100) / 100
-      : null;
+    kg.value !== null && reps.value !== null ? roundedEstimate(kg.value, reps.value) : null;
   return {
     kg: kg.value,
     reps: reps.value,

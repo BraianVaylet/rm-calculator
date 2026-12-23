@@ -73,4 +73,4 @@ SVG de 240 × 240, mostrado a 200 px (`--size-dial`, enmienda v2): la geometría
 | CAL-A6 | Componente | "exacto" visible solo cuando difiere > 0,004 |
 | CAL-A7 | Unit | `label(69.9)` Liviana, `label(70)` Media, `label(90)` Pesada; `ratio` acotado |
 | CAL-A1 | Componente | Gimnástico no renderiza la calculadora |
-| CAL-A8 | Componente | Elegir registro histórico cambia base y badge "Histórico" |
+| CAL-A8 | Componente | ~~Elegir registro histórico cambia base y badge "Histórico"~~ Tocar el historial no cambia la base; un vigente nuevo sí _(enmienda 2026-12-22, spec 018)_ |

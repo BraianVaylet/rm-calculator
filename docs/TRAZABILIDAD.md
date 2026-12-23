@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-235 criterios, 7 con una parte manual, 0 pendientes de implementar.
+250 criterios, 7 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -330,3 +330,23 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | LEC-A9 | `src/data/localSnapshot.test.ts`<br>`tests/integration/exerciseHistory.test.ts` |  |
 | LEC-A10 | `tests/integration/dataContract.test.ts`<br>`tests/integration/exerciseHistory.test.ts` |  |
 | LEC-A11 | `e2e/privacy.spec.ts`<br>`src/data/firebase/repositories.test.ts`<br>`src/data/localSnapshot.test.ts` |  |
+
+## Spec 018 — Series por RM
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| SER-A1 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A2 | `src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A3 | `e2e/series.spec.ts`<br>`e2e/touch.spec.ts`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A4 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A5 | `e2e/series.spec.ts`<br>`e2e/touch.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A6 | `src/ui/SeriesSection.test.tsx` |  |
+| SER-A7 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A8 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/HistoryRow.test.tsx` |  |
+| SER-A9 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A10 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A11 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A12 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A13 | `tests/integration/exerciseHistory.test.ts` |  |
+| SER-A14 | `src/data/firebase/converters.test.ts`<br>`src/data/localSnapshot.test.ts`<br>`tests/integration/exerciseHistory.test.ts`<br>`tests/rules/entries.test.ts` |  |
+| SER-A15 | `tests/rules/entries.test.ts` |  |

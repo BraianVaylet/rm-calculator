@@ -34,20 +34,30 @@ async function signOut(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Iniciá sesión' })).toBeVisible();
 }
 
-// MEJ-A8, LEC-A11: en un teléfono compartido no queda nada de quien salió.
+// MEJ-A8, LEC-A11: en un teléfono compartido no queda nada de quien salió. SEC-7: tampoco sus
+// series, que viajan en las copias del RM.
 test('al cerrar sesión no queda nada del atleta en el dispositivo', async ({ page }) => {
   const alias = `Atleta ${crypto.randomUUID().slice(0, 8)}`;
   await registerNewUser(page, alias);
   await registerRm(page, 'Back SQ', 137.5);
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
   await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
+  const series = page.getByRole('region', { name: /^Series/ });
+  await series.getByRole('button', { name: 'Series' }).click();
+  await series.getByLabel('Repeticiones').fill('5');
+  await series.getByLabel('Carga (kg)').fill('61,25');
+  await series.getByRole('button', { name: 'Agregar serie' }).click();
+  await expect(series.getByRole('listitem')).toHaveCount(1);
   // Sin esto, el test pasaría igual si no se guardara nada o si la búsqueda no anduviera.
   expect(await storedIn(page, alias)).not.toEqual([]);
   expect(await storedIn(page, '137.5')).not.toEqual([]);
+  // En las dos copias: la de Firestore y la que muestra el detalle al abrir.
+  await expect.poll(async () => (await storedIn(page, '61.25')).length).toBeGreaterThan(1);
 
   await signOut(page);
   await expect.poll(() => storedIn(page, alias)).toEqual([]);
   await expect.poll(() => storedIn(page, '137.5')).toEqual([]);
+  await expect.poll(() => storedIn(page, '61.25')).toEqual([]);
 });
 
 test('al eliminar la cuenta tampoco queda nada', async ({ page }) => {

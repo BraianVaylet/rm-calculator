@@ -19,12 +19,14 @@ import {
   prepareEntry,
   prepareMeta,
   prepareName,
+  prepareSerie,
 } from '../domain/commands';
 import { canRemoveEntry, pickCurrent, sortEntries } from '../domain/entries';
 import { AppError, fromZodError } from '../domain/errors';
 import { DEFAULT_EXERCISES, mergeExercises, slugify, sortByName } from '../domain/exercises';
-import type { CatalogItem, Current, EntryData, ExerciseSource, RmEntry } from '../domain/models';
+import type { CatalogItem, Current, EntryData, ExerciseSource } from '../domain/models';
 import { accessCodeSchema, accessInputSchema, aliasSchema } from '../domain/schemas';
+import type { RmWithSeries } from '../domain/series';
 
 // Implementación en memoria de AccountRepository, ExercisesRepository y
 // CatalogRepository. Cumple los contratos de src/test/contracts/ y simula la red:
@@ -44,7 +46,7 @@ type StoredExercise = {
   dolor: boolean;
   createdAt: number;
   current: Current | null;
-  entries: Map<string, RmEntry>;
+  entries: Map<string, RmWithSeries>;
 };
 
 type StoredCatalogItem = CatalogItem & { createdAt: number };
@@ -225,7 +227,11 @@ export class MemoryBackend {
           gimnastico: e.source === 'own' ? e.gimnastico : null,
         })),
         entries: [...(user?.exercises.values() ?? [])].flatMap((e) =>
-          [...e.entries.values()].map((entry) => ({ ...entry, exerciseId: e.id })),
+          // Las series son del atleta: el profe no las recibe (018).
+          [...e.entries.values()].map(({ series: _, ...entry }) => ({
+            ...entry,
+            exerciseId: e.id,
+          })),
         ),
         catalog: [...this.catalogItems.values()].map(toCatalogItem),
       });
@@ -269,6 +275,11 @@ export class MemoryBackend {
     const ownOnly = (target: Target) => {
       if (target.kind === 'catalog') throw new AppError('CATALOG_READ_ONLY');
       return target.exercise;
+    };
+    const findEntry = (id: string, entryId: string) => {
+      const entry = holder(resolve(id))?.entries.get(entryId);
+      if (!entry) throw new AppError('ERROR');
+      return entry;
     };
     const recalc = (exercise: StoredExercise) => {
       exercise.current = pickCurrent([...exercise.entries.values()]);
@@ -340,7 +351,7 @@ export class MemoryBackend {
           target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
         const data = prepareEntry(gimnastico, input);
         const exercise = holder(target) ?? this.newLink(uid, id);
-        const entry: RmEntry = { ...data, id: this.newId('en'), createdAt: this.now() };
+        const entry = { ...data, id: this.newId('en'), createdAt: this.now(), series: [] };
         exercise.entries.set(entry.id, entry);
         recalc(exercise);
         return this.commit(uid, id, entry.id);
@@ -354,7 +365,7 @@ export class MemoryBackend {
         const gimnastico =
           target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
         const data = prepareEntry(gimnastico, input);
-        exercise.entries.set(entryId, { ...data, id: entryId, createdAt: previous.createdAt });
+        exercise.entries.set(entryId, { ...previous, ...data });
         recalc(exercise);
         return this.commit(uid, id, undefined);
       },
@@ -370,6 +381,19 @@ export class MemoryBackend {
         exercise.entries.delete(entryId);
         if (exercise.entries.size === 0) mine().delete(id);
         else recalc(exercise);
+        return this.commit(uid, id, undefined);
+      },
+
+      addSerie: async (id, entryId, input) => {
+        const entry = findEntry(id, entryId);
+        const serie = { id: this.newId('se'), ...prepareSerie(input) };
+        entry.series = [...entry.series, serie];
+        return this.commit(uid, id, serie.id);
+      },
+
+      removeSerie: async (id, entryId, serie) => {
+        const entry = findEntry(id, entryId);
+        entry.series = entry.series.filter((s) => s.id !== serie.id);
         return this.commit(uid, id, undefined);
       },
 
@@ -444,7 +468,12 @@ export class MemoryBackend {
     data: Pick<StoredExercise, 'name' | 'gimnastico' | 'observacion' | 'dolor'>,
     first: EntryData,
   ): StoredExercise {
-    const entry: RmEntry = { ...first, id: this.newId('en'), createdAt: this.now() };
+    const entry: RmWithSeries = {
+      ...first,
+      id: this.newId('en'),
+      createdAt: this.now(),
+      series: [],
+    };
     return {
       ...data,
       id: this.newId('ex'),
@@ -517,6 +546,14 @@ function toExercise(stored: StoredExercise) {
   return { ...exercise, current: stored.current && { ...stored.current } };
 }
 
+/** Copias: quien las recibe no puede cambiar lo guardado. */
+function copyEntries(stored: StoredExercise): RmWithSeries[] {
+  return sortEntries([...stored.entries.values()]).map((entry) => ({
+    ...entry,
+    series: entry.series.map((serie) => ({ ...serie })),
+  }));
+}
+
 function toDetail(stored: StoredExercise): ExerciseDetail {
   return {
     id: stored.id,
@@ -525,7 +562,7 @@ function toDetail(stored: StoredExercise): ExerciseDetail {
     createdAt: stored.createdAt,
     observacion: stored.observacion,
     dolor: stored.dolor,
-    entries: sortEntries([...stored.entries.values()]).map((e) => ({ ...e })),
+    entries: copyEntries(stored),
     source: 'own',
     orphaned: false,
   };
@@ -543,7 +580,7 @@ function toCatalogDetail(
     createdAt: link?.createdAt ?? item.createdAt,
     observacion: item.observacion,
     dolor: false,
-    entries: link ? sortEntries([...link.entries.values()]).map((e) => ({ ...e })) : [],
+    entries: link ? copyEntries(link) : [],
     source: 'catalog',
     orphaned: item.deleted,
   };

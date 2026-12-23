@@ -192,6 +192,7 @@ describe('bundle.css', () => {
     '.bv-segmented label',
     '.bv-row',
     '.bv-hrow',
+    '.bv-collapse__toggle',
     '.bv-swatch',
     '.bv-link',
     '.bv-check',
@@ -201,12 +202,22 @@ describe('bundle.css', () => {
     for (const body of rules) expect(body).not.toMatch(/transform|scale|translate/);
   });
 
-  it.each(['.bv-note__toggle', '.bv-estimate__toggle'])(
-    'USO-A1: %s también, desde app.css',
-    (selector) => {
-      expect(activeRules(app, selector)).not.toHaveLength(0);
-    },
-  );
+  it('USO-A1: .bv-note__toggle también, desde app.css', () => {
+    expect(activeRules(app, '.bv-note__toggle')).not.toHaveLength(0);
+  });
+
+  it('una fila del historial que no se toca no responde al dedo ni al mouse (SER-A8)', () => {
+    // Es un <div>: la misma fila, sin cursor ni estados de botón.
+    const rules = bundle.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.bv-hrow[^{},]*\{[^}]*\}/g) ?? [];
+    const interactive = rules.filter((rule) => /:hover|:active|cursor/.test(rule));
+    expect(interactive).toHaveLength(3);
+    for (const rule of interactive) expect(rule).toMatch(/:where\(button\)/);
+  });
+
+  it('un panel plegable con [hidden] se oculta aunque su clase le dé display (EST-A4)', () => {
+    // `.bv-stack` pone display: flex, que gana sobre el display: none del atributo.
+    expect(bundle).toMatch(/\.bv-collapse__panel\[hidden\]\s*\{[^}]*display:\s*none/);
+  });
 
   it('USO-A2: los campos usan 16 px, para que el iPhone no haga zoom al enfocar', () => {
     const rule = bundle.match(/\.bv-field__input\s*\{([^}]*)\}/)?.[1] ?? '';
@@ -250,11 +261,6 @@ describe('app.css (adaptaciones propias)', () => {
   it('no pisa el display del <dialog> cerrado', () => {
     // Un display sin [open] mostraría el diálogo cerrado.
     expect(css).not.toMatch(/\.bv-dialog\s*\{[^}]*display\s*:/);
-  });
-
-  it('un panel con [hidden] se oculta aunque su clase le dé display (EST-A4)', () => {
-    // `.bv-stack` pone display: flex, que gana sobre el display: none del atributo.
-    expect(css).toMatch(/\.bv-estimate__panel\[hidden\]\s*\{[^}]*display:\s*none/);
   });
 
   it('no bloquea el scroll tocando html ni body (contención con overscroll-behavior)', () => {

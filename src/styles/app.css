@@ -357,17 +357,95 @@
   margin-top: var(--space-3);
 }
 
-/* CAT-A9: fila del historial que elige la base, con editar y borrar al costado. */
-.bv-hrow-edit {
+/* Fila del historial y, al costado, editar y borrar en los del catálogo (CAT-A9). */
+.bv-hrow-line {
   display: flex;
   align-items: center;
+}
+
+.bv-hrow-line--actions {
   /* Dos áreas de 44 px pegadas, sin superponerse; el último ícono llega al borde (UI-8). */
   margin-inline-end: calc(-1 * var(--space-3));
 }
 
-.bv-hrow-edit > .bv-hrow {
+.bv-hrow-line > .bv-hrow {
   flex: 1;
   min-width: 0;
+}
+
+/* Series de un RM viejo (SER-A8): debajo de su fila y corridas, porque son de ese RM. */
+.bv-hrow-series {
+  margin-top: var(--space-1);
+  padding-inline-start: var(--space-3\.5);
+}
+
+/* Series (spec 018): «5 × 80 kg», la fecha y, en las del RM vigente, el tacho. */
+.bv-series__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.bv-series__row + .bv-series__row {
+  border-top: var(--size-hairline) solid var(--line);
+}
+
+/* El tacho mide 44 px: ocupa también el aire de la fila, y su ícono termina en el borde (UI-8). */
+.bv-series__row > .bv-icon-button {
+  flex: 0 0 auto;
+  margin-block: calc(-1 * var(--space-2));
+  margin-inline-end: calc(-1 * var(--space-3));
+}
+
+.bv-series__value {
+  font: var(--text-num-lg);
+  color: var(--ink);
+}
+
+.bv-series__date {
+  margin-inline-start: auto;
+  font: var(--text-num);
+  color: var(--ink-muted);
+}
+
+/* Lado a lado, como se lee la serie. Un error largo baja de línea en su columna. */
+.bv-series__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.bv-series__full {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/* SER-A11: entre el encabezado y el panel, para que se vea con la sección cerrada. */
+.bv-series__risen {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.bv-series__risen > p {
+  margin: 0;
+}
+
+/* Abierta, el aviso y el formulario son dos cosas: cada uno con su botón. */
+.bv-series__risen + .bv-collapse__panel {
+  margin-top: var(--space-5);
+}
+
+/* Solo para lectores de pantalla: lo que en pantalla ya se ve en la lista. */
+.bv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Card de base (CAL-A2, como Card/preview.html). */
@@ -867,54 +945,7 @@
   font-weight: 500;
 }
 
-/* Estimación de RM (spec 010): encabezado que abre y cierra, campos y resultado. */
-.bv-estimate__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--size-control-md);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.bv-estimate__toggle:active {
-  color: var(--ink-muted);
-}
-
-.bv-estimate__toggle svg {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  color: var(--ink-muted);
-  transition: transform 0.15s ease;
-}
-
-.bv-estimate__toggle[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bv-estimate__toggle svg {
-    transition: none;
-  }
-}
-
-.bv-estimate__panel {
-  margin-top: var(--space-3);
-}
-
-/* `.bv-stack` pone display: flex, que gana sobre el display: none del atributo `hidden`. */
-.bv-estimate__panel[hidden] {
-  display: none;
-}
-
+/* Estimación de RM (spec 010): el resultado. El plegado es `.bv-collapse`, de bundle.css. */
 .bv-estimate__result {
   display: flex;
   flex-wrap: wrap;

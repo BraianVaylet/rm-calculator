@@ -2,7 +2,8 @@ import type { Access } from '../domain/access';
 import type { AthleteExercise, AthletesOverview } from '../domain/athletes';
 import { isAppError } from '../domain/errors';
 import { isToday } from '../domain/format';
-import type { CatalogItem, ExerciseListItem, RmEntry } from '../domain/models';
+import type { CatalogItem, ExerciseListItem } from '../domain/models';
+import type { RmWithSeries } from '../domain/series';
 import type {
   AthletesRepository,
   AuthUser,
@@ -45,7 +46,7 @@ export type CatalogCopy = {
 };
 
 /** `version` es el `updatedAt` del ejercicio, que cambia con cada marca. */
-export type HistoryCopy = { version: string; entries: RmEntry[] };
+export type HistoryCopy = { version: string; entries: RmWithSeries[] };
 
 /**
  * Lo que los adaptadores guardan para pedir solo lo que cambió (spec 017). Se guarda solo
@@ -149,11 +150,21 @@ function isCatalogCopy(value: unknown): value is CatalogCopy {
   return Array.isArray(v.items) && isVersion(v.version) && typeof v.fullAt === 'number';
 }
 
+/**
+ * Los registros guardados por una versión anterior a las series no traen el campo (018 tech
+ * §6). Se descartan y se leen de nuevo: cambiar `PREFIX` borraría también el resto.
+ */
+const isEntries = (value: unknown): value is RmWithSeries[] =>
+  Array.isArray(value) && value.every((entry) => Array.isArray(entry?.series));
+
 function isHistoryCopy(value: unknown): value is HistoryCopy {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  return Array.isArray(v.entries) && isVersion(v.version);
+  return isEntries(v.entries) && isVersion(v.version);
 }
+
+const isDetail = (value: unknown): value is ExerciseDetail =>
+  typeof value === 'object' && value !== null && 'entries' in value && isEntries(value.entries);
 
 export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnapshot {
   // Todo acceso va en try/catch: sin almacenamiento (modo privado, cuota) la app
@@ -285,9 +296,7 @@ export function createLocalSnapshot(storage: SnapshotStorage | null): LocalSnaps
         },
         watchDetail(id, onData, onError) {
           const cached = read(detailKey(uid, id));
-          if (typeof cached === 'object' && cached !== null) {
-            onData(cached as ExerciseDetail, { pending: false });
-          }
+          if (isDetail(cached)) onData(cached, { pending: false });
           return repo.watchDetail(
             id,
             (detail, meta) => {

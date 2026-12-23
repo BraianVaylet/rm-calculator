@@ -22,14 +22,14 @@ La app sigue siendo simple: registra la evolución de los RM. Nada de esta spec 
 
 ### Calculadora
 
-- **USO-A4** — A 360×640, al abrir un ejercicio común con marca se ven enteros los seis porcentajes sin desplazarse, también si tiene observación o genera dolor. Orden: card de base, porcentajes, dial, porcentaje personalizado y redondeo. La observación va debajo de la calculadora.
+- **USO-A4** — A 360×640, al abrir un ejercicio común con marca se ven enteros los seis porcentajes sin desplazarse, también si tiene observación o genera dolor. Orden: card de base, porcentajes, dial, porcentaje personalizado y redondeo. La observación va debajo de la calculadora. _(enmienda 2026-12-22, spec 018, implementa `FE-49`)_ Entre las dos va «Series», plegada (SER-A1).
 - **USO-A5** — En cada chip manda el peso: grande y en `ink`, con el porcentaje más chico y en `ink-muted`. A 320 px, un peso de cinco cifras («111,5 kg») entra en una línea sin cortarse.
 
 ### Registrar
 
 - **USO-A6** — En un ejercicio con marcas, «Registrar nuevo RM» («Registrar nueva marca» en gimnásticos) queda fijo abajo, a la vista en toda la pantalla. Con el formulario abierto, el botón fijo no está. No tapa el final del contenido.
 - **USO-A7** — Al guardar una marca aparece un aviso abajo, durante 6 segundos y anunciado como estado, también sin señal. Compara con la marca anterior por fecha: «Guardado: +2,5 kg contra tu marca anterior.», «Guardado: −12,5 kg contra tu marca anterior.» o «Guardado: igual que tu marca anterior.». En gimnásticos, «reps». Si es la primera: «Guardado. Es tu primera marca.». Si no hay con qué comparar (sin reps): «Guardado.».
-- **USO-A8** — Si la marca elegida como base es la vigente y es menor que la mejor de la historia, la card de base suma «Mejor marca: 117,5 kg · 03/11/2026» («12 reps» en gimnásticos). La base de la calculadora sigue siendo la vigente (REG-A6).
+- **USO-A8** — Si la marca vigente es menor que la mejor de la historia _(enmienda 2026-12-22, spec 018: ya no se elige otra base)_, la card de base suma «Mejor marca: 117,5 kg · 03/11/2026» («12 reps» en gimnásticos). La base de la calculadora sigue siendo la vigente (REG-A6).
 - **USO-A9** — Cada registro del historial muestra la diferencia con el anterior por fecha: «+2,5 kg», «−5 kg» o «igual». El más viejo, y los que no tienen valor para comparar, no la muestran. No lleva color: el signo dice la dirección.
 
 ### Inicio

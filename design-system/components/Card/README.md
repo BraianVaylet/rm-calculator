@@ -12,3 +12,4 @@ Usala para el RM base, los bloques de edición y cualquier conjunto de campos qu
 - **Bordes, no sombras.** La única sombra del sistema (`shadow-pop`) es para el modal y el CTA flotante.
 - En tema claro `surface` y `base` son el mismo blanco: lo que define la card es el borde. No busques un gris de relleno para «elevarla».
 - Padding `space-4` siempre; si el contenido pide más aire, agregá gap interno, no padding.
+- **Plegable** (enmienda 2026-12-22, `FE-49`): el título es un botón de 44 px, `.bv-collapse__toggle` con `aria-expanded` y `chevron-right` que gira 90°, y el contenido va en `.bv-collapse__panel` con `hidden`. La usan «Estimación de RM», «Series» y «Ver quién lo cargó». Arranca cerrada y no se recuerda.

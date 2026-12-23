@@ -6,7 +6,7 @@ Es el atajo del gimnasio: se ve el peso de los seis sin tocar nada, y al tocar u
 
 ## Lo que provee el consumidor
 - `rmKg` y el redondeo: los pesos se calculan y se muestran ya redondeados.
-- El porcentaje activo; el botón activo lleva `aria-pressed="true"` y se marca como el registro elegido del historial: borde `accent` y fondo `accent-soft`.
+- El porcentaje activo; el botón activo lleva `aria-pressed="true"` y se marca como el elegido de «Ordenar por»: borde `accent` y fondo `accent-soft`.
 - Tocar un preset limpia el porcentaje personalizado, y tipear un personalizado desactiva los presets.
 
 ## Reglas

@@ -947,6 +947,94 @@ _(Hecho el 2026-12-22. 233 criterios, 0 pendientes. El consumo real solo se pued
 
 ---
 
+# Fase 8 — Series por RM (spec 018) · P1
+
+Pedido de la profe, definido con el autor el 2026-12-22. El atleta anota series («5 × 80 kg») que quedan guardadas dentro de su RM vigente. Un RM nuevo empieza con la lista vacía, y las anteriores se ven en el historial.
+
+**Costo estimado** con 176 ingresos por día: de ~8.300 a ~11.100 lecturas (22 % del cupo) y ~1.060 escrituras más (5 %). Detalle en [`018 tech`](../specs/018-series/tech.md) §7.
+
+**Antes de mergear esta fase a `development`: publicar la v3 (`REL-3`).** `main` sigue en la versión anterior, que gasta unas 90 lecturas por ingreso en lugar de 30 y relee «Atletas» en cada apertura. Con las dos cosas juntas no se sabría qué movió el consumo.
+
+## Mapa de dependencias
+
+```
+DEC-7 (spec 018)
+ ├─► PR A:  DOM-19 ─► DATA-24 ⭐ ─► DATA-25
+ └─► PR B:  DATA-25 ─► FE-49 ⭐ ─► FE-50, FE-51 ─► SEC-7, TEST-5 ─► REL-5 👤
+REL-3 👤 (publicar la v3) ─► merge de PR A
+```
+
+### `[x] DEC-7` · Decisiones y spec de las series
+_(Hecho el 2026-12-22. Spec 018 con `tech`, `plan` y `tasks`, y enmiendas en 000, 004, 005, 010 y 015. Ver BITACORA.md.)_
+**Decisiones del autor:**
+- **Sin RM no hay series** y la sección no se muestra. Quien no sabe su RM lo estima primero.
+- **Hasta 20 series por RM.**
+- **Se llaman «Series»,** porque «marca» ya es el RM.
+- **La calculadora usa solo el RM vigente.** Tocar un RM del historial despliega sus series en lugar de elegirlo como base. El que tiene series lo indica.
+- **La app avisa cuando el RM estimado sube.**
+- **Sección plegable debajo de la calculadora,** como la estimación. Las series se borran, no se editan. Un RM nuevo limpia la lista; borrar un RM borra sus series.
+- **Van dentro del RM, no en documentos nuevos,** para no gastar cupo.
+- **No hace falta que anden sin señal.**
+
+**Quedaron en la spec con la opción propuesta:** el aviso pide 0,5 kg de diferencia o más y mira series de hasta 10 repeticiones · en el historial las series se ven sin tacho.
+**DoD:** spec sin `[NEEDS CLARIFICATION]` · enmiendas con fecha · entrada en la bitácora.
+
+## PR A — Dominio, reglas y datos (sin cambios visibles)
+
+### `[x] DOM-19` · Series y RM estimado que sube
+_(Hecho el 2026-12-22 en `feat/series-datos`. Límites, validación, textos y `risenEstimate` con los valores de SER-A12. Ver BITACORA.md.)_
+**Archivos:** `src/domain/series.ts` (nuevo), `src/domain/limits.ts`, `src/domain/schemas.ts`, `src/domain/commands.ts` + tests
+**Cómo:** tipos y funciones de `018 tech` §4. `risenEstimate` reusa `estimateRm`.
+**DoD:** los valores de referencia de SER-A12 con test · límites solo en `limits.ts` · `RmEntry` no cambia: gráfico, estadísticas y «Atletas» quedan sin tocar.
+
+### `[x] DATA-24` ⭐ · Reglas: series de a una
+_(Hecho el 2026-12-22 en `feat/series-datos`, sin deploy. 32 tests de reglas nuevos, 255 en total. Ver BITACORA.md.)_
+**Archivos:** `firestore.rules`, `firestore.indexes.json`, `tests/rules/entries.test.ts`
+**Cómo:** `018 tech` §2. Modificar un registro cambia sus campos o agrega o saca una serie, nunca las dos cosas. `series` fuera de los índices automáticos.
+**DoD:** permitido y denegado: primera serie, 20 y 21, forma, límites, dos a la vez, reemplazo, serie con `rmKg`, otro usuario, anónimo · un registro sin `series` sigue siendo válido · **editar un RM desde una versión anterior de la app conserva sus series** · sin `get()` ni `exists()` nuevos.
+
+### `[x] DATA-25` · Guardar y leer series
+_(Hecho el 2026-12-22 en `feat/series-datos`. El contrato suma 7 casos y pasa en memoria y en el emulador, con y sin copias. Ver BITACORA.md.)_
+**Archivos:** `src/data/ports.ts`, `src/data/trackWrites.ts`, `src/data/localSnapshot.ts`, `src/data/firebase/converters.ts`, `src/data/firebase/exercisesRepository.ts`, `src/test/memoryRepositories.ts`, `src/test/contracts/dataContract.ts` + tests
+**Cómo:** `addSerie` y `removeSerie` con `arrayUnion` y `arrayRemove`, y el `updatedAt` del ejercicio en el mismo lote. Sin lectura previa. La copia local guardada sin `series` se descarta y se lee de nuevo; el prefijo de la copia no cambia.
+**DoD:** el contrato pasa en memoria y en el emulador, con y sin copias · dos dispositivos que agregan a la vez no se pisan · reabrir sin cambios no lee (LEC-A9) · la copia de una versión anterior no esconde series · un RM nuevo nace sin series y no toca las del anterior.
+
+## PR B — Pantallas
+
+### `[x] FE-49` ⭐ · Sección «Series»
+_(Hecho el 2026-12-22 en `feat/series-datos`. Sección plegable debajo de la calculadora; los seis porcentajes terminan a 387 px en 360×640. «Series», «Estimación de RM» y «Ver quién lo cargó» comparten `bv-collapse`. Ver BITACORA.md.)_
+**Archivos:** `src/ui/SeriesSection.tsx` y `src/ui/SeriesList.tsx` (nuevos), `src/ui/RmEstimate.tsx`, `src/pages/ExerciseDetail.tsx`, `design-system/` (+ `pnpm sync:ds`) + tests
+**Cómo:** SER-A1 a A7. Plegable como «Estimación de RM», debajo de la calculadora. Sin RM no se muestra.
+**DoD:** los seis porcentajes siguen a la vista a 360×640 (USO-A4) · doble toque agrega una sola · foco y anuncio después de agregar y de borrar · toques ≥ 44 px y campos de 16 px · 320 y 360 px, claro y oscuro · cambio del design system en la bitácora.
+
+### `[x] FE-50` · Historial: ver las series y dejar de elegir la base
+_(Hecho el 2026-12-22 en `feat/series-datos`. La base es siempre el RM vigente. La fila con series las despliega; sin series no es un botón. Ver BITACORA.md.)_
+**Archivos:** `src/ui/HistoryRow.tsx`, `src/pages/ExerciseDetail.tsx`, `src/hooks/useEntryEditor.ts`, `src/pages/EditExercise.tsx`, `design-system/components/HistoryRow/`, `design-system/01-paginas.md` (+ `pnpm sync:ds`) + tests
+**Cómo:** SER-A8 a A10. Se retiran `baseId`, «Histórico» y la ayuda «Tocá uno para usarlo de base». La fila con series es un botón con `aria-expanded`; sin series, no es un botón.
+**DoD:** registrar un RM con fecha vieja no cambia la calculadora, con test · los tests de CAL-A8, REG-A9 y REG-A10 dicen lo nuevo · editar y borrar siguen andando en los ejercicios del catálogo · la confirmación nombra las series en el detalle y en «Editar ejercicio» · 320 y 360 px, claro y oscuro.
+
+### `[x] FE-51` · Aviso «Tu RM estimado subió»
+_(Hecho el 2026-12-22 en `feat/series-datos`. El aviso va entre el encabezado y el panel: se ve con la sección cerrada. Ver BITACORA.md.)_
+**Archivos:** `src/ui/SeriesSection.tsx`, `src/pages/ExerciseDetail.tsx` + tests
+**Cómo:** SER-A11 y A12. Se calcula al mostrar, sin guardar nada. «Guardar como RM» abre el formulario de EST-A5.
+**DoD:** se ve con la sección cerrada · no aparece con 95,3 sobre 100 ni con 20 repeticiones · se va al guardar el RM y al borrar la serie · no empuja los porcentajes · 320 y 360 px, claro y oscuro.
+
+### `[x] SEC-7` · Revisión de seguridad de las series
+_(Hecho el 2026-12-22 en `feat/series-datos`. Sin hallazgos altos ni medios. Aikido: 22 archivos en 0; la parte de infraestructura no corrió porque falta Checkov. Ver BITACORA.md.)_
+**Cómo:** `/security-review` y `aikido:scan` de la rama. Foco en las reglas de `DATA-24` y en que las copias locales con series se borren al cerrar sesión.
+**DoD:** sin hallazgos altos ni medios abiertos · resultado en la bitácora.
+
+### `[x] TEST-5` · E2E y trazabilidad de las series
+_(Hecho el 2026-12-22 en `feat/series-datos`. E2E en Pixel 7 e iPhone con el ejemplo del autor; `PENDING_CRITERIA` queda vacío. Ver BITACORA.md.)_
+**Cómo:** E2E con el ejemplo del autor: RM de 100, series 5 × 80, 3 × 90 y 2 × 100, aviso de RM estimado, RM nuevo de 110, lista vacía y las tres series en el historial del de 100. `pnpm trace`.
+**DoD:** `pnpm test:e2e` en verde en Pixel 7 e iPhone · `PENDING_CRITERIA` sin criterios `SER`.
+
+### `[ ] REL-5` 👤 · Publicar las series y medir
+**Cómo:** 1) anotar el consumo diario de la v3 ya publicada (`REL-4`) · 2) mergear a `main`: el CI publica reglas, índices y app · 3) una semana después, comparar lecturas y escrituras con la tabla de `018 tech` §7 · 4) mostrárselo a la profe.
+**DoD:** reglas publicadas = repo (MCP `firebase`) · consumo real en la bitácora · la respuesta de la profe anotada.
+
+---
+
 # Backlog · P2
 
 _(`BK-1` pasó a `FE-15`.)_
