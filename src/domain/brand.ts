@@ -1,7 +1,7 @@
-// Textos de marca en un único lugar (DEC-2, 2026-12-16: «RM-DQ»). El manifest,
+// Textos de marca en un único lugar (DEC-8, 2026-12-23: «RM DN'T-QT.», con el punto). El manifest,
 // el <title> y el header salen de acá.
 export const BRAND = {
-  name: 'RM-DQ',
+  name: "RM DN'T-QT.",
   tagline: 'Tus RMs y cargas, listos para entrenar.',
   /** Segundo renglón de la pantalla de inicio (MEJ-A14). */
   motto: 'ES UNA PROMESA',
@@ -11,6 +11,22 @@ export const BRAND = {
    * Si cambia, hay que regenerar el QR: `node scripts/generate-qr.mjs`.
    */
   url: 'https://rm-calculator-bv.web.app',
+} as const;
+
+/** El box dueño de la app (DEC-9): el aviso y los contactos de «Tu cuenta», y el logo del pie. */
+export const BOX = {
+  name: "Don't Quit",
+  admin: 'Rocio Boxall',
+  instagram: {
+    handle: '@dontquit.bahiablanca',
+    url: 'https://www.instagram.com/dontquit.bahiablanca/?hl=es-la',
+  },
+  /** La plataforma de entrenamiento del box. */
+  program: {
+    name: "Don't Quit Program",
+    host: 'dontquitprogram.com',
+    url: 'https://dontquitprogram.com/',
+  },
 } as const;
 
 /**

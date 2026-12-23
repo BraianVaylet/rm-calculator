@@ -20,6 +20,7 @@ import {
 } from '../domain/entries';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
+import type { RmWithSeries } from '../domain/series';
 import { useAction } from '../hooks/useAction';
 import { type EntryEditor, entryText, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
@@ -28,12 +29,13 @@ import { Alert } from '../ui/Alert';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Calculator } from '../ui/Calculator';
+import { CollapseHeading } from '../ui/CollapseHeading';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { EntryForm, emptyEntryValues } from '../ui/EntryForm';
 import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
-import { Icon } from '../ui/Icons';
+import { Icon, type IconName } from '../ui/Icons';
 import { OrphanNotice } from '../ui/OrphanNotice';
 import { PageHeader } from '../ui/PageHeader';
 import { ProgressChart } from '../ui/ProgressChart';
@@ -44,7 +46,7 @@ import { Screen } from '../ui/Screen';
 import { SeriesSection } from '../ui/SeriesSection';
 import { Skeleton } from '../ui/Skeleton';
 
-/** `/exercises/:id` — detalle, calculadora e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
+/** `/exercises/:id` — detalle, calculadora, notas, series e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
 export function ExerciseDetailPage() {
   const { user } = useSession();
   const { id } = useParams();
@@ -116,12 +118,12 @@ function ManageActions({ id, onAskRemove }: { id: string; onAskRemove: () => voi
   );
 }
 
-/** La card de base y los porcentajes: lo primero que se ve (003 tech §6). */
+/** La card de base y el dial: lo primero que se ve (003 tech §6). */
 function LoadingDetail() {
   return (
     <div className="bv-stack" aria-busy="true">
-      <Skeleton height={112} radius="lg" />
-      <Skeleton height={112} radius="lg" />
+      <Skeleton height={95} radius="lg" />
+      <Skeleton height={210} radius="lg" />
     </div>
   );
 }
@@ -156,7 +158,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   const registerButton = useRef<HTMLButtonElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
   const reopened = useRef(false);
-  const historyId = useId();
   const keep = useAction<'keep'>();
   // CAT-A9, A10: en uno del catálogo las marcas se editan y borran acá, porque
   // no tiene pantalla de edición (CAT-A11); el único registro sí se borra.
@@ -198,7 +199,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   }
 
   const empty = entries.length === 0;
-  const anySeries = !gimnastico && entries.some((entry) => entry.series.length > 0);
   const registerLabel = empty
     ? gimnastico
       ? 'Registrar marca'
@@ -249,6 +249,20 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
       {!gimnastico && current?.rmKg != null && <Calculator rmKg={current.rmKg} />}
 
+      {/* EJE-A19: lo que escribió el atleta y lo que escribió la profe, cada cosa aparte. */}
+      <Notes
+        title="Mis notas"
+        icon="file-text"
+        hint="Lo que querés recordar la próxima vez que entrenes."
+        notes={[own ? observacion : null, current?.comment]}
+      />
+      <Notes
+        title="Notas de la profe"
+        icon="message-square"
+        hint="Indicaciones de la profe para entrenar mejor este ejercicio."
+        notes={[own ? null : observacion]}
+      />
+
       {/* SER-A1, A2: con RM vigente y en modo común; sin RM la sección no existe. */}
       {!gimnastico && current?.rmKg != null && (
         <SeriesSection
@@ -259,9 +273,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
           onSaveAsRm={saveAsRm}
         />
       )}
-
-      {/* USO-A4: debajo de la calculadora, para no empujar los porcentajes. */}
-      {observacion && <Observation text={observacion} />}
 
       {/* El registro va antes de la estimación (EST-A1). */}
       {registering && (
@@ -300,35 +311,64 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       {!gimnastico && <RmEstimate hasRm={current?.rmKg != null} onSaveAsRm={saveAsRm} />}
 
       {!empty && (
-        <section className="bv-stack bv-stack--tight" aria-labelledby={historyId}>
-          <div className="bv-section-head">
-            <h2 className="title-md" id={historyId} ref={editor.headingRef} tabIndex={-1}>
-              Historial
-            </h2>
-            {anySeries && <p className="caption">Tocá un RM para ver sus series</p>}
-          </div>
-          {/* GRA-A1, A2: solo con 2 marcas o más. */}
-          <ProgressChart entries={entries} gimnastico={gimnastico} />
-          <ul className="bv-stack bv-stack--tight bv-list" aria-labelledby={historyId}>
-            {entries.map((entry, index) => {
-              const row = {
-                entry,
-                gimnastico,
-                current: index === 0,
-                change: changeFromPrevious(entries, entry.id, gimnastico),
-              };
-              return (
-                <li key={entry.id}>
-                  {own ? <HistoryRow {...row} /> : <EditableRow editor={editor} {...row} />}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <History entries={entries} gimnastico={gimnastico} editor={editor} editable={!own} />
       )}
 
       {!own && <ConfirmDialog {...editor.dialog} />}
     </>
+  );
+}
+
+type HistoryProps = {
+  entries: RmWithSeries[];
+  gimnastico: boolean;
+  editor: EntryEditor;
+  /** En los del catálogo cada registro se edita y se borra acá (CAT-A9). */
+  editable: boolean;
+};
+
+/** Historial plegable (REG-A9): el gráfico y los registros, del más nuevo al más viejo. */
+function History({ entries, gimnastico, editor, editable }: HistoryProps) {
+  const headingId = useId();
+  const panelId = useId();
+  // Siempre arranca cerrado; no se recuerda entre visitas, como «Mis Series» (SER-A1).
+  const [open, setOpen] = useState(false);
+  const anySeries = !gimnastico && entries.some((entry) => entry.series.length > 0);
+  return (
+    <section className="bv-card bv-history" aria-labelledby={headingId}>
+      <CollapseHeading
+        id={headingId}
+        panelId={panelId}
+        open={open}
+        onToggle={() => setOpen((prev) => !prev)}
+        icon="trending-up"
+        hint="Seguí la evolución de tus marcas: cada suba y cada baja cuentan."
+        headingRef={editor.headingRef}
+      >
+        Historial
+      </CollapseHeading>
+      {/* `hidden` y no desmontar: cerrar no borra una edición a medias. */}
+      <div className="bv-stack bv-stack--tight bv-collapse__panel" id={panelId} hidden={!open}>
+        {anySeries && <p className="caption bv-history__hint">Tocá un RM para ver sus series</p>}
+        {/* GRA-A1, A2: solo con 2 marcas o más. */}
+        <ProgressChart entries={entries} gimnastico={gimnastico} />
+        <ul className="bv-list" aria-labelledby={headingId}>
+          {entries.map((entry, index) => {
+            const row = {
+              entry,
+              gimnastico,
+              current: index === 0,
+              change: changeFromPrevious(entries, entry.id, gimnastico),
+            };
+            return (
+              <li key={entry.id} className="bv-history__row">
+                {editable ? <EditableRow editor={editor} {...row} /> : <HistoryRow {...row} />}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -377,28 +417,43 @@ function EditableRow({ editor, ...row }: EditableRowProps) {
   );
 }
 
-/** Observación del ejercicio (EJE-A19): arranca oculta y el encabezado la muestra. */
-function Observation({ text }: { text: string }) {
+type NotesProps = {
+  title: string;
+  icon: IconName;
+  hint: string;
+  notes: (string | null | undefined)[];
+};
+
+/** Notas del ejercicio (EJE-A19): arrancan ocultas y el encabezado las muestra. */
+function Notes({ title, icon, hint, notes }: NotesProps) {
+  const headingId = useId();
   const panelId = useId();
   // No se recuerda entre visitas, como la estimación (EST-A4).
   const [open, setOpen] = useState(false);
+  const written = [...new Set(notes.filter(Boolean))];
+  if (written.length === 0) return null;
   return (
-    <div className="bv-note bv-note--toggle">
-      <button
-        type="button"
-        className="bv-note__toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((prev) => !prev)}
+    <section className="bv-card" aria-labelledby={headingId}>
+      <CollapseHeading
+        id={headingId}
+        panelId={panelId}
+        open={open}
+        onToggle={() => setOpen((prev) => !prev)}
+        icon={icon}
+        hint={hint}
       >
-        <Icon name="message-square" />
-        <span>Observación</span>
-        <Icon name="chevron-right" className="bv-note__chevron" />
-      </button>
-      <p id={panelId} hidden={!open}>
-        {text}
-      </p>
-    </div>
+        {title}
+      </CollapseHeading>
+      <div
+        className="bv-stack bv-stack--tight bv-collapse__panel bv-notes"
+        id={panelId}
+        hidden={!open}
+      >
+        {written.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -438,7 +493,6 @@ function BaseCard({ base, gimnastico, best, badges }: BaseCardProps) {
           <span className="bv-num">{formatDate(best.date)}</span>
         </p>
       )}
-      {base?.comment && <p className="bv-base__comment">{base.comment}</p>}
     </section>
   );
 }

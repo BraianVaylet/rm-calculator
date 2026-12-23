@@ -154,7 +154,9 @@ describe('quién ve la pantalla del código', () => {
 describe('la pantalla (ACC-A3)', () => {
   it('ACC-A3: título, explicación, comentario del profe, campo y acciones', async () => {
     await setup({ message: 'Cuota de enero al día.\nPreguntá en recepción.' });
-    expect(await codeScreen()).toHaveFocus();
+    const title = await codeScreen();
+    // El foco llega en un efecto, después de pintar.
+    await waitFor(() => expect(title).toHaveFocus());
     expect(
       screen.getByText(
         'Para usar la app necesitás el código del box. Se carga una sola vez, hasta que tu profe publique otro.',

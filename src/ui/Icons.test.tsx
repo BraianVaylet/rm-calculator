@@ -30,12 +30,26 @@ function referenceSvg(name: IconName) {
   return svg;
 }
 
+const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 describe('Icon', () => {
+  it('la interfaz usa los íconos del set, nunca emoji (DEC-10)', () => {
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const withEmoji = Object.entries(sources)
+      .filter(([, code]) => /\p{Emoji_Presentation}|\uFE0F/u.test(code))
+      .map(([path]) => path);
+    expect(withEmoji).toEqual([]);
+  });
+
   it('cubre exactamente el set del design system', () => {
     const names = Object.keys(references)
       .map((p) => p.replace(/^.*\/(.+)\.svg$/, '$1'))
       .sort();
-    expect(names.length).toBe(19);
+    expect(names.length).toBe(28);
     expect([...ICON_NAMES].sort()).toEqual(names);
   });
 

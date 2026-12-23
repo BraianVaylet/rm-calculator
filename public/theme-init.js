@@ -9,6 +9,7 @@
     olive: '#758e4f',
     amber: '#f6ae2d',
     orange: '#f26419',
+    magenta: '#b5278c',
   };
   const THEME_COLOR = { light: '#ffffff', dark: '#0a0a0a' };
   const RAISED = { light: '#f4f4f5', dark: '#1e1e21' };

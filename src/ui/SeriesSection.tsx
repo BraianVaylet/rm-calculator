@@ -17,6 +17,7 @@ import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 import { Alert } from './Alert';
 import { advanceOnEnter } from './advanceOnEnter';
 import { Button } from './Button';
+import { CollapseHeading } from './CollapseHeading';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Field } from './Field';
 import { IconButton } from './IconButton';
@@ -35,7 +36,7 @@ type SeriesSectionProps = {
 
 const EMPTY: SerieFormValues = { reps: '', kg: '' };
 
-/** Sección «Series» del detalle (spec 018): repeticiones con una carga, del RM vigente. */
+/** Sección «Mis Series» del detalle (spec 018): repeticiones con una carga, del RM vigente. */
 export function SeriesSection({ rmKg, series, add, remove, onSaveAsRm }: SeriesSectionProps) {
   const headingId = useId();
   const panelId = useId();
@@ -113,19 +114,17 @@ export function SeriesSection({ rmKg, series, add, remove, onSaveAsRm }: SeriesS
 
   return (
     <section className="bv-card" aria-labelledby={headingId}>
-      <h2 className="bv-card__title" id={headingId}>
-        <button
-          ref={toggleRef}
-          type="button"
-          className="bv-collapse__toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          {series.length > 0 ? `Series · ${series.length}` : 'Series'}
-          <Icon name="chevron-right" />
-        </button>
-      </h2>
+      <CollapseHeading
+        id={headingId}
+        panelId={panelId}
+        open={open}
+        onToggle={() => setOpen((prev) => !prev)}
+        toggleRef={toggleRef}
+        icon="barbell"
+        hint="Cada serie te acerca a tu próximo RM. Anotá repeticiones y carga."
+      >
+        {series.length > 0 ? `Mis Series · ${series.length}` : 'Mis Series'}
+      </CollapseHeading>
       {/* Fuera del panel: se ve también con la sección cerrada. */}
       {risen && (
         <div className="bv-series__risen">

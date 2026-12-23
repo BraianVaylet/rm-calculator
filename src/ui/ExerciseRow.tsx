@@ -26,7 +26,6 @@ export function ExerciseRow({ item, isNew = false }: ExerciseRowProps) {
       <span className="bv-row__main">
         <span className="bv-row__name">
           <span>{item.name}</span>
-          {isNew && <Badge>Nuevo</Badge>}
           {item.dolor && (
             <Icon
               name="zap"
@@ -56,6 +55,15 @@ export function ExerciseRow({ item, isNew = false }: ExerciseRowProps) {
             </span>
           )
         )}
+        {/* EJE-A5: renglón fijo. Siempre hay al menos un tag, el de origen. */}
+        <span className="bv-row__tags">
+          {item.source === 'own' ? (
+            <Badge icon={<Icon name="user" size={12} />}>Propio</Badge>
+          ) : (
+            <Badge>Box</Badge>
+          )}
+          {isNew && <Badge>Nuevo</Badge>}
+        </span>
       </span>
       {mark ? (
         <span className="bv-row__value bv-num">

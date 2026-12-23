@@ -1,4 +1,4 @@
-/* RM-DQ — hoja de componentes. Se carga después de tokens.css.
+/* RM DN'T-QT. — hoja de componentes. Se carga después de tokens.css.
    Cada valor es un token: si no hay var(), no debería estar acá.
    Prefijo bv- para no chocar con utilidades de Tailwind. */
 
@@ -19,6 +19,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* El navegador les pone su propia letra. Va antes que los componentes, que pueden pisarla. */
+.bv-app :where(button, input, select, textarea) { font-family: inherit; }
+
 .bv-container {
   width: 100%;
   max-width: var(--size-container);
@@ -26,8 +29,8 @@
   padding-inline: var(--space-4);
 }
 
-/* Numerales: mono tabular para que las cifras no bailen al cambiar. */
-.bv-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* Numerales: ancho fijo, para que las cifras alineen y no bailen al cambiar (APA-A13). */
+.bv-num { font-variant-numeric: tabular-nums; }
 
 /* Foco único para todo el sistema: monocromo, 2px, con offset. */
 .bv-app :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
@@ -123,7 +126,7 @@
 @media (hover: hover) { .bv-field__input:hover { border-color: var(--ink-dim); } }
 .bv-field__input:focus-visible { border-color: var(--ink); }
 .bv-field__input[aria-invalid="true"] { border-color: var(--danger); }
-.bv-field__input[type="number"] { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bv-field__input[type="number"] { font-variant-numeric: tabular-nums; }
 .bv-field__textarea { height: auto; min-height: 76px; padding-block: 10px; line-height: 1.5; resize: vertical; font-family: var(--font-sans); }
 .bv-field__select { appearance: none; padding-inline-end: var(--space-7); }
 .bv-field__affix {
@@ -185,6 +188,35 @@
 }
 .bv-card--danger { border-color: var(--danger); }
 .bv-card__title { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+
+/* Card con título y contenido. */
+.bv-group { display: flex; flex-direction: column; gap: var(--space-3); }
+/* Filas que abren algo, dentro de una card: van de borde a borde y se separan con una línea. */
+.bv-actions { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); }
+.bv-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-control-lg);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-top: var(--size-hairline) solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: var(--text-body);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bv-action:last-child { border-radius: 0 0 calc(var(--radius-lg) - var(--size-hairline)) calc(var(--radius-lg) - var(--size-hairline)); }
+@media (hover: hover) { .bv-action:hover { background: var(--raised); } }
+.bv-action:active { background: var(--raised); }
+.bv-app .bv-action:focus-visible { outline-offset: -2px; }
+.bv-action > svg { flex: 0 0 auto; color: var(--ink-muted); }
+.bv-action__text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: var(--space-0\.5); }
+.bv-action__title { font-weight: 500; }
+.bv-action__hint { font: var(--text-caption); color: var(--ink-muted); overflow-wrap: anywhere; }
 
 /* ───────────────────────── Alert ───────────────────────── */
 .bv-alert {
@@ -270,7 +302,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
 }
@@ -298,14 +330,15 @@
   padding-inline: var(--space-4);
   text-align: center;
 }
-.bv-dial__eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+.bv-dial__eyebrow { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-muted); }
 .bv-dial__value { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .bv-dial__unit { font-size: 13px; color: var(--ink-muted); }
-.bv-dial__exact { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+.bv-dial__exact { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--ink-dim); }
 
 /* ───────────────────────── Percent grid ───────────────────────── */
 .bv-pct-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .bv-pct {
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -322,7 +355,7 @@
 /* Manda el peso, que es lo que se carga en la barra (FE-31). La unidad más chica deja lugar a cinco cifras a 320px. */
 .bv-pct__pct { font: var(--text-num); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .bv-pct__kg { font: var(--text-num-lg); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bv-pct__unit { font: var(--text-num-sm); color: var(--ink-muted); }
+.bv-pct__unit { font: var(--text-num-sm); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 /* Activo: igual que el elegido de «Ordenar por» (.bv-hrow). */
 .bv-pct[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .bv-pct:active { border-color: var(--ink-dim); background: var(--raised); }
@@ -360,7 +393,6 @@
 @media (prefers-reduced-motion: reduce) {
   .bv-skeleton, .bv-spinner { animation-duration: 4s; }
   .bv-dial__arc { transition: none; }
-  .bv-collapse__toggle svg, .bv-hrow__series svg { transition: none; }
 }
 
 /* ───────────────────────── Empty state ───────────────────────── */
@@ -421,6 +453,13 @@
 .bv-stack--tight { gap: var(--space-2\.5); }
 .bv-stack--form { gap: var(--space-4); }
 
+/* Logo del box, en el color del texto: quien lo usa pone el dibujo como máscara. */
+.bv-box-logo { display: block; flex: 0 0 auto; width: 120px; aspect-ratio: 333 / 121; background: var(--ink); }
+.bv-box-logo[data-size="lg"] { width: 168px; }
+@media (forced-colors: active) { .bv-box-logo { forced-color-adjust: none; background: CanvasText; } }
+/* Pie de todas las pantallas: último en la columna y, si el contenido es corto, abajo de todo. */
+.bv-footer { display: flex; justify-content: center; margin-top: auto; padding-top: var(--space-7); }
+
 .bv-cta-bar { position: sticky; bottom: 0; padding-block: var(--space-4); background: linear-gradient(to top, var(--base) 55%, transparent); }
 
 .bv-auth { display: flex; min-height: 100dvh; flex-direction: column; justify-content: center; max-width: var(--size-container); margin-inline: auto; padding: var(--space-7) var(--space-6); }
@@ -441,7 +480,7 @@
 .bv-link[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 
 /* ───────────────────────── Collapse ───────────────────────── */
-/* Card que se pliega: el título es el botón. «Estimación de RM», «Series», «Ver quién lo cargó». */
+/* Card que se pliega: el título es el botón. Las secciones del detalle y «Ver quién lo cargó». */
 .bv-collapse__toggle {
   display: flex;
   align-items: center;
@@ -458,8 +497,15 @@
   cursor: pointer;
 }
 .bv-collapse__toggle:active { color: var(--ink-muted); }
-.bv-collapse__toggle svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--ink-muted); transition: transform .15s ease; }
-.bv-collapse__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.bv-collapse__toggle svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--ink-muted); }
+.bv-collapse__toggle > svg:last-child { transition: transform .15s ease; }
+.bv-collapse__toggle[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+/* Con ícono y explicación: el área táctil del botón cubre las dos líneas. */
+.bv-collapse__head { position: relative; }
+.bv-collapse__head .bv-collapse__toggle { gap: var(--space-2\.5); }
+.bv-collapse__head .bv-collapse__toggle::after { content: ""; position: absolute; inset: 0; }
+.bv-collapse__label { flex: 1 1 auto; min-width: 0; }
+.bv-collapse__hint { margin: 0; color: var(--ink-muted); }
 .bv-collapse__panel { margin-top: var(--space-3); }
 /* `.bv-stack` pone display: flex, que gana sobre el display: none del atributo `hidden`. */
 .bv-collapse__panel[hidden] { display: none; }
@@ -482,11 +528,12 @@
 .bv-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bv-row__name { display: flex; align-items: center; gap: var(--space-1\.5); min-width: 0; font-size: 17px; font-weight: 500; }
 .bv-row__name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* El tag «Nuevo» va entero: el que se corta con puntos suspensivos es el nombre. */
-.bv-row__name .bv-badge { flex: 0 0 auto; overflow: visible; }
+/* Renglón propio, el último de todas las filas. */
+.bv-row__tags { display: flex; align-items: center; gap: var(--space-1\.5); min-height: 20px; }
+.bv-row__tags .bv-badge { flex: 0 0 auto; }
 .bv-row__meta { font-size: 13px; color: var(--ink-dim); }
-.bv-row__value { flex: 0 0 auto; font-family: var(--font-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bv-row__unit { font-family: var(--font-sans); font-size: 13px; font-weight: 400; color: var(--ink-muted); }
+.bv-row__value { flex: 0 0 auto; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bv-row__unit { font-size: 13px; font-weight: 400; color: var(--ink-muted); }
 .bv-row__chevron { flex: 0 0 auto; width: 18px; height: 18px; color: var(--ink-dim); }
 
 .bv-hrow {
@@ -499,6 +546,7 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
   text-align: left;
   transition: border-color .15s ease, background-color .15s ease;
 }
@@ -510,16 +558,22 @@
 .bv-hrow:active:where(button) { border-color: var(--line-control); background: var(--raised); }
 .bv-hrow__date { font-size: 14px; font-weight: 500; }
 .bv-hrow__comment { font-size: 13px; color: var(--ink-muted); }
-.bv-hrow__value { margin-left: auto; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.bv-hrow__value { margin-left: auto; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 /* Cuántas series tiene el RM; el chevron gira al desplegarlas debajo de la fila. */
 .bv-hrow__series { flex-basis: 100%; display: inline-flex; align-items: center; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink); }
 .bv-hrow__series svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--ink-muted); transition: transform .15s ease; }
 .bv-hrow[aria-expanded="true"] .bv-hrow__series svg { transform: rotate(90deg); }
+/* Después de las transiciones que apaga: a igual especificidad gana la última. */
+@media (prefers-reduced-motion: reduce) {
+  .bv-collapse__toggle > svg:last-child, .bv-hrow__series svg { transition: none; }
+}
 /* Diferencia con el registro anterior: sin color, el signo dice la dirección. */
-.bv-hrow__change { display: block; margin-top: var(--space-0\.5); font: var(--text-num); color: var(--ink-muted); }
+.bv-hrow__change { display: block; margin-top: var(--space-0\.5); font: var(--text-num); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 
 /* ───────────────────────── Accent picker ───────────────────────── */
-.bv-accents { display: flex; gap: var(--space-2); }
+/* Seis en una fila; por debajo de 360 px no entran y van en dos filas parejas de tres. */
+.bv-accents { display: grid; grid-template-columns: repeat(6, var(--size-control-md)); justify-content: space-between; gap: var(--space-2) var(--space-1); max-width: 320px; }
+@media (max-width: 359px) { .bv-accents { grid-template-columns: repeat(3, var(--size-control-md)); justify-content: start; column-gap: var(--space-4); } }
 .bv-swatch {
   position: relative;
   width: var(--size-control-md); /* Mínimo táctil, como toda opción que se toca con una mano. */

@@ -312,7 +312,21 @@
 
 /* Al pie de la columna: aire y el borde del teléfono. Con barra fija, además su alto. */
 .bv-main {
+  display: flex;
+  min-height: calc(100dvh - var(--size-header) - var(--size-hairline) - env(safe-area-inset-top));
+  flex-direction: column;
   padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+/* Logo del box (APA-A14): la imagen es blanca y transparente, y acá solo recorta el color. */
+.bv-box-logo {
+  -webkit-mask: url("../assets/dont-quit.png") center / contain no-repeat;
+  mask: url("../assets/dont-quit.png") center / contain no-repeat;
+}
+
+/* Sin encabezado, el contenido queda centrado en lo que deja libre el pie. */
+.bv-auth > :first-child {
+  margin-top: auto;
 }
 
 .bv-main:has(.bv-cta-bar--fixed) {
@@ -379,6 +393,30 @@
   padding-inline-start: var(--space-3\.5);
 }
 
+/*
+ * Historial plegable (REG-A9): las filas, y el formulario que edita una, van adentro de la
+ * card. Sin borde propio, separadas por un hairline como las series: una card no se anida.
+ */
+.bv-history__hint {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.bv-history__row + .bv-history__row {
+  border-top: var(--size-hairline) solid var(--line);
+}
+
+.bv-history .bv-hrow,
+.bv-history .bv-card {
+  padding-inline: 0;
+  border: 0;
+}
+
+.bv-history .bv-hrow:active:where(button) {
+  background: transparent;
+  color: var(--ink-muted);
+}
+
 /* Series (spec 018): «5 × 80 kg», la fecha y, en las del RM vigente, el tacho. */
 .bv-series__row {
   display: flex;
@@ -400,12 +438,14 @@
 
 .bv-series__value {
   font: var(--text-num-lg);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
 .bv-series__date {
   margin-inline-start: auto;
   font: var(--text-num);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
 }
 
@@ -478,6 +518,7 @@
 .bv-base__date {
   margin-left: var(--space-1\.5);
   font: var(--text-num);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-dim);
 }
 
@@ -487,16 +528,7 @@
   color: var(--ink-muted);
 }
 
-.bv-base__comment {
-  margin: var(--space-1\.5) 0 0;
-  font: var(--text-label);
-  font-weight: 400;
-  font-style: italic;
-  color: var(--ink-muted);
-  overflow-wrap: anywhere;
-}
-
-/* Observación (EJE-A19): mensaje sobre surface, sin el tono de un error. */
+/* Comentario del profe en la pantalla del código (ACC-A4): sobre surface, sin el tono de un error. */
 .bv-note {
   display: flex;
   gap: var(--space-2);
@@ -521,56 +553,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Observación plegable (EJE-A19): encabezado de 44 px y el texto debajo. */
-.bv-note--toggle {
-  flex-direction: column;
-  gap: 0;
-  padding-block: 0;
-}
-
-.bv-note__toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--size-control-md);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: var(--text-body);
-  text-align: left;
-  cursor: pointer;
-}
-
-.bv-note__toggle:active {
-  color: var(--ink);
-}
-
-.bv-note__toggle span {
-  flex: 1 1 auto;
-}
-
-.bv-note__toggle svg {
-  margin-top: 0;
-}
-
-.bv-note__chevron {
-  transition: transform 0.15s ease;
-}
-
-.bv-note__toggle[aria-expanded="true"] .bv-note__chevron {
-  transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bv-note__chevron {
-    transition: none;
-  }
-}
-
-.bv-note--toggle p {
-  padding-bottom: var(--space-3);
+/* Notas plegables (EJE-A19): lo escrito, con sus saltos de línea. */
+.bv-notes p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* Encabezado del historial: título y ayuda juntos. */
@@ -628,11 +615,13 @@
 
 .bv-entry__date {
   font: var(--text-num);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
 }
 
 .bv-entry__value {
   font: var(--text-num-lg);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
@@ -680,6 +669,26 @@
   font-weight: 400;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
+}
+
+/* Aviso de uso exclusivo, en la card del box (CTA-A14). */
+.bv-box-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.bv-box-notice > * {
+  margin: 0;
+}
+
+.bv-box-notice__title {
+  font: var(--text-body);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* FE-42 · «Eliminar cuenta» y su explicación al lado; si no entran, abajo (USO-A18). */
@@ -743,7 +752,7 @@
   display: block;
   margin-top: var(--space-0\.5);
   font: var(--text-title-lg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -770,7 +779,7 @@
   margin: 0;
   min-width: 0;
   font: var(--text-display-lg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -961,7 +970,7 @@
 
 .bv-estimate__value {
   font: var(--text-title-lg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
@@ -1022,6 +1031,7 @@
 
 .bv-chart__label {
   font: var(--text-num-sm);
+  font-variant-numeric: tabular-nums;
   fill: var(--ink-muted);
   /* Halo del color de la superficie: el rótulo se lee aunque cruce la línea. */
   stroke: var(--surface);
@@ -1040,6 +1050,7 @@
 
 .bv-chart__date {
   font: var(--text-num);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-dim);
 }
 
@@ -1091,6 +1102,7 @@ body {
 
 .bv-update-bar__percent {
   font: var(--text-num-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -1123,7 +1135,7 @@ body {
   margin: 0;
 }
 
-/* Cuatro opciones a 320 px: «6 meses» en mono no entra con el padding de serie. */
+/* Cuatro opciones a 320 px: «6 meses» no entra con el padding de serie. */
 .bv-stats__period .bv-segmented label {
   padding-inline: var(--space-1);
   white-space: nowrap;
@@ -1173,7 +1185,7 @@ body {
 .bv-count__values dd {
   margin: var(--space-0\.5) 0 0;
   font: var(--text-title-lg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 

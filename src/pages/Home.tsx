@@ -192,9 +192,9 @@ function ExerciseList({ items, user }: { items: ExerciseListItem[]; user: Sessio
 function LoadingList() {
   return (
     <div className="bv-stack bv-stack--tight" aria-busy="true">
-      <Skeleton height={81} radius="lg" />
-      <Skeleton height={81} radius="lg" />
-      <Skeleton height={81} radius="lg" />
+      <Skeleton height={103} radius="lg" />
+      <Skeleton height={103} radius="lg" />
+      <Skeleton height={103} radius="lg" />
     </div>
   );
 }

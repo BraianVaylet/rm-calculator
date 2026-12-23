@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-250 criterios, 7 con una parte manual, 0 pendientes de implementar.
+254 criterios, 7 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -61,6 +61,9 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CTA-A10 | `src/pages/Account.test.tsx` |  |
 | CTA-A11 | `src/app/version.test.ts`<br>`src/pages/Account.test.tsx` |  |
 | CTA-A12 | `src/pages/Account.test.tsx` |  |
+| CTA-A13 | `e2e/box.spec.ts`<br>`src/pages/Account.test.tsx` |  |
+| CTA-A14 | `e2e/box.spec.ts`<br>`src/pages/Account.test.tsx` |  |
+| CTA-A15 | `e2e/box.spec.ts`<br>`src/build/workflows.repo.test.ts`<br>`src/domain/support.test.ts`<br>`src/pages/Account.test.tsx` |  |
 
 ## Spec 003 — Ejercicios: lista, alta, edición, borrado y precarga
 
@@ -70,7 +73,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A2 | `tests/integration/accountRepository.test.ts` |  |
 | EJE-A3 | `src/pages/Home.test.tsx` |  |
 | EJE-A4 | `src/domain/exercises.test.ts`<br>`src/pages/Home.test.tsx` |  |
-| EJE-A5 | `src/pages/Home.test.tsx` |  |
+| EJE-A5 | `e2e/home.spec.ts`<br>`src/pages/Home.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
 | EJE-A6 | `src/pages/Home.test.tsx` |  |
 | EJE-A7 | `src/pages/Home.test.tsx` |  |
 | EJE-A8 | `src/pages/Home.test.tsx` |  |
@@ -157,6 +160,8 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
 | APA-A11 | `src/app/App.test.tsx`<br>`src/app/updateRegistration.test.tsx`<br>`src/build/pwaOptions.test.ts`<br>`src/lib/updateProgress.test.ts`<br>`src/ui/UpdateNotice.test.tsx` |  |
 | APA-A12 | `e2e/install.spec.ts`<br>`src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| APA-A13 | `src/styles/styles.test.ts` |  |
+| APA-A14 | `e2e/box.spec.ts`<br>`src/pages/Account.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
 
 ## Spec 008 — Gráfico de progresión de marcas
 
@@ -217,7 +222,6 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | STA-A5 | `src/domain/stats.test.ts`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A6 | `src/domain/stats.test.ts`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A7 | `src/domain/stats.test.ts`<br>`src/pages/Stats.test.tsx` |  |
-| STA-A8 | `src/pages/Stats.test.tsx` |  |
 | STA-A9 | `src/hooks/useStats.test.tsx`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A10 | `src/domain/stats.test.ts` |  |
 

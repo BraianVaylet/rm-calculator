@@ -7,6 +7,7 @@ test('el botón de registro está siempre a la vista y no tapa el final', async 
   await registerRm(page, 'Back SQ', 100);
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
   const button = page.getByRole('button', { name: 'Registrar nuevo RM' });
+  await page.getByRole('button', { name: 'Historial' }).tap();
 
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 640 });

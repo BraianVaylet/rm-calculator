@@ -1,4 +1,4 @@
-RM-DQ calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una mano, entre series, en un gimnasio con luz de más o de menos. Todo el diseño sale de ahí: una columna, cifras grandes, blanco y negro, y color sólo donde significa algo.
+RM DN'T-QT. calcula cargas de CrossFit a partir de tus RMs. Se usa de pie, con una mano, entre series, en un gimnasio con luz de más o de menos. Todo el diseño sale de ahí: una columna, cifras grandes, blanco y negro, y color sólo donde significa algo.
 
 ## Principios
 
@@ -18,7 +18,7 @@ Escribí en español rioplatense, con voseo y en segunda persona: «Registrá tu
 - Nombrá la acción, no el sistema: «Guardar ejercicio», no «Enviar formulario».
 - Números con coma decimal (`132,5`) y fechas `dd/mm/aaaa`; el ISO queda en la API.
 - Las unidades van en `ink-muted` al lado de la cifra en `ink`: `165` **kg**, `12` **reps**.
-- Sin emoji en la interfaz. Los estados se dicen con palabras y con el set de íconos.
+- Sin emoji en la interfaz (enmienda 2026-12-23, `DEC-10`: los títulos del detalle los tuvieron unas horas y pasaron a íconos). Los estados se dicen con palabras y con el set de íconos.
 
 ## Color
 
@@ -27,15 +27,15 @@ Superficies y tintas:
 - Pintá el fondo de la app con `base` y toda card, input, fila o panel con `surface`. Usá `raised` sólo para hover de `ghost`, pista del segmented, badge neutro y `Skeleton`.
 - Texto principal y cifras grandes en `ink`; secundario, labels y unidades en `ink-muted`; placeholders y metadatos en `ink-dim`. Los tres llegan a 4.5:1 sobre `base`, `surface` y `raised` en los dos temas.
 - Hairline decorativo (divisores, borde de card y de fila): `line`. Separadores con más peso y grilla del dial: `line-strong`. **Borde de cualquier control interactivo: `line-control`**, que es el único que llega a 3:1 — un input con borde `line` es un input que no se ve.
-- El anillo de foco es `focus`, monocromo, 2px sólido con 2px de offset. No es de acento a propósito: ninguno de los cinco acentos llega a 3:1 sobre blanco.
+- El anillo de foco es `focus`, monocromo, 2px sólido con 2px de offset. No es de acento a propósito: el celeste y el ámbar no llegan a 3:1 sobre blanco.
 
 Acento:
 
 - `accent` es **relleno o trazo grueso**, nunca texto: botón primario (con `on-accent`), chip de % activo, borde de la fila seleccionada, discos del logo.
 - Para texto, link, ícono o cifra de marca usá `accent-ink`, que está derivado hasta 4.5:1 sobre `base` y `surface`.
 - `accent-soft` es el tinte de fondo del estado seleccionado, del badge «Vigente» y de `::selection`.
-- `accent-strong` es el hover del relleno. `on-accent` es siempre tinta oscura: los cinco acentos son claros.
-- El usuario elige entre cinco acentos; ver **Acento**.
+- `accent-strong` es el hover del relleno. `on-accent` sale del cálculo: tinta blanca sobre el azul y el magenta, oscura sobre los demás.
+- El usuario elige entre seis acentos; ver **Acento**.
 
 Carga:
 
@@ -49,14 +49,14 @@ Feedback:
 
 ## Tipografía
 
-Dos familias, las dos desde Google Fonts:
+Una sola familia, la de la web del box (enmienda 2026-12-23, `DEC-9`; antes Archivo e IBM Plex Mono):
 
-- `sans` — **Archivo**, en 400/500/600. Es toda la interfaz: títulos, cuerpo, labels y botones. Grotesca de altura-x alta y formas abiertas; se lee de un vistazo y a un brazo de distancia.
-- `mono` — **IBM Plex Mono**, en 500/600. Es **todo dato numérico**: kg, porcentajes, repeticiones, fechas, pasos de redondeo. Con `font-variant-numeric: tabular-nums`, las cifras alinean en columna y no se mueven mientras se tipea.
+- `sans` — **Montserrat**, en 400/500/600. Es toda la interfaz: títulos, cuerpo, labels, botones y números. Es más ancha que la anterior: los textos largos se prueban a 320 px.
+- **Todo dato numérico** (kg, porcentajes, repeticiones, fechas, pasos de redondeo) lleva `font-variant-numeric: tabular-nums`: las cifras alinean en columna y no se mueven mientras se tipea. `font:` abreviado lo reinicia, así que va después.
 
 La escala está en los grupos `Display` (resultado del dial y RM base), `Títulos`, `Texto` y `Números`. Usá los estilos tal como están: `title-xl` para el `h1` de cada página, `body-lg` para el nombre de un ítem de lista, `body` para cuerpo e inputs, `caption` para metadatos, `micro` para badges en mayúsculas.
 
-No hay serif y no hay tercera familia: la etapa anterior usaba una serif editorial para los títulos y se retiró, porque a 48px en un celular, con las manos ocupadas, la grotesca gana.
+No hay serif ni segunda familia: la etapa anterior usaba una serif editorial para los títulos y se retiró, porque a 48px en un celular, con las manos ocupadas, la grotesca gana.
 
 ## Espaciado y layout
 
@@ -65,6 +65,7 @@ No hay serif y no hay tercera familia: la etapa anterior usaba una serif editori
 - Padding de card `space-4`; de modal `space-5`; el `main` reserva `space-28` abajo para el CTA flotante.
 - Alturas de control fijas: `size-control-sm` (36px) para icon buttons, `size-control-md` (44px) para inputs y botones, `size-control-lg` (48px) para submits. El mínimo táctil es 44px y no se negocia.
 - Header `size-header` (56px), sticky, opaco.
+- Pie (enmienda 2026-12-23, `DEC-9`): `.bv-footer` cierra todas las pantallas con el logo del box, `.bv-box-logo`, centrado y en `ink`, de 120px de ancho. Con poco contenido queda abajo de todo; nunca debajo de la barra fija. No va en «Tu cuenta», que lo muestra a 168px en su card.
 
 ## Bordes, radios y sombras
 

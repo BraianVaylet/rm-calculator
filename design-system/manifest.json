@@ -1,6 +1,6 @@
 {
   "manifestVersion": 3,
-  "name": "RM-DQ",
+  "name": "RM DN'T-QT.",
   "namespace": "BVCross",
   "files": [
     "01-paginas.md",
@@ -39,7 +39,7 @@
     {
       "name": "AccentPicker",
       "group": "Marca",
-      "summary": "Grilla de cinco pastillas para elegir el acento de la app; la elegida lleva borde ink y un tilde en on-accent."
+      "summary": "Grilla de seis pastillas para elegir el acento de la app; la elegida lleva borde ink y un tilde en on-accent."
     },
     {
       "name": "Alert",

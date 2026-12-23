@@ -1,7 +1,7 @@
 import { useTheme } from '../app/theme';
 import { ACCENTS } from '../domain/accent';
 
-// APA-A4 (enmienda USO-A13): las cinco muestras del design system, a la vista en la
+// APA-A4 (enmienda USO-A13): las seis muestras del design system, a la vista en la
 // card «Apariencia». Elegir se aplica en el momento; no hay menú que abrir ni cerrar.
 export function AccentPicker() {
   const { accent, setAccent } = useTheme();

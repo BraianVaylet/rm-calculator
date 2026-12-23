@@ -22,7 +22,7 @@ La app sigue siendo simple: registra la evolución de los RM. Nada de esta spec 
 
 ### Calculadora
 
-- **USO-A4** — A 360×640, al abrir un ejercicio común con marca se ven enteros los seis porcentajes sin desplazarse, también si tiene observación o genera dolor. Orden: card de base, porcentajes, dial, porcentaje personalizado y redondeo. La observación va debajo de la calculadora. _(enmienda 2026-12-22, spec 018, implementa `FE-49`)_ Entre las dos va «Series», plegada (SER-A1).
+- **USO-A4** — A 360×640, al abrir un ejercicio común con marca se ven enteros los seis porcentajes sin desplazarse, también si tiene observación o genera dolor. Orden: card de base, porcentajes, dial, porcentaje personalizado y redondeo. La observación va debajo de la calculadora. _(enmienda 2026-12-22, spec 018, implementa `FE-49`)_ Entre las dos va «Series», plegada (SER-A1). _(enmienda 2026-12-23, `DEC-8`, implementa `FE-54`)_ **Orden nuevo:** card de base, «Genera dolor» si corresponde, dial, porcentajes, porcentaje personalizado y redondeo, «Mis notas», «Notas de la profe», «Mis Series», «Estimación de RM» e «Historial». A 360×640 el dial y los seis porcentajes siguen entrando enteros, por encima del botón fijo. Con «Genera dolor» la segunda fila de porcentajes queda en parte debajo del botón y hay que desplazarse.
 - **USO-A5** — En cada chip manda el peso: grande y en `ink`, con el porcentaje más chico y en `ink-muted`. A 320 px, un peso de cinco cifras («111,5 kg») entra en una línea sin cortarse.
 
 ### Registrar
@@ -52,7 +52,7 @@ La app sigue siendo simple: registra la evolución de los RM. Nada de esta spec 
 - **USO-A19** — Al pegar el link de la app en un chat se ve una vista previa con el nombre, la descripción y el logo. Es la misma para todos los links y no muestra datos de nadie.
 - **USO-A20** — En «Tu cuenta», solo el admin ve «Compartir la app». Abre un diálogo con un QR y el botón «Enviar por WhatsApp». Un atleta no ve la opción. Funciona sin señal y no lee Firestore. _(enmienda 2026-12-22, spec 016)_ El QR sigue sin necesitar señal; el código de acceso sí se lee del servidor al abrir el diálogo (ACC-A14).
 - **USO-A21** — El QR lleva la dirección pública de la app, aunque se la abra desde otra dirección. Va oscuro sobre blanco y con margen, también con tema oscuro, y mide 240 px o más a 320 px de ancho.
-- **USO-A22** — «Enviar por WhatsApp» abre WhatsApp con el mensaje escrito; el profe elige a quién y lo envía. El texto es «Sumate a RM-DQ, la app del box para registrar tus RMs y saber cuánto cargar: {dirección}». _(enmienda 2026-12-22, spec 016)_ Con un código de acceso publicado, suma «Código de acceso: {código}» en otra línea; si no se pudo leer, el botón no se ofrece (ACC-A14).
+- **USO-A22** — «Enviar por WhatsApp» abre WhatsApp con el mensaje escrito; el profe elige a quién y lo envía. El texto es «Sumate a RM DN'T-QT., la app del box para registrar tus RMs y saber cuánto cargar: {dirección}». _(enmienda 2026-12-22, spec 016)_ Con un código de acceso publicado, suma «Código de acceso: {código}» en otra línea; si no se pudo leer, el botón no se ofrece (ACC-A14).
 
 ## Edge cases
 

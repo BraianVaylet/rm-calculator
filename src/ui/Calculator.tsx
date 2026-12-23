@@ -29,14 +29,14 @@ export function Calculator({ rmKg }: { rmKg: number }) {
 
   return (
     <section className="bv-stack" aria-label="Carga calculada">
-      {/* USO-A4: los porcentajes primero, a la vista al abrir el ejercicio. */}
-      <PercentGrid chips={state.chips} onSelect={selectPreset} />
+      {/* USO-A4: el resultado primero y, debajo, los porcentajes que lo cambian. */}
       <LoadDial
         pct={state.activePct}
         rmKg={rmKg}
         result={state.result}
         exact={state.showExact ? state.exact : null}
       />
+      <PercentGrid chips={state.chips} onSelect={selectPreset} />
       <Card>
         {/* UI-5: % personalizado y redondeo en una fila; si no entran, el redondeo baja. */}
         <div className="bv-calc-options">

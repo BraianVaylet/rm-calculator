@@ -1,3 +1,4 @@
+import { BoxFooter } from '../ui/BoxLogo';
 import { ButtonLink } from '../ui/ButtonLink';
 
 // FUN-A6 y design-system/01-paginas.md «No encontrada». Textos literales.
@@ -10,6 +11,7 @@ export function NotFound() {
       <ButtonLink to="/" variant="secondary">
         Ir al inicio
       </ButtonLink>
+      <BoxFooter />
     </main>
   );
 }

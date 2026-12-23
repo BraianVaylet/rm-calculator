@@ -265,8 +265,9 @@ describe('Encabezado del inicio (USO-A13)', () => {
         }),
       );
     });
-    const actions = header.querySelector('.bv-header__actions');
-    expect(actions?.firstElementChild).toHaveAccessibleName('Instalar app');
+    // Se espera: el encabezado aparece un instante antes de que el botón se suscriba.
+    const install = await within(header).findByRole('button', { name: 'Instalar app' });
+    expect(header.querySelector('.bv-header__actions')?.firstElementChild).toBe(install);
     act(() => installPrompt.clear());
   });
 });

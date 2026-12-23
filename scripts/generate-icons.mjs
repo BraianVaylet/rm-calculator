@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
-import { LOGO } from '../src/domain/brand.ts';
+import { BRAND, LOGO } from '../src/domain/brand.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const VIEW = 512;
@@ -102,9 +102,9 @@ function hand(size, scale, stroke, color) {
 
 function logoSvg(size, { background, ink, radius = 0, scale, stroke }) {
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="RM-DQ">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${BRAND.name}">`,
     `  ${ATTRIBUTION}`,
-    '  <title>RM-DQ</title>',
+    `  <title>${BRAND.name}</title>`,
     `  <rect width="${size}" height="${size}"${radius ? ` rx="${radius}"` : ''} fill="${background}"></rect>`,
     hand(size, scale, stroke, ink),
     '</svg>',

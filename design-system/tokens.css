@@ -1,4 +1,4 @@
-/* RM-DQ — generated from tokens.json */
+/* RM DN'T-QT. — generated from tokens.json */
 :root, [data-theme="light"] {
   --base: #ffffff; /* Fondo de la app (body). Blanco puro en claro, negro casi puro en oscuro: es la mitad de la identidad. */
   --surface: #ffffff; /* Cards, inputs, filas de lista, header, panel de modal. En claro coincide con base: la separación la da line, no un gris. */
@@ -15,12 +15,13 @@
   --accent-strong: #2b5574; /* Hover/active del relleno de acento. */
   --accent-ink: #33658a; /* El acento como TEXTO o ícono: links, el 404, énfasis. Derivado del acento hasta 4.5:1 sobre raised, el peor fondo de cada tema (el azul por defecto ya llega en claro: 6.23:1 sobre base y 5.67:1 sobre raised; en oscuro 5.41:1 y 4.54:1). */
   --accent-soft: #33658a29; /* Tinte del acento al 16% / 20%: fondo de fila seleccionada, ::selection, badge de acento. Se usa con texto ink. */
-  --on-accent: #ffffff; /* Texto e íconos sobre accent: la tinta (#0a0a0a o #ffffff) que más contraste da. Blanca sólo sobre el azul, el único acento oscuro (4.99:1 en oscuro, el peor de los cinco). */
+  --on-accent: #ffffff; /* Texto e íconos sobre accent: la tinta (#0a0a0a o #ffffff) que más contraste da. Blanca sobre el azul y el magenta, los dos acentos oscuros (4.93:1 el magenta en oscuro, el peor de los seis). */
   --accent-blue: #33658a; /* Opción 1 del selector de acento — azul. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
   --accent-sky: #86bbd8; /* Opción 2 del selector de acento — celeste. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
   --accent-olive: #758e4f; /* Opción 3 del selector de acento — oliva. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
   --accent-amber: #f6ae2d; /* Opción 4 del selector de acento — ámbar. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
   --accent-orange: #f26419; /* Opción 5 del selector de acento — naranja. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
+  --accent-magenta: #b5278c; /* Opción 6 del selector de acento — magenta. Valor de catálogo: sólo lo pinta el AccentPicker, la UI usa accent. */
   --load-1: #2dc937; /* Nivel 1 — Óptimo / completado. Relleno de barra, arco del dial o punto. Valor exacto de la escala, igual en ambos temas. */
   --load-2: #99c140; /* Nivel 2 — En buen camino. Relleno; mismo valor en ambos temas. */
   --load-3: #e7b416; /* Nivel 3 — Precaución / medio. Relleno; mismo valor en ambos temas. */
@@ -68,6 +69,7 @@
   --accent-olive: #758e4f;
   --accent-amber: #f6ae2d;
   --accent-orange: #f26419;
+  --accent-magenta: #b5278c;
   --load-1: #2dc937;
   --load-2: #99c140;
   --load-3: #e7b416;
@@ -118,8 +120,7 @@
   --size-dial: 168px; /* Lado del dial de carga. */
   --size-hairline: 1px; /* Grosor de todo borde. */
   --size-arc: 10px; /* Grosor del arco del dial y de la barra de escala. */
-  --font-sans: Archivo, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: Montserrat, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --text-display-xl: 600 48px/1 var(--font-sans); /* Cifra suelta más grande: el 404. */
   --text-display-lg: 600 34px/1.05 var(--font-sans); /* RM base o máximo de reps en su card. */
   --text-title-xl: 600 26px/1.15 var(--font-sans); /* h1 de página: nombre del ejercicio, «Tus ejercicios». */
@@ -130,9 +131,9 @@
   --text-label: 500 14px/1.4 var(--font-sans); /* Label de campo y texto de botón sm. */
   --text-caption: 400 13px/1.35 var(--font-sans); /* Metadato, hint, texto de ayuda. */
   --text-micro: 600 11px/1.2 var(--font-sans); /* Badge y eyebrow, en mayúsculas. */
-  --text-num-lg: 600 16px/1.1 var(--font-mono); /* Peso calculado dentro de un chip de %. */
-  --text-num: 500 13px/1.2 var(--font-mono); /* Porcentajes y pesos en grillas y tablas. */
-  --text-num-sm: 500 11px/1.2 var(--font-mono); /* Pasos de redondeo y cifras auxiliares. */
+  --text-num-lg: 600 16px/1.1 var(--font-sans); /* Peso calculado dentro de un chip de %. */
+  --text-num: 500 13px/1.2 var(--font-sans); /* Porcentajes y pesos en grillas y tablas. */
+  --text-num-sm: 500 11px/1.2 var(--font-sans); /* Pasos de redondeo y cifras auxiliares. */
 }
 .display-xl {
   font-family: var(--font-sans);
@@ -205,21 +206,24 @@
   letter-spacing: 0.06em;
 }
 .num-lg {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: 0;
 }
 .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: 0;
 }
 .num-sm {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   line-height: 1.2;
   font-weight: 500;

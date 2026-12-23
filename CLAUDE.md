@@ -6,7 +6,7 @@ Instrucciones para modelos de IA que trabajen en este repositorio. **Leer esto a
 
 ## Qué es esto
 
-Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calculen en segundos el peso a cargar para un porcentaje. Derivada de bv-cross pero escrita **desde cero** sobre **Firebase** (Auth con Google + email/contraseña, Firestore accedido desde el cliente, Hosting). Se llama **RM-DQ** (`DEC-2`, 2026-12-16); el nombre vive solo en `src/domain/brand.ts`.
+Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calculen en segundos el peso a cargar para un porcentaje. Derivada de bv-cross pero escrita **desde cero** sobre **Firebase** (Auth con Google + email/contraseña, Firestore accedido desde el cliente, Hosting). Se llama **RM DN'T-QT.**, con el punto (`DEC-8`, 2026-12-23; antes «RM-DQ»); el nombre vive solo en `src/domain/brand.ts`.
 
 **El requisito duro: se usa de pie, con una mano, entre series, en un box con señal mala.** Abrís el ejercicio, tocás el porcentaje y ves el peso. Si una decisión técnica choca con eso, gana el requisito.
 
@@ -36,7 +36,7 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 
 1. **Capas estrictas.** `src/domain/` (puro, sin I/O) ← `src/data/ports.ts` (contratos) ← `src/data/firebase/` (adaptadores). La UI (`src/pages`, `src/ui`, `src/hooks`) solo conoce puertos y dominio. **Ningún import de `firebase/*` fuera de `src/data/firebase/`.**
 2. **Límites en un solo lugar:** `src/domain/limits.ts`. Los esquemas Zod del cliente y las tablas de tests de `firestore.rules` salen de ahí.
-3. **Offline-first.** Ninguna escritura espera al servidor para actualizar la UI o navegar (`WriteResult.value` vs `synced`). **Sin transacciones con lectura** en operaciones que deben andar offline; excepciones: la precarga de cuenta, y cargar o publicar el código de acceso (spec 016), que sin red tienen que fallar en lugar de quedar en cola.
+3. **Offline-first.** Ninguna escritura espera al servidor para actualizar la UI o navegar (`WriteResult.value` vs `synced`). **Sin transacciones con lectura** en operaciones que deben andar offline; excepciones: las precargas de cuenta y del catálogo (spec 009), y cargar o publicar el código de acceso (spec 016), que sin red tienen que fallar en lugar de quedar en cola.
 4. **Security Rules deny-by-default**, ownership por `request.auth.uid`, campos permitidos, límites y `request.time`. Ninguna regla sin test del caso permitido **y** del denegado.
 5. **Dev y tests solo contra emuladores** (`demo-rm-calculator`). Nunca contra el proyecto real.
 6. **CSS propio sobre tokens.** Solo `var(--token)` de `tokens.css` y clases `bv-*` de `bundle.css`. Nunca hex, `#fff` ni `#000` literales. Sin Tailwind ni librerías de UI, íconos o gráficos.
@@ -44,6 +44,7 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 8. **Dark mode y anti-parpadeo** en todo lo visual desde el primer commit.
 9. **Mínimo táctil 44 px.** Columna de 448 px. Probado a 320 y 360 px.
 10. **Errores siempre como `AppError`** del catálogo de `000 tech §5`. Ningún error de Firebase llega crudo a la UI.
+11. **Todo PR sube la versión de la app.** Antes de crearlo, `version` de `package.json` tiene que ser mayor que la de la rama destino, y el cambio va en un commit del mismo PR. Parche (`1.0.1`) para arreglos y cambios internos; menor (`1.1.0`) si el usuario ve algo nuevo o distinto; mayor (`2.0.0`) solo si lo pide el autor. Es la que muestra «Tu cuenta» (CTA-A11).
 
 ---
 
@@ -65,12 +66,13 @@ Webapp **mobile-first** para que atletas de CrossFit registren sus RMs y calcule
 |---|---|
 | `pnpm dev` | Vite en :5173 contra emuladores |
 | `pnpm emulators` | Auth :9099, Firestore :8080, Hosting :5000, UI :4000 |
+| `pnpm seed` | Cuentas y marcas de prueba en los emuladores ya levantados; `--limpiar` borra todo antes |
 | `pnpm test` | Toda la suite con emuladores (**gate**) |
 | `pnpm test:unit` | Dominio y componentes, sin emuladores |
 | `pnpm test:e2e` | Playwright contra build + preview y emuladores (fuera del gate; antes de mergear) |
 | `pnpm typecheck` / `pnpm lint` | Gate |
 
-_(Desde `INF-2`, `pnpm test` envuelve Vitest en `firebase emulators:exec` y corre los proyectos `unit` y `emulator`; `pnpm test:emulator` corre solo el segundo, con los emuladores ya levantados. Los emuladores necesitan **Java 21** en el PATH.)_
+_(`pnpm test` envuelve Vitest en `firebase emulators:exec` y corre los proyectos `unit` y `emulator`; `pnpm test:emulator` corre solo el segundo, con los emuladores ya levantados. Los emuladores necesitan **Java 21** en el PATH.)_
 
 ---
 
