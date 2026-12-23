@@ -34,6 +34,8 @@ export function trackWrites(
     addEntry: (id, input) => tracked(repo.addEntry(id, input)),
     updateEntry: (id, entryId, input) => tracked(repo.updateEntry(id, entryId, input)),
     removeEntry: (id, entryId) => tracked(repo.removeEntry(id, entryId)),
+    addSerie: (id, entryId, input) => tracked(repo.addSerie(id, entryId, input)),
+    removeSerie: (id, entryId, serie) => tracked(repo.removeSerie(id, entryId, serie)),
     keepOrphan: (id) => tracked(repo.keepOrphan(id)),
   };
 }

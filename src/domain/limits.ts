@@ -12,6 +12,8 @@ export const LIMITS = {
   estimateReps: { min: 1, max: 20 },
   accessCode: { min: 6, max: 20 },
   accessMessage: { max: 300 },
+  /** Por RM, y hasta cuántas repeticiones una serie sirve para avisar que el RM subió (018). */
+  series: { perRm: 20, estimateReps: 10 },
 } as const;
 
 /** Cada cuántos días se vuelve a leer el catálogo completo en cada dispositivo (LEC-A7). */
@@ -19,6 +21,12 @@ export const FULL_CATALOG_READ_DAYS = 30;
 
 /** Desde cuántos días una marca se señala como vieja en «Por ejercicio» (LEC-A4). */
 export const STALE_MARK_DAYS = 90;
+
+/**
+ * Cuánto tiene que superar al RM el estimado de una serie para avisar (018 tech §3): el paso del
+ * redondeo «Aproximado», menos no cambia lo que se carga en la barra.
+ */
+export const MIN_ESTIMATE_RISE_KG = 0.5;
 
 /** Letras (con o sin acento), números, espacio, punto, guion y guion bajo. */
 export const ALIAS_PATTERN = /^[\p{L}\p{N} ._-]+$/u;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALIAS_PATTERN, isExistingIsoDate, LIMITS } from './limits';
 
 describe('LIMITS', () => {
-  it('fija los límites de 000 tech §4, 010 tech §1 y 016 tech §3', () => {
+  it('fija los límites de 000 tech §4, 010 tech §1, 016 tech §3 y 018 tech §3', () => {
     expect(LIMITS).toEqual({
       alias: { min: 2, max: 40 },
       password: { min: 8, max: 128 },
@@ -15,6 +15,7 @@ describe('LIMITS', () => {
       estimateReps: { min: 1, max: 20 },
       accessCode: { min: 6, max: 20 },
       accessMessage: { max: 300 },
+      series: { perRm: 20, estimateReps: 10 },
     });
   });
 });

@@ -45,10 +45,23 @@ const detail: ExerciseDetail = {
   createdAt: 1,
   observacion: null,
   dolor: false,
-  entries: [{ id: 'e1', rmKg: 80, reps: null, date: '2026-12-01', comment: null, createdAt: 2 }],
+  entries: [
+    {
+      id: 'e1',
+      rmKg: 80,
+      reps: null,
+      date: '2026-12-01',
+      comment: null,
+      createdAt: 2,
+      series: [{ id: 's1', reps: 5, kg: 60, date: '2026-12-02' }],
+    },
+  ],
   source: 'own',
   orphaned: false,
 };
+
+/** Cómo guardaba los registros una versión anterior a las series (spec 018). */
+const withoutSeries = detail.entries.map(({ series: _, ...entry }) => entry);
 
 /** Repositorio que solo emite cuando el test lo pide. */
 function controllableRepo() {
@@ -132,6 +145,39 @@ describe('localSnapshot: copias del catálogo y los historiales', () => {
       expect(copies.readCatalog()).toBeNull();
       expect(copies.readHistory('ana', 'clean')).toBeNull();
     }
+  });
+});
+
+describe('localSnapshot: copias anteriores a las series (018 tech §6)', () => {
+  const old = (entries: unknown) => ({ version: '1766400000.5', entries }) as HistoryCopy;
+
+  it('SER-A14: un historial guardado sin series se descarta, para leerlo de nuevo', () => {
+    const copies = createLocalSnapshot(createMemoryStorage());
+    copies.writeHistory('ana', 'clean', old(withoutSeries));
+    expect(copies.readHistory('ana', 'clean')).toBeNull();
+    // Alcanza con que a uno le falte.
+    copies.writeHistory('ana', 'clean', old([...detail.entries, ...withoutSeries]));
+    expect(copies.readHistory('ana', 'clean')).toBeNull();
+    copies.writeHistory('ana', 'clean', old([null]));
+    expect(copies.readHistory('ana', 'clean')).toBeNull();
+  });
+
+  it('SER-A14: un detalle guardado sin series no se muestra; se espera al repositorio', () => {
+    const storage = createMemoryStorage();
+    const first = controllableRepo();
+    createLocalSnapshot(storage)
+      .wrapExercises('ana', first.repo)
+      .watchDetail('clean', vi.fn(), vi.fn());
+    first.emitDetail({ ...detail, entries: withoutSeries } as unknown as ExerciseDetail);
+
+    const onData = vi.fn();
+    const next = controllableRepo();
+    createLocalSnapshot(storage)
+      .wrapExercises('ana', next.repo)
+      .watchDetail('clean', onData, vi.fn());
+    expect(onData).not.toHaveBeenCalled();
+    next.emitDetail(detail);
+    expect(onData).toHaveBeenCalledExactlyOnceWith(detail, { pending: false });
   });
 });
 

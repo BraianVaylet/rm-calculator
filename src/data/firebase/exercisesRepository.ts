@@ -1,4 +1,6 @@
 import {
+  arrayRemove,
+  arrayUnion,
   type CollectionReference,
   collection,
   type DocumentReference,
@@ -16,11 +18,18 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { prepareCreate, prepareEntry, prepareMeta, prepareName } from '../../domain/commands';
+import {
+  prepareCreate,
+  prepareEntry,
+  prepareMeta,
+  prepareName,
+  prepareSerie,
+} from '../../domain/commands';
 import { canRemoveEntry, pickCurrent } from '../../domain/entries';
 import { AppError } from '../../domain/errors';
 import { mergeExercises } from '../../domain/exercises';
 import type { CatalogLink, EntryData, Exercise, RmEntry } from '../../domain/models';
+import type { RmWithSeries } from '../../domain/series';
 import {
   type CatalogRecord,
   createLocalSnapshot,
@@ -77,7 +86,7 @@ const clock = createPendingClock();
 type UserExerciseDoc = ExerciseDoc | LinkDoc;
 
 const userData = (snap: DocumentSnapshot) => snap.data(READ) as UserExerciseDoc;
-const entriesOf = (snap: QuerySnapshot): RmEntry[] =>
+const entriesOf = (snap: QuerySnapshot): RmWithSeries[] =>
   snap.docs.map((d) => {
     const data = d.data(READ) as EntryDoc;
     return toEntry(d.id, data, clock.resolve(d.id, data.createdAt));
@@ -150,6 +159,21 @@ export function createExercisesRepository(
     return batch.commit();
   };
 
+  /**
+   * Lote: las series del RM y el `updatedAt` del ejercicio, que avisa a los otros dispositivos
+   * que su copia quedó vieja (LEC-A9). `current` no cambia: no hace falta leer nada antes.
+   */
+  const commitSeries = (
+    id: string,
+    entryId: string,
+    series: ReturnType<typeof arrayUnion | typeof arrayRemove>,
+  ) => {
+    const batch = writeBatch(services.db);
+    batch.update(doc(entriesRef(id), entryId), { series });
+    batch.update(exerciseRef(id), { updatedAt: serverTimestamp() });
+    return batch.commit();
+  };
+
   const entryFields = (data: EntryData) => ({
     rmKg: data.rmKg,
     reps: data.reps,
@@ -214,7 +238,7 @@ export function createExercisesRepository(
        * escuchan. Desde la caché, la versión puede ser vieja: la copia se muestra igual y la
        * respuesta del servidor, que llega por el mismo camino, la confirma o la descarta.
        */
-      const currentEntries = (snap: DocumentSnapshot): RmEntry[] | undefined => {
+      const currentEntries = (snap: DocumentSnapshot): RmWithSeries[] | undefined => {
         if (entries) return entriesOf(entries);
         // Uno del catálogo sin vínculo no tiene marcas.
         if (!snap.exists()) return [];
@@ -405,6 +429,19 @@ export function createExercisesRepository(
         batch.delete(doc(entriesRef(id), entryId)),
       );
       return written(undefined, [commit]);
+    },
+
+    async addSerie(id, entryId, input) {
+      // El id sale del SDK (20 letras o números) aunque no nombre un documento. Sin él,
+      // arrayUnion descartaría una serie igual a otra del mismo día.
+      const serie = { id: doc(entriesRef(id)).id, ...prepareSerie(input) };
+      return written(serie.id, [commitSeries(id, entryId, arrayUnion(serie))]);
+    },
+
+    async removeSerie(id, entryId, { id: serieId, reps, kg, date }) {
+      // arrayRemove compara el valor completo: van los cuatro campos y nada más.
+      const serie = { id: serieId, reps, kg, date };
+      return written(undefined, [commitSeries(id, entryId, arrayRemove(serie))]);
     },
 
     async keepOrphan(id) {

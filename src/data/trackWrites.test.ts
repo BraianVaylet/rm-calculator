@@ -31,9 +31,12 @@ describe('trackWrites', () => {
     await repo.updateMeta(id, { gimnastico: false, observacion: null, dolor: true });
     const { value: entryId } = await repo.addEntry(id, { rmKg: 110, date: '2026-03-01' });
     await repo.updateEntry(id, entryId, { rmKg: 112, date: '2026-03-01' });
+    const serie = { reps: 5, kg: 80, date: '2026-03-02' };
+    const { value: serieId } = await repo.addSerie(id, entryId, serie);
+    await repo.removeSerie(id, entryId, { ...serie, id: serieId });
     await repo.removeEntry(id, entryId);
     await repo.remove(id);
-    expect(tracker.count()).toBe(7);
+    expect(tracker.count()).toBe(9);
 
     backend.setOnline(true);
     await flush();

@@ -1,17 +1,33 @@
-import { deleteApp } from 'firebase/app';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { disableNetwork, enableNetwork } from 'firebase/firestore';
+import { deleteApp, initializeApp } from 'firebase/app';
+import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+} from 'firebase/auth';
+import {
+  connectFirestoreEmulator,
+  disableNetwork,
+  enableNetwork,
+  getFirestore,
+} from 'firebase/firestore';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { initFirebase } from '../../src/data/firebase/app';
 import { createCatalogSource } from '../../src/data/firebase/catalogSource';
-import { DEMO_PROJECT_ID } from '../../src/data/firebase/config';
+import { DEMO_PROJECT_ID, EMULATORS } from '../../src/data/firebase/config';
 import { createExercisesRepository } from '../../src/data/firebase/exercisesRepository';
 import {
   createLocalSnapshot,
   createMemoryStorage,
+  type HistoryCopy,
   type LocalSnapshot,
 } from '../../src/data/localSnapshot';
-import type { ExerciseDetail, ExercisesRepository, Unsubscribe } from '../../src/data/ports';
+import type {
+  ExerciseDetail,
+  ExercisesRepository,
+  SerieInput,
+  Unsubscribe,
+} from '../../src/data/ports';
 import type { ExerciseListItem } from '../../src/domain/models';
 import { nextEmission } from '../../src/test/contracts/dataContract';
 import { emulatorAdmin } from './emulatorAdmin';
@@ -34,6 +50,7 @@ const backSq = {
 };
 
 let uid: string;
+let email: string;
 let copies: LocalSnapshot;
 let phone: ExercisesRepository;
 let keepAlive: Unsubscribe[] = [];
@@ -99,7 +116,7 @@ const changeSilently = (id: string, entryId: string) =>
 
 beforeEach(async () => {
   await clearFirestore();
-  const email = `atleta-${crypto.randomUUID()}@example.com`;
+  email = `atleta-${crypto.randomUUID()}@example.com`;
   const { user } = await createUserWithEmailAndPassword(services.auth, email, 'secreto-123');
   uid = user.uid;
   copies = createLocalSnapshot(createMemoryStorage());
@@ -257,6 +274,95 @@ describe('historial desde lo guardado (spec 017)', () => {
     });
     await enableNetwork(services.db);
     await expect.poll(() => seen.at(-1)).toEqual([95, 80]);
+  });
+});
+
+describe('series desde lo guardado (spec 018)', () => {
+  const serie = (fields: Partial<SerieInput> = {}): SerieInput => ({
+    reps: 5,
+    kg: 60,
+    date: '2026-01-12',
+    ...fields,
+  });
+  const kgs = (detail: ExerciseDetail | null) =>
+    (detail?.entries ?? []).map((e) => e.series.map((s) => s.kg));
+  /** Abre el detalle hasta que muestre esas series y queden guardadas, y lo cierra. */
+  async function visitSeries(id: string, expected: number[]) {
+    const off = phone.watchDetail(
+      id,
+      () => {},
+      () => {},
+    );
+    await expect
+      .poll(() => copies.readHistory(uid, id)?.entries[0]?.series.map((s) => s.kg))
+      .toEqual(expected);
+    off();
+  }
+  const entryIdOf = (id: string) => copies.readHistory(uid, id)?.entries[0]?.id ?? '';
+
+  it('SER-A13: reabrir un RM con series que no cambió no vuelve a leerlas', async () => {
+    const id = await newExercise(80);
+    await visit(id, [80]);
+    const entryId = entryIdOf(id);
+    await (await phone.addSerie(id, entryId, serie())).synced;
+    await visitSeries(id, [60]);
+
+    await changeSilently(id, entryId);
+    const detail = await settled(id);
+    expect(marks(detail)).toEqual([80]);
+    expect(kgs(detail)).toEqual([[60]]);
+  });
+
+  it('SER-A13: una serie agregada o borrada en otro dispositivo se ve al abrirlo', async () => {
+    const id = await newExercise(80);
+    await visit(id, [80]);
+    const entryId = entryIdOf(id);
+    const other = device(createLocalSnapshot(createMemoryStorage()));
+
+    const added = await other.addSerie(id, entryId, serie());
+    await added.synced;
+    await visitSeries(id, [60]);
+
+    await (await other.removeSerie(id, entryId, { ...serie(), id: added.value })).synced;
+    await visitSeries(id, []);
+  });
+
+  it('SER-A13: dos dispositivos que agregan a la vez no se pisan', async () => {
+    const id = await newExercise(80);
+    await visit(id, [80]);
+    const entryId = entryIdOf(id);
+    // Otro cliente de Firestore, con su propia caché, en la misma cuenta.
+    const tablet = initializeApp({ projectId: DEMO_PROJECT_ID, apiKey: 'demo-api-key' }, 'tablet');
+    const auth = getAuth(tablet);
+    connectAuthEmulator(auth, EMULATORS.auth, { disableWarnings: true });
+    const db = getFirestore(tablet);
+    connectFirestoreEmulator(db, EMULATORS.firestore.host, EMULATORS.firestore.port);
+    try {
+      await signInWithEmailAndPassword(auth, email, 'secreto-123');
+      const other = createExercisesRepository({ db }, uid);
+      const writes = await Promise.all([
+        phone.addSerie(id, entryId, serie({ kg: 60 })),
+        other.addSerie(id, entryId, serie({ kg: 65 })),
+      ]);
+      await Promise.all(writes.map((w) => w.synced));
+      expect(kgs(await settled(id)).map(sorted)).toEqual([[60, 65]]);
+    } finally {
+      await deleteApp(tablet);
+    }
+  });
+
+  it('SER-A14: con el historial guardado por una versión anterior, se lee de nuevo', async () => {
+    const id = await newExercise(80);
+    await visit(id, [80]);
+    await (await phone.addSerie(id, entryIdOf(id), serie())).synced;
+    await visitSeries(id, [60]);
+    // Lo que guardaba la versión anterior: la misma versión del ejercicio, sin el campo.
+    const copy = copies.readHistory(uid, id);
+    const entries = copy?.entries.map(({ series: _, ...entry }) => entry);
+    copies.writeHistory(uid, id, { version: copy?.version, entries } as HistoryCopy);
+
+    expect(kgs(await settled(id))).toEqual([[60]]);
+    expect(copies.readHistory(uid, id)?.entries[0]?.series).toHaveLength(1);
   });
 });
 

@@ -8,20 +8,16 @@
 import type { AccessStatus } from '../domain/access';
 import type { AthleteExercise, AthletesOverview } from '../domain/athletes';
 import type { AppError } from '../domain/errors';
-import type {
-  CatalogItem,
-  ExerciseListItem,
-  ExerciseSource,
-  IsoDate,
-  RmEntry,
-} from '../domain/models';
+import type { CatalogItem, ExerciseListItem, ExerciseSource, IsoDate } from '../domain/models';
 import type {
   AccessInput,
   CatalogInput,
   CreateExerciseInput,
   EntryInputData,
   ExerciseMetaInput,
+  SerieInput,
 } from '../domain/schemas';
+import type { RmWithSeries, Serie } from '../domain/series';
 
 export type AuthUser = {
   uid: string;
@@ -144,13 +140,13 @@ export type ExerciseDetail = {
   /** Siempre `false` en los del catálogo. */
   dolor: boolean;
   /** Fecha desc, createdAt desc: el primero es el vigente. Vacío en uno del catálogo sin marcas. */
-  entries: RmEntry[];
+  entries: RmWithSeries[];
   source: ExerciseSource;
   /** Del catálogo, borrado por el profe, con marcas del atleta (CAT-A14). */
   orphaned: boolean;
 };
 
-export type { CreateExerciseInput, EntryInputData, ExerciseMetaInput };
+export type { CreateExerciseInput, EntryInputData, ExerciseMetaInput, SerieInput };
 
 /**
  * Ejercicios del usuario con sesión: los del catálogo del profe más los propios
@@ -187,6 +183,13 @@ export interface ExercisesRepository {
    * En uno del catálogo se puede: borra también el vínculo (CAT-A10).
    */
   removeEntry(id: string, entryId: string): Promise<WriteResult>;
+  /**
+   * Agrega una serie al RM y devuelve su id (spec 018). No mira el tope ni si es el RM
+   * vigente: eso es de la pantalla, y el tope lo imponen también las reglas.
+   */
+  addSerie(id: string, entryId: string, input: SerieInput): Promise<WriteResult<string>>;
+  /** Saca esa serie del RM. Si ya no está, no cambia nada. */
+  removeSerie(id: string, entryId: string, serie: Serie): Promise<WriteResult>;
   /** Huérfano → propio con nombre, modo, observación y marcas (CAT-A15). Sin señal también. */
   keepOrphan(id: string): Promise<WriteResult>;
 }

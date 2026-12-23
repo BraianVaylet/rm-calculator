@@ -144,6 +144,13 @@ export const entryInputSchema = z.strictObject({
   comment: commentSchema,
 });
 
+/** Una serie (018): los límites de un registro, pero con los dos valores obligatorios. */
+export const serieInputSchema = z.strictObject({
+  reps: repsSchema,
+  kg: rmKgSchema,
+  date: isoDateSchema,
+});
+
 export const exerciseMetaSchema = z.strictObject({
   gimnastico: z.boolean(),
   observacion: observacionSchema,
@@ -191,6 +198,7 @@ export type EntryInput = z.output<typeof entryInputSchema>;
 export type ExerciseMeta = z.output<typeof exerciseMetaSchema>;
 export type CreateExerciseInput = z.input<typeof createExerciseSchema>;
 export type EntryInputData = z.input<typeof entryInputSchema>;
+export type SerieInput = z.input<typeof serieInputSchema>;
 export type ExerciseMetaInput = z.input<typeof exerciseMetaSchema>;
 export type CatalogInput = z.input<typeof catalogInputSchema>;
 export type CatalogData = z.output<typeof catalogInputSchema>;

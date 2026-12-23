@@ -11,6 +11,12 @@ export function parseDecimal(input: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Entero estricto: solo dígitos, sin signo, coma ni exponente. */
+export function parseInteger(text: string): number | null {
+  const trimmed = text.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
+}
+
 export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
