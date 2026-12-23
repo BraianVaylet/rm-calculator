@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { BRAND } from '../domain/brand';
 import { invitationText } from '../domain/share';
 import { usePublishedAccess } from '../hooks/usePublishedAccess';
+import { ActionRow } from './ActionRow';
 import { Alert } from './Alert';
 import { APP_QR } from './appQr';
 import { Button } from './Button';
@@ -17,9 +18,12 @@ export function ShareApp() {
 
   return (
     <>
-      <Button full onClick={() => setOpen(true)}>
-        Compartir la app
-      </Button>
+      <ActionRow
+        icon="share"
+        title="Compartir la app"
+        hint="QR y link para sumar atletas."
+        onClick={() => setOpen(true)}
+      />
       <Modal
         open={open}
         title="Compartir la app"

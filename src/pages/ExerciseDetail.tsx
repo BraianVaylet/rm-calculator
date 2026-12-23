@@ -35,7 +35,7 @@ import { EntryForm, emptyEntryValues } from '../ui/EntryForm';
 import { ExerciseNotFound } from '../ui/ExerciseNotFound';
 import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
-import { Icon } from '../ui/Icons';
+import { Icon, type IconName } from '../ui/Icons';
 import { OrphanNotice } from '../ui/OrphanNotice';
 import { PageHeader } from '../ui/PageHeader';
 import { ProgressChart } from '../ui/ProgressChart';
@@ -250,8 +250,18 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       {!gimnastico && current?.rmKg != null && <Calculator rmKg={current.rmKg} />}
 
       {/* EJE-A19: lo que escribió el atleta y lo que escribió la profe, cada cosa aparte. */}
-      <Notes title="Mis notas" notes={[own ? observacion : null, current?.comment]} />
-      <Notes title="Notas de la profe" notes={[own ? null : observacion]} />
+      <Notes
+        title="Mis notas"
+        icon="file-text"
+        hint="Lo que querés recordar la próxima vez que entrenes."
+        notes={[own ? observacion : null, current?.comment]}
+      />
+      <Notes
+        title="Notas de la profe"
+        icon="message-square"
+        hint="Indicaciones de la profe para entrenar mejor este ejercicio."
+        notes={[own ? null : observacion]}
+      />
 
       {/* SER-A1, A2: con RM vigente y en modo común; sin RM la sección no existe. */}
       {!gimnastico && current?.rmKg != null && (
@@ -331,6 +341,8 @@ function History({ entries, gimnastico, editor, editable }: HistoryProps) {
         panelId={panelId}
         open={open}
         onToggle={() => setOpen((prev) => !prev)}
+        icon="trending-up"
+        hint="Seguí la evolución de tus marcas: cada suba y cada baja cuentan."
         headingRef={editor.headingRef}
       >
         Historial
@@ -405,36 +417,43 @@ function EditableRow({ editor, ...row }: EditableRowProps) {
   );
 }
 
-type NotesProps = { title: string; notes: (string | null | undefined)[] };
+type NotesProps = {
+  title: string;
+  icon: IconName;
+  hint: string;
+  notes: (string | null | undefined)[];
+};
 
 /** Notas del ejercicio (EJE-A19): arrancan ocultas y el encabezado las muestra. */
-function Notes({ title, notes }: NotesProps) {
+function Notes({ title, icon, hint, notes }: NotesProps) {
+  const headingId = useId();
   const panelId = useId();
   // No se recuerda entre visitas, como la estimación (EST-A4).
   const [open, setOpen] = useState(false);
   const written = [...new Set(notes.filter(Boolean))];
   if (written.length === 0) return null;
   return (
-    <div className="bv-note bv-note--toggle">
-      <button
-        type="button"
-        className="bv-note__toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((prev) => !prev)}
+    <section className="bv-card" aria-labelledby={headingId}>
+      <CollapseHeading
+        id={headingId}
+        panelId={panelId}
+        open={open}
+        onToggle={() => setOpen((prev) => !prev)}
+        icon={icon}
+        hint={hint}
       >
-        <span>
-          <span aria-hidden="true">🗨️ </span>
-          {title}
-        </span>
-        <Icon name="chevron-right" className="bv-note__chevron" />
-      </button>
-      <div id={panelId} hidden={!open}>
+        {title}
+      </CollapseHeading>
+      <div
+        className="bv-stack bv-stack--tight bv-collapse__panel bv-notes"
+        id={panelId}
+        hidden={!open}
+      >
         {written.map((text) => (
           <p key={text}>{text}</p>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 

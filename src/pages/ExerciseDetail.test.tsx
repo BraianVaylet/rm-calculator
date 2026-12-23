@@ -128,8 +128,6 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
     const { user } = await setup((repo) => create(repo, common({ observacion: 'Agarre ancho' })));
     await title('Clean & Jerk');
     const toggle = myNotes() as HTMLElement;
-    // El emoji se ve, pero no se lee en voz alta.
-    expect(toggle).toHaveTextContent('🗨️ Mis notas');
     const note = screen.getByText('Agarre ancho');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(note).not.toBeVisible();
@@ -164,7 +162,6 @@ describe('Detalle de ejercicio (EJE-A19)', () => {
       return id;
     });
     await title('Snatch');
-    expect(coachNotes()).toHaveTextContent('🗨️ Notas de la profe');
     expect(coachNotes()).toHaveAttribute('aria-expanded', 'false');
     await user.click(coachNotes() as HTMLElement);
     expect(screen.getByText('Agarre en gancho')).toBeVisible();
@@ -402,6 +399,39 @@ describe('Eliminar desde el detalle (EJE-A18)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
     expect(await title('Home')).toBeInTheDocument();
     expect(await detail(repo, id)).toBeNull();
+  });
+});
+
+describe('Títulos de las secciones plegables', () => {
+  it.each([
+    ['EJE-A19', 'Mis notas', 'Lo que querés recordar la próxima vez que entrenes.'],
+    [
+      'EJE-A19',
+      'Notas de la profe',
+      'Indicaciones de la profe para entrenar mejor este ejercicio.',
+    ],
+    ['SER-A1', 'Mis Series', 'Cada serie te acerca a tu próximo RM. Anotá repeticiones y carga.'],
+    [
+      'EST-A1',
+      'Estimación de RM',
+      'Una serie alcanza para estimar tu RM y tener un punto de partida.',
+    ],
+    ['REG-A9', 'Historial', 'Seguí la evolución de tus marcas: cada suba y cada baja cuentan.'],
+  ])('%s: «%s» lleva ícono y dice para qué sirve, también cerrada', async (_id, name, hint) => {
+    const { user } = await setup(async (repo, backend) => {
+      const id = await catalogSnatch([], { observacion: 'Agarre en gancho' })(repo, backend);
+      await repo.addEntry(id, { rmKg: 60, reps: null, date: '2026-12-01', comment: 'sin straps' });
+      return id;
+    });
+    await title('Snatch');
+    const toggle = screen.getByRole('button', { name });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent(new RegExp(`^${name}$`));
+    expect(toggle.querySelector('.bv-collapse__icon')).toHaveAttribute('aria-hidden', 'true');
+    expect(toggle).toHaveAccessibleDescription(hint);
+    expect(screen.getByText(hint)).toBeVisible();
+    await user.click(toggle);
+    expect(screen.getByText(hint)).toBeVisible();
   });
 });
 
@@ -1031,7 +1061,6 @@ describe('Estimación de RM en el detalle (spec 010)', () => {
     await title('Clean & Jerk');
     const section = estimate();
     expect(section).not.toBeNull();
-    expect(toggle()).toHaveTextContent('👀 Estimación de RM');
     expect(calculator()?.compareDocumentPosition(registerButton())).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -1190,7 +1219,6 @@ describe('Series en el detalle (spec 018)', () => {
   it('SER-A1: va debajo de la calculadora y de las notas, cerrada', async () => {
     await setup((repo) => create(repo, common({ observacion: 'Agarre ancho' })));
     await title('Clean & Jerk');
-    expect(toggle()).toHaveTextContent('🏋️ Mis Series');
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
     expect(calculator()?.compareDocumentPosition(section() as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,

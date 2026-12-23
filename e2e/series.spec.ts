@@ -30,7 +30,7 @@ test('series del RM vigente: cargar, aviso, RM nuevo e historial', async ({ page
   await expect(notice).toBeHidden();
   await add(2, 100);
   await expect(section.getByRole('listitem')).toHaveCount(3);
-  await expect(toggle).toHaveText('🏋️ Mis Series · 3');
+  await expect(toggle).toHaveText('Mis Series · 3');
   await expectNoHorizontalScroll(page);
 
   // El aviso se ve también con la sección cerrada.
@@ -48,7 +48,7 @@ test('series del RM vigente: cargar, aviso, RM nuevo e historial', async ({ page
   await page.getByRole('button', { name: 'Guardar', exact: true }).tap();
 
   await expect(page.getByRole('img', { name: /de 110 kg/ })).toBeVisible();
-  await expect(toggle).toHaveText('🏋️ Mis Series');
+  await expect(toggle).toHaveText('Mis Series');
   await expect(notice).toBeHidden();
 
   // Las tres quedaron con el RM de 100, y verlas no cambia la calculadora.
@@ -75,7 +75,7 @@ test('borrar una serie', async ({ page }) => {
   await section.getByLabel('Repeticiones').fill('5');
   await section.getByLabel('Carga (kg)').fill('45,5');
   await section.getByRole('button', { name: 'Agregar serie' }).tap();
-  await expect(toggle).toHaveText('🏋️ Mis Series · 1');
+  await expect(toggle).toHaveText('Mis Series · 1');
 
   const trash = section.getByRole('button', { name: /^Borrar serie de 5 × 45,5/ });
   await trash.tap();
@@ -85,9 +85,9 @@ test('borrar una serie', async ({ page }) => {
 
   await trash.tap();
   await dialog.getByRole('button', { name: 'Borrar' }).tap();
-  await expect(toggle).toHaveText('🏋️ Mis Series');
+  await expect(toggle).toHaveText('Mis Series');
   await expect(toggle).toBeFocused();
 
   await page.reload();
-  await expect(toggle).toHaveText('🏋️ Mis Series');
+  await expect(toggle).toHaveText('Mis Series');
 });

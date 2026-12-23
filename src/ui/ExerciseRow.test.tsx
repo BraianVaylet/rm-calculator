@@ -41,6 +41,46 @@ describe('ExerciseRow', () => {
     expect(screen.queryByText('Nuevo')).toBeNull();
   });
 
+  it('EJE-A5: cada fila dice de quién es: «Propio» el del atleta, «Box» el de la profe', () => {
+    const { unmount } = inRouter(<ExerciseRow item={base} />);
+    expect(screen.getByText('Propio')).toHaveClass('bv-badge');
+    expect(screen.getByText('Propio').querySelector('svg')).toBeInTheDocument();
+    expect(screen.queryByText('Box')).toBeNull();
+    unmount();
+    inRouter(<ExerciseRow item={{ ...base, source: 'catalog' }} />);
+    expect(screen.getByText('Box')).toHaveClass('bv-badge');
+    expect(screen.queryByText('Propio')).toBeNull();
+  });
+
+  it('EJE-A5: nombre con los íconos al lado, después la fecha y al final los tags', () => {
+    const item = {
+      ...base,
+      source: 'catalog' as const,
+      dolor: true,
+      observacion: 'Cuidar rodilla',
+    };
+    inRouter(<ExerciseRow item={item} isNew />);
+    const lines = [...(screen.getByRole('link').firstElementChild?.children ?? [])];
+    const read = (line?: Element) =>
+      [...(line?.children ?? [])].map((c) => c.getAttribute('aria-label') ?? c.textContent);
+    expect(lines).toHaveLength(3);
+    expect(read(lines[0])).toEqual(['Back squat', 'Genera dolor', 'Tiene observación']);
+    expect(lines[1]).toHaveTextContent(/^RM del 10\/06\/2026$/);
+    expect(lines[2]).toHaveClass('bv-row__tags');
+    expect(read(lines[2])).toEqual(['Box', 'Nuevo']);
+  });
+
+  it('EJE-A5: el renglón de tags está siempre, también sin marca y si la profe lo borró', () => {
+    for (const item of [
+      { ...base, currentRm: null },
+      { ...base, source: 'catalog' as const, orphaned: true },
+    ]) {
+      const { container, unmount } = inRouter(<ExerciseRow item={item} />);
+      expect(container.querySelector('.bv-row__tags .bv-badge')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('muestra el RM vigente en es-AR, en cifra tabular, con su fecha', () => {
     inRouter(<ExerciseRow item={base} />);
     const value = screen.getByText('112,5');

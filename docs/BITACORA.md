@@ -14,6 +14,108 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-23 · Todo PR sube la versión de la app (sin tarea del plan)
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** regla vigente desde hoy (`CLAUDE.md`, regla 11).
+
+Entre el 17 y el 19 de diciembre `main` recibió varios PR con la app siempre en 0.1.0: el número de «Tu cuenta» no decía qué tenía instalado cada uno.
+
+**Decisiones:**
+- **Se compara con la rama destino.** Así, el PR de `development` a `main` cumple con la versión que ya subieron los PR anteriores.
+- **Parche, menor o mayor según lo que vea el usuario.** El mayor lo decide el autor.
+
+**Deuda:** es una regla escrita; el CI todavía no la controla.
+
+## 2026-12-23 · `DEC-11`, `FE-64` y `FE-65` — Don't Quit Program y ayuda por WhatsApp
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/perfil-y-marca-del-box`, sin deploy.
+
+Pedido del autor: sumar la plataforma Don't Quit Program al perfil y dejar la ayuda técnica por WhatsApp, en un chat directo, sin mostrar su número.
+
+**Decisiones:**
+- **Se va el correo.** Primero se hizo una fila que lo abría ya preparado; el autor prefirió dejar solo WhatsApp. Reemplaza lo decidido en `DEC-9`.
+- **El número no está en el código.** El repositorio es público. Llega del entorno del build, y en GitHub va como secret: los logs también son públicos y muestran las variables comunes.
+- **Excepción a la regla de `SEC-1` «sin `secrets.*` en los workflows».** El test ahora acepta ese nombre, solo en el job de deploy, y rechaza cualquier otro. No es una credencial: el deploy sigue entrando por Workload Identity Federation. Enmienda en `inf-4.md`.
+- **La fila es un botón, no un link.** El destino de un link se ve al mantenerlo apretado o pasar el mouse.
+- **Sin el número cargado, «Ayuda» no aparece.** Mejor que un botón que no lleva a nada.
+- **El mensaje no lleva el email de la cuenta:** iría en una dirección web, y en el chat ya se ve quién escribe.
+
+**A tener en cuenta:** quien toca ve el número al abrirse el chat, y quien inspeccione el código publicado también lo puede encontrar. Evitarlo pide un servidor que reciba las consultas.
+
+**Secret:** `VITE_SUPPORT_WHATSAPP` cargado en GitHub el 2026-12-23, con el OK del autor.
+
+**Pendiente 👤:** probar la fila en un teléfono.
+
+**Cambios del design system:** entran `globe` y `message-circle`, de Feather, y sale `mail` (28 íconos).
+
+**Tests:** 1649 unitarios, 415 con emuladores y 65 E2E (2 salteados) en verde; lint, tipos y trazabilidad (254 criterios, 0 pendientes) sin avisos. Los de CTA-A14, CTA-A15 y los íconos se vieron fallar antes del código. El de los workflows se probó con otro secret y con el mismo secret fuera del deploy: rechaza los dos. Aikido: 0 hallazgos en 15 archivos; IaC no corrió (falta Checkov local). Revisado a 320 y 360 px: el número no aparece en la página.
+
+**De paso:** `ACC-A3` fallaba a veces con la máquina cargada, porque miraba el foco antes de que llegara. Ahora lo espera.
+
+## 2026-12-23 · `FE-63` — Buscar la versión nueva al volver a la app
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/perfil-y-marca-del-box`, sin deploy. Falta verlo en un celular (`REL-3`).
+
+La app buscaba otra versión solo al cargar la página. Tocar el ícono con la app en segundo plano la trae como estaba, sin cargar nada, y el aviso no salía hasta recargar. Ahora también busca cada vez que se vuelve a ella.
+
+**Decisiones:**
+- **Solo al volver** (del autor). Se descartó buscar también al recuperar la señal y cada 15 minutos. Si al volver no hay señal, se busca la próxima vez.
+- **Sigue sin actualizarse sola.** Cambia cuándo sale el aviso, no quién decide el momento (APA-A11).
+- **En la primera visita, sin recargar, no se busca.** Ahí la versión nueva se activa sin esperar y «Actualizar» fallaba a los 8 segundos. Lo mostró la prueba con dos versiones.
+
+**Cuándo se nota:** el aviso lo muestra la versión instalada. El deploy que lleve este cambio todavía se va a enterar como antes; desde el siguiente, al volver.
+
+**Tests:** 3 nuevos, vistos fallar primero: busca al volver y solo ahí, sin señal no deja un error suelto, y la primera visita. Gate en verde: lint, tipos y 2059 tests (1644 unitarios, 415 con emuladores). Los tests y el E2E completo (65 pasan, 2 se saltean) corrieron en una copia con otros puertos, porque los emuladores estaban en uso. Aikido: 3 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov.
+
+**Verificación en Chromium,** simulando la vuelta a la app una hora después: antes, ninguna consulta y ningún aviso en 20 s. Ahora sale en 1 s con buena red y en 4,9 s a 1 Mbps, sin repetir la descarga si se vuelve dos veces. «Actualizar» recarga y confirma «App actualizada.».
+
+## 2026-12-23 · `DEC-10`, `FE-59`, `FE-60`, `FE-61` y `FE-62` — Magenta, íconos, explicaciones y ejercicios propios
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/perfil-y-marca-del-box`, sin deploy.
+
+Pedido del autor: un color de acento magenta, los íconos de la app en lugar de los emoji, una explicación breve en cada sección del ejercicio y poder distinguir en el inicio los ejercicios de la profe de los propios.
+
+**Decisiones:**
+- **El magenta tira a violeta,** para que no se confunda con el rojo de «Genera dolor» y «Eliminar cuenta».
+- **Seis colores entran en una fila de 44 px a 360 px de ancho.** A 320 van en dos filas de tres: cinco y uno suelto se leía como un error.
+- **Los íconos dicen qué hay adentro:** hoja escrita para «Mis notas», mensaje para «Notas de la profe», barra para «Mis Series», calculadora para «Estimación de RM» y línea en alza para «Historial».
+- **Las explicaciones se ven con la sección cerrada.** Sirven para decidir si abrirla. El pedido nombraba tres secciones; también llevan las dos de notas, para que ninguna quede distinta.
+- **Las notas pasan a usar la misma card plegable que el resto.** Tenían su propia versión, casi igual.
+- **Cada fila del inicio dice de quién es el ejercicio:** «Box» los de la profe, «Propio» con un ícono de persona los del atleta. La primera versión marcaba solo los propios y el autor pidió identificar los dos.
+- **«Box» y no «Público»:** «Público» se puede leer como que los demás ven tu marca. En el detalle siguen diciendo «Recomendado» (MEJ-A2).
+- **Los tags tienen su renglón, el último de cada fila,** a pedido del autor: nombre con los íconos al lado, fecha y tags. Las filas crecen unos 22 px; a cambio, ningún tag compite con el nombre.
+
+**Cambios del design system:** sexto acento; vuelve «sin emoji en la interfaz», sin excepciones; `calculator`, `file-text` y `trending-up` (27 íconos en total); `calculator` es de Lucide porque Feather no tiene.
+
+**Arreglos encontrados de paso:**
+- Los porcentajes y las filas del historial que se tocan se veían en Arial, no en Montserrat (`FE-55`): el navegador les pone su propia letra a los botones.
+- Con «reducir movimiento» activado, las flechas de las secciones y de las series se animaban igual.
+- El test «muestra «Instalar app» primero…» (APA-A7) fallaba de a ratos con la máquina cargada: disparaba el evento antes de que React suscribiera el botón. Ahora espera al botón: 1800 repeticiones sin fallas. La app no tenía el problema.
+
+**Tests:** vistos fallar primero, salvo el E2E de los tags. Cubren el acento, el ícono y la explicación de cada sección, que no quede ningún emoji en `src/`, el tag, la letra de los botones y el movimiento reducido. Gate en verde: lint, tipos y 2056 tests (1641 unitarios, 415 con emuladores). E2E completo: 65 pasan y 2 se saltean, las mismas de antes. Aikido: 39 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov. Revisado en el navegador a 320 px en claro y a 360 en oscuro, sin desborde: los seis porcentajes siguen terminando a 535 px. Trazabilidad: 254 criterios, 0 pendientes.
+
+## 2026-12-23 · `DEC-9`, `FE-55`, `FE-56`, `FE-57` y `FE-58` — Identidad del box y «Tu cuenta» ordenada
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/perfil-y-marca-del-box`, sin deploy.
+
+Pedido del autor: la tipografía y el logo de dontquitprogram.com en la app, y en el perfil el aviso de uso exclusivo, el Instagram del box, un correo para consultas técnicas y la información mejor agrupada. El historial pasa a titularse «📈 Historial».
+
+**Decisiones:**
+- **Montserrat también en los números.** El pedido decía «toda la aplicación», así que se fue la monoespaciada. Las columnas siguen alineadas porque las cifras se piden de ancho fijo. Las fuentes van en la app, no desde Google: tienen que andar sin señal.
+- **El logo es una máscara y el color lo pone el tema.** El original es blanco sobre transparente y en el tema claro no se vería. Un archivo alcanza para los dos.
+- **El logo del pie va en todas las pantallas menos en «Tu cuenta»,** que ya lo muestra más grande en la card del box.
+- **«Tu cuenta» se agrupa por tema:** datos, administración (solo la profe), apariencia, el box, ayuda y, al final, salir y eliminar. Lo que se abre va en filas con una línea que dice para qué es; antes eran botones iguales, uno debajo del otro.
+- **El aviso no lleva color de alerta.** Informa quién puede usar la app; no pide ninguna acción.
+- **El correo se ve escrito.** Un teléfono sin correo configurado no abre nada al tocarlo, y así se puede copiar. El asunto lleva la versión de la app.
+- **«Rocio Boxall» va sin tilde,** como lo escribió el autor y como figura en la web del box.
+- **En «Editar ejercicio» el título sigue siendo «Historial»:** el emoji es de las cards del detalle.
+
+**Cambios del design system:** una sola familia tipográfica; quinto título con emoji; grupo de filas en `Card`; pie con el logo del box; cinco íconos nuevos de Feather (24 en total).
+
+**A tener en cuenta:** el correo de consultas queda público, porque viaja en el código de la app. Es lo pedido.
+
+**Tests:** vistos fallar primero, salvo los E2E. Cubren la familia y las cifras de ancho fijo en cada regla que usa un estilo numérico, el logo en los tres tipos de pantalla, el orden de los grupos con y sin admin, el texto del aviso y los dos contactos. Gate en verde: lint, tipos y 2030 tests (1615 unitarios, 415 con emuladores). E2E completo: 63 pasan y 2 se saltean, las mismas de antes. Los tests con emuladores corrieron en una copia con otros puertos, para no borrar los datos que el autor tenía cargados. Aikido: 12 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov. Revisado en el navegador a 320 y 360 px, en claro y oscuro, sin desborde: el dial y los seis porcentajes terminan a 535 px y la barra fija empieza a 560. Trazabilidad: 254 criterios, 0 pendientes.
+
 ## 2026-12-23 · Datos de prueba para usar la app en local (sin tarea del plan)
 
 **Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/nombre-y-orden-detalle`.

@@ -4,6 +4,7 @@ import dsTokens from '../../design-system/tokens.css?raw';
 import { deriveAccent, type Theme } from '../domain/accent';
 import app from './app.css?raw';
 import bundle from './bundle.css?raw';
+import fonts from './fonts.css?raw';
 import tokens from './tokens.css?raw';
 
 /** Variables declaradas en el bloque del tema (`:root, [data-theme="light"]` o `[data-theme="dark"]`). */
@@ -58,6 +59,69 @@ describe('tokens.css', () => {
       });
     },
   );
+});
+
+describe('tipografía (APA-A13)', () => {
+  const plain = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (source: string, selector: string) =>
+    plain(source)
+      .split('}')
+      .map((part) => part.split('{'))
+      .find(([selectors]) => selectors?.split(',').some((one) => one.trim() === selector))?.[1] ??
+    '';
+
+  it('APA-A13: una sola familia, Montserrat, del propio origen y en los pesos del sistema', () => {
+    expect(plain(tokens).match(/--font-sans:\s*([^;,]+)/)?.[1]).toBe('Montserrat');
+    for (const css of [tokens, bundle, app]) expect(plain(css)).not.toMatch(/--font-mono/);
+    expect(plain(fonts).match(/@import "[^"]+"/g)).toEqual(
+      [400, 500, 600].map((weight) => `@import "@fontsource/montserrat/latin-${weight}.css"`),
+    );
+  });
+
+  it('APA-A13: `font` abreviado reinicia las cifras, así que cada uso numérico las vuelve a pedir', () => {
+    const rules = [bundle, app].flatMap((css) => plain(css).split('}'));
+    const numeric = rules.filter((one) => /font:\s*var\(--text-num/.test(one));
+    expect(numeric.length).toBeGreaterThan(5);
+    for (const one of numeric) {
+      expect(one).toMatch(/font:\s*var\(--text-num[\s\S]*font-variant-numeric:\s*tabular-nums/);
+    }
+  });
+
+  // El navegador les pone Arial a botones y campos: sin esto, las filas del historial que se
+  // tocan y los porcentajes no usan la letra de la app.
+  it('APA-A13: botones y campos heredan la familia, y la fila del historial, el estilo entero', () => {
+    expect(plain(bundle)).toMatch(
+      /\.bv-app :where\(button, input, select, textarea\)\s*\{\s*font-family:\s*inherit/,
+    );
+    expect(rule(bundle, '.bv-hrow')).toMatch(/font:\s*inherit/);
+  });
+
+  // Montserrat trae las dos cifras: sin pedirlo, las de cada peso miden distinto.
+  it.each([
+    ['tokens.css', tokens, ['.num-lg', '.num', '.num-sm']],
+    [
+      'bundle.css',
+      bundle,
+      [
+        '.bv-num',
+        '.bv-field__input[type="number"]',
+        '.bv-pct',
+        '.bv-dial__eyebrow',
+        '.bv-dial__exact',
+        '.bv-row__value',
+        '.bv-hrow__value',
+      ],
+    ],
+    [
+      'app.css',
+      app,
+      ['.bv-qr__access-code', '.bv-access__code', '.bv-estimate__value', '.bv-count__values dd'],
+    ],
+  ] as const)('APA-A13: en %s las cifras son de ancho fijo', (_file, css, selectors) => {
+    for (const selector of selectors) {
+      expect(rule(css, selector), selector).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    }
+  });
 });
 
 describe('bundle.css', () => {
@@ -196,15 +260,23 @@ describe('bundle.css', () => {
     '.bv-swatch',
     '.bv-link',
     '.bv-check',
+    '.bv-action',
   ])('USO-A1: %s cambia al presionarlo, sin moverse', (selector) => {
     const rules = activeRules(bundle, selector);
     expect(rules).not.toHaveLength(0);
     for (const body of rules) expect(body).not.toMatch(/transform|scale|translate/);
   });
 
-  it('USO-A1: .bv-note__toggle también, desde app.css', () => {
-    expect(activeRules(app, '.bv-note__toggle')).not.toHaveLength(0);
-  });
+  // Con igual especificidad gana la última: antes de la transición, la regla no hace nada.
+  it.each(['.bv-collapse__toggle > svg:last-child', '.bv-hrow__series svg'])(
+    'con movimiento reducido %s no se anima',
+    (selector) => {
+      const off = bundle.lastIndexOf('transition: none');
+      const block = bundle.lastIndexOf('@media (prefers-reduced-motion: reduce)', off);
+      expect(bundle.slice(block, off)).toContain(selector);
+      expect(bundle.lastIndexOf(`\n${selector} {`)).toBeLessThan(block);
+    },
+  );
 
   it('una fila del historial que no se toca no responde al dedo ni al mouse (SER-A8)', () => {
     // Es un <div>: la misma fila, sin cursor ni estados de botón.
@@ -231,7 +303,7 @@ describe('bundle.css', () => {
     expect(bundle).toMatch(/\.bv-icon-button svg\s*\{\s*width:\s*20px/);
   });
 
-  it('UI-8: las opciones de Segmented van en sans; mono queda para datos numéricos', () => {
+  it('UI-8: las opciones de Segmented van en la tipografía de la interfaz', () => {
     const rule = bundle.match(/\.bv-segmented label\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/font-family:\s*var\(--font-sans\)/);
   });

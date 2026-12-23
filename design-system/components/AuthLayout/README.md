@@ -7,6 +7,7 @@ Columna centrada verticalmente para login, registro y recuperación: marca (logo
 - El logo y el nombre de la app los pone el shell.
 
 ## Reglas
+- El logo del box va último, abajo de todo (APA-A14, 2026-12-23): el contenido queda centrado en lo que deja libre.
 - Sin header: en auth no hay navegación, sólo el pie.
 - Marca arriba y centrada, como la pantalla de inicio (MEJ-A15, 2026-12-17): `.bv-auth__brand` con el logo a `clamp(80px, 14dvh, 120px)` de alto y «RM DN'T-QT.» (`BRAND.name`) debajo en `sans` 600 de 28px, `ink`. El logo va decorativo porque el nombre ya está escrito. Título, subtítulo y formulario siguen alineados a la izquierda.
 - Padding horizontal `space-6` (más que las pantallas de app, que usan `space-4`).

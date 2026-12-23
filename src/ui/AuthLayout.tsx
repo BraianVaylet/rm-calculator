@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { BRAND } from '../domain/brand';
+import { BoxFooter } from './BoxLogo';
 import { Logo } from './Logo';
 
 type AuthLayoutProps = {
@@ -34,6 +35,7 @@ export function AuthLayout({ title, subtitle, footer, focusTitle, children }: Au
       </div>
       {children}
       {footer && <p className="bv-auth__footer">{footer}</p>}
+      <BoxFooter />
     </main>
   );
 }

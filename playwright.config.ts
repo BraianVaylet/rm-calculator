@@ -59,6 +59,10 @@ export default defineConfig({
     // Nunca reusar un preview levantado a mano: podría no apuntar a los emuladores.
     reuseExistingServer: false,
     timeout: 180_000,
-    env: { VITE_USE_EMULATORS: 'true' },
+    env: {
+      VITE_USE_EMULATORS: 'true',
+      // De prueba: pisa el de .env.local (CTA-A15).
+      VITE_SUPPORT_WHATSAPP: '5491100000000',
+    },
   },
 });

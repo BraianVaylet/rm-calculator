@@ -120,7 +120,8 @@ export function SeriesSection({ rmKg, series, add, remove, onSaveAsRm }: SeriesS
         open={open}
         onToggle={() => setOpen((prev) => !prev)}
         toggleRef={toggleRef}
-        emoji="🏋️"
+        icon="barbell"
+        hint="Cada serie te acerca a tu próximo RM. Anotá repeticiones y carga."
       >
         {series.length > 0 ? `Mis Series · ${series.length}` : 'Mis Series'}
       </CollapseHeading>

@@ -68,7 +68,6 @@ Después reemplazá el bloque puente. Las variables legacy `--c-*` se mantienen 
 
 @theme {
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
 }
 ```
 
@@ -77,7 +76,7 @@ Dos cambios de nombre que sí hay que hacer a mano, porque son nuevos:
 - `border-line` en inputs, selects, textareas, botones secundarios y checkbox pasa a `border-line-control`.
 - `text-accent` en links, en el `404` y en el badge «Gimnástico» pasa a `text-accent-ink`.
 
-`font-display` desaparece: donde estaba, va `font-sans` con el peso y el tamaño del estilo correspondiente, y en cifras `font-mono tabular-nums`.
+`font-display` desaparece: donde estaba, va `font-sans` con el peso y el tamaño del estilo correspondiente, y en cifras `tabular-nums`.
 
 ## 2. Fuentes
 
@@ -85,7 +84,7 @@ Las dos familias se sirven de Google Fonts. En `client/index.html`, en lugar de 
 
 ```html
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" />
 ```
 
 Y actualizá el `theme-color` del `<head>` y del script anti-FOUC a los nuevos valores de `base`: `#ffffff` en claro, `#0a0a0a` en oscuro.
@@ -101,13 +100,14 @@ export const ACCENTS = [
   { id: 'olive',   label: 'Oliva',   base: '#758e4f' },
   { id: 'amber',   label: 'Ámbar',   base: '#f6ae2d' },
   { id: 'orange',  label: 'Naranja', base: '#f26419' },
+  { id: 'magenta', label: 'Magenta', base: '#b5278c' },
 ];
 ```
 
 `applyAccent` escribe cinco propiedades en el `<html>`: `--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft` y `--on-accent`, con la derivación de la sección **Acento**. Dos diferencias con la implementación actual:
 
 - `accent-ink` se busca **iterando** hacia negro (claro) o hacia blanco (oscuro) hasta cruzar 4,5:1 contra `raised` en los dos temas (el peor fondo), en lugar de un `mix` fijo de 0,30/0,35. Con neones, un mix fijo no alcanza: el verde necesita bajar casi la mitad.
-- `on-accent` sale del cálculo: `#0a0a0a` para cuatro de los cinco y `#ffffff` para el azul, el único acento oscuro de la paleta v3.
+- `on-accent` sale del cálculo: `#0a0a0a` para cuatro de los seis y `#ffffff` para el azul y el magenta, los dos acentos oscuros.
 
 Si se sigue usando `@medano-ui/react`, mantené también la escritura de `--medano-accent-*` apuntando a los mismos valores; si se retira, borrá ese bloque junto con los tres `@import` de medano.
 
@@ -159,8 +159,8 @@ En `client/src/pages/ExerciseDetail.tsx`, saká `effortRatio`, `effortColor` y `
 - [ ] `tokens.css` importado y bloque puente reemplazado en `index.css`
 - [ ] `border-line` → `border-line-control` en todos los controles
 - [ ] `text-accent` → `text-accent-ink` en links, `404` y badges
-- [ ] `font-display` retirado; cifras en `font-mono tabular-nums`
-- [ ] Archivo + IBM Plex Mono cargadas; `theme-color` actualizado
+- [ ] `font-display` retirado; cifras en `tabular-nums`
+- [ ] Montserrat cargada; `theme-color` actualizado
 - [ ] `ACCENTS` y `applyAccent` actualizados en `theme.tsx` **y** en `theme-init.js`
 - [ ] `bundle.css` importado y adapters apuntando a las clases `bv-*`
 - [ ] `loadLevel()` en `lib/load.ts`; HSL interpolado eliminado

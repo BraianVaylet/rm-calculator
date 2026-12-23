@@ -35,13 +35,13 @@ describe('ThemeToggle', () => {
 describe('AccentPicker', () => {
   const swatch = (name: string) => screen.getByRole('button', { name });
 
-  it('las 5 opciones están a la vista, sin menú, con la actual marcada (APA-A4, A5)', () => {
+  it('las 6 opciones están a la vista, sin menú, con la actual marcada (APA-A4, A5)', () => {
     withTheme(<AccentPicker />);
     const group = screen.getByRole('group', { name: 'Color de la app' });
     const names = within(group)
       .getAllByRole('button')
       .map((option) => option.getAttribute('aria-label'));
-    expect(names).toEqual(['Azul', 'Celeste', 'Oliva', 'Ámbar', 'Naranja']);
+    expect(names).toEqual(['Azul', 'Celeste', 'Oliva', 'Ámbar', 'Naranja', 'Magenta']);
     expect(swatch('Azul')).toHaveAttribute('aria-pressed', 'true');
     expect(within(group).getAllByRole('button', { pressed: true })).toHaveLength(1);
   });

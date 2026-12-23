@@ -9,6 +9,7 @@ export const ACCENTS = [
   { id: 'olive', label: 'Oliva', base: '#758e4f' },
   { id: 'amber', label: 'Ámbar', base: '#f6ae2d' },
   { id: 'orange', label: 'Naranja', base: '#f26419' },
+  { id: 'magenta', label: 'Magenta', base: '#b5278c' },
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]['id'];

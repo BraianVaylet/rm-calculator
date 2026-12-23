@@ -38,7 +38,8 @@ export function RmEstimate({ hasRm, onSaveAsRm }: RmEstimateProps) {
         panelId={panelId}
         open={open}
         onToggle={() => setOpen((prev) => !prev)}
-        emoji="👀"
+        icon="calculator"
+        hint="Una serie alcanza para estimar tu RM y tener un punto de partida."
       >
         Estimación de RM
       </CollapseHeading>

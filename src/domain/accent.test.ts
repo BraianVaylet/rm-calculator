@@ -11,13 +11,14 @@ import {
 } from './accent';
 
 describe('catálogo', () => {
-  it('cinco acentos con azul por defecto (APA-A4, enmienda v3)', () => {
+  it('seis acentos con azul por defecto (APA-A4, enmienda DEC-10)', () => {
     expect(ACCENTS.map((a) => [a.id, a.label, a.base])).toEqual([
       ['blue', 'Azul', '#33658a'],
       ['sky', 'Celeste', '#86bbd8'],
       ['olive', 'Oliva', '#758e4f'],
       ['amber', 'Ámbar', '#f6ae2d'],
       ['orange', 'Naranja', '#f26419'],
+      ['magenta', 'Magenta', '#b5278c'],
     ]);
     expect(DEFAULT_ACCENT).toBe('blue');
   });
@@ -37,13 +38,14 @@ describe('contrastRatio (WCAG 2.x)', () => {
 
 // `accent`, `accent-strong` y `on-accent` de la paleta v3. `accent-ink` se prueba
 // por los invariantes de la regla (ver BITACORA, DOM-8); la tabla del doc, abajo.
-// El azul es el único acento oscuro: pide tinta clara encima.
+// El azul y el magenta son los acentos oscuros: piden tinta clara encima.
 const TABLE: Record<AccentId, { light: string[]; dark: string[] }> = {
   blue: { light: ['#33658a', '#2b5574', '#ffffff'], dark: ['#477496', '#688da9', '#ffffff'] },
   sky: { light: ['#86bbd8', '#719db5', '#0a0a0a'], dark: ['#92c2dc', '#a6cde2', '#0a0a0a'] },
   olive: { light: ['#758e4f', '#627742', '#0a0a0a'], dark: ['#839961', '#99ab7d', '#0a0a0a'] },
   amber: { light: ['#f6ae2d', '#cf9226', '#0a0a0a'], dark: ['#f7b642', '#f8c364', '#0a0a0a'] },
   orange: { light: ['#f26419', '#cb5415', '#0a0a0a'], dark: ['#f37430', '#f58d55', '#0a0a0a'] },
+  magenta: { light: ['#b5278c', '#982176', '#ffffff'], dark: ['#bc3d98', '#c860ab', '#ffffff'] },
 };
 
 describe('deriveAccent', () => {
@@ -91,7 +93,7 @@ describe('documentación del design system', () => {
   it('la tabla de design-system/02-acento.md es la salida exacta de deriveAccent', () => {
     const rows = doc
       .split('\n')
-      .filter((line) => /^\| (Azul|Celeste|Oliva|Ámbar|Naranja) \| `accent-/.test(line))
+      .filter((line) => /^\| (Azul|Celeste|Oliva|Ámbar|Naranja|Magenta) \| `accent-/.test(line))
       .map((line) => [...line.matchAll(/`(#[0-9a-f]{6})`/g)].map((m) => m[1]));
 
     expect(rows).toHaveLength(ACCENTS.length);
