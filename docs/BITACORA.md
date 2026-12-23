@@ -14,6 +14,19 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-23 · README del proyecto (sin tarea del plan)
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `docs/readme-profesional`.
+
+El repositorio no tenía README. Ahora tiene uno con la marca, capturas en tema claro y oscuro, funciones, arquitectura, instalación y seguridad.
+
+**Decisiones:**
+- **Sin datos sensibles.** El repositorio es público: no van la dirección de producción (lleva el id del proyecto de Firebase, y la app es solo para el box), nombres ni contactos de personas del box, ni la contraseña de las cuentas de prueba, que muestra `pnpm seed`.
+- **Las capturas usan los datos de `pnpm seed`,** contra los emuladores. Las imágenes están en `docs/images/`.
+- **Sin cantidades que envejecen:** ni versiones de librerías ni número de tests.
+
+**Deuda:** las capturas se sacaron a mano; si cambia una pantalla, hay que repetirlas.
+
 ## 2026-12-23 · Todo PR sube la versión de la app (sin tarea del plan)
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** regla vigente desde hoy (`CLAUDE.md`, regla 11).
