@@ -2,7 +2,7 @@
 
 Etiqueta de estado de 20px en mayúsculas (estilo `micro`), en pastilla.
 
-Usala para «Vigente» / «Histórico» sobre el RM base, para marcar un ejercicio «Gimnástico» y para «Dolor» en la fila de la lista.
+Usala para «Vigente» sobre el RM base (sin «Histórico» desde el 2026-12-22, `FE-50`: la base es siempre el vigente), para marcar un ejercicio «Gimnástico» y para «Dolor» en la fila de la lista.
 
 ## Lo que provee el consumidor
 - El texto, siempre una palabra o dos; y un ícono opcional de 12px.

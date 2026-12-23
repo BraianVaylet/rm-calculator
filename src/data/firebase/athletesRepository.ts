@@ -2,20 +2,28 @@ import {
   collection,
   collectionGroup,
   type DocumentSnapshot,
+  doc,
   type Firestore,
+  getDocFromServer,
   getDocsFromServer,
 } from 'firebase/firestore';
-import { buildAthleteExercises, listActiveAthletes } from '../../domain/athletes';
-import type { CatalogItem, Current, ExerciseSource } from '../../domain/models';
-import type { AthletesRepository } from '../ports';
+import { buildAthleteExercises, summarizeAthletes } from '../../domain/athletes';
+import type { Current, ExerciseSource } from '../../domain/models';
+import { createLocalSnapshot } from '../localSnapshot';
+import type { AthletesRepository, Reading } from '../ports';
+import { type CatalogSource, createCatalogSource } from './catalogSource';
 import { mapFirestoreError } from './firestoreErrors';
 
 // AthletesRepository sobre Firestore (DATA-14, DATA-15, spec 012). La lista no lee
-// registros (MEJ-A13): perfiles, `collectionGroup` de ejercicios (con su `current`) y
-// el catálogo. Los registros se piden por atleta, solo de los ejercicios con marca.
+// registros (MEJ-A13): perfiles, `collectionGroup` de ejercicios (con su `current`), el
+// catálogo y la versión del código de acceso (ACC-A12, A13). Los registros se piden por atleta, solo de los ejercicios con marca.
 // El uid de cada ejercicio sale de su ruta (`users/{uid}/exercises/{id}`).
 // Lee siempre del servidor (`getDocsFromServer`): sin señal rechaza con NETWORK en lugar de
-// mostrar una caché parcial como si fuera la base completa (DATA-16, ATL-A6).
+// mostrar una caché parcial como si fuera la base completa (DATA-16, ATL-A6). Cada pedido
+// lee: que sea una vez por día lo decide `LocalSnapshot.wrapAthletes` (DATA-21, ATL-A7).
+// Del catálogo se piden solo los cambios desde el que está guardado (DATA-22).
+
+const readNow = <T>(data: T): Reading<T> => ({ data, readAt: Date.now() });
 
 export type AthletesRepositoryDeps = { readonly db: Firestore };
 
@@ -49,16 +57,6 @@ function toCurrent(d: DocumentSnapshot): Current | null {
   return { rmKg, reps, date };
 }
 
-function toCatalogItem(d: DocumentSnapshot): CatalogItem {
-  return {
-    id: d.id,
-    name: text(d, 'name') ?? '',
-    gimnastico: d.get('gimnastico') === true,
-    observacion: text(d, 'observacion'),
-    deleted: d.get('deleted') === true,
-  };
-}
-
 function toEntry(d: DocumentSnapshot, exerciseId: string) {
   const date = text(d, 'date');
   if (!date) return [];
@@ -76,30 +74,38 @@ function toEntry(d: DocumentSnapshot, exerciseId: string) {
   ];
 }
 
-export function createAthletesRepository(services: AthletesRepositoryDeps): AthletesRepository {
-  const catalogItems = async () =>
-    (await getDocsFromServer(collection(services.db, 'catalog'))).docs.map(toCatalogItem);
-
+export function createAthletesRepository(
+  services: AthletesRepositoryDeps,
+  catalogSource: CatalogSource = createCatalogSource(services, createLocalSnapshot(null)),
+): AthletesRepository {
   return {
     async list(adminUid) {
       const db = services.db;
       try {
-        const [users, exercises, catalog] = await Promise.all([
+        const [users, exercises, catalog, access] = await Promise.all([
           getDocsFromServer(collection(db, 'users')),
           getDocsFromServer(collectionGroup(db, 'exercises')),
-          catalogItems(),
+          catalogSource.fetch(),
+          getDocFromServer(doc(db, 'access', 'current')),
         ]);
-        return listActiveAthletes({
-          adminUid,
-          profiles: users.docs.map((d) => ({ uid: d.id, alias: text(d, 'alias') ?? '' })),
-          exercises: exercises.docs.flatMap((d) => {
-            const uid = d.ref.parent.parent?.id;
-            if (!uid) return [];
-            const { id, source, gimnastico } = toExercise(d);
-            return [{ uid, id, source, gimnastico, current: toCurrent(d) }];
+        return readNow(
+          summarizeAthletes({
+            adminUid,
+            accessVersion: number(access, 'version'),
+            profiles: users.docs.map((d) => ({
+              uid: d.id,
+              alias: text(d, 'alias') ?? '',
+              accessVersion: number(d, 'accessVersion'),
+            })),
+            exercises: exercises.docs.flatMap((d) => {
+              const uid = d.ref.parent.parent?.id;
+              if (!uid) return [];
+              const { id, source, gimnastico } = toExercise(d);
+              return [{ uid, id, source, gimnastico, current: toCurrent(d) }];
+            }),
+            catalog,
           }),
-          catalog,
-        });
+        );
       } catch (error) {
         throw mapFirestoreError(error);
       }
@@ -110,7 +116,7 @@ export function createAthletesRepository(services: AthletesRepositoryDeps): Athl
       try {
         const [exercises, catalog] = await Promise.all([
           getDocsFromServer(exercisesRef),
-          catalogItems(),
+          catalogSource.fetch(),
         ]);
         // Sin `current` no hay registros: esos ejercicios no gastan una consulta.
         const marked = exercises.docs.filter((d) => toCurrent(d) != null);
@@ -121,11 +127,13 @@ export function createAthletesRepository(services: AthletesRepositoryDeps): Athl
             ),
           ),
         );
-        return buildAthleteExercises({
-          exercises: exercises.docs.map(toExercise),
-          entries: entries.flat(),
-          catalog,
-        });
+        return readNow(
+          buildAthleteExercises({
+            exercises: exercises.docs.map(toExercise),
+            entries: entries.flat(),
+            catalog,
+          }),
+        );
       } catch (error) {
         throw mapFirestoreError(error);
       }

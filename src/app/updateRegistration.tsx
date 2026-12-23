@@ -28,12 +28,9 @@ export function UpdateRegistration({
   reload = () => window.location.reload(),
 }: UpdateRegistrationProps) {
   const {
-    needRefresh: [needRefresh, setNeedRefresh],
+    needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW();
-  // «Ahora no» vive en memoria: `needRefresh` sigue en true mientras el SW nuevo
-  // espere, y sin esto la barra volvería en cada render.
-  const [dismissed, setDismissed] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
 
@@ -79,8 +76,8 @@ export function UpdateRegistration({
     return undefined;
   }, [phase]);
 
-  const visible: UpdatePhase =
-    phase !== 'idle' ? phase : needRefresh && !dismissed ? 'offer' : 'hidden';
+  // La oferta no se pospone (FE-48): dura mientras el SW nuevo espere.
+  const visible: UpdatePhase = phase !== 'idle' ? phase : needRefresh ? 'offer' : 'hidden';
 
   return (
     <UpdateNotice
@@ -88,10 +85,6 @@ export function UpdateRegistration({
       progress={progress}
       // Pedida, no se cancela ni vuelve a la oferta: el progreso arranca siempre en 0.
       onUpdate={() => setPhase('installing')}
-      onDismiss={() => {
-        setDismissed(true);
-        setNeedRefresh(false);
-      }}
       // La marca ya quedó guardada al 100 %: si esta recarga trae la versión
       // nueva, al volver se confirma igual.
       onRetry={reload}

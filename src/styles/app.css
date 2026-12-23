@@ -28,35 +28,21 @@
   overscroll-behavior: contain;
 }
 
-/*
- * Panel del selector de acento (src/ui/AccentPicker.tsx). Se ancla al grupo de
- * acciones del header y no al botón de paleta: con pastillas de 44 px el panel
- * mide ~286 px y, alineado al botón, se saldría por la izquierda a 320-360 px.
- * Borde y no sombra: la sombra es solo del modal y el CTA.
- */
-.bv-header__actions {
-  position: relative;
+/* Con el teléfono acostado el QR no entra (USO-A20): se desplaza el panel, sin cortar «Cerrar». */
+.bv-dialog .bv-modal__panel {
+  max-height: 100%;
+  overflow-y: auto;
 }
 
-.bv-accent-menu {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 1;
-  padding: var(--space-4);
-  border: var(--size-hairline) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.bv-accent-menu__group {
+/* Muestras de acento de la card «Apariencia» (USO-A13): <fieldset> sin el marco del navegador. */
+.bv-accent-group {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.bv-accent-menu__title {
+.bv-accent-group__title {
   margin: 0 0 var(--space-3);
   padding: 0;
 }
@@ -233,6 +219,18 @@
   overflow-wrap: anywhere;
 }
 
+/* «Tus ejercicios» y el «+» para crear uno, relleno: el botón termina en el borde (USO-A16). */
+.bv-home-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bv-home-title > h1 {
+  margin: 0;
+}
+
 /* Lista de ejercicios de la Home: <ul> semántica sin la sangría del navegador. */
 .bv-list {
   margin: 0;
@@ -240,10 +238,14 @@
   list-style: none;
 }
 
+/* «Sin marca» (USO-A10): separa los dos grupos de la Home. */
+.bv-list-title {
+  margin: 0;
+}
+
 /*
- * CTA flotante de la Home (EJE-A8, 003 plan decisión 6): fijo al pie de la
- * columna aunque la lista sea corta. El degradado no captura toques, así no
- * le roba la última fila; el main ya reserva space-28 para que no la tape.
+ * CTA fijo del detalle (USO-A6), al pie de la columna aunque el contenido sea corto. El
+ * degradado no captura toques, así no le roba la última fila.
  */
 .bv-cta-bar--fixed {
   position: fixed;
@@ -258,18 +260,63 @@
   pointer-events: none;
 }
 
-.bv-cta-bar--fixed > * {
+.bv-cta-bar--fixed > .bv-button {
   box-shadow: var(--shadow-pop);
   pointer-events: auto;
 }
 
+/* accent-soft es translúcido: fijo sobre la página necesita su fondo. */
+.bv-cta-bar--fixed > .bv-button[data-variant="soft"] {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--base);
+}
+
+/* Sin botón (formulario abierto) queda solo la región del aviso, que no pinta nada. */
+.bv-cta-bar--fixed[data-idle] {
+  padding-block: 0;
+  background: none;
+}
+
+/* Aviso «Guardado» (USO-A7): invertido, para que se lea sobre cualquier contenido. */
+.bv-saved__text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3) var(--space-3\.5);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--base);
+  font: var(--text-label);
+  box-shadow: var(--shadow-pop);
+}
+
+.bv-saved__text svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+/* El formulario se abre desde un botón fijo: queda debajo del encabezado pegado arriba. */
+.bv-register-form {
+  scroll-margin-top: calc(var(--size-header) + env(safe-area-inset-top) + var(--space-3));
+}
+
 /* Con el CTA fijo en pantalla, el foco por teclado nunca queda debajo de él. */
-:root:has(.bv-cta-bar--fixed) {
+:root:has(.bv-cta-bar--fixed:not([data-idle])) {
   scroll-padding-bottom: calc(
     var(--space-28) +
     env(safe-area-inset-bottom) +
     var(--bv-update-bar, 0px)
   );
+}
+
+/* Al pie de la columna: aire y el borde del teléfono. Con barra fija, además su alto. */
+.bv-main {
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.bv-main:has(.bv-cta-bar--fixed) {
+  padding-bottom: calc(var(--space-28) + env(safe-area-inset-bottom));
 }
 
 /* Casilla sin borde («Genera dolor»): toda la fila es el blanco táctil, y mide
@@ -279,38 +326,7 @@
   align-items: center;
 }
 
-/* BackLink: el bundle lo deja en el alto del texto (~20 px). Regla 9: 44 px. */
-.bv-back {
-  min-height: var(--size-control-md);
-}
-
 /* ─────────────── Detalle de ejercicio (FE-4, 01-paginas.md) ─────────────── */
-
-/* Fila superior: volver a la izquierda, acciones a la derecha. */
-.bv-detail-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.bv-detail-top__actions {
-  display: flex;
-  gap: var(--space-0\.5);
-}
-
-/* El título y el badge «Gimnástico» comparten línea; un nombre largo baja el badge. */
-.bv-detail-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.bv-detail-title > h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 
 /* Aclaración bajo el título de una pantalla (CAT-A3). */
 .bv-page-hint {
@@ -329,21 +345,113 @@
   color: var(--ink-muted);
 }
 
-/* CAT-A9: fila del historial que elige la base, con editar y borrar al costado. */
-.bv-hrow-edit {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.bv-detail-empty__text {
+  margin: 0;
 }
 
-.bv-hrow-edit > .bv-hrow {
+/* USO-A14: «Gimnástico» y «Recomendado» debajo del aviso; con marcas van en la card de base. */
+.bv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* Fila del historial y, al costado, editar y borrar en los del catálogo (CAT-A9). */
+.bv-hrow-line {
+  display: flex;
+  align-items: center;
+}
+
+.bv-hrow-line--actions {
+  /* Dos áreas de 44 px pegadas, sin superponerse; el último ícono llega al borde (UI-8). */
+  margin-inline-end: calc(-1 * var(--space-3));
+}
+
+.bv-hrow-line > .bv-hrow {
   flex: 1;
   min-width: 0;
+}
+
+/* Series de un RM viejo (SER-A8): debajo de su fila y corridas, porque son de ese RM. */
+.bv-hrow-series {
+  margin-top: var(--space-1);
+  padding-inline-start: var(--space-3\.5);
+}
+
+/* Series (spec 018): «5 × 80 kg», la fecha y, en las del RM vigente, el tacho. */
+.bv-series__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.bv-series__row + .bv-series__row {
+  border-top: var(--size-hairline) solid var(--line);
+}
+
+/* El tacho mide 44 px: ocupa también el aire de la fila, y su ícono termina en el borde (UI-8). */
+.bv-series__row > .bv-icon-button {
+  flex: 0 0 auto;
+  margin-block: calc(-1 * var(--space-2));
+  margin-inline-end: calc(-1 * var(--space-3));
+}
+
+.bv-series__value {
+  font: var(--text-num-lg);
+  color: var(--ink);
+}
+
+.bv-series__date {
+  margin-inline-start: auto;
+  font: var(--text-num);
+  color: var(--ink-muted);
+}
+
+/* Lado a lado, como se lee la serie. Un error largo baja de línea en su columna. */
+.bv-series__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.bv-series__full {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/* SER-A11: entre el encabezado y el panel, para que se vea con la sección cerrada. */
+.bv-series__risen {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.bv-series__risen > p {
+  margin: 0;
+}
+
+/* Abierta, el aviso y el formulario son dos cosas: cada uno con su botón. */
+.bv-series__risen + .bv-collapse__panel {
+  margin-top: var(--space-5);
+}
+
+/* Solo para lectores de pantalla: lo que en pantalla ya se ve en la lista. */
+.bv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Card de base (CAL-A2, como Card/preview.html). */
 .bv-base__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -371,6 +479,12 @@
   margin-left: var(--space-1\.5);
   font: var(--text-num);
   color: var(--ink-dim);
+}
+
+.bv-base__best {
+  margin: var(--space-1\.5) 0 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
 }
 
 .bv-base__comment {
@@ -427,6 +541,10 @@
   font: var(--text-body);
   text-align: left;
   cursor: pointer;
+}
+
+.bv-note__toggle:active {
+  color: var(--ink);
 }
 
 .bv-note__toggle span {
@@ -536,9 +654,23 @@
   opacity: 0.5;
 }
 
-/* FE-6 · Tu cuenta: card de identidad (002 plan, decisión 9). */
+/* FE-6 · Tu cuenta: card de identidad (002 plan, decisión 9), con el lápiz del alias (FE-37). */
+.bv-identity__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 44 px táctiles sin agrandar la card: el ícono queda a la altura del alias y del borde. */
+.bv-identity__head > .bv-icon-button {
+  flex: none;
+  margin: -10px calc(-1 * var(--space-3)) -10px 0;
+}
+
 .bv-identity__alias {
   margin: 0;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -548,6 +680,134 @@
   font-weight: 400;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
+}
+
+/* FE-42 · «Eliminar cuenta» y su explicación al lado; si no entran, abajo (USO-A18). */
+.bv-account__delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.bv-account__delete .bv-link {
+  min-height: var(--size-control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.bv-account__hint {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/*
+ * FE-44 · QR para compartir la app (USO-A21). El recuadro lleva data-theme="light", así
+ * que `base` e `ink` son los del tema claro también en oscuro; el margen de 4 módulos
+ * ya viene en el viewBox. Ancho completo del panel: 246 px en un teléfono de 320 px.
+ */
+.bv-qr {
+  max-width: 20rem;
+  margin: var(--space-4) auto 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--base);
+}
+
+.bv-qr__code {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--ink);
+}
+
+.bv-qr__address {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+/* ACC-A14 · Código de acceso debajo del QR, para quien escanea en persona. */
+.bv-qr__access {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.bv-qr__access-code {
+  display: block;
+  margin-top: var(--space-0\.5);
+  font: var(--text-title-lg);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bv-qr__error {
+  margin-top: var(--space-4);
+}
+
+/*
+ * FE-36 · Código de acceso del profe. Va grande y espaciado, como se escribe en la pizarra;
+ * hasta 20 caracteres, que a 320 px ocupan dos líneas. Un toque largo lo selecciona entero.
+ */
+.bv-access__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.bv-access__code {
+  margin: 0;
+  min-width: 0;
+  font: var(--text-display-lg);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.bv-access__meta {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+}
+
+.bv-access__message {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: var(--size-hairline) solid var(--line);
+  font: var(--text-body);
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ACC-A12: «Con el código» y «Sin el código», una línea por alias. */
+.bv-access__list-title {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.bv-access__list > li {
+  padding-block: var(--space-2\.5);
+  font: var(--text-body-lg);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.bv-access__list > li + li {
+  border-top: var(--size-hairline) solid var(--line);
 }
 
 /* FE-18 · Versión de la app al pie de la cuenta (CTA-A11). */
@@ -685,50 +945,7 @@
   font-weight: 500;
 }
 
-/* Estimación de RM (spec 010): encabezado que abre y cierra, campos y resultado. */
-.bv-estimate__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--size-control-md);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.bv-estimate__toggle svg {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  color: var(--ink-muted);
-  transition: transform 0.15s ease;
-}
-
-.bv-estimate__toggle[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bv-estimate__toggle svg {
-    transition: none;
-  }
-}
-
-.bv-estimate__panel {
-  margin-top: var(--space-3);
-}
-
-/* `.bv-stack` pone display: flex, que gana sobre el display: none del atributo `hidden`. */
-.bv-estimate__panel[hidden] {
-  display: none;
-}
-
+/* Estimación de RM (spec 010): el resultado. El plegado es `.bv-collapse`, de bundle.css. */
 .bv-estimate__result {
   display: flex;
   flex-wrap: wrap;
@@ -833,7 +1050,7 @@
 
 /*
  * FE-17 · Aviso de versión nueva (APA-A11, 007 tech §5.1). Barra fija abajo, no
- * modal: no tapa la pantalla ni roba el foco. Sobre el CTA de la Home (z 1), que
+ * modal: no tapa la pantalla ni roba el foco. Sobre el CTA fijo del detalle (z 1), que
  * sube su alto mientras está (UpdateNotice publica --bv-update-bar en la raíz); el
  * body reserva lo mismo para que el final de cada pantalla siga alcanzable.
  */
@@ -863,11 +1080,6 @@ body {
   margin: 0;
   font: var(--text-body);
   color: var(--ink);
-}
-
-.bv-update-bar__actions {
-  display: flex;
-  gap: var(--space-2\.5);
 }
 
 .bv-update-bar__row {
@@ -945,6 +1157,31 @@ body {
   color: var(--ink-muted);
 }
 
+/* FE-47 · Cuántos atletas hay (ATL-A8): dos cifras y qué quieren decir. */
+.bv-count__values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.bv-count__values dt {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.bv-count__values dd {
+  margin: var(--space-0\.5) 0 0;
+  font: var(--text-title-lg);
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.bv-count__note {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-muted);
+}
+
 /* FE-24 · Estadísticas de atletas (spec 012): una card por ejercicio con nombre y %,
    RM vigente y gráfico. El % sin color, como en «Mías». */
 .bv-athlete__line {
@@ -956,5 +1193,27 @@ body {
 
 .bv-athlete__name {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* «Por ejercicio» (LEC-A4): una sola card con una línea por atleta. No son links, así que no
+   llevan el borde ni el alto de `.bv-row`. */
+.bv-marks {
+  margin: 0;
+  padding-block: var(--space-1);
+  list-style: none;
+}
+.bv-marks__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.bv-marks__row + .bv-marks__row {
+  border-top: var(--size-hairline) solid var(--line);
+}
+.bv-marks__alias {
+  font-size: 17px;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }

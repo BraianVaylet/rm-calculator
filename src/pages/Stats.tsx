@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { type SessionUser, useSession } from '../app/session';
 import { hasShownMark } from '../domain/exercises';
@@ -13,11 +13,13 @@ import {
   type StatsRow,
   summarize,
 } from '../domain/stats';
+import { useAthletes } from '../hooks/useAthletes';
 import { useStats } from '../hooks/useStats';
 import { Alert } from '../ui/Alert';
-import { BackLink } from '../ui/BackLink';
 import { ExerciseRow } from '../ui/ExerciseRow';
 import { Icon } from '../ui/Icons';
+import { PageHeader } from '../ui/PageHeader';
+import { Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { AthletesStats } from './StatsAthletes';
 import { Loading, STATUS_TEXT } from './statsShared';
@@ -36,22 +38,70 @@ const VIEWS: readonly { value: View; label: string }[] = [
   { value: 'athletes', label: 'Atletas' },
 ];
 
+/** LEC-A2: cómo se ven las marcas de los atletas. */
+type Group = 'athlete' | 'exercise';
+
+const GROUPS: readonly { value: Group; label: string }[] = [
+  { value: 'athlete', label: 'Por atleta' },
+  { value: 'exercise', label: 'Por ejercicio' },
+];
+
 function StatsContent({ user }: { user: SessionUser }) {
   const [params, setParams] = useSearchParams();
   // MEJ-A9: «Mías» por defecto; «Atletas» es solo del profe, aunque la dirección lo pida.
-  // ATL-A5: la vista vive en la dirección (`?vista=atletas`).
-  const athletes = user.isAdmin && params.get('vista') === 'atletas';
-  const view: View = athletes ? 'athletes' : 'mine';
+  // ATL-A5, LEC-A5: la vista vive en la dirección (`?vista=atletas`, `?vista=ejercicios`).
+  const group: Group | null = !user.isAdmin
+    ? null
+    : params.get('vista') === 'atletas'
+      ? 'athlete'
+      : params.get('vista') === 'ejercicios'
+        ? 'exercise'
+        : null;
+  const view: View = group ? 'athletes' : 'mine';
+  const openUid = group === 'athlete' ? params.get('atleta') : null;
+  const openExercise = group === 'exercise' ? params.get('ejercicio') : null;
+  const list = useAthletes(group ? user.uid : null);
+  // ATL-A5: el alias sale de la lista; un uid ajeno a ella no se lee.
+  const athlete = openUid ? list.athletes?.find((a) => a.uid === openUid) : undefined;
+  const exercise = openExercise ? list.exercises?.find((e) => e.id === openExercise) : undefined;
+  const loadingList = !list.athletes && !list.error;
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   function changeView(next: View) {
     setParams(next === 'athletes' ? { vista: 'atletas' } : {}, { replace: true });
   }
 
+  function changeGroup(next: Group) {
+    setParams({ vista: next === 'exercise' ? 'ejercicios' : 'atletas' }, { replace: true });
+  }
+
   return (
-    <div className="bv-stack">
-      <BackLink to="/cuenta">Tu cuenta</BackLink>
-      <h1 className="title-xl">Estadísticas</h1>
-      {user.isAdmin && (
+    <Screen
+      header={
+        openUid !== null ? (
+          // ATL-A4, USO-A14: un atleta es una pantalla más adentro, con su alias de título.
+          <PageHeader
+            titleRef={titleRef}
+            title={athlete?.alias ?? (loadingList ? null : 'Atleta')}
+            back={{ to: '/estadisticas?vista=atletas', label: 'Volver a Atletas' }}
+          />
+        ) : openExercise !== null ? (
+          // LEC-A4: igual que un atleta; vuelve a la lista de ejercicios.
+          <PageHeader
+            titleRef={titleRef}
+            title={exercise?.name ?? (loadingList ? null : 'Ejercicio')}
+            back={{ to: '/estadisticas?vista=ejercicios', label: 'Volver a Atletas' }}
+          />
+        ) : (
+          <PageHeader
+            titleRef={titleRef}
+            title="Estadísticas"
+            back={{ to: '/', label: 'Volver a Ejercicios' }}
+          />
+        )
+      }
+    >
+      {user.isAdmin && openUid === null && openExercise === null && (
         <Segmented
           label="Estadísticas de"
           options={VIEWS}
@@ -60,8 +110,21 @@ function StatsContent({ user }: { user: SessionUser }) {
           full
         />
       )}
-      {athletes ? <AthletesStats adminUid={user.uid} /> : <MyStats user={user} />}
-    </div>
+      {group && openUid === null && openExercise === null && (
+        <Segmented label="Ver" options={GROUPS} value={group} onChange={changeGroup} full />
+      )}
+      {group ? (
+        <AthletesStats
+          list={list}
+          openUid={openUid}
+          athlete={athlete}
+          byExercise={group === 'exercise' ? { openId: openExercise, exercise } : null}
+          titleRef={titleRef}
+        />
+      ) : (
+        <MyStats user={user} />
+      )}
+    </Screen>
   );
 }
 

@@ -10,11 +10,11 @@ test('registro, Home con los 11 del catálogo sin RM, primer RM y la carga del 8
   await expect(exerciseRows(page).filter({ hasText: 'Sin RM' })).toHaveCount(11);
 
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
-  await page.getByRole('button', { name: 'Registrar RM' }).click();
+  // USO-A12: sin marcas, el formulario ya está abierto.
   await page.getByLabel('RM (kg)').fill('100');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('img', { name: /de 100 kg/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Ejercicios' }).click();
+  await page.getByRole('link', { name: 'Volver a Ejercicios' }).click();
 
   // El criterio de 000 se mide desde la Home, con el RM ya cargado.
   const taps = tapCounter();

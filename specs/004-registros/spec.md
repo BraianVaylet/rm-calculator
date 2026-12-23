@@ -4,7 +4,7 @@
 
 ## Por qué
 
-Cada ejercicio guarda **todas** sus marcas (RM en kg o máximo de repeticiones) con fecha y comentario, para ver la evolución y usar cualquier marca vieja como base de cálculo. La marca vigente es siempre la más reciente.
+Cada ejercicio guarda **todas** sus marcas (RM en kg o máximo de repeticiones) con fecha y comentario, para ver la evolución. La marca vigente es siempre la más reciente, y es la única que usa la calculadora _(enmienda 2026-12-22, spec 018)_.
 
 ## User stories
 
@@ -31,14 +31,14 @@ Cada ejercicio guarda **todas** sus marcas (RM en kg o máximo de repeticiones) 
 
 ### En el detalle
 
-- **REG-A9** — Sección "Historial" con la ayuda "Tocá uno para usarlo de base". Cada registro: fecha (dd/mm/aaaa), badge "Vigente" en el primero, comentario truncado si hay, y el valor ("72,5 kg" / "12 reps" / "— reps"). Tocar uno lo elige como base de la calculadora (spec 005) y queda resaltado.
-- **REG-A10** — Botón "Registrar nuevo RM" ("Registrar nueva marca" en gimnásticos) que despliega el formulario con "Cancelar" / "Guardar". Al guardar, el registro nuevo pasa a ser la base elegida y el formulario se cierra y resetea.
+- **REG-A9** — Sección "Historial" con la ayuda "Tocá uno para usarlo de base". Cada registro: fecha (dd/mm/aaaa), badge "Vigente" en el primero, comentario truncado si hay, y el valor ("72,5 kg" / "12 reps" / "— reps"). Tocar uno lo elige como base de la calculadora (spec 005) y queda resaltado. _(enmienda 2026-12-22, spec 015)_ Muestra la diferencia con el anterior (USO-A9). _(enmienda 2026-12-22, spec 018, implementa `FE-50`)_ Ya no elige la base ni lleva esa ayuda: tocar un RM con series las despliega (SER-A8, A9).
+- **REG-A10** — Botón "Registrar nuevo RM" ("Registrar nueva marca" en gimnásticos) que despliega el formulario con "Cancelar" / "Guardar". Al guardar, el registro nuevo pasa a ser la base elegida y el formulario se cierra y resetea. _(enmienda 2026-12-22, spec 015)_ El botón queda fijo abajo (USO-A6) y guardar confirma con un aviso (USO-A7). Sin marcas, el formulario arranca abierto (USO-A12). _(enmienda 2026-12-22, spec 018, implementa `FE-50`)_ La base es siempre el vigente: uno con fecha más vieja se guarda sin cambiarla (REG-A7).
 
 ### En la edición
 
 - **REG-A11** — Sección "Historial de RMs" ("Historial de marcas" en gimnásticos). Cada registro con valor, fecha, comentario y acciones "Editar registro del {fecha}" (lápiz) y "Borrar registro del {fecha}" (tacho).
 - **REG-A12** — Editar abre el formulario en el lugar con los valores cargados; "Cancelar" / "Guardar".
-- **REG-A13** — Borrar pide confirmación: "¿Borrar este registro?" / "Se borra el registro de {valor} del {fecha}." / "Borrar".
+- **REG-A13** — Borrar pide confirmación: "¿Borrar este registro?" / "Se borra el registro de {valor} del {fecha}." / "Borrar". _(enmienda 2026-12-22, spec 018, implementa `FE-50`)_ Si tiene series, también lo dice (SER-A10).
 - **REG-A14** — **No se puede borrar el único registro** de un ejercicio. Con un solo registro, el encabezado dice "El único registro no se puede borrar", el tacho se ve atenuado y tocarlo muestra "Es el único registro del ejercicio. Si querés sacarlo, eliminá el ejercicio completo." (no hace nada más).
 - **REG-A15** — Botón "Agregar RM" ("Agregar marca" en gimnásticos) con el mismo formulario.
 
@@ -52,11 +52,11 @@ Cada ejercicio guarda **todas** sus marcas (RM en kg o máximo de repeticiones) 
 - Registro con fecha futura → se acepta (no hay restricción) y pasa a ser vigente.
 - Ejercicio gimnástico con registros viejos en kg (cambió de modo) → se muestran como "— reps" / "Sin marca".
 - Registro gimnástico sin reps → válido; se muestra "— reps"; en la Home "Sin marca" si es el vigente.
-- La base elegida en la calculadora se borra → la base vuelve a ser la vigente.
+- Se borra la vigente → la base pasa a ser la siguiente (REG-A7) _(enmienda 2026-12-22, spec 018)_.
 - Editar un registro mientras otro dispositivo lo borra → el formulario queda sin efecto (el registro ya no existe); no se crea uno nuevo.
 
 ## Fuera de alcance
 
 - Gráfico de progresión (backlog 008).
 - Adjuntar videos o fotos a un registro.
-- Registros de series/entrenamientos completos.
+- Registros de entrenamientos completos. Las series sueltas de un RM son de la spec 018 _(enmienda 2026-12-22)_.

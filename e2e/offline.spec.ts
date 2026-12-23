@@ -6,14 +6,15 @@ test('modo avión: el registro se ve al instante, sincroniza al volver y la app 
   context,
   request,
 }) => {
+  // Hay otra región de estado en la pantalla: el aviso «Guardado» (USO-A7).
+  const syncStatus = page.locator('.bv-sync-region');
   await registerNewUser(page);
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
   // v2: el catálogo llega sin marcas; el primer RM se carga con señal.
-  await page.getByRole('button', { name: 'Registrar RM' }).tap();
   await page.getByLabel('RM (kg)').fill('20');
   await page.getByRole('button', { name: 'Guardar', exact: true }).tap();
   await expect(page.getByRole('img', { name: /de 20 kg/ })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('', { timeout: 20_000 });
+  await expect(syncStatus).toHaveText('', { timeout: 20_000 });
   // El service worker de FE-8 tiene que controlar la página antes de cortar la red.
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -32,12 +33,12 @@ test('modo avión: el registro se ve al instante, sincroniza al volver y la app 
   await expect(page.getByRole('button', { name: 'Registrar nuevo RM' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0);
   await expect(page.getByRole('img', { name: /de 100 kg/ })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Cambios sin sincronizar');
+  await expect(syncStatus).toHaveText('Cambios sin sincronizar');
   expect(await countEntriesWithComment(request, comment)).toBe(0);
 
   // OFF-A3: al volver la señal se sincroniza solo y el aviso se va.
   await context.setOffline(false);
-  await expect(page.getByRole('status')).toHaveText('', { timeout: 20_000 });
+  await expect(syncStatus).toHaveText('', { timeout: 20_000 });
   await expect.poll(() => countEntriesWithComment(request, comment)).toBe(1);
 
   // OFF-A8, A1 y A9 (recarga): sin red, la app abre desde el precache con los datos guardados.

@@ -54,7 +54,7 @@ registerType: 'prompt'; sin skipWaiting ni clientsClaim en workbox
 useRegisterSW() (virtual:pwa-register/react) → needRefresh, updateServiceWorker
   en tests: alias de vitest a un doble con needRefresh controlable
 
-fases: reposo → (needRefresh && !pospuesto) oferta → instalando → listo → [recarga] → actualizado → reposo
+fases: reposo → (needRefresh) oferta → instalando → listo → [recarga] → actualizado → reposo
                                                                    listo ──8 s──► fallo ──Reintentar──► reload()
 progresoSimulado(ms) = ms ≥ 2500 ? 100 : floor((1 − (1 − ms/2500)³) × 100)   // pasos de 100 ms
 al llegar a 100: guardar huella en sessionStorage ('bv-update-from') y updateServiceWorker(true)
@@ -64,7 +64,7 @@ huella = atributo src del <script type="module"> de entrada (Vite lo firma con h
 
 - `role="status"`; el texto cambia una vez por fase; el porcentaje va `aria-hidden` y el valor lo lleva un `progressbar` con `aria-valuenow`. Relleno con `scaleX` (sin layout); sin transición con movimiento reducido. Relleno en `accent` (acción primaria).
 - Barra fija abajo con safe-area; en la Home el CTA flotante sube mientras la barra está visible (no se tapan).
-- "Ahora no" vive en memoria: no vuelve a preguntar mientras la app siga abierta.
+- _(enmienda 2026-12-22, `FE-48`)_ La oferta no se pospone: dura mientras el service worker nuevo espere. Sin ninguna ventana abierta, el navegador lo activa solo y la app reabre actualizada, sin aviso. Sigue siendo una barra y no un modal: si la instalación falla, un modal sin cierre dejaría la app inutilizable.
 
 ### 5.2 Aviso de instalación al entrar (APA-A12, v2)
 
@@ -94,6 +94,6 @@ silenciado ⇔ ahora − localStorage['bv-install-dismissed'] < 7 días (valor i
 | APA-A6 | Unit | `on-accent` elige el de mayor contraste (amarillo → oscuro, azul → blanco) |
 | APA-A4, A5 | Componente | Abre, elige, marca check, cierra con Escape y click fuera |
 | APA-A7..A9 | Componente | Con prompt simulado → botón y `prompt()`; iOS → modal; standalone → sin botón |
-| APA-A11 | Unit + componente + build | `progresoSimulado` (0, 2499, 2500); máquina de fases con el doble de `useRegisterSW` y timers falsos; huella igual → sin «actualizada»; `pwaOptions` con `registerType: 'prompt'` y sin `skipWaiting` |
+| APA-A11 | Unit + componente + build | `progresoSimulado` (0, 2499, 2500); máquina de fases con el doble de `useRegisterSW` y timers falsos; la oferta tiene un solo botón y no se cierra; huella igual → sin «actualizada»; `pwaOptions` con `registerType: 'prompt'` y sin `skipWaiting` |
 | APA-A12 | Unit + componente | `estadoDeInstalacion` en sus 4 salidas; silencio de 7 días (6 días sí, 8 no, inválido no); una vez por sesión; iPad «Macintosh» táctil |
 | APA-A3, A10 | Manual | Revisión visual por pantalla; instalación en Android e iOS |

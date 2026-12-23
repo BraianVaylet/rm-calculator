@@ -20,6 +20,7 @@ const base: ExerciseListItem = {
   currentReps: null,
   source: 'own',
   orphaned: false,
+  addedAt: null,
 };
 
 describe('ExerciseRow', () => {
@@ -29,6 +30,15 @@ describe('ExerciseRow', () => {
     expect(link).toHaveAttribute('href', '/exercises/ex1');
     expect(link).toHaveClass('bv-row');
     expect(within(link).getByText('Back squat')).toBeInTheDocument();
+  });
+
+  it('USO-A11: con `isNew` lleva el tag «Nuevo»', () => {
+    const item = { ...base, currentRm: null, source: 'catalog' as const };
+    const { unmount } = inRouter(<ExerciseRow item={item} isNew />);
+    expect(screen.getByText('Nuevo')).toHaveClass('bv-badge');
+    unmount();
+    inRouter(<ExerciseRow item={item} />);
+    expect(screen.queryByText('Nuevo')).toBeNull();
   });
 
   it('muestra el RM vigente en es-AR, en cifra tabular, con su fecha', () => {

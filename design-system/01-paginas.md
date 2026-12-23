@@ -53,28 +53,27 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 ## `/` — Mis ejercicios
 
-`AppHeader` (logo · nombre · instalar · acento · tema · salir) y columna con `space-5` entre bloques.
+`AppHeader` (logo · nombre · instalar · estadísticas · cuenta) y columna con `space-5` entre bloques.
 
-1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios».
+1. Encabezado: eyebrow `caption` «Hola, {alias}» en `ink-muted` sobre `h1` `title-xl` «Tus ejercicios» y, a la derecha, `IconButton` `plus` «Nuevo ejercicio» con `data-tone="accent"`, siempre visible y alineado al borde de la lista (enmiendas 2026-12-22, `FE-41` y `FE-45`).
 2. `Alert` si falló la carga.
 3. Mientras `items === undefined`: tres `Skeleton` de 81px, el alto de `ExerciseRow` con fecha.
-4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio».
-5. Con datos: lista de `ExerciseRow` separadas `space-2.5`, cada una con nombre, flags (`zap` dolor en `danger`, `message-square` observación en `ink-dim`), fecha de la marca y el valor en `font-mono` (kg o reps).
-6. CTA flotante al pie: `ButtonLink` `primary` `lg` a ancho completo sobre un degradado desde `base`, respetando `env(safe-area-inset-bottom)`.
+4. Con lista vacía: `EmptyState` con `barbell`, «Todavía no cargaste ejercicios» y `ButtonLink` «Nuevo ejercicio». Es la única pantalla con dos rellenos de acento, y hacen lo mismo.
+5. Con datos: lista de `ExerciseRow` separadas `space-2.5`. Primero los que tienen marca y después, bajo el título `title-md` «Sin marca», el resto (spec 015); con un solo grupo no hay título. Cada una con nombre, `Badge` neutro «Nuevo» si el profe lo sumó y todavía no tiene marca, flags (`zap` dolor en `danger`, `message-square` observación en `ink-dim`), fecha de la marca y el valor en `font-mono` (kg o reps).
+6. ~~CTA flotante al pie~~ (retirado el 2026-12-22, `FE-41`): la lista llega hasta abajo, con `space-6` de aire y `env(safe-area-inset-bottom)`.
 
 **Cambia:** los valores pasan a `font-mono` tabular y alinean en columna; el hover de la fila ya no tiñe el borde de acento sino de `line-control`; el CTA conserva la sombra pero ahora es `shadow-pop` sin tinte de color.
 
 ## `/exercises/new` — Nuevo ejercicio
 
-1. `BackLink` «Ejercicios».
-2. `h1` `title-xl` «Nuevo ejercicio».
-3. `Alert` de error general.
-4. `Field` Nombre (`maxLength` 60, `autoFocus`), placeholder «Ej: Clean, Back squat, Muscle-up…».
-5. `Field` checkbox `--boxed` «Ejercicio gimnástico» con su hint: al activarse, el bloque de RM se reemplaza por el de repeticiones.
-6. Campos del registro (`EntryFields`): RM en kg **o** máximo de reps, fecha (hoy por defecto) y comentario opcional.
-7. `Field` textarea «Observación (opcional)», hasta 500 caracteres.
-8. `Field` checkbox `data-tone="danger"` «Genera dolor» con hint «(lesión o molestia)».
-9. `Button` `primary` `lg` a ancho completo «Guardar ejercicio».
+1. `PageHeader`: «‹» a Ejercicios y «Nuevo ejercicio» (enmienda 2026-12-22, `FE-40`; también en las demás páginas).
+2. `Alert` de error general.
+3. `Field` Nombre (`maxLength` 60, `autoFocus`), placeholder «Ej: Clean, Back squat, Muscle-up…».
+4. `Field` checkbox `--boxed` «Ejercicio gimnástico» con su hint: al activarse, el bloque de RM se reemplaza por el de repeticiones.
+5. Campos del registro (`EntryFields`): RM en kg **o** máximo de reps, fecha (hoy por defecto) y comentario opcional.
+6. `Field` textarea «Observación (opcional)», hasta 500 caracteres.
+7. `Field` checkbox `data-tone="danger"` «Genera dolor» con hint «(lesión o molestia)».
+8. `Button` `primary` `lg` a ancho completo «Guardar ejercicio».
 
 **Cambia:** los dos checkbox usan el mismo `.bv-check` (antes eran un `accent-[var(--color-accent)]` nativo y un peer-checked a mano); el tilde del de dolor va en `danger` con `on-danger`.
 
@@ -82,47 +81,64 @@ Tres pasos, cada uno un `AuthLayout` completo, sin barra de progreso.
 
 La pantalla donde vive el producto. Orden de arriba a abajo:
 
-1. Fila superior: `BackLink` «Ejercicios» y, a la derecha, `IconButton` ver técnica (sólo si el ejercicio tiene imagen), editar y eliminar (`data-tone="danger"`).
-2. `h1` `title-xl` con el nombre y, si corresponde, `Badge` `accent` «Gimnástico».
+1. `PageHeader`: «‹» a Ejercicios, el nombre y los `IconButton` editar y eliminar (`data-tone="danger"`) en un ejercicio propio.
+2. Los `Badge` «Gimnástico» y «Recomendado», neutros, van en la card de base al lado de «Vigente» y bajan de línea si no entran; sin marcas, debajo del aviso.
 3. `Alert` de error.
-4. `Card` **RM base**: label «RM base» o «Máximo de reps» + `Badge` «Vigente» (acento) u «Histórico» (neutro); cifra en `display-lg`, unidad en `ink-muted`, fecha en `caption`/`font-mono`; comentario en itálica `ink-muted`.
-5. Si hay observación: caja con `line` + `surface` cuyo encabezado es un botón de 44 px con `message-square`, «Observación» y `chevron-right` que gira 90° al abrir (`aria-expanded`); arranca plegada y el texto aparece debajo (enmienda 2026-12-16). Si genera dolor: `Alert` con `zap`.
+4. `Card` **RM base**: label «RM base» o «Máximo de reps» + `Badge` «Vigente» (acento), siempre el registro más nuevo (enmienda 2026-12-22, `FE-50`: ya no hay «Histórico»); cifra en `display-lg`, unidad en `ink-muted`, fecha en `caption`/`font-mono`; si la vigente es menor que la mejor de la historia, «Mejor marca: 117,5 kg · 03/11/2026» en `caption` e `ink-muted` (enmienda 2026-12-22, `FE-32`); comentario en itálica `ink-muted`.
+5. Si genera dolor: `Alert` con `zap`. Si hay observación, debajo de la calculadora (enmienda 2026-12-22, `FE-31`; en un gimnástico, debajo de la card de base): caja con `line` + `surface` cuyo encabezado es un botón de 44 px con `message-square`, «Observación» y `chevron-right` que gira 90° al abrir (`aria-expanded`); arranca plegada y el texto aparece debajo (enmienda 2026-12-16).
 6. **Sólo si no es gimnástico:**
+   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno, que manda sobre el porcentaje (sin tick de nivel desde la v2, `UI-6`). Va primero: a 360×640 se ven los seis sin desplazarse (enmienda 2026-12-22, `FE-31`).
    - `LoadDial` centrado con el resultado, el porcentaje activo y el RM de referencia; debajo, el chip de nivel («Nivel 3 · carga media»).
-   - `PercentGrid` de 65/75/80/85/90/95 con el peso de cada uno (sin tick de nivel desde la v2, `UI-6`).
    - `Card` con `Field` «Porcentaje personalizado» (1 a 200, sufijo `%`) y `Segmented` «Redondeo (kg)» con Exacto / 1,25 / 2,5 / 5.
-7. `Button` `soft` a ancho completo «Registrar nuevo RM» (acento suave como el chip de carga elegido, enmienda 2026-12-16) que se despliega en una `Card` con los campos del registro y las acciones Cancelar / Guardar. Va antes de la estimación y del historial (enmienda 2026-12-16).
+   - `Card` plegable **Series** (spec 018, `FE-49`, enmienda 2026-12-22), antes de la observación y solo con RM: el `title-md` es el botón de 44 px, con la cantidad («Series · 3») y `chevron-right`. Arranca cerrada. Adentro, `Field` «Repeticiones» y «Carga (kg)» lado a lado, como se lee la serie, y `Button` `secondary` a ancho completo «Agregar serie»; debajo, la lista: «5 × 80 kg» en `text-num-lg`, la fecha en `text-num` `ink-muted` y un `IconButton` `trash`, con hairline `line` entre filas. Con 20, una línea en `ink-muted` ocupa el lugar del formulario. Si una serie hace subir el RM estimado, el aviso va entre el título y el panel, visible también cerrada: el texto en `ink`, sin color, y `Button` `secondary` «Guardar como RM» (`FE-51`).
+7. `Button` `soft` a ancho completo «Registrar nuevo RM» (acento suave como el chip de carga elegido, enmienda 2026-12-16) que se despliega en una `Card` con los campos del registro y las acciones Cancelar / Guardar. La card va antes de la estimación y del historial (enmienda 2026-12-16). El botón está siempre a la vista, en la barra fija de abajo (`bv-cta-bar--fixed`, tamaño `lg`, fondo opaco), y con el formulario abierto no está. Al guardar, encima del botón aparece durante 6 segundos el aviso «Guardado» con la diferencia contra la marca anterior: `ink` sobre `base` invertidos, `radius-md` e ícono `check` (enmienda 2026-12-22, `FE-32`).
 8. **Sólo si no es gimnástico:** `Card` **Estimación de RM** (spec 010, `FE-14`): el `title-md` es un botón de 44 px con `chevron-right` que gira 90° al abrir (`aria-expanded`). Arranca siempre cerrada (enmienda 2026-12-16). Adentro, `Field` «Peso levantado (kg)» y «Repeticiones», la fila «RM estimado» con la cifra en `title-lg` `font-mono` («—» sin datos) y `Button` `secondary` a ancho completo «Guardar como RM». Va debajo del botón de registro y antes del historial.
-9. Sección **Historial**: `title-md` + hint «Tocá uno para usarlo de base»; con 2 marcas o más, el **gráfico de progreso** (spec 008, `FE-15`): línea de 2 px en `ink-muted`, puntos de 8 px en `ink` con anillo `surface`, el elegido en `accent` con guía vertical en `line-control`, guías de mínimo y máximo y eje en hairline `line`, rótulos `font-mono` en `ink-muted` y, debajo, valor, fecha y comentario del punto elegido. Después, la lista de `HistoryRow`; el seleccionado con borde `accent` y fondo `accent-soft`, el más nuevo con `Badge` «Vigente». En un ejercicio del catálogo cada `HistoryRow` lleva al costado los `IconButton` editar y borrar (`data-tone="danger"`), porque no tiene pantalla de edición (`FE-12`).
+9. Sección **Historial**: `title-md` + hint «Tocá un RM para ver sus series», solo si alguno tiene (enmienda 2026-12-22, `FE-50`); con 2 marcas o más, el **gráfico de progreso** (spec 008, `FE-15`): línea de 2 px en `ink-muted`, puntos de 8 px en `ink` con anillo `surface`, el elegido en `accent` con guía vertical en `line-control`, guías de mínimo y máximo y eje en hairline `line`, rótulos `font-mono` en `ink-muted` y, debajo, valor, fecha y comentario del punto elegido. Después, la lista de `HistoryRow`; el más nuevo con `Badge` «Vigente», sin elegido: la calculadora usa siempre el vigente. El que tiene series dice cuántas y las despliega debajo (enmienda 2026-12-22, `FE-50`). En un ejercicio del catálogo cada `HistoryRow` lleva al costado los `IconButton` editar y borrar (`data-tone="danger"`), porque no tiene pantalla de edición (`FE-12`).
 10. ~~`Modal` de técnica~~ (retirado en la v2, `FE-10`) y `Modal` de confirmación de borrado.
 
 **Cambia:** el disco deja de interpolar un HSL calculado en JS y pasa a los cinco niveles discretos de la escala (`load-1`…`load-5`), con el nivel escrito al lado; el número del centro va en `ink`, no en el color de la carga; los chips de % ganan el tick de nivel y pierden el relleno naranja de reposo; la grilla y todas las cifras pasan a `font-mono` tabular.
 
 ## `/exercises/:id/edit` — Editar ejercicio
 
-1. `BackLink` «Volver al ejercicio».
-2. `h1` `title-xl` «Editar ejercicio».
-3. `Card` **Nombre**: `Field` + `Button` `secondary` «Guardar nombre».
-4. `Card` **Observación y dolor**: `Field` textarea + checkbox de dolor + `Button` `secondary` «Guardar».
-5. Sección **Historial**: cada registro como `Card` colapsada con fecha y valor y dos `IconButton` (editar, borrar); al editar, la card se abre con los campos del registro y Cancelar / Guardar.
-6. `Button` `secondary` a ancho completo «Agregar registro», que despliega su `Card`.
-7. `Card` `--danger` **Eliminar ejercicio** con la explicación y `Button` `danger` a ancho completo.
-8. Dos `Modal` de confirmación: borrar un registro y borrar el ejercicio.
+1. `PageHeader`: «‹» al ejercicio y «Editar ejercicio».
+2. `Card` **Nombre**: `Field` + `Button` `secondary` «Guardar nombre».
+3. `Card` **Observación y dolor**: `Field` textarea + checkbox de dolor + `Button` `secondary` «Guardar».
+4. Sección **Historial**: cada registro como `Card` colapsada con fecha y valor y dos `IconButton` (editar, borrar); al editar, la card se abre con los campos del registro y Cancelar / Guardar.
+5. `Button` `secondary` a ancho completo «Agregar registro», que despliega su `Card`.
+6. `Card` `--danger` **Eliminar ejercicio** con la explicación y `Button` `danger` a ancho completo.
+7. Dos `Modal` de confirmación: borrar un registro y borrar el ejercicio.
 
 **Cambia:** la zona destructiva pasa a `Card --danger` con borde `danger` pleno (antes `border-danger/30`); los botones de guardado de cada card quedan `secondary` para que el único primario de la pantalla sea el que el usuario busca.
 
-## `/cuenta` — Tu cuenta (agregados de la spec 011)
+## `/cuenta` — Tu cuenta (agregados de las specs 011, 015 y 016)
 
-1. Debajo de la card de alias y email: `ButtonLink` `secondary` a ancho completo «Estadísticas» (CTA-A12).
-2. Al pie, después de la zona de peligro: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
+1. `PageHeader`: «‹» a Ejercicios y «Tu cuenta».
+2. En la card de alias y email, `IconButton` `pencil` «Editar alias» a la derecha del alias (`FE-37`). Abre un `Modal` con un `Field` «Alias», la ayuda «Así te mostramos en la app.» y Cancelar / Guardar. Después de esa card, `Card` **Apariencia** (`FE-34`): «Color» con las cinco pastillas del `AccentPicker` y un `Button` `secondary` a ancho completo con el tema al que se cambia. «Estadísticas» ya no está acá: se abre desde el encabezado del inicio.
+3. Solo para el admin, `ButtonLink` `secondary` a ancho completo «Código de acceso», que abre `/cuenta/codigo` (`FE-36`), y debajo `Button` `secondary` a ancho completo «Compartir la app» (`FE-44`). Abre un `Modal` con una línea de `bv-modal__text`, el QR, la dirección en `caption` `ink-muted` centrada y «Enviar por WhatsApp» como único primario. El QR es `ink` sobre `base` dentro de un recuadro con `data-theme="light"` y `radius-md`: oscuro sobre blanco también en tema oscuro. Ocupa el ancho del panel hasta 320 px, con el margen de 4 módulos adentro. Con un código publicado, debajo de la dirección va «Código de acceso» en `label` `ink-muted` y el código en `title-lg` `font-mono`, centrado; si no se pudo leer, un `Alert` y «Reintentar» ocupan el lugar del primario.
+4. `Button` `secondary` a ancho completo «Cerrar sesión» y, debajo, «Eliminar cuenta»: un `.bv-link` con `data-tone="danger"` y área de 44 px, con la explicación al lado en `caption` e `ink-muted` (`FE-42`). No lleva `Card --danger` ni botón rojo; el rojo pleno queda para la confirmación.
+5. Al pie: «Versión {versión}» en `caption`, `ink-muted`, centrado (CTA-A11).
+
+## `/cuenta/codigo` — Código de acceso (solo el profe, spec 016)
+
+1. `PageHeader`: «‹» a Tu cuenta y «Código de acceso».
+2. Sin código: una línea en `ink-muted` y `Button` `primary` `lg` a ancho completo «Publicar un código».
+3. Con código, `Card`: el código en `display-lg` `font-mono` con espaciado, para leerlo en voz alta o copiarlo a la pizarra, y `Button` `secondary` «Copiar», que pasa 2 segundos a `check` «Copiado». Un código largo se parte y el botón baja. Debajo, hace cuánto se publicó y cuántos lo cargaron en `caption` `ink-muted`; el comentario, tras una línea `line`.
+4. Con código, «Enviar por WhatsApp» a ancho completo, el único primario (`FE-46`). Debajo, `Button` `secondary` a ancho completo «Publicar un código nuevo». Abre un `Modal` con el aviso, `Field` «Código» y «Comentario (opcional)», y Cancelar / Publicar.
+5. `Card` «Ver quién lo cargó»: el `title-md` es un botón de 44 px con `chevron-right` que gira 90°, como «Estimación de RM». Arranca cerrada. Adentro, «Última actualización» y las listas «Con el código» y «Sin el código», por alias, sin borde por fila ni chevron porque no se tocan.
+
+## Código de acceso — la pantalla del atleta (spec 016)
+
+No tiene dirección propia: ocupa el lugar de la que se iba a abrir. Un `AuthLayout` con el título y una línea; el comentario del profe en `.bv-note`, sin etiqueta; `Field` «Código» y `Button` `primary` `lg` «Entrar». Al pie, «Cerrar sesión» y «Eliminar cuenta» como en «Tu cuenta».
 
 ## `/estadisticas` — Estadísticas
 
-1. `BackLink` «Tu cuenta» y `h1` `title-xl` «Estadísticas».
+1. `PageHeader`: «‹» a Ejercicios y «Estadísticas». Dentro de un atleta, «‹» a Atletas y el alias; ahí no está el selector «Mías» / «Atletas». Dentro de un ejercicio de «Por ejercicio», igual, con su nombre.
 2. `Alert` si falló la carga.
 3. Sección **Evolución** (`title-md`): `Segmented` «Período» a ancho completo con 3 meses / 6 meses / 1 año / Todo. Debajo, una `Card` centrada con `caption` «Promedio», la cifra en `display-lg` `font-mono` («+8,3 %») y `caption` «en {n} ejercicios», ambos en `ink-muted`. Después, una fila por ejercicio con el mismo `.bv-row` de la Home: nombre, debajo «100 → 112,5 kg» en `ink-dim`, y a la derecha el % en `font-mono`; sin % va «Una sola marca» o «Sin marcas en el período» en `caption` `ink-dim`. El % no lleva color: el signo dice la dirección (el acento queda para la selección). Sin ningún %: «Todavía no hay marcas para comparar en este período.» en `ink-muted`.
 4. Sección **RM por ejercicio** (`title-md`): `ExerciseRow` de la Home para cada ejercicio con marca, por nombre.
 5. Primera carga: dos `Skeleton` de 81 px por sección.
+6. **Atletas** (solo el profe): debajo del primer `Segmented`, otro igual, «Ver», con «Por atleta» y «Por ejercicio». En «Por ejercicio», una `.bv-row` por ejercicio con «{n} atletas» en `ink-dim` y el chevron. Al abrir uno, una sola `Card` con una línea por atleta (`.bv-marks`): alias entero (17/500, puede ocupar varias líneas), fecha y «Hace más de 90 días» en `ink-dim`, y el valor en `font-mono` a la derecha. Las líneas no tienen borde propio ni chevron porque no se tocan. Con un código publicado aparecen solo quienes lo cargaron (`FE-36`). En «Por atleta», arriba del buscador, una `Card` con «Activos» e «Inactivos» en dos columnas: el label en `label` `ink-muted`, la cifra en `title-lg` `font-mono` y, debajo, qué quieren decir en `caption` `ink-muted` (`FE-47`). Las cifras no llevan color: ni activo es bueno ni inactivo es un error.
+7. Si la lectura falló y no hay nada guardado: `Alert` y `Button` `secondary` «Reintentar», que gira mientras vuelve a leer.
 
 ## `*` — No encontrada
 

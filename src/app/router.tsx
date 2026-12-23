@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { AccessAdminPage } from '../pages/AccessAdmin';
 import { AccountPage } from '../pages/Account';
 import { EditExercisePage } from '../pages/EditExercise';
 import { ExerciseDetailPage } from '../pages/ExerciseDetail';
@@ -10,7 +11,7 @@ import { Recover } from '../pages/Recover';
 import { Register } from '../pages/Register';
 import { StatsPage } from '../pages/Stats';
 import { AppLayout } from './AppLayout';
-import { RequireAuth, RequireGuest } from './guards';
+import { RequireAccess, RequireAuth, RequireGuest } from './guards';
 
 // Mapa de pantallas de specs/000-fundaciones/spec.md.
 export const routes: RouteObject[] = [
@@ -26,14 +27,20 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       {
-        element: <AppLayout />,
+        element: <RequireAccess />,
         children: [
-          { path: '/', element: <Home /> },
-          { path: '/exercises/new', element: <NewExercise /> },
-          { path: '/exercises/:id', element: <ExerciseDetailPage /> },
-          { path: '/exercises/:id/edit', element: <EditExercisePage /> },
-          { path: '/cuenta', element: <AccountPage /> },
-          { path: '/estadisticas', element: <StatsPage /> },
+          {
+            element: <AppLayout />,
+            children: [
+              { path: '/', element: <Home /> },
+              { path: '/exercises/new', element: <NewExercise /> },
+              { path: '/exercises/:id', element: <ExerciseDetailPage /> },
+              { path: '/exercises/:id/edit', element: <EditExercisePage /> },
+              { path: '/cuenta', element: <AccountPage /> },
+              { path: '/cuenta/codigo', element: <AccessAdminPage /> },
+              { path: '/estadisticas', element: <StatsPage /> },
+            ],
+          },
         ],
       },
     ],

@@ -1,14 +1,17 @@
 import type {
+  AccessRepository,
   AccountRepository,
   AthletesRepository,
   CatalogRepository,
   ErrorCallback,
   ExerciseDetail,
   ExercisesRepository,
+  PublishedAccess,
   SnapshotMeta,
   WriteResult,
 } from '../data/ports';
-import { buildAthleteExercises, listActiveAthletes } from '../domain/athletes';
+import { accessStatus } from '../domain/access';
+import { buildAthleteExercises, summarizeAthletes } from '../domain/athletes';
 import {
   prepareCatalogInput,
   prepareCatalogUpdate,
@@ -16,12 +19,14 @@ import {
   prepareEntry,
   prepareMeta,
   prepareName,
+  prepareSerie,
 } from '../domain/commands';
 import { canRemoveEntry, pickCurrent, sortEntries } from '../domain/entries';
 import { AppError, fromZodError } from '../domain/errors';
 import { DEFAULT_EXERCISES, mergeExercises, slugify, sortByName } from '../domain/exercises';
-import type { CatalogItem, Current, EntryData, ExerciseSource, RmEntry } from '../domain/models';
-import { aliasSchema } from '../domain/schemas';
+import type { CatalogItem, Current, EntryData, ExerciseSource } from '../domain/models';
+import { accessCodeSchema, accessInputSchema, aliasSchema } from '../domain/schemas';
+import type { RmWithSeries } from '../domain/series';
 
 // Implementación en memoria de AccountRepository, ExercisesRepository y
 // CatalogRepository. Cumple los contratos de src/test/contracts/ y simula la red:
@@ -41,7 +46,7 @@ type StoredExercise = {
   dolor: boolean;
   createdAt: number;
   current: Current | null;
-  entries: Map<string, RmEntry>;
+  entries: Map<string, RmWithSeries>;
 };
 
 type StoredCatalogItem = CatalogItem & { createdAt: number };
@@ -51,10 +56,17 @@ type Target =
   | { kind: 'own'; exercise: StoredExercise }
   | { kind: 'catalog'; item: StoredCatalogItem; link: StoredExercise | undefined };
 
-type UserData = { alias: string | null; exercises: Map<string, StoredExercise> };
+type UserData = {
+  alias: string | null;
+  createdAt: number | null;
+  /** Versión del último código de acceso que cargó. */
+  accessVersion: number | null;
+  exercises: Map<string, StoredExercise>;
+};
 
-/** Dueño ficticio de las escrituras del catálogo en la cola de pendientes. */
+/** Dueños ficticios en la cola de pendientes: el catálogo y los perfiles. */
 const CATALOG_OWNER = '__catalog__';
+const PROFILE_OWNER = '__profile__';
 
 type PendingWrite = { uid: string; exerciseId: string; confirm: () => void };
 
@@ -62,6 +74,7 @@ export class MemoryBackend {
   private users = new Map<string, UserData>();
   private catalogItems = new Map<string, StoredCatalogItem>();
   private admins = new Set<string>();
+  private code: PublishedAccess | null = null;
   private pending = new Set<PendingWrite>();
   private listeners = new Set<() => void>();
   private online = true;
@@ -78,12 +91,13 @@ export class MemoryBackend {
       // Sin await antes de este punto: dos llamadas en paralelo no se intercalan.
       if (user.alias != null) return 'existing';
       user.alias = parsed.data;
+      user.createdAt = this.now();
       this.notify();
       return 'created';
     },
     getProfile: async (uid) => {
-      const alias = this.users.get(uid)?.alias;
-      return alias == null ? null : { alias };
+      const user = this.users.get(uid);
+      return user?.alias == null ? null : { alias: user.alias, createdAt: user.createdAt };
     },
     deleteAllData: async (uid) => {
       this.requireNetwork();
@@ -91,6 +105,47 @@ export class MemoryBackend {
       this.notify();
     },
     isAdmin: async (uid) => this.online && this.admins.has(uid),
+    updateAlias: async (uid, alias) => {
+      const parsed = aliasSchema.safeParse(alias);
+      if (!parsed.success) {
+        throw new AppError('VALIDATION', { alias: parsed.error.issues.map((i) => i.message) });
+      }
+      this.user(uid).alias = parsed.data;
+      return this.commit(PROFILE_OWNER, uid, parsed.data);
+    },
+  };
+
+  /** Spec 016. No simula permisos: que un atleta no lee el código lo prueban las reglas. */
+  readonly access: AccessRepository = {
+    status: async (uid) => {
+      this.requireNetwork();
+      return accessStatus(this.code, this.users.get(uid)?.accessVersion ?? null);
+    },
+    redeem: async (uid, code) => {
+      const parsed = accessCodeSchema.safeParse(code);
+      if (!parsed.success) {
+        throw new AppError('VALIDATION', { code: parsed.error.issues.map((i) => i.message) });
+      }
+      this.requireNetwork();
+      if (!this.code) return;
+      if (parsed.data !== this.code.code) throw new AppError('ACCESS_CODE');
+      this.user(uid).accessVersion = this.code.version;
+    },
+    published: async () => {
+      this.requireNetwork();
+      return this.code && { ...this.code };
+    },
+    publish: async (input) => {
+      const parsed = accessInputSchema.safeParse(input);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      this.requireNetwork();
+      const version = Math.max(this.now(), (this.code?.version ?? 0) + 1);
+      this.code = { ...parsed.data, version, publishedAt: Date.now() };
+    },
+    enabledCount: async (version) => {
+      this.requireNetwork();
+      return [...this.users.values()].filter((user) => user.accessVersion === version).length;
+    },
   };
 
   readonly catalog: CatalogRepository = {
@@ -143,10 +198,11 @@ export class MemoryBackend {
     list: async (adminUid) => {
       if (!this.admins.has(adminUid)) throw new AppError('ERROR');
       const users = [...this.users];
-      return listActiveAthletes({
+      const data = summarizeAthletes({
         adminUid,
+        accessVersion: this.code?.version ?? null,
         profiles: users.flatMap(([uid, user]) =>
-          user.alias == null ? [] : [{ uid, alias: user.alias }],
+          user.alias == null ? [] : [{ uid, alias: user.alias, accessVersion: user.accessVersion }],
         ),
         exercises: users.flatMap(([uid, user]) =>
           [...user.exercises.values()].map((e) => ({
@@ -159,10 +215,11 @@ export class MemoryBackend {
         ),
         catalog: [...this.catalogItems.values()].map(toCatalogItem),
       });
+      return { data, readAt: Date.now() };
     },
     load: async (uid) => {
       const user = this.users.get(uid);
-      return buildAthleteExercises({
+      const data = buildAthleteExercises({
         exercises: [...(user?.exercises.values() ?? [])].map((e) => ({
           id: e.id,
           source: e.source,
@@ -170,10 +227,15 @@ export class MemoryBackend {
           gimnastico: e.source === 'own' ? e.gimnastico : null,
         })),
         entries: [...(user?.exercises.values() ?? [])].flatMap((e) =>
-          [...e.entries.values()].map((entry) => ({ ...entry, exerciseId: e.id })),
+          // Las series son del atleta: el profe no las recibe (018).
+          [...e.entries.values()].map(({ series: _, ...entry }) => ({
+            ...entry,
+            exerciseId: e.id,
+          })),
         ),
         catalog: [...this.catalogItems.values()].map(toCatalogItem),
       });
+      return { data, readAt: Date.now() };
     },
   };
 
@@ -214,6 +276,11 @@ export class MemoryBackend {
       if (target.kind === 'catalog') throw new AppError('CATALOG_READ_ONLY');
       return target.exercise;
     };
+    const findEntry = (id: string, entryId: string) => {
+      const entry = holder(resolve(id))?.entries.get(entryId);
+      if (!entry) throw new AppError('ERROR');
+      return entry;
+    };
     const recalc = (exercise: StoredExercise) => {
       exercise.current = pickCurrent([...exercise.entries.values()]);
     };
@@ -225,7 +292,7 @@ export class MemoryBackend {
           () => {
             const stored = [...mine().values()];
             const items = mergeExercises(
-              [...this.catalogItems.values()].map(toCatalogItem),
+              [...this.catalogItems.values()],
               stored.filter((e) => e.source === 'own').map(toExercise),
               stored
                 .filter((e) => e.source === 'catalog')
@@ -284,7 +351,7 @@ export class MemoryBackend {
           target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
         const data = prepareEntry(gimnastico, input);
         const exercise = holder(target) ?? this.newLink(uid, id);
-        const entry: RmEntry = { ...data, id: this.newId('en'), createdAt: this.now() };
+        const entry = { ...data, id: this.newId('en'), createdAt: this.now(), series: [] };
         exercise.entries.set(entry.id, entry);
         recalc(exercise);
         return this.commit(uid, id, entry.id);
@@ -298,7 +365,7 @@ export class MemoryBackend {
         const gimnastico =
           target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
         const data = prepareEntry(gimnastico, input);
-        exercise.entries.set(entryId, { ...data, id: entryId, createdAt: previous.createdAt });
+        exercise.entries.set(entryId, { ...previous, ...data });
         recalc(exercise);
         return this.commit(uid, id, undefined);
       },
@@ -314,6 +381,19 @@ export class MemoryBackend {
         exercise.entries.delete(entryId);
         if (exercise.entries.size === 0) mine().delete(id);
         else recalc(exercise);
+        return this.commit(uid, id, undefined);
+      },
+
+      addSerie: async (id, entryId, input) => {
+        const entry = findEntry(id, entryId);
+        const serie = { id: this.newId('se'), ...prepareSerie(input) };
+        entry.series = [...entry.series, serie];
+        return this.commit(uid, id, serie.id);
+      },
+
+      removeSerie: async (id, entryId, serie) => {
+        const entry = findEntry(id, entryId);
+        entry.series = entry.series.filter((s) => s.id !== serie.id);
         return this.commit(uid, id, undefined);
       },
 
@@ -346,7 +426,7 @@ export class MemoryBackend {
   private user(uid: string): UserData {
     let user = this.users.get(uid);
     if (!user) {
-      user = { alias: null, exercises: new Map() };
+      user = { alias: null, createdAt: null, accessVersion: null, exercises: new Map() };
       this.users.set(uid, user);
     }
     return user;
@@ -388,7 +468,12 @@ export class MemoryBackend {
     data: Pick<StoredExercise, 'name' | 'gimnastico' | 'observacion' | 'dolor'>,
     first: EntryData,
   ): StoredExercise {
-    const entry: RmEntry = { ...first, id: this.newId('en'), createdAt: this.now() };
+    const entry: RmWithSeries = {
+      ...first,
+      id: this.newId('en'),
+      createdAt: this.now(),
+      series: [],
+    };
     return {
       ...data,
       id: this.newId('ex'),
@@ -461,6 +546,14 @@ function toExercise(stored: StoredExercise) {
   return { ...exercise, current: stored.current && { ...stored.current } };
 }
 
+/** Copias: quien las recibe no puede cambiar lo guardado. */
+function copyEntries(stored: StoredExercise): RmWithSeries[] {
+  return sortEntries([...stored.entries.values()]).map((entry) => ({
+    ...entry,
+    series: entry.series.map((serie) => ({ ...serie })),
+  }));
+}
+
 function toDetail(stored: StoredExercise): ExerciseDetail {
   return {
     id: stored.id,
@@ -469,7 +562,7 @@ function toDetail(stored: StoredExercise): ExerciseDetail {
     createdAt: stored.createdAt,
     observacion: stored.observacion,
     dolor: stored.dolor,
-    entries: sortEntries([...stored.entries.values()]).map((e) => ({ ...e })),
+    entries: copyEntries(stored),
     source: 'own',
     orphaned: false,
   };
@@ -487,7 +580,7 @@ function toCatalogDetail(
     createdAt: link?.createdAt ?? item.createdAt,
     observacion: item.observacion,
     dolor: false,
-    entries: link ? sortEntries([...link.entries.values()]).map((e) => ({ ...e })) : [],
+    entries: link ? copyEntries(link) : [],
     source: 'catalog',
     orphaned: item.deleted,
   };

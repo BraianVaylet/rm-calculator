@@ -3,7 +3,6 @@ import {
   doc,
   type Firestore,
   getDoc,
-  onSnapshot,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -11,9 +10,9 @@ import {
 } from 'firebase/firestore';
 import { prepareCatalogInput, prepareCatalogUpdate } from '../../domain/commands';
 import { DEFAULT_EXERCISES, slugify, sortByName } from '../../domain/exercises';
-import type { CatalogItem } from '../../domain/models';
+import { createLocalSnapshot } from '../localSnapshot';
 import type { CatalogRepository } from '../ports';
-import { mapFirestoreError } from './firestoreErrors';
+import { type CatalogSource, createCatalogSource } from './catalogSource';
 import { mapped, written } from './writes';
 
 // CatalogRepository sobre Firestore (DATA-9; 009 tech §2, §3, §6). Lo lee toda
@@ -24,26 +23,19 @@ import { mapped, written } from './writes';
 /** `db` se lee en cada operación: cambia tras el logout (ver FirebaseServices). */
 export type CatalogRepositoryDeps = { readonly db: Firestore };
 
-type CatalogDoc = Omit<CatalogItem, 'id'>;
-
-export function createCatalogRepository(services: CatalogRepositoryDeps): CatalogRepository {
+export function createCatalogRepository(
+  services: CatalogRepositoryDeps,
+  // Sin copia en el dispositivo: lee completo en cada pedido.
+  source: CatalogSource = createCatalogSource(services, createLocalSnapshot(null)),
+): CatalogRepository {
   const catalogRef = () => collection(services.db, 'catalog');
   const itemRef = (id: string) => doc(services.db, 'catalog', id);
 
   return {
     watch(onData, onError) {
-      return onSnapshot(
-        catalogRef(),
-        { includeMetadataChanges: true },
-        (snap) => {
-          const items = snap.docs.map((d) => {
-            const { name, gimnastico, observacion, deleted } = d.data() as CatalogDoc;
-            return { id: d.id, name, gimnastico, observacion, deleted };
-          });
-          onData(sortByName(items), { pending: snap.metadata.hasPendingWrites });
-        },
-        (error) => onError(mapFirestoreError(error)),
-      );
+      return source.watch((records, meta) => {
+        onData(sortByName(records.map(({ createdAt: _createdAt, ...item }) => item)), meta);
+      }, onError);
     },
 
     async create(input) {

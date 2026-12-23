@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { SessionUser } from '../app/session';
+import { type SessionUser, useAuthFlow } from '../app/session';
 import { useRepositories } from '../data/RepositoriesContext';
 import { AppError, toAppError } from '../domain/errors';
 import { VALIDATION_MESSAGES } from '../domain/schemas';
@@ -28,6 +28,7 @@ export type AccountDeletion = {
 // Con `blocked` (escrituras sin sincronizar, CTA-A8) no se abre y lo abierto se cierra.
 export function useAccountDeletion(user: SessionUser, blocked: boolean): AccountDeletion {
   const { auth, account } = useRepositories();
+  const { endSession } = useAuthFlow();
   const running = useRef(false);
   const [step, setStep] = useState<DeletionStep>('idle');
   const [busy, setBusy] = useState(false);
@@ -64,7 +65,7 @@ export function useAccountDeletion(user: SessionUser, blocked: boolean): Account
       try {
         await auth.reauthenticate(pass);
         await account.deleteAllData(user.uid);
-        await auth.deleteAccount();
+        await endSession(() => auth.deleteAccount());
         // La sesión pasa a null y las guardas llevan al login (CTA-A7).
       } catch (thrown) {
         const failure = toAppError(thrown);
@@ -83,7 +84,7 @@ export function useAccountDeletion(user: SessionUser, blocked: boolean): Account
         setBusy(false);
       }
     },
-    [auth, account, user.uid, user.provider, retryPassword],
+    [auth, account, endSession, user.uid, user.provider, retryPassword],
   );
 
   return {

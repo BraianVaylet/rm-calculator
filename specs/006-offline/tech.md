@@ -16,7 +16,7 @@ Si la plataforma no lo trae, el plan debe diseñar: almacén local (p. ej. base 
 ## 2. Reglas de escritura
 
 - **Nunca esperar la confirmación del servidor** para actualizar la UI o navegar: las operaciones devuelven `WriteResult.value` apenas la escritura queda aplicada localmente.
-- **Sin transacciones con lectura** en operaciones que deban funcionar offline (fallan sin red). Única excepción: la precarga de cuenta (spec 003), que ocurre tras un login con red.
+- **Sin transacciones con lectura** en operaciones que deban funcionar offline (fallan sin red). Única excepción: la precarga de cuenta (spec 003), que ocurre tras un login con red. _(enmienda 2026-12-22, spec 016)_ También cargar y publicar el código de acceso: sin red tienen que fallar, no quedar en cola.
 - Ids generados en el cliente para entidades nuevas.
 - Lecturas previas a una escritura (spec 004): servidor si hay red; ante error de red, caché.
 

@@ -7,16 +7,14 @@ import { Icon } from './Icons';
 type AthleteRowProps = {
   athlete: AthleteSummary;
   to: To;
-  /** Estado del historial al abrirlo (ATL-A4: «Todos los atletas» vuelve con atrás). */
-  state?: unknown;
   ref?: Ref<HTMLAnchorElement>;
 };
 
 /** Fila de «Atletas» (ATL-A1): toda la fila abre al atleta, como `ExerciseRow`. */
-export function AthleteRow({ athlete, to, state, ref }: AthleteRowProps) {
+export function AthleteRow({ athlete, to, ref }: AthleteRowProps) {
   const { alias, lastMarkDate, exerciseCount } = athlete;
   return (
-    <Link ref={ref} className="bv-row" to={to} state={state}>
+    <Link ref={ref} className="bv-row" to={to}>
       <span className="bv-row__main">
         <span className="bv-row__name">
           <span>{alias}</span>

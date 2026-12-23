@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#ffffff" />
     <title>%BRAND_NAME%</title>
     <meta name="description" content="%BRAND_TAGLINE%" />
+    <!-- Vista previa al compartir el link (USO-A19): fija, la misma para todas las rutas. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="%BRAND_NAME%" />
+    <meta property="og:description" content="%BRAND_TAGLINE%" />
+    <meta property="og:url" content="%BRAND_URL%/" />
+    <meta property="og:image" content="%BRAND_URL%/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <!-- Instalación (007 tech §5). El manifest lo inyecta vite-plugin-pwa. -->
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />

@@ -1,4 +1,6 @@
 import {
+  arrayRemove,
+  arrayUnion,
   type CollectionReference,
   collection,
   type DocumentReference,
@@ -16,15 +18,28 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { prepareCreate, prepareEntry, prepareMeta, prepareName } from '../../domain/commands';
+import {
+  prepareCreate,
+  prepareEntry,
+  prepareMeta,
+  prepareName,
+  prepareSerie,
+} from '../../domain/commands';
 import { canRemoveEntry, pickCurrent } from '../../domain/entries';
 import { AppError } from '../../domain/errors';
 import { mergeExercises } from '../../domain/exercises';
 import type { CatalogLink, EntryData, Exercise, RmEntry } from '../../domain/models';
-import type { ExerciseDetail, ExercisesRepository } from '../ports';
-import { MAX_BATCH_OPS } from './accountRepository';
+import type { RmWithSeries } from '../../domain/series';
 import {
-  type CatalogDoc,
+  type CatalogRecord,
+  createLocalSnapshot,
+  type HistoryCopy,
+  type LocalCopies,
+} from '../localSnapshot';
+import type { ExerciseDetail, ExercisesRepository, Unsubscribe } from '../ports';
+import { MAX_BATCH_OPS } from './accountRepository';
+import { type CatalogSource, createCatalogSource } from './catalogSource';
+import {
   type EntryDoc,
   type ExerciseDoc,
   type LinkDoc,
@@ -32,6 +47,7 @@ import {
   toDetail,
   toEntry,
 } from './converters';
+import { docVersion } from './docVersion';
 import { mapFirestoreError } from './firestoreErrors';
 import { createPendingClock } from './pendingClock';
 import { mapped, written } from './writes';
@@ -47,9 +63,21 @@ import { mapped, written } from './writes';
 // Desde DATA-10 (009 tech §3) la lista suma el catálogo del profe. Un id del atleta
 // es un propio (`source: 'own'`) o un ítem del catálogo, con o sin vínculo
 // (`source: 'catalog'`, mismo id) según tenga marcas.
+//
+// Las marcas se guardan en el dispositivo (DATA-23, plan 017, decisión 4): cada escritura de
+// una marca actualiza el `updatedAt` de su ejercicio en el mismo lote, así que si coincide
+// con el de la copia no hay nada nuevo que leer.
 
 /** `db` se lee en cada operación: cambia tras el logout (ver FirebaseServices). */
 export type ExercisesRepositoryDeps = { readonly db: Firestore };
+
+export type ExercisesSources = { copies: LocalCopies; catalog: CatalogSource };
+
+/** Sin copia en el dispositivo: lee completo en cada pedido. */
+function withoutCopies(services: ExercisesRepositoryDeps): ExercisesSources {
+  const copies = createLocalSnapshot(null);
+  return { copies, catalog: createCatalogSource(services, copies) };
+}
 
 // Un serverTimestamp pendiente se lee como null; el reloj lo resuelve a ms.
 const READ: SnapshotOptions = { serverTimestamps: 'none' };
@@ -58,17 +86,20 @@ const clock = createPendingClock();
 type UserExerciseDoc = ExerciseDoc | LinkDoc;
 
 const userData = (snap: DocumentSnapshot) => snap.data(READ) as UserExerciseDoc;
-const catalogData = (snap: DocumentSnapshot) => snap.data(READ) as CatalogDoc;
-const entriesOf = (snap: QuerySnapshot): RmEntry[] =>
+const entriesOf = (snap: QuerySnapshot): RmWithSeries[] =>
   snap.docs.map((d) => {
     const data = d.data(READ) as EntryDoc;
     return toEntry(d.id, data, clock.resolve(d.id, data.createdAt));
   });
 
+/** De la caché o con escrituras sin sincronizar: puede no ser lo que hay en el servidor. */
+const isUnconfirmed = ({ metadata }: DocumentSnapshot | QuerySnapshot) =>
+  metadata.fromCache || metadata.hasPendingWrites;
+
 /** Qué es un id para el atleta: un propio, o un ítem del catálogo con su vínculo si hay. */
 type Target =
   | { kind: 'own'; exercise: ExerciseDoc }
-  | { kind: 'catalog'; item: CatalogDoc; link: LinkDoc | undefined };
+  | { kind: 'catalog'; item: CatalogRecord; link: LinkDoc | undefined };
 
 /**
  * Un documento por id con una consulta: sin señal responde desde la caché aunque no
@@ -80,21 +111,19 @@ const lookup = (ref: CollectionReference, id: string): Promise<QueryDocumentSnap
 export function createExercisesRepository(
   services: ExercisesRepositoryDeps,
   uid: string,
+  { copies, catalog }: ExercisesSources = withoutCopies(services),
 ): ExercisesRepository {
   const exercisesRef = () => collection(services.db, 'users', uid, 'exercises');
   const exerciseRef = (id: string) => doc(services.db, 'users', uid, 'exercises', id);
   const entriesRef = (id: string) => collection(exerciseRef(id), 'entries');
-  const catalogRef = () => collection(services.db, 'catalog');
 
   const resolve = (id: string) =>
-    mapped(async (): Promise<Target> => {
-      const [mine, item] = await Promise.all([
-        lookup(exercisesRef(), id),
-        lookup(catalogRef(), id),
-      ]);
+    mapped(async (): Promise<Target & { version: string | null }> => {
+      const [mine, item] = await Promise.all([lookup(exercisesRef(), id), catalog.get(id)]);
       const data = mine && userData(mine);
-      if (data?.source === 'own') return { kind: 'own', exercise: data };
-      if (item) return { kind: 'catalog', item: catalogData(item), link: data };
+      const version = mine ? docVersion(mine) : null;
+      if (data?.source === 'own') return { kind: 'own', exercise: data, version };
+      if (item) return { kind: 'catalog', item, link: data, version };
       throw new AppError('ERROR');
     });
 
@@ -103,14 +132,19 @@ export function createExercisesRepository(
     if ((await resolve(id)).kind === 'catalog') throw new AppError('CATALOG_READ_ONLY');
   };
 
+  /** Las marcas guardadas, solo si son las de esa versión del ejercicio. */
+  const savedEntries = (id: string, version: string | null) => {
+    const copy = version === null ? null : copies.readHistory(uid, id);
+    return copy?.version === version ? copy?.entries : undefined;
+  };
+
   /** Ejercicio y registros actuales: servidor si hay red, si no la caché. */
   const read = async (id: string) => {
-    const [target, entries] = await Promise.all([
-      resolve(id),
-      mapped(() => getDocs(entriesRef(id))),
-    ]);
+    const target = await resolve(id);
+    const entries =
+      savedEntries(id, target.version) ?? entriesOf(await mapped(() => getDocs(entriesRef(id))));
     const gimnastico = target.kind === 'own' ? target.exercise.gimnastico : target.item.gimnastico;
-    return { target, gimnastico, entries: entriesOf(entries) };
+    return { target, gimnastico, entries };
   };
 
   /** Lote: el registro y el `current` recalculado del ejercicio (o vínculo), juntos. */
@@ -125,6 +159,21 @@ export function createExercisesRepository(
     return batch.commit();
   };
 
+  /**
+   * Lote: las series del RM y el `updatedAt` del ejercicio, que avisa a los otros dispositivos
+   * que su copia quedó vieja (LEC-A9). `current` no cambia: no hace falta leer nada antes.
+   */
+  const commitSeries = (
+    id: string,
+    entryId: string,
+    series: ReturnType<typeof arrayUnion | typeof arrayRemove>,
+  ) => {
+    const batch = writeBatch(services.db);
+    batch.update(doc(entriesRef(id), entryId), { series });
+    batch.update(exerciseRef(id), { updatedAt: serverTimestamp() });
+    return batch.commit();
+  };
+
   const entryFields = (data: EntryData) => ({
     rmKg: data.rmKg,
     reps: data.reps,
@@ -134,10 +183,11 @@ export function createExercisesRepository(
 
   return {
     watchList(onData, onError) {
-      let catalog: QuerySnapshot | undefined;
+      let items: CatalogRecord[] | undefined;
+      let itemsPending = false;
       let mine: QuerySnapshot | undefined;
       const emit = () => {
-        if (!catalog || !mine) return;
+        if (!items || !mine) return;
         const own: Exercise[] = [];
         const links: CatalogLink[] = [];
         for (const d of mine.docs) {
@@ -148,33 +198,23 @@ export function createExercisesRepository(
             own.push({ id: d.id, name, gimnastico, observacion, dolor, current });
           }
         }
-        const items = catalog.docs.map((d) => {
-          const { name, gimnastico, observacion, deleted } = catalogData(d);
-          return { id: d.id, name, gimnastico, observacion, deleted };
-        });
-        const pending = catalog.metadata.hasPendingWrites || mine.metadata.hasPendingWrites;
+        const pending = itemsPending || mine.metadata.hasPendingWrites;
         onData(mergeExercises(items, own, links), { pending });
       };
-      const fail = (error: unknown) => onError(mapFirestoreError(error));
-      // Con metadatos: la confirmación del servidor (pending → false) también emite.
-      const options = { includeMetadataChanges: true };
-      const offCatalog = onSnapshot(
-        catalogRef(),
-        options,
-        (snap) => {
-          catalog = snap;
-          emit();
-        },
-        fail,
-      );
+      const offCatalog = catalog.watch((records, meta) => {
+        items = records;
+        itemsPending = meta.pending;
+        emit();
+      }, onError);
       const offMine = onSnapshot(
         exercisesRef(),
-        options,
+        // Con metadatos: la confirmación del servidor (pending → false) también emite.
+        { includeMetadataChanges: true },
         (snap) => {
           mine = snap;
           emit();
         },
-        fail,
+        (error) => onError(mapFirestoreError(error)),
       );
       return () => {
         offCatalog();
@@ -184,59 +224,99 @@ export function createExercisesRepository(
 
     watchDetail(id, onData, onError) {
       let exercise: DocumentSnapshot | undefined;
-      let item: DocumentSnapshot | undefined;
+      let item: CatalogRecord | undefined;
+      /** `undefined` hasta que llega el catálogo. */
+      let itemPending: boolean | undefined;
       let entries: QuerySnapshot | undefined;
+      let offEntries: Unsubscribe | undefined;
+      let saving: ReturnType<typeof setTimeout> | undefined;
+      const fail = (error: unknown) => onError(mapFirestoreError(error));
+      const options = { includeMetadataChanges: true };
+
+      /**
+       * Las marcas de la copia mientras sean las de esta versión del ejercicio; si no, se
+       * escuchan. Desde la caché, la versión puede ser vieja: la copia se muestra igual y la
+       * respuesta del servidor, que llega por el mismo camino, la confirma o la descarta.
+       */
+      const currentEntries = (snap: DocumentSnapshot): RmWithSeries[] | undefined => {
+        if (entries) return entriesOf(entries);
+        // Uno del catálogo sin vínculo no tiene marcas.
+        if (!snap.exists()) return [];
+        const saved = savedEntries(id, docVersion(snap));
+        if (saved) return saved;
+        offEntries ??= onSnapshot(
+          entriesRef(id),
+          options,
+          (next) => {
+            entries = next;
+            emit();
+          },
+          fail,
+        );
+        return undefined;
+      };
+
+      /** Guarda el historial, solo si el ejercicio y las marcas los confirmó el servidor. */
+      const save = () => {
+        if (!exercise || isUnconfirmed(exercise)) return;
+        if (!exercise.exists()) {
+          copies.writeHistory(uid, id, null);
+          return;
+        }
+        const version = docVersion(exercise);
+        if (!version || !entries || isUnconfirmed(entries)) return;
+        copies.writeHistory(uid, id, {
+          version,
+          entries: entriesOf(entries),
+        } satisfies HistoryCopy);
+      };
+
       const emit = () => {
-        if (!exercise || !item || !entries) return;
+        if (!exercise || itemPending === undefined) return;
+        const marks = currentEntries(exercise);
+        if (!marks) return;
+        // Un mismo cambio del servidor llega primero al ejercicio y después a las marcas, en
+        // avisos separados: se guarda recién cuando llegaron los dos.
+        clearTimeout(saving);
+        saving = setTimeout(save);
         const pending =
           exercise.metadata.hasPendingWrites ||
-          item.metadata.hasPendingWrites ||
-          entries.metadata.hasPendingWrites;
+          itemPending ||
+          (entries?.metadata.hasPendingWrites ?? false);
         const mine = exercise.exists() ? userData(exercise) : undefined;
-        const catalog = item.exists() ? catalogData(item) : undefined;
         let detail: ExerciseDetail | null = null;
         if (mine?.source === 'own') {
-          detail = toDetail(id, mine, entriesOf(entries), clock.resolve(id, mine.createdAt));
-        } else if (catalog && !(catalog.deleted && !mine)) {
+          detail = toDetail(id, mine, marks, clock.resolve(id, mine.createdAt));
+        } else if (item && !(item.deleted && !mine)) {
           // Borrado por el profe: sigue solo si el atleta tiene marcas (CAT-A13, A14).
-          const createdAt = clock.resolve(id, mine?.createdAt ?? catalog.createdAt);
-          detail = toCatalogDetail(id, catalog, entriesOf(entries), createdAt);
+          const createdAt = mine
+            ? clock.resolve(id, mine.createdAt)
+            : (item.createdAt ?? clock.resolve(id, null));
+          detail = toCatalogDetail(id, item, marks, createdAt);
         }
         onData(detail, { pending });
       };
-      const fail = (error: unknown) => onError(mapFirestoreError(error));
-      const options = { includeMetadataChanges: true };
-      const offs = [
-        onSnapshot(
-          exerciseRef(id),
-          options,
-          (snap) => {
-            exercise = snap;
-            emit();
-          },
-          fail,
-        ),
-        onSnapshot(
-          doc(catalogRef(), id),
-          options,
-          (snap) => {
-            item = snap;
-            emit();
-          },
-          fail,
-        ),
-        onSnapshot(
-          entriesRef(id),
-          options,
-          (snap) => {
-            entries = snap;
-            emit();
-          },
-          fail,
-        ),
-      ];
+
+      const offExercise = onSnapshot(
+        exerciseRef(id),
+        options,
+        (snap) => {
+          exercise = snap;
+          emit();
+        },
+        fail,
+      );
+      const offCatalog = catalog.watch((records, meta) => {
+        item = records.find((record) => record.id === id);
+        // Solo si el detalle depende del catálogo: lo pendiente en otro ítem no es de acá.
+        itemPending = meta.pending && item !== undefined;
+        emit();
+      }, onError);
       return () => {
-        for (const off of offs) off();
+        clearTimeout(saving);
+        offExercise();
+        offCatalog();
+        offEntries?.();
       };
     },
 
@@ -349,6 +429,19 @@ export function createExercisesRepository(
         batch.delete(doc(entriesRef(id), entryId)),
       );
       return written(undefined, [commit]);
+    },
+
+    async addSerie(id, entryId, input) {
+      // El id sale del SDK (20 letras o números) aunque no nombre un documento. Sin él,
+      // arrayUnion descartaría una serie igual a otra del mismo día.
+      const serie = { id: doc(entriesRef(id)).id, ...prepareSerie(input) };
+      return written(serie.id, [commitSeries(id, entryId, arrayUnion(serie))]);
+    },
+
+    async removeSerie(id, entryId, { id: serieId, reps, kg, date }) {
+      // arrayRemove compara el valor completo: van los cuatro campos y nada más.
+      const serie = { id: serieId, reps, kg, date };
+      return written(undefined, [commitSeries(id, entryId, arrayRemove(serie))]);
     },
 
     async keepOrphan(id) {

@@ -21,6 +21,26 @@ describe('index.html con la marca', () => {
   });
 });
 
+describe('vista previa al compartir el link', () => {
+  const head = () => brandHtml(indexHtml);
+
+  it('USO-A19: nombre, descripción y dirección pública salen de brand.ts', () => {
+    expect(BRAND.url).toBe('https://rm-calculator-bv.web.app');
+    expect(head()).toContain('<meta property="og:type" content="website" />');
+    expect(head()).toContain(`<meta property="og:title" content="${BRAND.name}" />`);
+    expect(head()).toContain(`<meta property="og:description" content="${BRAND.tagline}" />`);
+    expect(head()).toContain(`<meta property="og:url" content="${BRAND.url}/" />`);
+    expect(head()).toContain('<meta name="twitter:card" content="summary_large_image" />');
+  });
+
+  // Quien arma la vista previa no resuelve direcciones relativas.
+  it('USO-A19: la imagen es absoluta y el archivo existe', () => {
+    const image = head().match(/<meta property="og:image" content="([^"]+)" \/>/)?.[1] ?? '';
+    expect(image.startsWith(`${BRAND.url}/`)).toBe(true);
+    expect(existsSync(`public${image.slice(BRAND.url.length)}`)).toBe(true);
+  });
+});
+
 describe('pantalla de inicio en el primer pintado', () => {
   it('MEJ-A14: #root trae la pantalla de inicio antes de que cargue el JavaScript', () => {
     const html = brandHtml(indexHtml);

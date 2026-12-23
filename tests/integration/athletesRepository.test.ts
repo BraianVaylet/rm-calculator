@@ -2,11 +2,14 @@ import { deleteApp } from 'firebase/app';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { disableNetwork, enableNetwork } from 'firebase/firestore';
 import { afterAll, describe, expect, it } from 'vitest';
+import { createAccessRepository } from '../../src/data/firebase/accessRepository';
 import { createAccountRepository } from '../../src/data/firebase/accountRepository';
 import { initFirebase } from '../../src/data/firebase/app';
 import { createAthletesRepository } from '../../src/data/firebase/athletesRepository';
+import { createCatalogSource } from '../../src/data/firebase/catalogSource';
 import { DEMO_PROJECT_ID } from '../../src/data/firebase/config';
 import { createExercisesRepository } from '../../src/data/firebase/exercisesRepository';
+import { createLocalSnapshot, createMemoryStorage } from '../../src/data/localSnapshot';
 import { emulatorAdmin } from './emulatorAdmin';
 
 // DATA-14, DATA-15, MEJ-A10, A11, A13: el profe lee los datos de los atletas con las
@@ -16,7 +19,8 @@ const services = initFirebase(
   { mode: 'emulators', projectId: DEMO_PROJECT_ID },
   { cache: 'memory' },
 );
-const { clearFirestore, markAdmin, putCatalogItem } = emulatorAdmin(services);
+const { clearFirestore, markAdmin, putCatalogItem, patchSilently, publishCode } =
+  emulatorAdmin(services);
 
 async function signUp(prefix: string) {
   await signOut(services.auth);
@@ -74,14 +78,90 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const repo = createAthletesRepository(services);
 
-    expect(await repo.list(profe)).toEqual([
+    const before = Date.now();
+    const list = await repo.list(profe);
+    expect(list.data.athletes).toEqual([
       { uid: ana, alias: 'Ana', lastMarkDate: '2026-11-15', exerciseCount: 2 },
     ]);
-    const exercises = await repo.load(ana);
+    // LEC-A6: «Por ejercicio» sale de la misma lectura; el propio de Ana no aparece (LEC-A3).
+    expect(list.data.exercises).toEqual([
+      {
+        id: 'back-squat',
+        name: 'Back squat',
+        gimnastico: false,
+        marks: [{ uid: ana, alias: 'Ana', value: 120, date: '2026-11-15' }],
+      },
+    ]);
+    const { data: exercises, readAt } = await repo.load(ana);
+    // ATL-A7: cada lectura lleva su instante, para «Última actualización».
+    expect(list.readAt).toBeGreaterThanOrEqual(before);
+    expect(readAt).toBeGreaterThanOrEqual(list.readAt);
     expect(exercises.map((e) => [e.name, e.current.value, e.entries.length])).toEqual([
       ['Back squat', 120, 1],
       ['Zercher', 90, 2],
     ]);
+  });
+
+  it('ACC-A12, A13: con un código publicado, solo cuentan los que lo cargaron', async () => {
+    await clearFirestore();
+    const withMark = async (uid: string) => {
+      await (
+        await createExercisesRepository(services, uid).create({
+          name: 'Zercher',
+          gimnastico: false,
+          observacion: null,
+          dolor: false,
+          entry: { rmKg: 80, reps: null, date: '2026-10-01', comment: null },
+        })
+      ).synced;
+    };
+    await publishCode('BOX234', 7);
+    const ana = await athleteWith('Ana', async (uid) => {
+      await createAccessRepository(services).redeem(uid, 'BOX234');
+      await withMark(uid);
+    });
+    const beto = await athleteWith('Beto', withMark);
+    const profe = await signUp('profe');
+    await markAdmin(profe);
+
+    const { data } = await createAthletesRepository(services).list(profe);
+    expect(data.athletes.map((a) => a.uid)).toEqual([ana]);
+    expect(data.access).toEqual({
+      version: 7,
+      members: [
+        { uid: ana, alias: 'Ana', enabled: true },
+        { uid: beto, alias: 'Beto', enabled: false },
+      ],
+    });
+  });
+
+  it('LEC-A7: «Atletas» también usa el catálogo guardado: no lo vuelve a leer entero', async () => {
+    await clearFirestore();
+    await putCatalogItem({
+      id: 'back-squat',
+      name: 'Back squat',
+      gimnastico: false,
+      observacion: null,
+      deleted: false,
+    });
+    const ana = await athleteWith('Ana', async (uid) => {
+      const { synced } = await createExercisesRepository(services, uid).addEntry('back-squat', {
+        rmKg: 120,
+        reps: null,
+        date: '2026-11-15',
+        comment: null,
+      });
+      await synced;
+    });
+    const profe = await signUp('profe');
+    await markAdmin(profe);
+    const copies = createLocalSnapshot(createMemoryStorage());
+    const repo = createAthletesRepository(services, createCatalogSource(services, copies));
+    expect((await repo.list(profe)).data.athletes).toHaveLength(1);
+
+    // Un cambio que la app nunca hace, sin `updatedAt`: si se ve, es que se releyó.
+    await patchSilently('catalog/back-squat', { name: { stringValue: 'Leído de nuevo' } });
+    expect((await repo.load(ana)).data.map((e) => e.name)).toEqual(['Back squat']);
   });
 
   it('ATL-A6: sin señal «Atletas» rechaza con NETWORK en lugar de devolver la caché', async () => {
@@ -100,7 +180,7 @@ describe('AthletesRepository sobre Firestore (MEJ-A10, A11, A13)', () => {
     await markAdmin(profe);
     const repo = createAthletesRepository(services);
     // Con red: la caché queda con datos, que es justo lo que no debe mostrarse sin señal.
-    expect(await repo.list(profe)).toHaveLength(1);
+    expect((await repo.list(profe)).data.athletes).toHaveLength(1);
     await repo.load(ana);
 
     await disableNetwork(services.db);

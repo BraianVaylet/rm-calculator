@@ -36,7 +36,7 @@ export function RmEstimate({ hasRm, onSaveAsRm }: RmEstimateProps) {
       <h2 className="bv-card__title" id={headingId}>
         <button
           type="button"
-          className="bv-estimate__toggle"
+          className="bv-collapse__toggle"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((prev) => !prev)}
@@ -46,7 +46,7 @@ export function RmEstimate({ hasRm, onSaveAsRm }: RmEstimateProps) {
         </button>
       </h2>
       {/* `hidden` y no desmontar: cerrar no borra lo tipeado. */}
-      <div className="bv-stack bv-estimate__panel" id={panelId} hidden={!open}>
+      <div className="bv-stack bv-collapse__panel" id={panelId} hidden={!open}>
         <Field label="Peso levantado (kg)" error={touched.kg ? state.errors.kg : null}>
           {(control) => (
             <input

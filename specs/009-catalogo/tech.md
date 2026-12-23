@@ -18,7 +18,7 @@ CatalogExercise (catalog/{id})
   updatedAt: timestamp     servidor en cada escritura
 
 User (users/{uid})
-  schemaVersion: 2         (antes 1; los datos de producción se borran en REL-2)
+  schemaVersion: 2         (antes 1; los datos de producción se borraron antes de publicar la v2)
 
 Exercise (users/{uid}/exercises/{id}) — dos formas, según `source`
   propio:   { source: 'own', name, gimnastico, observacion, dolor, current, createdAt, updatedAt }
@@ -134,6 +134,7 @@ R6 admins/{uid}
 
 R7 catalog/{id}
   get, list: request.auth != null
+             // enmienda 2026-12-22 (spec 016): y habilitada, si hay un código publicado; o admin
   create: isAdmin() && validCatalog(nuevo) && createdAt == request.time && deleted == false
   update: isAdmin() && validCatalog(nuevo) && createdAt sin cambios
   delete: negado

@@ -10,10 +10,11 @@ import { useAction } from '../hooks/useAction';
 import { useFocusFirstInvalid } from '../hooks/useFocusFirstInvalid';
 import { Alert } from '../ui/Alert';
 import { advanceOnEnter } from '../ui/advanceOnEnter';
-import { BackLink } from '../ui/BackLink';
 import { Button } from '../ui/Button';
 import { EntryFields, entryErrorsFrom } from '../ui/EntryFields';
 import { Check, Field } from '../ui/Field';
+import { PageHeader } from '../ui/PageHeader';
+import { Screen } from '../ui/Screen';
 
 /**
  * `/exercises/new` — alta con su primera marca (EJE-A9..A11). El profe elige con
@@ -71,9 +72,11 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
   }
 
   return (
-    <div className="bv-stack">
-      <BackLink to="/">Ejercicios</BackLink>
-      <h1 className="title-xl">Nuevo ejercicio</h1>
+    <Screen
+      header={
+        <PageHeader title="Nuevo ejercicio" back={{ to: '/', label: 'Volver a Ejercicios' }} />
+      }
+    >
       {action.error && <Alert announce>{action.error.message}</Alert>}
 
       <form
@@ -131,7 +134,7 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
           Guardar ejercicio
         </Button>
       </form>
-    </div>
+    </Screen>
   );
 }
 

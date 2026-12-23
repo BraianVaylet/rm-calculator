@@ -14,6 +14,396 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-22 · `FE-49`, `FE-50`, `FE-51`, `SEC-7` y `TEST-5` — Series: pantallas, revisión y E2E
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/series-datos`, sin deploy. Queda `REL-5`, del autor.
+
+El atleta carga sus series debajo de la calculadora, las ve en cada RM del historial y se entera cuando dicen que su RM subió. El historial ya no cambia la base de la calculadora: es siempre el RM vigente.
+
+**Decisiones:**
+- **Repeticiones y carga van lado a lado,** como se lee la serie. Un error largo baja de línea en su columna.
+- **El aviso de RM estimado va entre el encabezado y el panel,** sin color de acento. Se ve con la sección cerrada y no corre los porcentajes, que están arriba.
+- **En el historial, «3 series» y la flecha van en el último renglón de la fila,** para no quitarle ancho al peso a 320 px.
+- **La sección queda como estaba cuando llega un RM nuevo:** si estaba abierta, sigue abierta y vacía.
+- **La confirmación de borrar un RM nombra sus series también en gimnásticos,** donde no se ven: se borran igual y no vuelven.
+- **Un segundo toque en «Agregar serie» no marca errores** en los campos recién vaciados: devuelve el foco a «Repeticiones».
+- **Al borrar se anuncia «Serie borrada.»** La spec no traía el texto; el DoD pedía el anuncio.
+
+**Cambios del design system:**
+- `HistoryRow` ya no se selecciona. Sin series es un `<div>`, sin estados de toque; con series, el botón que las despliega. Se retira el badge «Histórico».
+- `Card` suma la variante plegable (`bv-collapse`). La usan «Estimación de RM», «Series» y «Ver quién lo cargó», que antes repetían los estilos.
+
+**Desvío:** el plan pedía dos PR, datos y pantallas. Las dos partes quedaron juntas en la misma rama.
+
+**Seguridad (`SEC-7`):** sin hallazgos altos ni medios. Las series las escribe solo su dueño, de a una y con la forma exacta. El profe no las recibe. Al cerrar sesión no queda ninguna en el dispositivo, comprobado con un E2E que busca en todo el almacenamiento. Aikido: 22 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov.
+
+**Tests:** gate en verde, 2.003 tests (1.588 unitarios, 255 de reglas y 160 de integración). E2E completo: 59 y 2 salteados, los de instalación en iPhone que no aplican al Pixel 7. Después hubo un ajuste de estilos y de E2E, y se repitieron los 23 que toca. Los de emulador y los E2E corrieron en puertos propios, porque el autor tenía los suyos abiertos. Medido en el navegador a 360×640: los seis porcentajes terminan a 387 px; toques de 44 px o más y campos de 16 px; sin desborde a 320 y 360 px, en claro y oscuro. Trazabilidad: 250 criterios, 0 pendientes.
+
+**Deuda:**
+- El bundle está en 356,2 kB de 360 (antes 354,3). La próxima función grande va a necesitar recortar algo.
+- Publicar la v3 (`REL-3`) antes de mergear esta fase, y medir el consumo real en `REL-5`.
+
+## 2026-12-22 · `DOM-19`, `DATA-24` y `DATA-25` — Series: dominio, reglas y datos
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `feat/series-datos`, desde `development`. Sin deploy y sin cambios visibles: las pantallas son `FE-49` a `FE-51`.
+
+Las series ya se guardan dentro de su RM, se leen con él y se validan en el servidor. Falta dónde cargarlas.
+
+**Decisiones:**
+- **Editar un RM y tocar sus series son dos escrituras distintas** para las reglas, nunca una sola. Así una versión anterior de la app, que no conoce el campo, edita un RM sin borrarle las series.
+- **Agregar o borrar una serie no lee nada antes.** El RM vigente no cambia, así que no hace falta el historial. El tope lo miran la pantalla y las reglas.
+- **La copia del dispositivo sin series se descarta** y se lee de nuevo, una vez por ejercicio. Cambiar la versión de todas las copias habría borrado también el catálogo y la lectura del día de «Atletas».
+- **El profe no recibe series** en «Atletas».
+- **Los tests de dominio no citan criterios `SER-*`:** casi todos se cumplen en pantalla, y citarlos ahora los daría por cubiertos. Quedan 12 pendientes, cada uno con su tarea.
+
+**Tests:** vistos fallar primero en cada paso. Cubren el tope de 20, dos series iguales, dos dispositivos que agregan a la vez, reabrir sin volver a leer, la copia de una versión anterior y el intento de reemplazar una serie repitiendo otra. Gate: lint y tipos en verde, 1.965 tests (1.550 unitarios, 255 de reglas y 160 de integración). Los de emulador corrieron en puertos propios, porque el autor tenía los suyos abiertos. E2E sin correr. Aikido: 16 archivos sin hallazgos; la parte de infraestructura no corrió porque falta Checkov.
+
+**Deuda:**
+- Revisión de seguridad de las reglas antes de publicar: `SEC-7`.
+- Publicar la v3 (`REL-3`) antes de mergear esta fase.
+
+## 2026-12-22 · `DEC-7` — Series por RM: spec 018 y plan de la fase 8
+
+**Autor:** Claude Opus 5.6, con las decisiones del autor · **Estado:** spec y plan escritos. Sin código de la app.
+
+La profe pidió poder anotar repeticiones con su carga («en Front: 5 con tanto»), porque a veces no hay RM o se está subiendo de a poco. El atleta va a cargar «series» que quedan dentro de su RM vigente. Con un RM nuevo la lista empieza vacía y las anteriores se ven en el historial.
+
+**Decisiones del autor:**
+- **Hace falta un RM para cargar series.** Sin RM la sección no se muestra; quien no lo sabe, lo estima. Se descartó guardar series sueltas, sin RM.
+- **Hasta 20 series por RM.** La propuesta era 100.
+- **«Series» y no «Marcas»:** en la app «marca» ya es el RM.
+- **El historial deja de elegir la base de la calculadora** (enmienda CAL-A8, REG-A9 y REG-A10). Tocar un RM muestra sus series. La base es siempre la vigente.
+- **Un aviso cuando el RM estimado sube,** con «Guardar como RM». No guarda nada solo.
+- **Dentro del registro del RM, no en documentos nuevos,** para no gastar cupo.
+
+**Decisiones propuestas y anotadas en la spec:**
+- **El aviso pide 0,5 kg o más y mira series de hasta 10 repeticiones.** Con muchas repeticiones la fórmula exagera (20 × 60 kg daría 127,17), y acá la app opina sin que se lo pidan.
+- **«El último cargado» se lee como el vigente** (REG-A6): cargar un RM viejo con su fecha no cambia la calculadora.
+- **Sin señal no se promete, pero tampoco se bloquea:** usa la misma escritura que los RM.
+
+**Lo que se comprobó:** las reglas de Firestore no recorren arrays, así que se probó en un emulador aparte, con una prueba descartable de 20 casos, que se puede validar una serie agregada con `arrayUnion`, el tope y que una versión anterior de la app edite un RM sin borrar sus series. Las 20 pasaron.
+
+**Costo estimado, sin medir:** 176 ingresos por día pasan de ~8.300 a ~11.100 lecturas, el 22 % del cupo. Un documento por serie llegaría al 92 % con 500 ingresos.
+
+**Deuda:** producción sigue en `847c5a4`, sin el ahorro de lecturas de la v3. Conviene publicarla (`REL-3`) antes de mergear esta fase.
+
+## 2026-12-22 · `FE-48` — Actualizar la app es obligatorio
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+El aviso de versión nueva pierde «Ahora no». Queda «Actualizar» como único botón, y el aviso sigue en todas las pantallas hasta que la app se actualiza.
+
+**Decisiones:**
+- **Sigue siendo una barra abajo y no un modal.** El aviso no se puede cerrar, pero la app se puede usar mientras tanto. Si la instalación falla, un modal sin cierre dejaría al atleta sin sus porcentajes en medio del entrenamiento.
+- **Si falla, tampoco se cierra:** queda «Reintentar», que recarga. Si la versión nueva todavía espera, la oferta vuelve a salir.
+
+**Lo que mostró la prueba con dos builds:** al cerrar la app del todo y reabrirla, ya abre con la versión nueva y sin aviso. Lo hace el navegador cuando no queda ninguna ventana abierta. Ya pasaba antes; la spec no lo decía y ahora sí.
+
+**Cuándo se nota:** el aviso lo muestra la versión instalada. Quien tenga una anterior a esta va a ver «Ahora no» una vez más.
+
+**Tests:** 2 vistos fallar primero, uno de componente y uno de la máquina de fases, y 1 de respaldo que ya pasaba: si la recarga no trajo la versión nueva, la vuelve a ofrecer. Gate: 1.891 tests en verde (1.526 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,3 kB, Aikido sin hallazgos.
+
+**Verificación en Chromium,** con dos builds seguidos, a 360 px claro y 320 px oscuro: un solo botón, de 44 px; sigue tras cambiar de pantalla, tocar Escape y recargar; no tapa «Registrar nuevo RM»; actualiza con red y sin red.
+
+**Deuda:** falta 👤 actualizar la app instalada en un celular (`REL-3`).
+
+## 2026-12-22 · `FE-47` — «Atletas»: cuántos activos e inactivos
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+Al entrar a «Estadísticas» → «Atletas», el profe ve cuántos atletas están activos (cargaron el código vigente) y cuántos inactivos. Sin código publicado, todos cuentan como activos.
+
+**Decisiones:**
+- **Cuentan todas las cuentas, tengan marcas o no,** menos la del profe. La lista de abajo muestra solo a quienes tienen marcas, así que los números pueden no coincidir. Cuando pasa, lo dice: «En la lista faltan 3, que todavía no tienen marcas.».
+- **Sin lecturas nuevas.** Los perfiles ya se leían una vez por día para esa pantalla. El costo: si se publica un código después de la lectura del día, la cantidad cambia al día siguiente. Cuántos cargaron el nuevo se ve al momento en «Código de acceso».
+- **Sin color en las cifras:** el rojo y el verde ya quieren decir otra cosa en la app.
+
+**Compatibilidad:** la copia del día guardada por una versión anterior no trae las cantidades. Se descarta y se lee de nuevo, una sola vez.
+
+**Tests:** todos vistos fallar primero: 2 de dominio, 1 de copia local, 5 de pantalla y 1 E2E ampliado. Gate: 1.890 tests en verde (1.525 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,4 kB, Aikido sin hallazgos.
+
+**Verificación visual:** 360 px claro y 320 px oscuro, con y sin código publicado. Sin desborde.
+
+## 2026-12-22 · `FE-45`, `FE-46` y versión 1.0.0 — «+» con el color de la app y código por WhatsApp
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/mas-y-codigo-por-whatsapp`, sin deploy.
+
+El «+» del inicio va relleno con el color que eligió cada uno. En «Código de acceso», el profe tiene «Enviar por WhatsApp»: abre WhatsApp con el código, su comentario y la dirección de la app. La versión pasa de 0.1.0 a 1.0.0.
+
+**Decisiones:**
+- **Radio del «+»: 12 px, el de los botones.** El `IconButton` usa 8 px, que sin fondo no se veía. Relleno queda al lado del buscador y de «Ordenar», que tienen la misma altura y 12 px.
+- **Dos mensajes distintos.** «Compartir la app» invita a alguien nuevo. El de «Código de acceso» es para quien ya la usa y tiene que cargar el código nuevo. El comentario va en los dos: si el profe lo escribió, es para que lo lean.
+- **El código nunca va en la dirección** (ACC-A14): quedaría en el historial del navegador.
+- «Enviar por WhatsApp» es el único botón principal de esa pantalla; «Publicar un código nuevo» sigue secundario.
+
+**Cambios del design system:** `data-tone="accent"` en `IconButton`, que hasta ahora no admitía acento. El principio «un solo relleno por pantalla» nombra al «+» del inicio. Con la lista vacía hay dos, el «+» y «Nuevo ejercicio», que hacen lo mismo.
+
+**Error corregido de `FE-36`:** después de publicar un código, el foco se perdía. Se intentaba llevarlo al título con el diálogo todavía abierto, y ahí el resto de la pantalla no lo recibe. jsdom no reproduce ese bloqueo, así que el test va en Playwright.
+
+**Tests:** todos vistos fallar primero: 4 de dominio, 5 de componente, 2 de estilos y 2 E2E ampliados. Gate: 1.882 tests en verde (1.517 unitarios y 365 con emuladores), E2E 55 y 2 salteados, bundle de 354,0 kB, Aikido sin hallazgos.
+
+**Verificación visual:** 360 px claro y 320 px oscuro. Los cinco acentos en el inicio, el inicio del profe, «Código de acceso», «Compartir la app» y «Tu cuenta». Sin desborde ni controles de menos de 44 px.
+
+**Deuda:** falta 👤 enviar el mensaje desde un celular (`REL-3`).
+
+## 2026-12-22 · `REL-2` — Se quita del plan
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** solo documentación.
+
+El autor confirmó que los datos de la v1 ya se borraron y que **la app tiene usuarios reales**. La tarea seguía abierta y su primer paso era borrar `users/*` en producción: seguirla ahora habría borrado las marcas de los atletas.
+
+**Decisión:** los datos de producción no se vuelven a borrar. Todo cambio de forma tiene que aceptar lo que ya está guardado. La v3 lo cumple: los campos del código de acceso son opcionales en el perfil (`016 tech` §1).
+
+**Pasó a `REL-3`:** actualizar la app instalada, instalarla desde el aviso en Android y iPhone, y desplazar la página sobre el gráfico. Estaban apuntadas a `REL-2` y no hay registro de que se hayan probado.
+
+**Desvíos:** `REL-4` pedía `REL-3` cerrada antes del deploy, pero parte de `REL-3` prueba lo que ese deploy publica. Ahora va primero el deploy, que lo hace el CI al mergear a `main`.
+
+## 2026-12-22 · `SEC-6` y `TEST-4` — Cierre de la v3: seguridad, E2E y trazabilidad
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en la rama `test/cierre-v3`, sin deploy.
+
+Con esto la Fase 7 queda desarrollada. Falta publicarla: `REL-3` y `REL-4`, del autor.
+
+**Seguridad (`SEC-6`):** sin hallazgos altos ni medios. Un test nuevo guarda datos, sale y los busca en todo lo que el navegador almacena (`localStorage`, `sessionStorage` e IndexedDB). No queda nada del atleta al cerrar sesión ni al eliminar la cuenta, nada de los atletas en el teléfono del profe, y nada con otra pestaña abierta.
+
+**Queda así a propósito:** si la sesión se cae sola (cuenta deshabilitada o contraseña cambiada desde otro dispositivo), se borran las copias propias pero no la caché de Firestore. Ahí puede haber marcas sin sincronizar, y borrarla las perdería. La app no las muestra a otra cuenta, y se borran en el siguiente cierre de sesión.
+
+**E2E (`TEST-4`):**
+- **Código de acceso:** sin cargar, incorrecto, cargado, en otro dispositivo, en el mensaje para compartir, vencido por uno nuevo y sin señal.
+- **«Por ejercicio»** con dos atletas, a 320 px.
+- **«Nuevo»**, que aparece cuando el profe suma un ejercicio y se va con la primera marca.
+- Porcentajes a 360×640, registrar con confirmación, volver a la lista, tamaños de toque y compartir ya estaban.
+
+**Decisión:** los del código corren en un proyecto propio de Playwright, al final. Un código publicado deja afuera a toda cuenta nueva y rompería a los demás. Al terminar lo despublican.
+
+**Trazabilidad:** 233 criterios, 7 con una parte manual y 0 pendientes.
+
+**Desvíos:** comparar el consumo real necesita el deploy: pasó a `REL-4`.
+
+**Tests:** gate: 1.870 en verde. E2E: 55 en verde y 2 salteados que solo corren en iPhone. Bundle: 354,0 kB de 360. Aikido sin hallazgos en 15 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+## 2026-12-22 · `FE-35`, `FE-36`, `FE-37` y `SEC-5` — Código de acceso: pantallas
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/codigo-acceso-pantallas`, sin deploy.
+
+El profe publica el código desde «Tu cuenta», ve quién lo cargó y lo comparte junto con la app. El atleta que no lo cargó ve una pantalla para hacerlo en lugar de la que iba a abrir. Además, cualquiera puede cambiar su alias. **Mientras nadie publique un código, nada cambia.**
+
+**Decisiones:**
+- **El acceso vive en la guarda de rutas, no en la sesión** (`016 tech` §6 enmendado). La sesión no depende de un dato que solo mira una pantalla.
+- **Con mala señal y nada guardado se espera 3 segundos y se entra.** Lo que no corresponde ver lo niega el servidor igual; si faltaba el código, se pide cuando llega la respuesta.
+- **«Compartir la app» no ofrece el mensaje si no pudo leer el código:** mandarlo sin él obligaría a mandar otro después.
+- **El código y las cuentas que lo cargaron se leen al abrir la pantalla;** la lista de nombres sale de la lectura del día de «Atletas». Con un código más nuevo que esa lectura se avisa que la lista está mañana.
+- **Estadísticas sin nadie habilitado tiene un texto propio,** que la spec no traía: se sumó a ACC-A13.
+
+**Seguridad (`SEC-5`):** `/security-review` y Aikido (41 archivos) sin hallazgos. La pantalla no protege nada por sí sola: quien la saltee no puede leer el catálogo ni el código, porque lo niegan las reglas. Probar códigos al azar sigue siendo posible: el propuesto tiene más de 800 millones de combinaciones y cada intento gasta cupo, pero **uno elegido a mano, como el nombre del box y el año, se adivina**. App Check (`SEC-1`) lo frena más.
+
+**Cambios del design system:** `/cuenta`, `/cuenta/codigo`, la pantalla del código y `/estadisticas` (`01-paginas.md`).
+
+**Desvíos:** el plan pedía un revisor nuevo para las reglas. Las revisó la misma sesión que las escribió; conviene sumar otra mirada antes de `REL-4`.
+
+**Tests:** los nuevos se vieron fallar primero. Gate: 1.870 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados; el recorrido del código se suma en `TEST-4`. Bundle: 354,0 kB de 360. Un test del detalle (foco al abrir el formulario) fallaba a veces con la máquina cargada: ahora espera al foco.
+
+**Verificación visual:** 360 px claro y 320 px oscuro, con un código de 20 caracteres, un comentario de casi 300 con un link largo y un alias de 40: sin desborde ni controles de menos de 44 px.
+
+## 2026-12-22 · `DEC-6`, `DOM-17`, `DATA-18` y `DATA-19` — Código de acceso: reglas y datos
+
+**Autor:** Claude Opus 5.6 (TDD) · **Estado:** completado en la rama `feat/codigo-acceso`, sin deploy.
+
+El profe va a poder publicar un código que cada atleta carga una vez. Acá está la parte que no se ve: qué permite el servidor, cómo se publica y se carga, y el alias editable. **Mientras nadie publique un código, la app funciona igual que hoy.** Las pantallas van en el PR siguiente (`FE-35` a `FE-37`).
+
+**Decisiones:**
+- **Los dos puntos que faltaban confirmar** quedaron con la opción propuesta: los atletas ven el comentario del profe, y el código se pide al abrir la app, sin interrumpir a quien la usa.
+- **La versión del código es la hora de publicación, no un contador.** Si alguien borra los documentos desde la consola, un contador volvería a 1 y quien cargó el primer código entraría sin el nuevo.
+- **Los dos documentos se publican juntos o no se publica nada,** y lo exigen las reglas: uno solo dejaría a todos afuera sin un código que cargar.
+- **Cargar y publicar son transacciones** (segunda excepción a la regla 3). Sin red fallan; en cola, la pantalla mostraría un acceso que todavía no existe.
+- **Sin el código, lo ya guardado del catálogo se sigue viendo.** El error `ACCESS_REQUIRED` aparece solo si no hay nada guardado.
+- **Las marcas propias no piden código:** una cargada sin señal antes del cambio se guarda igual.
+
+**Enmiendas:** constitución v4 (Art. IV.2), `CLAUDE.md` regla 3, `000 tech` §4 a §6, `002`, `006 tech`, `009 tech`, ATL-A1, LEC-A3, USO-A20 y USO-A22.
+
+**Desvíos:** el plan pedía publicar en un lote; es una transacción, por lo dicho arriba.
+
+**Tests:** los nuevos se vieron fallar primero. Gate: 1.797 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 349,9 kB de 360. Aikido sin hallazgos en 28 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Para tener en cuenta:** `disableNetwork` no corta las transacciones ni los conteos del SDK, así que un test que lo use para simular la falta de señal pasa por el motivo equivocado. Esos casos se prueban con un puerto cerrado.
+
+**Deuda:** las reglas no limitan los intentos de adivinar el código. Lo cubren sus más de 800 millones de combinaciones y App Check (`SEC-1`); se revisa en `SEC-5`.
+
+## 2026-12-22 · `DOM-18` y `FE-38` — Marcas por ejercicio para el profe
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/por-ejercicio`, sin deploy.
+
+En «Atletas», el profe elige «Por atleta» o «Por ejercicio». La segunda lista los ejercicios del catálogo con cuántos atletas tienen marca; al abrir uno se ve quién levanta cuánto, de mayor a menor, con las marcas de hace más de 90 días señaladas. Sale de la misma lectura del día: no gasta ninguna más.
+
+**Decisiones:**
+- **La lectura del día guarda las dos cosas,** atletas y ejercicios. Una copia de la versión anterior no sirve y se lee de nuevo, una vez.
+- **«Hace más de 90 días» se calcula al mostrar,** contra la fecha de hoy: la copia puede ser de otro día.
+- **Las marcas no se tocan.** Van en una sola card, sin borde por fila ni chevron, para que no parezcan links: cada atleta que se abre gasta lecturas.
+- **«Reintentar» aparece solo si no hay nada guardado que mostrar,** en las dos vistas. El aviso queda a la vista mientras vuelve a leer.
+- **Sin marcas en el catálogo hay un texto propio,** que la spec no traía: se sumó a sus casos.
+
+**Cambios del design system:** «Por ejercicio» y «Reintentar» en `/estadisticas` (`01-paginas.md`). Enmiendas a MEJ-A9 y al fuera de alcance de la spec 012.
+
+**Desvíos:** el plan pedía dejar afuera a los atletas no habilitados. El código de acceso todavía no existe: queda en `FE-36`.
+
+**Tests:** los nuevos se vieron fallar primero. Gate: 1.690 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados; el recorrido de esta vista se suma en `TEST-4`. Bundle: 348,3 kB de 360. Aikido sin hallazgos en 19 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro y 320 px oscuro con 201 atletas en un ejercicio y un alias de 40 caracteres, sin desborde.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-22 · `DATA-20`, `DATA-22` y `DATA-23` — Leer del servidor solo lo que cambió
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/menos-lecturas`, sin deploy.
+
+El catálogo y el historial de cada ejercicio quedan guardados en el celular. En cada ingreso se pide solo lo que cambió: sin cambios, una lectura en lugar de unas 30 por el catálogo y ninguna por las marcas de un ejercicio ya visto. Con el cupo del día agotado, crear una cuenta dice qué pasa en lugar de mostrar un error genérico.
+
+**Cuánto se ahorra (estimado, sin medir en producción):** de unas 90 lecturas por ingreso a unas 30, y de unas 16.000 por día a unas 5.500, con 176 ingresos, 4 ejercicios abiertos y una marca nueva en cada uno. El uso real se ve en la consola de Firebase después del deploy.
+
+**Decisiones:**
+- **Qué cambió lo dice el servidor.** La copia lleva el `updatedAt` más nuevo que se vio, con sus nanosegundos; el reloj del celular no participa.
+- **La copia avanza solo con una respuesta del servidor y sin cambios pendientes.** Lo que sale de la caché puede estar incompleto y dejaría un cambio afuera para siempre.
+- **El catálogo se lee completo cada 30 días** (`limits.ts`), por si algo se tocó desde la consola sin pasar por la app.
+- **Una marca propia hace releer ese historial una vez.** Evitarlo obligaría a suponer que nadie escribió desde otro lado.
+- **«Atletas» y el catálogo del profe usan la misma fuente,** así que también dejan de releer el catálogo.
+
+**Lo que se encontró en el SDK de Firestore (13.4.0):**
+- **Con el cupo agotado la app sigue como sin señal:** muestra lo guardado, y las marcas quedan en cola y se reintentan. Una lectura que exige servidor llega como `unavailable` (`NETWORK`); `resource-exhausted` solo sale de las transacciones, como la de crear la cuenta. Se leyó en el código del SDK: el emulador no simula el cupo.
+- **Un cambio sin sincronizar no coincide con `updatedAt > versión`,** porque su hora todavía no existe. Por eso, al lado de la consulta se escucha la caché, que no gasta lecturas.
+
+**Cambios del design system:** ninguno.
+
+**Desvíos:** el plan 017 suponía que la consulta traía también lo pendiente; se corrigió la decisión 3 antes de implementar.
+
+**Tests:** los nuevos se vieron fallar primero. El emulador no cuenta lecturas: los tests cambian un documento sin tocar `updatedAt`, algo que la app nunca hace, y comprueban que no se ve. El contrato de datos corre dos veces, sin copias y con copias. Gate: 1.662 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 347,4 kB de 360. Aikido sin hallazgos en 22 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** la pantalla no cambia. En el navegador, con la cuenta de prueba, el catálogo y el historial quedan guardados al abrir un ejercicio.
+
+**Deuda:** `SEC-6` revisa las copias del dispositivo.
+
+## 2026-12-22 · `FE-43` y `FE-44` — Vista previa del link y «Compartir la app»
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/compartir-la-app`, sin deploy.
+
+El link de la app muestra nombre, descripción y logo al pegarlo en un chat. En «Tu cuenta», el profe tiene «Compartir la app»: un QR para escanear de su pantalla y «Enviar por WhatsApp» con el mensaje escrito. Anda sin señal y no lee Firestore. Con esto se cierra el Bloque K.
+
+**Decisiones:**
+- **La dirección pública vive en `BRAND.url`.** La usan la vista previa, el QR y el mensaje, así que son los mismos aunque la app se abra desde otro lado.
+- **La vista previa es una imagen de 1200×630 con el logo solo,** dentro del recorte cuadrado que hacen los chats. Sale del mismo script que los íconos y no entra en la precarga de la app.
+- **El test vuelve a generar el QR** y lo compara con el del repo: falla si cambia la dirección o si alguien toca el dibujo.
+- **Corrección de errores Q (25 %):** con esta dirección ocupa lo mismo que la M y tolera mejor un reflejo o una rajadura de la pantalla.
+- **Debajo del QR va la dirección escrita,** para dictarla si una cámara no lo toma.
+- **Un diálogo más alto que la pantalla se desplaza** (teléfono acostado), sin dejar «Cerrar» afuera. Vale para todos los diálogos.
+
+**Cambios del design system:** «Compartir la app» en `/cuenta` (`01-paginas.md`), README de `Modal` y de `Brand`.
+
+**Dependencias:** `qrcode-generator` 2.0.4 (MIT, publicada el 2025-08-07), solo de desarrollo; justificada en el plan 015. No aparece en el bundle.
+
+**Desvíos:** ninguno.
+
+**Tests:** los nuevos se vieron fallar primero. `share.spec.ts` abre el diálogo sin red a 320 px y mide el QR (246 px). Un decodificador aparte, que no quedó en el repo, leyó la dirección a 74, 246 y 370 px. Gate: 1.604 en verde. E2E: 42 en verde en Pixel 7 e iPhone y 2 salteados. Bundle: 346,5 kB de 360. Aikido sin hallazgos en 22 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 320 px oscuro y 360 px claro, y con el teléfono acostado. Falta 👤, anotado en `REL-3`: la vista previa en WhatsApp después del deploy y escanear el QR con un Android y un iPhone.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-22 · `FE-34`, `FE-39`, `FE-40`, `FE-41` y `FE-42` — Encabezado por pantalla y volver a la lista como estaba
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/encabezado-y-navegacion`, sin deploy.
+
+Cada pantalla tiene arriba «‹», su título y sus acciones en una sola fila; el logo queda para el inicio, junto con «Estadísticas» y «Tu cuenta». Al volver de un ejercicio, la búsqueda y la posición de la lista están como se dejaron, también sin señal. «Nuevo ejercicio» es un «+» junto al título y «Eliminar cuenta», un enlace al final de «Tu cuenta».
+
+**Decisiones:**
+- **Cada pantalla monta su encabezado** con `Screen`, y los avisos de sincronización llegan por contexto desde `AppLayout`: no se reinician al cambiar de pantalla.
+- **La lista se lee de la copia local en el primer render** (`LocalSnapshot.readList`). Antes llegaba un instante después y la pantalla medía tres esqueletos, así que no había dónde restaurar la posición. De paso, el inicio ya no parpadea al volver.
+- **La búsqueda y la posición duran lo mismo:** hasta cerrar la app o la sesión. Quien entra después empieza arriba y sin búsqueda.
+- **El «+» se ve siempre,** también mientras carga la lista: crear un ejercicio no depende de ella.
+- **La versión sigue al pie de «Tu cuenta»** (CTA-A11); «Eliminar cuenta» es la última acción, justo arriba.
+- **En «Estadísticas», un atleta es una pantalla más adentro:** su alias es el título, «‹» vuelve a Atletas y el selector «Mías» / «Atletas» se ve solo en la lista (enmienda de ATL-A4 y ATL-A5).
+
+**Cambios del design system:** `AppHeader` con dos variantes, inicio y página · `BackLink` y `.bv-back` retirados · `.bv-link[data-tone="danger"]` · `AccentPicker` en «Apariencia» · ícono `chart` · barra fija del inicio retirada; el pie reserva `space-6` y el borde del teléfono (`01-paginas.md` y README de los componentes).
+
+**Desvíos:** el plan 015 (decisión 11) navegaba a `/login` antes de cerrar la sesión. Se marca en cambio el cierre como pedido por la persona y el guard no guarda el destino: cubre también eliminar la cuenta, sin carrera posible. Si la sesión se cae sola, el destino se conserva.
+
+**Tests:** los nuevos se vieron fallar primero. `navigation.spec.ts` cubre un nombre de 60 caracteres a 320 px, «‹» desde un link directo y volver con «‹» y con el atrás del teléfono. Gate: 1.592 en verde. E2E: 36 en verde en Pixel 7 e iPhone y 2 salteados (instalar en iPhone, que solo corre en ese dispositivo). Eliminar la cuenta no tiene E2E: lo cubren los tests de la pantalla. Bundle: 345,5 kB de 360. Aikido sin hallazgos en 31 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro (inicio, detalle sin marcas, «Tu cuenta») y 320 px oscuro (inicio, detalle, atletas, un atleta y «Tu cuenta»), sin desborde. Falta 👤 en un iPhone instalado: la barra de arriba y el borde de abajo.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-22 · `DATA-17`, `DOM-16`, `FE-32` y `FE-33` — Registrar con confirmación e inicio con lo tuyo primero
+
+**Autor:** Claude Opus 5.6 (TDD y verificación en navegador) · **Estado:** completado en la rama `feat/registro-e-inicio`, sin deploy.
+
+El botón de registro queda siempre a la vista y, al guardar, un aviso dice cuánto cambió contra la marca anterior, también sin señal. El inicio muestra primero los ejercicios con marca y después «Sin marca». El tag «Nuevo» marca lo que el profe sumó después de que se creó la cuenta y se va con la primera marca.
+
+**Decisiones:**
+- **La vigente sigue siendo la más reciente (REG-A6).** Si es menor que la mejor, la card de base muestra además «Mejor marca» con su fecha.
+- **«Nuevo» sale de comparar dos fechas que ya se leían** (alta de la cuenta y alta en el catálogo): sin campos ni lecturas nuevas. Si falta alguna de las dos, no se muestra.
+- **«Nuevo» va en `Badge` neutro.** El tono de acento queda para lo vigente (README de `Badge`).
+- **El formulario abierto en un ejercicio sin marcas es estado inicial, no se deriva de la lista.** Así, borrar la única marca no lo reabre y una sincronización no borra lo que se está escribiendo. Tampoco desplaza la pantalla, para no tapar el nombre.
+- **La diferencia se redondea a 2 decimales,** los mismos que admite una marca.
+- **La copia local cambia de versión** (`rmdq:v2:`): la anterior se borra al abrir y los datos vuelven del caché de Firestore.
+
+**Cambios del design system:** `.bv-hrow__change` en `HistoryRow` · barra fija de registro y aviso «Guardado» en el detalle · grupos y tag «Nuevo» en el inicio (`01-paginas.md` y README de `ExerciseRow`).
+
+**Desvíos:** ninguno respecto del plan 015.
+
+**Tests:** los nuevos se vieron fallar primero. `register.spec.ts` cubre el botón a la vista a 320 y 360 px, el aviso sin red y los grupos del inicio. Gate: 1.573 en verde. E2E: 30 en verde en Pixel 7 e iPhone y 2 salteados (instalar en iPhone, que solo corre en ese dispositivo). Aikido sin hallazgos en 19 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro y 320 px oscuro, sin desborde y sin contenido tapado al final.
+
+**Peso del bundle:** CI frenó este grupo con 360,9 kB contra el presupuesto de 360,0 (`REL-1`). No se subió el tope: los esquemas pasan a `zod/mini`, de la misma dependencia, que no trae el generador de JSON Schema ni los textos en inglés. Queda en 344,1 kB con las mismas validaciones y los mismos mensajes, que fijan los tests de dominio.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-22 · `UI-8`, `FE-31` y spec 015 de `DEC-6` — Controles y porcentajes a la vista
+
+**Autor:** Claude Opus 5.6 (spec, TDD y verificación en navegador) · **Estado:** completado en la rama `feat/calculadora-a-la-vista`, sin deploy.
+
+Al abrir un ejercicio a 360×640 se ven los seis porcentajes sin desplazarse: antes empezaban a los 633 px. En cada chip el peso pasa a ser el dato principal. Todo lo que se toca responde al presionarlo, mide 44 px o más y los campos usan letra de 16 px.
+
+**Decisiones:**
+- **La spec 015 junta calculadora, registro, inicio, navegación y compartir,** con 22 criterios (USO-A1 a A22), y enmienda 000, 002, 003, 004, 005, 007, 009 y 011. Se publica en cuatro PR.
+- **Los porcentajes van arriba del dial y el dial baja a 168 px.** El dial confirma el resultado; lo que se busca al abrir es el chip.
+- **El orden del DOM en el chip no cambia:** sigue primero el porcentaje, así un lector de pantalla dice «85 %, 100 kg».
+- **El zoom del navegador queda habilitado.** El zoom solo del iPhone al enfocar se evita con letra de 16 px, no bloqueándolo.
+
+**Cambios del design system:** `--size-dial` 168 px y cifra del dial de 40 px · chip con `num-lg`/`ink` para el peso y `num`/`ink-muted` para el porcentaje · `IconButton` de 44 px con el mismo ícono de 20 · estados `:active` con tokens existentes · `hover` solo con puntero, porque en táctil queda pegado después de tocar · opciones del `Segmented` en `font-sans`.
+
+**Desvíos:** ninguno respecto del plan 015.
+
+**Tests:** los nuevos se vieron fallar primero. `calculator.spec.ts` mide los chips en la pantalla; `touch.spec.ts` recorre cinco pantallas a 320 y 360 px y mide tamaño, superposición y letra de los campos. Gate: 1.513 en verde. E2E: 24 en verde en Pixel 7 e iPhone y 2 salteados (instalar en iPhone, que solo corre en ese dispositivo). `touch.spec.ts` encontró que el link del logo medía 36 px de alto: ahora mide 44. No cuenta como superposición lo que pasa por debajo de una barra fija al desplazarse. Aikido sin hallazgos en los 10 archivos (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro, 320 px claro y oscuro, sin desborde.
+
+**Deuda:** probar en un iPhone real que enfocar un campo no hace zoom 👤.
+
+## 2026-12-22 · `DATA-21` — «Atletas» se lee una vez por día
+
+**Autor:** Claude Opus 5.6 (análisis, spec, TDD y verificación en navegador) · **Estado:** completado, sin commit ni deploy.
+
+La lista de atletas y cada atleta se leen del servidor en la primera apertura del día; después salen de la copia local, también al recargar. El profe ve «Los datos se actualizan una vez por día» con la fecha y la hora de la última lectura (spec 014, ATL-A7; enmiendas de ATL-A6 y MEJ-A13).
+
+**Decisiones:**
+- **Sin botón «Actualizar»** (del autor): primero, economizar. Lo que se carga después de la lectura se ve al día siguiente.
+- **Por fecha local, no 24 horas.** Con 24 horas, quien abre a las 19 vería datos de ayer hasta las 19 de hoy. El gasto es casi el mismo.
+- **Cada atleta tiene su propia lectura del día y muestra su propia fecha.** Puede ser posterior a la de la lista; con una sola fecha para todo, una de las dos vistas mentiría.
+- **Sin señal se muestra la última lectura, aunque sea de otro día.** Solo con `NETWORK`: un permiso denegado llega como `ERROR` y ahí no se muestra nada de los atletas.
+- **El límite vive en la app, no en las reglas.** El objetivo es evitar un gasto accidental de alguien de confianza; en las reglas costaría más lecturas y un documento contador.
+- **La copia es un decorador del puerto en `localSnapshot`,** como la de los ejercicios: se borra con la sesión sin código nuevo, y una lectura que llega después de cerrar sesión no se guarda.
+
+**Desvíos:** se adelantó del Bloque M y quedó en la spec 014, no en la 017. No reusa el catálogo ni los ejercicios ya leídos al abrir un atleta (~40 de ~160 lecturas), como decía el plan.
+
+**Tests:** los nuevos cubren la fecha local, la copia (mismo día, día nuevo, pedidos simultáneos, fallos, sin señal, cierre de sesión, otra cuenta, copia corrupta) y la pantalla. Se vieron fallar primero. Gate: 1.491 en verde. E2E sin correr: ninguno pasa por «Atletas». Aikido sin hallazgos en los 8 archivos de código (su revisión de infraestructura no corrió: falta Checkov).
+
+**Verificación visual:** 360 px claro y 320 px claro y oscuro, sin desborde. Al cerrar sesión no queda nada en el dispositivo.
+
+**Deuda:**
+- Con la cuota agotada (no sin señal) se ve el error y no la última lectura guardada: `DATA-20`.
+- A quien deja de ser admin la copia le queda en el dispositivo hasta que cierre sesión; la app no se la muestra: `SEC-6`.
+- `docs/TRAZABILIDAD.md` sigue desactualizado desde la spec 013: `TEST-4`.
+
 ## 2026-12-19 · `DOM-15`, `DATA-16`, `FE-30`, `SEC-4` — Buscar y abrir atletas en Estadísticas
 
 **Autor:** Claude Opus 5.5 (análisis, spec 014, coordinación y revisión final) con subagentes Sonnet (implementación por tarea, TDD) y Opus (revisión de toda la rama) · **Estado:** completado en la rama `feat/atletas-buscador`.

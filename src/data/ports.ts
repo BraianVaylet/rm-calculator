@@ -5,21 +5,19 @@
 // Offline-first (spec 006): una escritura resuelve su promesa apenas queda
 // aplicada en el dispositivo; `synced` dice cuándo la confirmó el servidor.
 
-import type { AthleteExercise, AthleteSummary } from '../domain/athletes';
+import type { AccessStatus } from '../domain/access';
+import type { AthleteExercise, AthletesOverview } from '../domain/athletes';
 import type { AppError } from '../domain/errors';
+import type { CatalogItem, ExerciseListItem, ExerciseSource, IsoDate } from '../domain/models';
 import type {
-  CatalogItem,
-  ExerciseListItem,
-  ExerciseSource,
-  IsoDate,
-  RmEntry,
-} from '../domain/models';
-import type {
+  AccessInput,
   CatalogInput,
   CreateExerciseInput,
   EntryInputData,
   ExerciseMetaInput,
+  SerieInput,
 } from '../domain/schemas';
+import type { RmWithSeries, Serie } from '../domain/series';
 
 export type AuthUser = {
   uid: string;
@@ -67,18 +65,51 @@ export type SnapshotMeta = { pending: boolean };
 
 export type ErrorCallback = (error: AppError) => void;
 
-export type Profile = { alias: string };
+/** `createdAt`: alta de la cuenta en ms; `null` si no se conoce (USO-A11). */
+export type Profile = { alias: string; createdAt: number | null };
 
 export interface AccountRepository {
   /** Precarga idempotente de la cuenta (003 tech §3). Requiere red. */
   ensureSeeded(uid: string, alias: string, today: IsoDate): Promise<'created' | 'existing'>;
   getProfile(uid: string): Promise<Profile | null>;
+  /** Vale al instante, también sin señal. `value` es el alias como quedó guardado (ACC-A15). */
+  updateAlias(uid: string, alias: string): Promise<WriteResult<string>>;
   deleteAllData(uid: string): Promise<void>;
   /**
    * ¿Es la cuenta del profe? (009 tech §2). Solo decide qué se muestra: lo que se
    * permite lo deciden las reglas. Sin señal o ante cualquier error → `false`.
    */
   isAdmin(uid: string): Promise<boolean>;
+}
+
+export type { AccessInput, AccessStatus };
+
+/** El código vigente, como lo ve el profe. */
+export type PublishedAccess = {
+  code: string;
+  /** Distinta en cada publicación, aunque el código se repita. */
+  version: number;
+  message: string | null;
+  /** ms. */
+  publishedAt: number;
+};
+
+/**
+ * Código de acceso del box (016 tech §5). Todo va al servidor y sin señal rechaza con
+ * `AppError('NETWORK')`: la caché respondería con un código viejo, y una escritura en cola
+ * mostraría un acceso que todavía no existe.
+ */
+export interface AccessRepository {
+  /** ¿Le falta el código vigente a esta cuenta? */
+  status(uid: string): Promise<AccessStatus>;
+  /** Carga el código. Si no es el vigente rechaza con `AppError('ACCESS_CODE')`. */
+  redeem(uid: string, code: string): Promise<void>;
+  /** El vigente, o `null` si no hay ninguno publicado. Solo el admin. */
+  published(): Promise<PublishedAccess | null>;
+  /** Publica uno nuevo, que vence al anterior para todos. Solo el admin. */
+  publish(input: AccessInput): Promise<void>;
+  /** Cuántas cuentas cargaron la versión `version`. Solo el admin. */
+  enabledCount(version: number): Promise<number>;
 }
 
 export type { CatalogInput, CatalogItem };
@@ -109,13 +140,13 @@ export type ExerciseDetail = {
   /** Siempre `false` en los del catálogo. */
   dolor: boolean;
   /** Fecha desc, createdAt desc: el primero es el vigente. Vacío en uno del catálogo sin marcas. */
-  entries: RmEntry[];
+  entries: RmWithSeries[];
   source: ExerciseSource;
   /** Del catálogo, borrado por el profe, con marcas del atleta (CAT-A14). */
   orphaned: boolean;
 };
 
-export type { CreateExerciseInput, EntryInputData, ExerciseMetaInput };
+export type { CreateExerciseInput, EntryInputData, ExerciseMetaInput, SerieInput };
 
 /**
  * Ejercicios del usuario con sesión: los del catálogo del profe más los propios
@@ -152,25 +183,37 @@ export interface ExercisesRepository {
    * En uno del catálogo se puede: borra también el vínculo (CAT-A10).
    */
   removeEntry(id: string, entryId: string): Promise<WriteResult>;
+  /**
+   * Agrega una serie al RM y devuelve su id (spec 018). No mira el tope ni si es el RM
+   * vigente: eso es de la pantalla, y el tope lo imponen también las reglas.
+   */
+  addSerie(id: string, entryId: string, input: SerieInput): Promise<WriteResult<string>>;
+  /** Saca esa serie del RM. Si ya no está, no cambia nada. */
+  removeSerie(id: string, entryId: string, serie: Serie): Promise<WriteResult>;
   /** Huérfano → propio con nombre, modo, observación y marcas (CAT-A15). Sin señal también. */
   keepOrphan(id: string): Promise<WriteResult>;
 }
 
-export type { AthleteExercise, AthleteSummary };
+export type { AthleteExercise, AthletesOverview };
+
+/** Una lectura del servidor y su instante (`Date.now()`): la «Última actualización» de ATL-A7. */
+export type Reading<T> = { readonly data: T; readonly readAt: number };
 
 /**
  * Estadísticas de los atletas para el profe (spec 012, MEJ-A10, A11, A13). Solo lee, con
- * una tanda de consultas por pedido; las reglas niegan todo a quien no es admin.
+ * una tanda de consultas por pedido; las reglas niegan todo a quien no es admin. La app usa
+ * la versión de `LocalSnapshot.wrapAthletes`, que lee una vez por día (ATL-A7).
  */
 export interface AthletesRepository {
   /**
-   * Atletas activos sin `adminUid`, por alias. No lee registros (MEJ-A13). Lee del servidor:
-   * sin señal rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
+   * Atletas activos sin `adminUid`, por alias, y las marcas vigentes por ejercicio del
+   * catálogo (LEC-A3). No lee registros (MEJ-A13). Lee del servidor: sin señal rechaza con
+   * `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
    */
-  list(adminUid: string): Promise<AthleteSummary[]>;
+  list(adminUid: string): Promise<Reading<AthletesOverview>>;
   /**
    * Ejercicios con marca del atleta `uid`, con sus registros. Lee del servidor: sin señal
    * rechaza con `AppError('NETWORK')` en lugar de servir la caché (ATL-A6).
    */
-  load(uid: string): Promise<AthleteExercise[]>;
+  load(uid: string): Promise<Reading<AthleteExercise[]>>;
 }

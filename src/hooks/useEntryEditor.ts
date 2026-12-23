@@ -1,24 +1,31 @@
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useRepositories } from '../data/RepositoriesContext';
-import { canRemoveEntry } from '../domain/entries';
+import { canRemoveEntry, entryValue } from '../domain/entries';
 import type { AppError } from '../domain/errors';
 import { formatDate, formatNumber } from '../domain/format';
 import type { RmEntry } from '../domain/models';
 import type { EntryInputData } from '../domain/schemas';
+import { type RmWithSeries, seriesCountText } from '../domain/series';
 import { useAction } from './useAction';
 
 /** «72,5 kg», «12 reps» o «— reps», según el modo actual (EJE-A16). */
-export function entryValue(entry: RmEntry, gimnastico: boolean): string {
-  const value = gimnastico ? entry.reps : entry.rmKg;
+export function entryText(entry: RmEntry, gimnastico: boolean): string {
+  const value = entryValue(entry, gimnastico);
   // Espacio duro: la cifra y la unidad no se separan al cortar la línea.
   return `${value == null ? '—' : formatNumber(value)}\u00a0${gimnastico ? 'reps' : 'kg'}`;
+}
+
+/** « y sus 3 series»: se van con su RM (SER-A10), también si el modo no las muestra. */
+function withItsSeries({ series }: RmWithSeries): string {
+  if (series.length === 0) return '';
+  return series.length === 1 ? ' y su serie' : ` y sus ${seriesCountText(series.length)}`;
 }
 
 type Options = {
   uid: string;
   id: string;
   gimnastico: boolean;
-  entries: RmEntry[];
+  entries: RmWithSeries[];
   /** REG-A14: el único registro no se borra. `false` en los del catálogo (CAT-A10). */
   protectLast: boolean;
   /** Dónde dejar el foco tras borrar si el encabezado del historial ya no está. */
@@ -35,7 +42,7 @@ export type EntryEditor = {
   /** Cierra el formulario y deja el foco en el elemento con ese id. */
   close: (returnTo: string) => void;
   update: (entry: RmEntry, input: EntryInputData) => Promise<void>;
-  askDelete: (entry: RmEntry) => void;
+  askDelete: (entry: RmWithSeries) => void;
   /** Un solo registro y protegido: el tacho avisa en vez de borrar. */
   onlyOne: boolean;
   lastWarning: boolean;
@@ -66,7 +73,7 @@ export function useEntryEditor({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   // El registro queda guardado al cerrar: el texto no se vacía durante el cierre.
-  const [toDelete, setToDelete] = useState<RmEntry | null>(null);
+  const [toDelete, setToDelete] = useState<RmWithSeries | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [lastWarning, setLastWarning] = useState(false);
   const remove = useAction<'remove'>();
@@ -90,7 +97,7 @@ export function useEntryEditor({
     setEditing(null);
   }
 
-  function askDelete(entry: RmEntry) {
+  function askDelete(entry: RmWithSeries) {
     // REG-A14: con un solo registro, el tacho avisa y no hace nada más.
     if (onlyOne) {
       setLastWarning(true);
@@ -135,7 +142,7 @@ export function useEntryEditor({
       open: confirming,
       title: '¿Borrar este registro?',
       message: toDelete
-        ? `Se borra el registro de ${entryValue(toDelete, gimnastico)} del ${formatDate(toDelete.date)}.`
+        ? `Se borra el registro de ${entryText(toDelete, gimnastico)} del ${formatDate(toDelete.date)}${withItsSeries(toDelete)}.`
         : '',
       confirmLabel: 'Borrar',
       loading: remove.busy === 'remove',

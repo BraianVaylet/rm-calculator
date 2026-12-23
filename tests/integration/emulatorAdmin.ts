@@ -11,8 +11,10 @@ const documents = `/projects/${DEMO_PROJECT_ID}/databases/(default)/documents`;
 const OWNER = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 
 export function emulatorAdmin(services: FirebaseServices) {
-  async function patch(path: string, fields: Record<string, unknown>) {
-    const res = await fetch(`${firestoreApi}/v1${documents}/${path}`, {
+  /** Con `only`, cambia esos campos y deja el resto del documento como está. */
+  async function patch(path: string, fields: Record<string, unknown>, only: string[] = []) {
+    const mask = only.map((field) => `updateMask.fieldPaths=${field}`).join('&');
+    const res = await fetch(`${firestoreApi}/v1${documents}/${path}?${mask}`, {
       method: 'PATCH',
       headers: OWNER,
       body: JSON.stringify({ fields }),
@@ -35,6 +37,24 @@ export function emulatorAdmin(services: FirebaseServices) {
 
     /** Crear `admins/{uid}`. */
     markAdmin: (uid: string) => patch(`admins/${uid}`, {}),
+
+    /**
+     * Cambia campos **sin** tocar `updatedAt`, algo que la app nunca hace. Así se prueba que
+     * algo no se volvió a leer (plan 017): si el cambio no se ve, no hubo lectura.
+     */
+    patchSilently: (path: string, fields: Record<string, unknown>) =>
+      patch(path, fields, Object.keys(fields)),
+
+    /** Publica un código de acceso como lo hace el profe (R8 y R9). */
+    async publishCode(code: string, version = 1) {
+      const number = { integerValue: String(version) };
+      await patch('accessSecret/current', { code: { stringValue: code }, version: number });
+      await patch('access/current', {
+        version: number,
+        message: { nullValue: null },
+        publishedAt: { timestampValue: new Date().toISOString() },
+      });
+    },
 
     /** Crea o reemplaza `catalog/{id}` con la forma de R7. */
     putCatalogItem(item: CatalogItem) {

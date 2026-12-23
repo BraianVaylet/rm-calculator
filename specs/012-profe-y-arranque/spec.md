@@ -43,11 +43,11 @@
 
 ### Estadísticas de atletas (admin)
 
-- **MEJ-A9** — En «Estadísticas», el admin ve un selector «Mías» / «Atletas» arriba; «Mías» (por defecto) es la pantalla de 011 tal cual. Un atleta no ve el selector.
+- **MEJ-A9** — En «Estadísticas», el admin ve un selector «Mías» / «Atletas» arriba; «Mías» (por defecto) es la pantalla de 011 tal cual. Un atleta no ve el selector. _(Enmienda del 2026-12-22, spec 017: dentro de «Atletas» hay un segundo selector, «Por atleta» / «Por ejercicio», LEC-A2.)_
 - **MEJ-A10** — _(Enmienda del 2026-12-19, spec 014: el selector pasa a ser la lista con buscador y orden de ATL-A1..A3, y el elegido se abre en su vista, ATL-A4.)_ ~~«Atletas» lista en un selector «Atleta» a cada atleta activo (al menos una marca), por alias, sin el propio admin.~~ Del elegido, por cada ejercicio con marca, ordenados por nombre: el nombre, el RM vigente («RM del {fecha}» o «Marca del {fecha}» con el valor), el % de evolución del período elegido (mismo selector y reglas de STA-A2..A5) y el gráfico de progreso de 008 (con 2 marcas o más).
 - **MEJ-A11** — Las reglas dejan al admin **solo leer** los perfiles, ejercicios y registros de todos los atletas; un atleta sigue sin poder leer nada de otro.
 - **MEJ-A12** — Mientras carga, esqueletos; si falla, el `Alert` del catálogo de errores. Sin atletas activos: «Todavía ningún atleta registró marcas.» Al elegir otro atleta, esqueletos de sus ejercicios mientras cargan.
-- **MEJ-A13** — Abrir «Atletas» no lee los registros de todos (cuota del plan gratis: 50.000 lecturas por día). La lista sale de perfiles, ejercicios y catálogo; los registros se leen solo del atleta elegido, una vez por atleta mientras la pantalla está abierta. _(Enmienda del 2026-12-17: 8 turnos de 22 personas por día; con meses de datos, una sola apertura leía más que la cuota.)_
+- **MEJ-A13** — Abrir «Atletas» no lee los registros de todos (cuota del plan gratis: 50.000 lecturas por día). La lista sale de perfiles, ejercicios y catálogo; los registros se leen solo del atleta elegido, una vez por atleta mientras la pantalla está abierta. _(Enmienda del 2026-12-17: 8 turnos de 22 personas por día; con meses de datos, una sola apertura leía más que la cuota.)_ _(Enmienda del 2026-12-22, ATL-A7: la lista y cada atleta se leen una vez por día.)_
 
 ## Edge cases
 
@@ -61,5 +61,5 @@
 ## Fuera de alcance
 
 - Que el profe edite o borre datos de un atleta.
-- Rankings o comparación entre atletas.
+- Rankings o comparación entre atletas. _(Enmienda del 2026-12-22, spec 017: el profe ve las marcas de todos en cada ejercicio, LEC-A4. Los atletas siguen sin ver las de otros.)_
 - Cambiar el modo de un ejercicio privado a público después de creado.

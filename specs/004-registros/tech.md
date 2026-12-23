@@ -48,11 +48,15 @@ Esquema `entryInputSchema`: `rmKg` y `reps` opcionales/nullable (la obligatoried
 
 ## 3. Reglas de autorización (R5)
 
+_(enmienda 2026-12-22, spec 018, implementa `DATA-24`)_ Se suma `series`, opcional y ausente en el alta. Modificar cambia los campos del registro o las series, nunca las dos cosas: `018 tech` §2.
+
 Entry: campos exactamente `{rmKg, reps, date, comment, createdAt}`; `rmKg` null o número `0 < x ≤ 1000`; `reps` null o entero `1..1000`; `comment` null o string ≤ 300; `date` string con regex `^\d{4}-\d{2}-\d{2}$` **y** reconstrucción año/mes/día para rechazar fechas inexistentes; `createdAt` = hora del servidor al crear, inmutable al modificar. Ambos `rmKg` y `reps` null es válido en reglas (el modo lo valida el dominio).
 
 > Si el lenguaje de reglas de la plataforma no permite verificar fechas inexistentes, caer a rangos mes 01–12 / día 01–31, documentar el hueco en el plan (solo afecta datos propios) y dejar el test marcado como falla esperada.
 
 ## 4. Estado de UI en el detalle
+
+_(enmienda 2026-12-22, spec 018, implementa `FE-50`)_ `baseId` se retira: `base = entries[0]`, sin «Histórico».
 
 - `baseId` (registro elegido) en estado local; `base = entries.find(baseId) ?? entries[0]`.
 - `isCurrent = base.id == entries[0].id` → badge "Vigente" / "Histórico" en la card de base (spec 005).

@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Security Rules (DATA-3, DATA-8): 000 tech §6 (R1–R5), 004 tech §3, 009 tech §4 (R6, R7, R4', R3').
+// Security Rules (DATA-3, DATA-8): 000 tech §6 (R1–R5), 004 tech §3, 009 tech §4 (R6, R7, R4', R3'),
+// 016 tech §2 (R3, R7, R8, R9: código de acceso y alias), 018 tech §2 (R5: series de un RM).
 // Deny-by-default: lo que no está permitido acá se niega (R1). Las consultas
 // que cruzan usuarios (collection group) quedan negadas (R2), salvo las de solo
 // lectura del admin para las estadísticas de atletas (MEJ-A11, spec 012).
@@ -68,13 +69,67 @@ service cloud.firestore {
 
     // ───────────────────────── R3: users/{uid} ─────────────────────────
 
+    function validAlias(value) {
+      return value is string
+        && value.size() >= 2 && value.size() <= 40
+        && value.matches('^[\\p{L}\\p{N} ._-]+$');
+    }
+
     function validNewUser(data) {
       return exactly(data, ['alias', 'createdAt', 'schemaVersion'])
-        && data.alias is string
-        && data.alias.size() >= 2 && data.alias.size() <= 40
-        && data.alias.matches('^[\\p{L}\\p{N} ._-]+$')
+        && validAlias(data.alias)
         && data.createdAt == request.time
         && data.schemaVersion is int && data.schemaVersion == 2;
+    }
+
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Cargar el código de acceso (spec 016): código y versión tienen que ser los vigentes.
+    // El atleta nunca los lee; si no hay código publicado, get() falla y se niega.
+    function redeemsCurrentCode(data) {
+      let secret = get(/databases/$(database)/documents/accessSecret/current).data;
+      return data.accessCode == secret.code
+        && data.accessVersion == secret.version
+        && data.accessAt == request.time;
+    }
+
+    // ───────────────────────── R8 y R9: código de acceso ─────────────────────────
+
+    // Cada publicación vence a la anterior, aunque repita el mismo código.
+    function newerVersion() {
+      return request.resource.data.version is int
+        && request.resource.data.version > (resource == null ? 0 : resource.data.version);
+    }
+
+    // Los dos documentos se escriben juntos: uno solo dejaría a todos afuera sin código que
+    // cargar, o un código que no vence al anterior.
+    function sameVersionIn(path) {
+      return getAfter(path).data.version == request.resource.data.version;
+    }
+
+    function validAccess(data) {
+      return exactly(data, ['version', 'message', 'publishedAt'])
+        && optionalText(data.message, 300)
+        && data.publishedAt == request.time;
+    }
+
+    function validSecret(data) {
+      return exactly(data, ['code', 'version'])
+        && data.code is string
+        && data.code.matches('^[A-Z0-9]{6,20}$');
+    }
+
+    // Sin código publicado, toda cuenta con sesión; con uno, la que cargó el vigente o el admin.
+    // Hasta tres lecturas por consulta del catálogo. Las marcas propias no pasan por acá: una
+    // cargada sin señal antes de un código nuevo se perdería al sincronizar (ACC-A7).
+    function hasAccess() {
+      return request.auth != null
+        && (!exists(/databases/$(database)/documents/access/current)
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('accessVersion', null)
+            == get(/databases/$(database)/documents/access/current).data.version
+          || isAdmin());
     }
 
     // ───────────────────────── R4: exercises ─────────────────────────
@@ -122,12 +177,56 @@ service cloud.firestore {
 
     // ───────────────────────── R5: entries ─────────────────────────
 
-    function validEntry(data) {
-      return exactly(data, ['rmKg', 'reps', 'date', 'comment', 'createdAt'])
-        && validRmKg(data.rmKg)
+    function validEntryFields(data) {
+      return validRmKg(data.rmKg)
         && validReps(data.reps)
         && validDate(data.date)
         && optionalText(data.comment, 300);
+    }
+
+    // El alta va sin series: se agregan después, de a una.
+    function validNewEntry(data) {
+      return exactly(data, ['rmKg', 'reps', 'date', 'comment', 'createdAt'])
+        && validEntryFields(data);
+    }
+
+    // Editar el registro no toca las series. Una versión anterior de la app no conoce el campo
+    // y tiene que poder seguir editando (SER-A14).
+    function editsEntry() {
+      return changesOnly(['rmKg', 'reps', 'date', 'comment'])
+        && request.resource.data.keys().hasAll(['rmKg', 'reps', 'date', 'comment'])
+        && validEntryFields(request.resource.data);
+    }
+
+    function validSerie(serie) {
+      return exactly(serie, ['id', 'reps', 'kg', 'date'])
+        && serie.id is string && serie.id.matches('^[A-Za-z0-9]{20}$')
+        && serie.reps != null && validReps(serie.reps)
+        && serie.kg != null && validRmKg(serie.kg)
+        && validDate(serie.date);
+    }
+
+    // Las reglas no recorren listas: de a una, alcanza con validar la que se agrega.
+    function addsOneSerie(before, after) {
+      let added = after.removeAll(before);
+      return after.size() <= 20
+        && after.size() == before.size() + 1
+        && after.hasAll(before)
+        && added.size() == 1
+        && validSerie(added[0]);
+    }
+
+    function removesOneSerie(before, after) {
+      return after.size() == before.size() - 1 && before.hasAll(after);
+    }
+
+    // `series` no existe hasta la primera.
+    function changesSeries() {
+      let before = resource.data.get('series', []);
+      let after = request.resource.data.series;
+      return changesOnly(['series'])
+        && after is list
+        && (addsOneSerie(before, after) || removesOneSerie(before, after));
     }
 
     // ───────────────────────── rutas ─────────────────────────
@@ -137,7 +236,11 @@ service cloud.firestore {
       // MEJ-A11: el admin lista los perfiles (alias) para elegir atleta. Solo consulta.
       allow list: if isAdmin();
       allow create: if signedInAs(uid) && validNewUser(request.resource.data);
-      // Editar el perfil está fuera de alcance: update queda negado.
+      // El alias, o el código de acceso; nunca los dos juntos ni otro campo.
+      allow update: if signedInAs(uid)
+        && ((changesOnly(['alias']) && validAlias(request.resource.data.alias))
+          || (changesOnly(['accessCode', 'accessVersion', 'accessAt'])
+            && redeemsCurrentCode(request.resource.data)));
 
       match /exercises/{exerciseId} {
         allow get, list, delete: if signedInAs(uid);
@@ -156,11 +259,10 @@ service cloud.firestore {
         match /entries/{entryId} {
           allow get, list, delete: if signedInAs(uid);
           allow create: if signedInAs(uid)
-            && validEntry(request.resource.data)
+            && validNewEntry(request.resource.data)
             && request.resource.data.createdAt == request.time;
-          allow update: if signedInAs(uid)
-            && validEntry(request.resource.data)
-            && request.resource.data.createdAt == resource.data.createdAt;
+          // El registro o sus series, nunca las dos cosas juntas.
+          allow update: if signedInAs(uid) && (editsEntry() || changesSeries());
         }
       }
     }
@@ -182,8 +284,26 @@ service cloud.firestore {
       allow get: if signedInAs(adminUid);
     }
 
+    // Lo público del código: si hay uno, su versión y el comentario del profe.
+    match /access/current {
+      allow get: if request.auth != null;
+      allow create, update: if isAdmin()
+        && validAccess(request.resource.data)
+        && newerVersion()
+        && sameVersionIn(/databases/$(database)/documents/accessSecret/current);
+    }
+
+    // El código. Los atletas no lo leen nunca: se compara acá adentro (redeemsCurrentCode).
+    match /accessSecret/current {
+      allow get: if isAdmin();
+      allow create, update: if isAdmin()
+        && validSecret(request.resource.data)
+        && newerVersion()
+        && sameVersionIn(/databases/$(database)/documents/access/current);
+    }
+
     match /catalog/{catalogId} {
-      allow get, list: if request.auth != null;
+      allow get, list: if hasAccess();
       allow create: if isAdmin()
         && validCatalogItem(request.resource.data)
         && request.resource.data.createdAt == request.time

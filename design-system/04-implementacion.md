@@ -136,10 +136,10 @@ Mapa de equivalencias:
 | `Modal`, `ConfirmDialog` | Modal | `.bv-modal`, `.bv-modal__panel` |
 | `AppLayout` / `AppHeader` | AppHeader | `.bv-header`, `.bv-main` |
 | `AuthShell` / `AuthLayout` | AuthLayout | `.bv-auth` |
-| `BackLink` | BackLink | `.bv-back` |
+| `PageHeader` | AppHeader (página) | `.bv-header__inner--page`, `.bv-header__back`, `.bv-header__title` |
 | fila de `Home` | ExerciseRow | `.bv-row` |
 | fila de historial en el detalle | HistoryRow | `.bv-hrow` |
-| selector de acento del header | AccentPicker | `.bv-accents`, `.bv-swatch` |
+| selector de acento de «Tu cuenta» | AccentPicker | `.bv-accents`, `.bv-swatch` |
 | `Logo` | Logo | `.bv-logo` + sus partes |
 | — (nuevo) | LoadDial | `.bv-dial` |
 | — (nuevo) | PercentGrid | `.bv-pct-grid`, `.bv-pct` |

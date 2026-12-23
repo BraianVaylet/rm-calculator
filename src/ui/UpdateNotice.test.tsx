@@ -5,7 +5,7 @@ import { UpdateNotice, type UpdatePhase } from './UpdateNotice';
 
 // APA-A11 (007 tech §5.1): barra inferior role="status" con un texto por fase.
 function setup(phase: UpdatePhase, progress = 0) {
-  const handlers = { onUpdate: vi.fn(), onDismiss: vi.fn(), onRetry: vi.fn() };
+  const handlers = { onUpdate: vi.fn(), onRetry: vi.fn() };
   const view = render(<UpdateNotice phase={phase} progress={progress} {...handlers} />);
   return { ...handlers, view };
 }
@@ -18,8 +18,8 @@ describe('UpdateNotice (APA-A11)', () => {
     expect(bar()).toBeNull();
   });
 
-  it('oferta: texto literal y «Ahora no» antes de «Actualizar», sin robar el foco', async () => {
-    const { onUpdate, onDismiss } = setup('offer');
+  it('oferta: texto literal y «Actualizar» como único botón, sin robar el foco', async () => {
+    const { onUpdate } = setup('offer');
     const status = bar() as HTMLElement;
     expect(status).toHaveTextContent(
       'Hay una versión nueva de la app. Se instala en unos segundos.',
@@ -29,10 +29,8 @@ describe('UpdateNotice (APA-A11)', () => {
       within(status)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Ahora no', 'Actualizar']);
+    ).toEqual(['Actualizar']);
     expect(document.activeElement).toBe(document.body);
-    await userEvent.click(screen.getByRole('button', { name: 'Ahora no' }));
-    expect(onDismiss).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
     expect(onUpdate).toHaveBeenCalledTimes(1);
   });
@@ -85,17 +83,11 @@ describe('UpdateNotice (APA-A11)', () => {
 
 describe('UpdateNotice: el CTA de la Home no queda tapado (007 tech §5.1)', () => {
   it('visible publica su alto en --bv-update-bar; oculta, lo quita', () => {
-    const { view, onUpdate, onDismiss, onRetry } = setup('offer');
+    const { view, onUpdate, onRetry } = setup('offer');
     const root = document.documentElement;
     expect(root.style.getPropertyValue('--bv-update-bar')).toMatch(/^\d+px$/);
     view.rerender(
-      <UpdateNotice
-        phase="hidden"
-        progress={0}
-        onUpdate={onUpdate}
-        onDismiss={onDismiss}
-        onRetry={onRetry}
-      />,
+      <UpdateNotice phase="hidden" progress={0} onUpdate={onUpdate} onRetry={onRetry} />,
     );
     expect(root.style.getPropertyValue('--bv-update-bar')).toBe('');
   });

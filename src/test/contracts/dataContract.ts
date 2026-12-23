@@ -4,6 +4,7 @@ import type {
   CreateExerciseInput,
   ExerciseDetail,
   ExercisesRepository,
+  SerieInput,
   SnapshotMeta,
   Unsubscribe,
 } from '../../data/ports';
@@ -121,7 +122,10 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
 
       it('ensureSeeded crea solo el perfil: ningún ejercicio propio (EJE-A1)', async () => {
         expect(await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY)).toBe('created');
-        expect(await ctx.account.getProfile(ctx.uid)).toEqual({ alias: 'Atleta' });
+        expect(await ctx.account.getProfile(ctx.uid)).toEqual({
+          alias: 'Atleta',
+          createdAt: expect.any(Number),
+        });
         expect(await list(ctx.exercises)).toEqual([]);
       });
 
@@ -135,8 +139,8 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         });
         await ctx.account.ensureSeeded(ctx.uid, 'Atleta', TODAY);
         const items = await list(ctx.exercises, (i) => i.length > 0);
-        expect(items.map((i) => [i.id, i.source, i.currentRm])).toEqual([
-          ['back-sq', 'catalog', null],
+        expect(items.map((i) => [i.id, i.source, i.currentRm, i.addedAt])).toEqual([
+          ['back-sq', 'catalog', null, expect.any(Number)],
         ]);
       });
 
@@ -147,7 +151,10 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
         ]);
         expect(results.sort()).toEqual(['created', 'existing']);
         expect(await ctx.account.ensureSeeded(ctx.uid, 'Otro', TODAY)).toBe('existing');
-        expect(await ctx.account.getProfile(ctx.uid)).toEqual({ alias: 'Atleta' });
+        expect(await ctx.account.getProfile(ctx.uid)).toEqual({
+          alias: 'Atleta',
+          createdAt: expect.any(Number),
+        });
         expect(await list(ctx.exercises)).toEqual([]);
       });
 
@@ -193,6 +200,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           currentReps: null,
           source: 'own',
           orphaned: false,
+          addedAt: null,
         });
         const d = await detail(ctx.exercises, id, (x) => x != null);
         expect(d).toMatchObject({ id, name: 'Back squat', gimnastico: false });
@@ -375,6 +383,134 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
       });
     });
 
+    describe('series de un RM (018 tech §5)', () => {
+      const serie = (fields: Partial<SerieInput> = {}): SerieInput => ({
+        reps: 5,
+        kg: 80,
+        date: '2026-01-12',
+        ...fields,
+      });
+      /** Un ejercicio con un RM de 100 kg: `[id, entryId]`. */
+      const withRm = async () => {
+        const { value: id } = await ctx.exercises.create(backSquat());
+        const d = await detail(ctx.exercises, id, (x) => x != null);
+        return [id, d?.entries[0]?.id ?? ''] as const;
+      };
+      const seriesOf = (d: ExerciseDetail | null) =>
+        (d?.entries ?? []).map((e) => e.series.map((s) => [s.reps, s.kg]));
+      const withSeries = (id: string, ...counts: number[]) =>
+        detail(
+          ctx.exercises,
+          id,
+          (d) => d?.entries.map((e) => e.series.length).join() === counts.join(),
+        );
+
+      it('un RM arranca sin series; las que se agregan quedan en el orden de carga', async () => {
+        const [id, entryId] = await withRm();
+        expect(seriesOf(await detail(ctx.exercises, id))).toEqual([[]]);
+
+        const { value: first } = await ctx.exercises.addSerie(id, entryId, serie());
+        await ctx.exercises.addSerie(id, entryId, serie({ reps: 3, kg: 90.5, date: '2026-01-11' }));
+
+        const d = await withSeries(id, 2);
+        expect(d?.entries[0]?.series).toEqual([
+          { id: first, reps: 5, kg: 80, date: '2026-01-12' },
+          { id: expect.any(String), reps: 3, kg: 90.5, date: '2026-01-11' },
+        ]);
+      });
+
+      it('dos iguales son dos series, y borrar una deja la otra', async () => {
+        const [id, entryId] = await withRm();
+        const { value: first } = await ctx.exercises.addSerie(id, entryId, serie());
+        const { value: second } = await ctx.exercises.addSerie(id, entryId, serie());
+        expect(second).not.toBe(first);
+        await withSeries(id, 2);
+
+        await ctx.exercises.removeSerie(id, entryId, { ...serie(), id: first });
+
+        const d = await withSeries(id, 1);
+        expect(d?.entries[0]?.series.map((s) => s.id)).toEqual([second]);
+
+        // Otra vez la misma, como si se hubiera borrado también en otro dispositivo.
+        const again = await ctx.exercises.removeSerie(id, entryId, { ...serie(), id: first });
+        await expect(again.synced).resolves.toBeUndefined();
+        const after = await confirmedDetail(ctx.exercises, id, (x) => x != null);
+        expect(after?.entries[0]?.series.map((s) => s.id)).toEqual([second]);
+      });
+
+      it('no cambian el RM vigente ni el orden del historial', async () => {
+        const [id, entryId] = await withRm();
+        await ctx.exercises.addSerie(id, entryId, serie({ kg: 200, date: '2026-05-01' }));
+        await withSeries(id, 1);
+        const [item] = await list(ctx.exercises);
+        expect(item?.currentRm).toEqual({ rmKg: 100, date: '2026-01-10' });
+      });
+
+      it('un RM nuevo arranca vacío y el anterior conserva las suyas; al borrarlo, vuelve con ellas', async () => {
+        const [id, entryId] = await withRm();
+        await ctx.exercises.addSerie(id, entryId, serie());
+        await withSeries(id, 1);
+        const { value: next } = await ctx.exercises.addEntry(id, {
+          rmKg: 110,
+          date: '2026-03-01',
+        });
+        expect(seriesOf(await withSeries(id, 0, 1))).toEqual([[], [[5, 80]]]);
+
+        await ctx.exercises.removeEntry(id, next);
+
+        const d = await withSeries(id, 1);
+        expect(d?.entries[0]).toMatchObject({ id: entryId, rmKg: 100 });
+      });
+
+      it('SER-A14: editar el RM no toca sus series', async () => {
+        const [id, entryId] = await withRm();
+        await ctx.exercises.addSerie(id, entryId, serie());
+        await withSeries(id, 1);
+        await ctx.exercises.updateEntry(id, entryId, { rmKg: 102, date: '2026-01-10' });
+        const d = await detail(ctx.exercises, id, (x) => x?.entries[0]?.rmKg === 102);
+        expect(seriesOf(d)).toEqual([[[5, 80]]]);
+      });
+
+      it('valida antes de escribir, con el error de cada campo', async () => {
+        const [id, entryId] = await withRm();
+        await expect(
+          ctx.exercises.addSerie(id, entryId, { reps: 0, kg: 0, date: '2026-02-30' }),
+        ).rejects.toMatchObject({
+          code: 'VALIDATION',
+          fields: {
+            reps: ['Ingresá un número entero mayor a 0'],
+            kg: ['Ingresá un número mayor a 0'],
+            date: ['Fecha inexistente'],
+          },
+        });
+        expect(seriesOf(await detail(ctx.exercises, id))).toEqual([[]]);
+      });
+
+      it('en uno del catálogo funcionan igual', async () => {
+        await ctx.putCatalogItem({
+          id: 'back-sq',
+          name: 'Back SQ',
+          gimnastico: false,
+          observacion: null,
+          deleted: false,
+        });
+        const { value: entryId } = await ctx.exercises.addEntry('back-sq', {
+          rmKg: 100,
+          date: '2026-01-10',
+        });
+        const { value: serieId, synced } = await ctx.exercises.addSerie(
+          'back-sq',
+          entryId,
+          serie(),
+        );
+        await synced;
+        await withSeries('back-sq', 1);
+        await (await ctx.exercises.removeSerie('back-sq', entryId, { ...serie(), id: serieId }))
+          .synced;
+        await withSeries('back-sq', 0);
+      });
+    });
+
     describe('ExercisesRepository con el catálogo del profe (DATA-10)', () => {
       const catalogItem = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
         id: 'back-sq',
@@ -405,6 +541,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           currentReps: null,
           source: 'catalog',
           orphaned: false,
+          addedAt: expect.any(Number),
         });
         expect(items[1]).toMatchObject({ source: 'own', orphaned: false });
       });
@@ -530,6 +667,7 @@ export function runDataContract(label: string, setup: () => Promise<DataContract
           currentReps: { reps: 8, date: TODAY },
           source: 'own',
           orphaned: false,
+          addedAt: null,
         });
         // Ya es propio: se edita como cualquiera.
         await ctx.exercises.rename('back-sq', 'Sentadilla');

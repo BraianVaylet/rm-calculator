@@ -1,114 +1,21 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { cleanup, screen, within } from '@testing-library/react';
+import type userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { SessionProvider } from '../app/session';
+import { createLocalSnapshot, createMemoryStorage } from '../data/localSnapshot';
 import type { AthletesRepository } from '../data/ports';
-import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { AppError } from '../domain/errors';
-import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import type { MemoryBackend } from '../test/memoryRepositories';
-import { StatsPage } from './Stats';
+import { openAthletes, renderStats, viewSelector } from '../test/renderStats';
 
 // Spec 012 (MEJ-A9, A10, A12, A13): «Mías» / «Atletas» en Estadísticas para el profe,
 // con los datos en memoria; «hoy» fijo en 16/12/2026.
-
-type Marks = [date: string, value: number][];
-
-async function seedAthlete(
-  backend: MemoryBackend,
-  uid: string,
-  alias: string,
-  exercises: { name: string; gimnastico?: boolean; marks: Marks }[],
-) {
-  await backend.account.ensureSeeded(uid, alias, '2026-12-01');
-  const repo = backend.exercisesFor(uid);
-  for (const { name, gimnastico = false, marks } of exercises) {
-    const mark = ([date, value]: [string, number]) => ({
-      rmKg: gimnastico ? null : value,
-      reps: gimnastico ? value : null,
-      date,
-      comment: null,
-    });
-    const [first, ...rest] = marks as [[string, number], ...[string, number][]];
-    const { value: id } = await repo.create({
-      name,
-      gimnastico,
-      observacion: null,
-      dolor: false,
-      entry: mark(first),
-    });
-    for (const next of rest) await repo.addEntry(id, mark(next));
-  }
-}
-
-async function renderStats({
-  admin = true,
-  athletes,
-  seed = true,
-  wrapAthletes,
-  initialEntries = ['/estadisticas'],
-}: {
-  admin?: boolean;
-  /** Dirección de entrada (ATL-A5). */
-  initialEntries?: string[];
-  athletes?: AthletesRepository;
-  seed?: boolean;
-  /** Envuelve el repositorio en memoria (espías). */
-  wrapAthletes?: (athletes: AthletesRepository) => AthletesRepository;
-} = {}) {
-  const { repositories, backend } = fakeRepositories(
-    new FakeAuthService(makeUser({ uid: 'profe', displayName: 'Profe' })),
-  );
-  await backend.account.ensureSeeded('profe', 'Profe', '2026-12-01');
-  if (admin) backend.setAdmin('profe');
-  if (seed) {
-    await seedAthlete(backend, 'ana', 'Ana', [
-      {
-        name: 'Zercher',
-        marks: [
-          ['2026-01-10', 80],
-          ['2026-11-01', 90],
-        ],
-      },
-      { name: 'Muscle-up', gimnastico: true, marks: [['2026-11-20', 5]] },
-    ]);
-    await seedAthlete(backend, 'beto', 'Beto', [{ name: 'Clean', marks: [['2026-12-01', 70]] }]);
-    // Sin marcas: no es un atleta activo.
-    await backend.account.ensureSeeded('carla', 'Carla', '2026-12-01');
-    // El profe con marcas propias: no aparece en «Atletas».
-    await seedAthlete(backend, 'profe', 'Profe', [{ name: 'Snatch', marks: [['2026-12-01', 60]] }]);
-  }
-  const wrapped = wrapAthletes?.(repositories.athletes);
-  render(
-    <RepositoriesProvider
-      value={{ ...repositories, athletes: athletes ?? wrapped ?? repositories.athletes }}
-    >
-      <SessionProvider>
-        <MemoryRouter initialEntries={initialEntries}>
-          <Routes>
-            <Route path="/estadisticas" element={<StatsPage />} />
-          </Routes>
-        </MemoryRouter>
-      </SessionProvider>
-    </RepositoriesProvider>,
-  );
-  await screen.findByRole('heading', { level: 1, name: 'Estadísticas' });
-  return { user: userEvent.setup() };
-}
-
-const viewSelector = () => screen.queryByRole('radiogroup', { name: 'Estadísticas de' });
-
-async function openAthletes(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('radio', { name: 'Atletas' }));
-}
 
 async function openAthlete(user: ReturnType<typeof userEvent.setup>, alias: string) {
   await user.click(await screen.findByRole('link', { name: new RegExp(`^${alias}`) }));
 }
 
 async function backToList(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Todos los atletas' }));
+  await user.click(screen.getByRole('link', { name: 'Volver a Atletas' }));
   await screen.findByRole('list', { name: 'Atletas' });
 }
 
@@ -160,6 +67,68 @@ describe('Lista de atletas (ATL-A1)', () => {
     const ana = athleteRow('Ana');
     expect(within(ana).getByText('Última marca 20/11/2026')).toBeVisible();
     expect(within(ana).getByText('2 ejercicios')).toBeVisible();
+  });
+});
+
+describe('Cuántos atletas hay (ATL-A8)', () => {
+  const counts = async () => {
+    const region = await screen.findByRole('region', { name: 'Cantidad de atletas' });
+    const values = within(region)
+      .getAllByRole('definition')
+      .map((value) => value.textContent);
+    const labels = within(region)
+      .getAllByRole('term')
+      .map((label) => label.textContent);
+    return { region, ...Object.fromEntries(labels.map((label, i) => [label, values[i]])) };
+  };
+  const publish = (redeemedBy: string[]) => async (backend: MemoryBackend) => {
+    await backend.access.publish({ code: 'BOX234', message: null });
+    for (const uid of redeemedBy) await backend.access.redeem(uid, 'BOX234');
+  };
+
+  it('ATL-A8: activos los que cargaron el código e inactivos el resto, sin el profe', async () => {
+    const { user } = await renderStats({ prepare: publish(['ana']) });
+    await openAthletes(user);
+    const { region, ...shown } = await counts();
+    expect(shown).toEqual({ Activos: '1', Inactivos: '2' });
+    expect(region).toHaveTextContent('Activos son los que cargaron el código de acceso.');
+    expect(region).not.toHaveTextContent('En la lista');
+  });
+
+  it('ATL-A8: sin código publicado todos están activos, y dice quién falta en la lista', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    const { region, ...shown } = await counts();
+    expect(shown).toEqual({ Activos: '3', Inactivos: '0' });
+    expect(region).toHaveTextContent(
+      'Sin un código de acceso publicado, todos cuentan como activos. En la lista falta 1, que todavía no tiene marcas.',
+    );
+  });
+
+  it('ATL-A8: con más de uno sin marcas lo dice en plural', async () => {
+    const { user } = await renderStats({
+      prepare: (backend) => backend.account.ensureSeeded('dani', 'Dani', '2026-12-01'),
+    });
+    await openAthletes(user);
+    const { region } = await counts();
+    expect(region).toHaveTextContent('En la lista faltan 2, que todavía no tienen marcas.');
+  });
+
+  it('ATL-A8: también cuando nadie cargó el código, sin hablar de una lista que no está', async () => {
+    const { user } = await renderStats({ prepare: publish([]) });
+    await openAthletes(user);
+    const { region, ...shown } = await counts();
+    expect(shown).toEqual({ Activos: '0', Inactivos: '3' });
+    expect(region).not.toHaveTextContent('En la lista');
+  });
+
+  it('ATL-A8: buscar no cambia la cantidad, y no está al abrir un atleta', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar atleta' }), 'bet');
+    expect(await counts()).toMatchObject({ Activos: '3' });
+    await openAthlete(user, 'Beto');
+    expect(screen.queryByRole('region', { name: 'Cantidad de atletas' })).toBeNull();
   });
 });
 
@@ -219,7 +188,7 @@ describe('Ordenar atletas (ATL-A3)', () => {
 });
 
 describe('Un atleta (ATL-A4)', () => {
-  it('ATL-A4: abre la vista del atleta y «Todos los atletas» vuelve con la búsqueda y el foco en su fila', async () => {
+  it('ATL-A4: abre la vista del atleta y «Volver a Atletas» vuelve con la búsqueda y el foco en su fila', async () => {
     let list: Mock<AthletesRepository['list']> | undefined;
     const { user } = await renderStats({
       wrapAthletes: (athletes) => {
@@ -236,7 +205,7 @@ describe('Un atleta (ATL-A4)', () => {
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar atleta' }), 'an');
     await openAthlete(user, 'Ana');
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ana' })).toBeVisible();
     expect(await screen.findByRole('heading', { level: 3, name: 'Zercher' })).toBeVisible();
     expect(screen.getByRole('radiogroup', { name: 'Período' })).toBeVisible();
     expect(screen.queryByRole('searchbox', { name: 'Buscar atleta' })).toBeNull();
@@ -257,24 +226,24 @@ describe('Foco al abrir y cerrar un atleta (ATL-A4, ATL-A5)', () => {
     const { user } = await renderStats();
     await openAthletes(user);
     await openAthlete(user, 'Ana');
-    expect(screen.getByRole('heading', { level: 2, name: 'Ana' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ana' })).toHaveFocus();
   });
 
-  it('ATL-A5: sin marcas el foco va a «Todos los atletas» y, al volver, al buscador', async () => {
+  it('ATL-A5: sin marcas el foco va al título y, al volver, al buscador', async () => {
     const { user } = await renderStats({
       initialEntries: ['/estadisticas?vista=atletas&atleta=carla'],
     });
     await screen.findByText('Este atleta no tiene marcas.');
-    expect(screen.getByRole('button', { name: 'Todos los atletas' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Atleta' })).toHaveFocus();
     await backToList(user);
     expect(screen.getByRole('searchbox', { name: 'Buscar atleta' })).toHaveFocus();
   });
 
-  it('ATL-A5: entrar directo a un atleta y volver con «Todos los atletas» enfoca su fila', async () => {
+  it('ATL-A5: entrar directo a un atleta y volver con «Volver a Atletas» enfoca su fila', async () => {
     const { user } = await renderStats({
       initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
     });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana' })).toHaveFocus();
     await backToList(user);
     expect(athleteRow('Ana')).toHaveFocus();
   });
@@ -297,11 +266,11 @@ describe('Direcciones de «Atletas» (ATL-A5)', () => {
 
   it('ATL-A5: entrar a la dirección de un atleta muestra su vista', async () => {
     await renderStats({ initialEntries: ['/estadisticas?vista=atletas&atleta=ana'] });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana' })).toBeVisible();
     expect(await screen.findByRole('heading', { level: 3, name: 'Zercher' })).toBeVisible();
   });
 
-  it('ATL-A5: un atleta fuera de la lista no tiene marcas, no se lee y «Todos los atletas» muestra la lista', async () => {
+  it('ATL-A5: un atleta fuera de la lista no tiene marcas, no se lee y «Volver a Atletas» muestra la lista', async () => {
     let spy: ReturnType<typeof spying> | undefined;
     const { user } = await renderStats({
       initialEntries: ['/estadisticas?vista=atletas&atleta=carla'],
@@ -320,12 +289,12 @@ describe('Direcciones de «Atletas» (ATL-A5)', () => {
 
   it('ATL-A5: un atleta sin ejercicios con marca muestra el mismo texto', async () => {
     const { user } = await renderStats({
-      wrapAthletes: (athletes) => spying(athletes, async () => []),
+      wrapAthletes: (athletes) => spying(athletes, async () => ({ data: [], readAt: Date.now() })),
     });
     await openAthletes(user);
     await openAthlete(user, 'Beto');
     expect(await screen.findByText('Este atleta no tiene marcas.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Todos los atletas' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Volver a Atletas' })).toBeVisible();
   });
 
   it('MEJ-A9: un atleta en la dirección de «Atletas» ve «Mías» y no se lee la lista', async () => {
@@ -363,7 +332,7 @@ describe('Estados de «Atletas» (ATL-A6)', () => {
       initialEntries: ['/estadisticas?vista=atletas&atleta=ana'],
       wrapAthletes: (athletes) => ({ ...athletes, load: pending }),
     });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana' })).toBeVisible();
     expect(busy()).not.toBeNull();
     // ATL-A4: el período es parte de la vista del atleta aunque todavía no lleguen sus ejercicios.
     expect(screen.getByRole('radiogroup', { name: 'Período' })).toBeVisible();
@@ -461,6 +430,31 @@ describe('Estadísticas de atletas (MEJ-A10)', () => {
   });
 });
 
+describe('Estadísticas de atletas: código de acceso (ACC-A13)', () => {
+  const publish = (backend: MemoryBackend) =>
+    backend.access.publish({ code: 'BOX234', message: null });
+
+  it('ACC-A13: solo aparecen los que lo cargaron', async () => {
+    const { user } = await renderStats({
+      prepare: async (backend) => {
+        await publish(backend);
+        await backend.access.redeem('ana', 'BOX234');
+      },
+    });
+    await openAthletes(user);
+    expect(await screen.findByRole('link', { name: /^Ana/ })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /^Beto/ })).toBeNull();
+  });
+
+  it.each(['atletas', 'ejercicios'])(
+    'ACC-A13: si no lo cargó nadie lo dice, en lugar de «no hay marcas»: %s',
+    async (vista) => {
+      await renderStats({ initialEntries: [`/estadisticas?vista=${vista}`], prepare: publish });
+      expect(await screen.findByText('Todavía nadie cargó el código de acceso.')).toBeVisible();
+    },
+  );
+});
+
 describe('Estadísticas de atletas: estados (MEJ-A12)', () => {
   it('MEJ-A12: sin atletas activos muestra el texto vacío', async () => {
     const { user } = await renderStats({ seed: false });
@@ -480,7 +474,7 @@ describe('Estadísticas de atletas: estados (MEJ-A12)', () => {
     const { user } = await renderStats({
       athletes: {
         list: async () => Promise.reject(new AppError('NETWORK')),
-        load: async () => [],
+        load: async () => ({ data: [], readAt: Date.now() }),
       },
     });
     await openAthletes(user);
@@ -525,7 +519,7 @@ describe('Estadísticas de atletas: lectura acotada (MEJ-A13)', () => {
     });
     await openAthletes(user);
     await openAthlete(user, 'Beto');
-    await screen.findByRole('heading', { level: 2, name: 'Beto' });
+    await screen.findByRole('heading', { level: 1, name: 'Beto' });
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
@@ -539,6 +533,60 @@ describe('Estadísticas de atletas: lectura acotada (MEJ-A13)', () => {
     await openAthlete(user, 'Ana');
     expect(await screen.findByRole('alert')).toHaveTextContent(new AppError('NETWORK').message);
     // Se puede volver a la lista y abrir a otro atleta.
-    expect(screen.getByRole('button', { name: 'Todos los atletas' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Volver a Atletas' })).toBeVisible();
+  });
+});
+
+describe('«Atletas» se actualiza una vez por día (ATL-A7)', () => {
+  const updated = (when: string) =>
+    `Los datos se actualizan una vez por día. Última actualización: ${when}.`;
+
+  it('ATL-A7: la lista avisa cuándo se actualizó y no ofrece actualizar', async () => {
+    const { user } = await renderStats();
+    expect(screen.queryByText(/Última actualización/)).toBeNull();
+    await openAthletes(user);
+    expect(await screen.findByText(updated('16/12/2026 a las 10:00'))).toBeVisible();
+    expect(screen.queryByRole('button', { name: /actualizar/i })).toBeNull();
+  });
+
+  it('ATL-A7: también avisa si todavía no hay atletas con marcas', async () => {
+    const { user } = await renderStats({ seed: false });
+    await openAthletes(user);
+    expect(await screen.findByText(updated('16/12/2026 a las 10:00'))).toBeVisible();
+  });
+
+  it('ATL-A7: cada atleta muestra la fecha de su propia lectura', async () => {
+    const { user } = await renderStats();
+    await openAthletes(user);
+    await screen.findByRole('list', { name: 'Atletas' });
+    vi.setSystemTime(new Date(2026, 11, 16, 18, 30));
+    await openAthlete(user, 'Ana');
+    await screen.findByRole('heading', { level: 3, name: 'Zercher' });
+    expect(screen.getByText(updated('16/12/2026 a las 18:30'))).toBeVisible();
+
+    await backToList(user);
+    expect(screen.getByText(updated('16/12/2026 a las 10:00'))).toBeVisible();
+  });
+
+  it('ATL-A7: ir a «Mías» y volver a «Atletas» no lee de nuevo la lista ni el atleta', async () => {
+    const list = vi.fn<AthletesRepository['list']>();
+    const load = vi.fn<AthletesRepository['load']>();
+    const { user } = await renderStats({
+      wrapAthletes: (athletes) => {
+        list.mockImplementation(athletes.list);
+        load.mockImplementation(athletes.load);
+        return createLocalSnapshot(createMemoryStorage()).wrapAthletes({ list, load });
+      },
+    });
+    for (let visit = 0; visit < 2; visit++) {
+      await openAthletes(user);
+      await openAthlete(user, 'Ana');
+      await screen.findByRole('heading', { level: 3, name: 'Zercher' });
+      await user.click(screen.getByRole('link', { name: 'Volver a Atletas' }));
+      await user.click(await screen.findByRole('radio', { name: 'Mías' }));
+      await screen.findByRole('region', { name: 'Evolución' });
+    }
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

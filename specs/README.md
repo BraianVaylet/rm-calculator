@@ -30,8 +30,12 @@ Especificaciones **funcionales** (`spec.md`: qué y por qué) y **técnicas agn�
 | [`012-profe-y-arranque/`](012-profe-y-arranque/) | Rol del profe visible, ejercicio público o privado, estadísticas de atletas, ícono, barras del sistema y arranque instantáneo |
 | [`013-aviso-instalar/`](013-aviso-instalar/) | Aviso para instalar la app: «Cancelar», «No volver a preguntar» y abrirla con Chrome |
 | [`014-atletas-buscador/`](014-atletas-buscador/) | Estadísticas de atletas: lista con buscador y orden, y vista propia de cada atleta |
+| [`015-uso-diario/`](015-uso-diario/) | Porcentajes a la vista, registrar con confirmación, inicio con lo propio primero, navegación y compartir la app |
+| [`016-codigo-acceso/`](016-codigo-acceso/) | Código de acceso que publica y renueva el profe, y alias editable |
+| [`017-lecturas-y-ejercicios/`](017-lecturas-y-ejercicios/) | Leer del servidor solo lo que cambió, cupo agotado y estadísticas por ejercicio |
+| [`018-series/`](018-series/) | Series (repeticiones × carga) dentro de cada RM, historial que las despliega y aviso de RM estimado |
 
-Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011), `MEJ` (012), `INS` (013), `ATL` (014).
+Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011), `MEJ` (012), `INS` (013), `ATL` (014), `USO` (015), `ACC` (016), `LEC` (017), `SER` (018).
 
 ## Orden de implementación sugerido
 

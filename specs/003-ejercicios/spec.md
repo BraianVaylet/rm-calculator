@@ -34,11 +34,11 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 ### Home (`/`)
 
 - **EJE-A3** — Encabezado "Hola, {alias}" + título "Tus ejercicios".
-- **EJE-A4** — Lista en orden alfabético sin distinguir mayúsculas ni acentos (`snatch`, `Back SQ`, `clean` → `Back SQ`, `clean`, `snatch`). Es el orden por defecto (EJE-A24).
-- **EJE-A5** — Cada ítem muestra: nombre (truncado si es largo); ícono de rayo rojo si genera dolor; ícono de mensaje si tiene observación; debajo "RM del dd/mm/aaaa" (o "Marca del dd/mm/aaaa" en gimnásticos); a la derecha el valor vigente en grande ("72,5 kg" o "12 reps") o "Sin RM" / "Sin marca" si no hay valor; chevron. Tocar el ítem abre el detalle.
+- **EJE-A4** — Lista en orden alfabético sin distinguir mayúsculas ni acentos (`snatch`, `Back SQ`, `clean` → `Back SQ`, `clean`, `snatch`). Es el orden por defecto (EJE-A24). _(enmienda 2026-12-22, spec 015)_ Primero van los que tienen marca (USO-A10).
+- **EJE-A5** — Cada ítem muestra: nombre (truncado si es largo); ícono de rayo rojo si genera dolor; ícono de mensaje si tiene observación; debajo "RM del dd/mm/aaaa" (o "Marca del dd/mm/aaaa" en gimnásticos); a la derecha el valor vigente en grande ("72,5 kg" o "12 reps") o "Sin RM" / "Sin marca" si no hay valor; chevron. Tocar el ítem abre el detalle. _(enmienda 2026-12-22, spec 015)_ Suma el tag «Nuevo» (USO-A11).
 - **EJE-A6** — Mientras carga: 3 skeletons. Error de carga: banner.
 - **EJE-A7** — Sin ejercicios: estado vacío con ícono de barra, "Todavía no cargaste ejercicios", "Registrá tu primer RM para empezar a calcular cargas." y botón "Nuevo ejercicio".
-- **EJE-A8** — Con ejercicios: botón flotante "Nuevo ejercicio" fijo abajo.
+- **EJE-A8** — Con ejercicios: botón flotante "Nuevo ejercicio" fijo abajo. _(enmienda 2026-12-22, spec 015)_ Reemplazado por un «+» junto al título (USO-A16).
 
 ### Nuevo ejercicio (`/exercises/new`)
 
@@ -61,7 +61,7 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 ### Detalle (cabecera)
 
-- **EJE-A19** _(enmienda v2)_ — Link "Ejercicios"; acciones: editar, eliminar (solo en ejercicios propios, CAT-A11). Título con el nombre; badge "Gimnástico" si corresponde. Si tiene observación, se muestra en una caja con ícono de mensaje, **plegada** por defecto: se ve el encabezado "Observación" con un chevron y tocarlo muestra u oculta el texto; no se recuerda entre visitas _(enmienda 2026-12-16)_. Si genera dolor, caja roja "Genera dolor". El botón "Registrar RM" / "Registrar marca" (o su formulario) va debajo de la calculadora y antes de la estimación (spec 010) y del historial.
+- **EJE-A19** _(enmienda v2)_ — Link "Ejercicios"; acciones: editar, eliminar (solo en ejercicios propios, CAT-A11). Título con el nombre; badge "Gimnástico" si corresponde. Si tiene observación, se muestra en una caja con ícono de mensaje, **plegada** por defecto: se ve el encabezado "Observación" con un chevron y tocarlo muestra u oculta el texto; no se recuerda entre visitas _(enmienda 2026-12-16)_. Si genera dolor, caja roja "Genera dolor". El botón "Registrar RM" / "Registrar marca" (o su formulario) va debajo de la calculadora y antes de la estimación (spec 010) y del historial. _(enmienda 2026-12-22, spec 015)_ Se vuelve desde el encabezado, que lleva el nombre como título (USO-A14); los badges pasan a la card de base. La observación va debajo de la calculadora (USO-A4) y el botón de registro queda fijo abajo (USO-A6).
 - **EJE-A20** — Ejercicio inexistente (o eliminado) en detalle o edición: estado vacío "No encontramos ese ejercicio" / "Puede que lo hayas eliminado." / "Ir a mis ejercicios".
 
 ### Imagen de técnica
@@ -70,9 +70,9 @@ El ejercicio es la unidad central: cada atleta tiene su lista (Back Squat, Snatc
 
 ### Buscar y ordenar (Home) — enmienda v2
 
-- **EJE-A23** — Arriba de la lista, un campo de búsqueda (etiqueta "Buscar ejercicio", placeholder "Buscar…") que filtra al tipear por parte del nombre, sin distinguir mayúsculas ni acentos ("sq" encuentra "Back SQ" y "Front SQ"). Tiene botón para limpiar. La búsqueda no se recuerda al salir de la Home.
-- **EJE-A24** — Junto al buscador, un botón "Ordenar: {criterio}" que abre un menú "Ordenar por" con **Nombre** (por defecto, EJE-A4), **Carga** (RM en kg de mayor a menor; después los gimnásticos por reps de mayor a menor; al final los que no tienen marca) y **Última actualización** (fecha de la marca vigente, de la más nueva a la más vieja; al final los que no tienen marca). Empates, por nombre. La elección se recuerda en el dispositivo. El menú se cierra al elegir, tocando afuera o con Escape.
-- **EJE-A25** — Si la búsqueda no encuentra nada: "No hay ejercicios que coincidan con «{búsqueda}»." y un botón "Limpiar búsqueda". El CTA "Nuevo ejercicio" sigue visible.
+- **EJE-A23** — Arriba de la lista, un campo de búsqueda (etiqueta "Buscar ejercicio", placeholder "Buscar…") que filtra al tipear por parte del nombre, sin distinguir mayúsculas ni acentos ("sq" encuentra "Back SQ" y "Front SQ"). Tiene botón para limpiar. La búsqueda no se recuerda al salir de la Home. _(enmienda 2026-12-22, spec 015)_ Se conserva al volver de un ejercicio y se olvida al cerrar la app o la sesión (USO-A17): antes, cada consulta obligaba a buscar de nuevo.
+- **EJE-A24** — Junto al buscador, un botón "Ordenar: {criterio}" que abre un menú "Ordenar por" con **Nombre** (por defecto, EJE-A4), **Carga** (RM en kg de mayor a menor; después los gimnásticos por reps de mayor a menor; al final los que no tienen marca) y **Última actualización** (fecha de la marca vigente, de la más nueva a la más vieja; al final los que no tienen marca). Empates, por nombre. La elección se recuerda en el dispositivo. El menú se cierra al elegir, tocando afuera o con Escape. _(enmienda 2026-12-22, spec 015)_ El orden se aplica dentro de cada grupo, con marca y «Sin marca» (USO-A10).
+- **EJE-A25** — Si la búsqueda no encuentra nada: "No hay ejercicios que coincidan con «{búsqueda}»." y un botón "Limpiar búsqueda". El CTA "Nuevo ejercicio" sigue visible. _(enmienda 2026-12-22, spec 015)_ Es el «+» del título (USO-A16).
 
 ### Validación profunda
 

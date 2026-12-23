@@ -21,6 +21,7 @@ function Probe() {
       <p data-testid="alias">{session.user?.alias ?? ''}</p>
       <p data-testid="admin">{session.user ? String(session.user.isAdmin) : ''}</p>
       <p data-testid="role-known">{session.user ? String(session.user.roleKnown) : ''}</p>
+      <p data-testid="created-at">{String(session.user?.accountCreatedAt)}</p>
       <p data-testid="redirect-error">{flow.redirectError?.code ?? ''}</p>
       <button type="button" onClick={() => void flow.refresh()}>
         refrescar
@@ -62,6 +63,8 @@ function setup(
 }
 
 const text = (id: string) => screen.getByTestId(id).textContent;
+
+const profile = (alias: string, createdAt: number | null = 2000): Profile => ({ alias, createdAt });
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -109,12 +112,12 @@ describe('resolución del alias (001 tech §2)', () => {
   it('una resolución vieja que llega tarde se descarta', async () => {
     const slow = deferred<Profile | null>();
     const { auth } = setup(undefined, () => ({
-      getProfile: async (uid: string) => (uid === 'viejo' ? slow.promise : { alias: 'Nueva' }),
+      getProfile: async (uid: string) => (uid === 'viejo' ? slow.promise : profile('Nueva')),
     }));
     act(() => auth.emit(makeUser({ uid: 'viejo' })));
     act(() => auth.emit(makeUser({ uid: 'nuevo' })));
     await waitFor(() => expect(text('alias')).toBe('Nueva'));
-    await act(async () => slow.resolve({ alias: 'Vieja' }));
+    await act(async () => slow.resolve(profile('Vieja')));
     expect(text('alias')).toBe('Nueva');
   });
 
@@ -123,7 +126,7 @@ describe('resolución del alias (001 tech §2)', () => {
     const { auth } = setup(undefined, () => ({ getProfile: () => slow.promise }));
     act(() => auth.emit(makeUser()));
     act(() => auth.emit(null));
-    await act(async () => slow.resolve({ alias: 'Tarde' }));
+    await act(async () => slow.resolve(profile('Tarde')));
     expect(text('status')).toBe('signedOut');
   });
 
@@ -136,16 +139,16 @@ describe('resolución del alias (001 tech §2)', () => {
     await act(async () => vi.advanceTimersByTime(PROFILE_TIMEOUT_MS));
     expect(text('status')).toBe('signedIn');
     expect(text('alias')).toBe('Provisorio');
-    await act(async () => slow.resolve({ alias: 'Guardado' }));
+    await act(async () => slow.resolve(profile('Guardado')));
     expect(text('alias')).toBe('Guardado');
   });
 
   it('refresh() vuelve a leer el perfil', async () => {
-    let stored: Profile = { alias: 'Viejo' };
+    let stored: Profile = profile('Viejo');
     const { auth } = setup(undefined, () => ({ getProfile: async () => stored }));
     act(() => auth.emit(makeUser()));
     await waitFor(() => expect(text('alias')).toBe('Viejo'));
-    stored = { alias: 'Nuevo' };
+    stored = profile('Nuevo');
     act(() => screen.getByRole('button', { name: 'refrescar' }).click());
     await waitFor(() => expect(text('alias')).toBe('Nuevo'));
   });
@@ -161,7 +164,7 @@ describe('autocompletar la precarga', () => {
     await waitFor(() =>
       expect(spies.ensureSeeded).toHaveBeenCalledWith('u1', 'Ana Pérez', todayLocal()),
     );
-    expect(await backend.account.getProfile('u1')).toEqual({ alias: 'Ana Pérez' });
+    expect(await backend.account.getProfile('u1')).toMatchObject({ alias: 'Ana Pérez' });
     expect(text('alias')).toBe('Ana Pérez');
   });
 
@@ -235,7 +238,7 @@ describe('vuelta del redirect de Google (001 tech §4)', () => {
     const { spies, backend } = setup(auth);
     await waitFor(() => expect(text('alias')).toBe('Gimena Ruiz'));
     expect(spies.ensureSeeded).toHaveBeenCalledWith('g1', 'Gimena Ruiz', todayLocal());
-    expect(await backend.account.getProfile('g1')).toEqual({ alias: 'Gimena Ruiz' });
+    expect(await backend.account.getProfile('g1')).toMatchObject({ alias: 'Gimena Ruiz' });
   });
 
   it('sin redirect pendiente no precarga nada', async () => {
@@ -341,7 +344,7 @@ describe('isAdmin y precarga del catálogo (DATA-11)', () => {
     vi.useFakeTimers();
     const slow = deferred<boolean>();
     const { auth } = setup(undefined, () => ({
-      getProfile: async () => ({ alias: 'Profe' }),
+      getProfile: async () => profile('Profe'),
       isAdmin: () => slow.promise,
     }));
     act(() => auth.emit(makeUser()));
@@ -356,7 +359,7 @@ describe('isAdmin y precarga del catálogo (DATA-11)', () => {
     vi.useFakeTimers();
     const slow = deferred<boolean>();
     const { auth } = setup(undefined, () => ({
-      getProfile: async () => ({ alias: 'Ana' }),
+      getProfile: async () => profile('Ana'),
       isAdmin: () => slow.promise,
     }));
     act(() => auth.emit(makeUser()));
@@ -438,7 +441,12 @@ describe('isAdmin y precarga del catálogo (DATA-11)', () => {
 });
 
 describe('arranque instantáneo con la copia local (MEJ-A7, A8)', () => {
-  const saved: SessionSnapshot = { ...makeUser({ uid: 'ana' }), alias: 'Anita', isAdmin: true };
+  const saved: SessionSnapshot = {
+    ...makeUser({ uid: 'ana' }),
+    alias: 'Anita',
+    isAdmin: true,
+    accountCreatedAt: 1000,
+  };
 
   it('MEJ-A7: con copia arranca adentro con su alias y rol, sin esperar a Auth', () => {
     setup(new FakeAuthService(), undefined, undefined, saved);
@@ -462,6 +470,31 @@ describe('arranque instantáneo con la copia local (MEJ-A7, A8)', () => {
     expect(text('status')).toBe('signedIn');
     expect(text('alias')).toBe('Anita');
     expect(text('admin')).toBe('true');
+  });
+
+  it('USO-A11: la fecha de alta sale de la copia hasta que llega la del perfil', async () => {
+    const { auth, snapshot } = setup(
+      new FakeAuthService(),
+      () => ({ getProfile: async () => profile('Anita', 3000) }),
+      undefined,
+      saved,
+    );
+    expect(text('created-at')).toBe('1000');
+    act(() => auth.emit(makeUser({ uid: 'ana' })));
+    await waitFor(() => expect(text('created-at')).toBe('3000'));
+    await waitFor(() => expect(snapshot.readSession()?.accountCreatedAt).toBe(3000));
+  });
+
+  it('USO-A11: un perfil sin fecha no pisa la que ya se conocía', async () => {
+    const { auth } = setup(
+      new FakeAuthService(),
+      () => ({ getProfile: async () => profile('Nueva', null) }),
+      undefined,
+      saved,
+    );
+    act(() => auth.emit(makeUser({ uid: 'ana' })));
+    await waitFor(() => expect(text('alias')).toBe('Nueva'));
+    expect(text('created-at')).toBe('1000');
   });
 
   it('MEJ-A8: si Auth dice que no hay sesión, sale y borra la copia', () => {

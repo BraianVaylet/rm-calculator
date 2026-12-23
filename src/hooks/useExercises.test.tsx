@@ -26,12 +26,14 @@ function item(name: string): ExerciseListItem {
     currentReps: null,
     source: 'own',
     orphaned: false,
+    addedAt: null,
   };
 }
 
 // watchList controlado a mano: el test decide cuándo llega cada snapshot o error.
-function setup(initialUid = 'ana') {
+function setup(initialUid = 'ana', saved?: ExerciseListItem[]) {
   const { repositories, backend } = fakeRepositories();
+  if (saved) repositories.snapshot.readList = (uid) => (uid === 'ana' ? saved : undefined);
   const subscriptions: Subscription[] = [];
   const exercises = (uid: string): ExercisesRepository => ({
     ...backend.exercisesFor(uid),
@@ -61,6 +63,20 @@ describe('useExercises', () => {
     act(() => last().onData([item('Back SQ')], { pending: false }));
     expect(result.current.items?.map((i) => i.name)).toEqual(['Back SQ']);
     expect(result.current.error).toBeNull();
+  });
+
+  it('USO-A17: con copia local, la lista está desde el primer render', () => {
+    const { result, last } = setup('ana', [item('Back SQ')]);
+    // Sin ningún snapshot todavía: es lo que permite restaurar la posición.
+    expect(result.current.items?.map((i) => i.name)).toEqual(['Back SQ']);
+    act(() => last().onData([item('Back SQ'), item('Snatch')], { pending: false }));
+    expect(result.current.items?.map((i) => i.name)).toEqual(['Back SQ', 'Snatch']);
+  });
+
+  it('USO-A17: la copia de una cuenta no se muestra en otra', () => {
+    const { result, rerender } = setup('ana', [item('Back SQ')]);
+    rerender({ uid: 'beto' });
+    expect(result.current.items).toBeUndefined();
   });
 
   it('un error de carga se informa y no borra la lista que ya estaba', () => {

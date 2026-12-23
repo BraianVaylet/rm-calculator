@@ -90,7 +90,8 @@ function detail(repo: ExercisesRepository, id: string) {
   });
 }
 
-const ready = () => screen.findByRole('heading', { level: 1, name: 'Editar ejercicio' });
+/** El título está siempre; los formularios, recién con el ejercicio cargado. */
+const ready = () => screen.findByRole('textbox', { name: 'Nombre' });
 const nameInput = () => screen.getByRole('textbox', { name: 'Nombre' });
 const observacion = () => screen.getByRole('textbox', { name: 'Observación' });
 const history = () => screen.getByRole('list', { name: /Historial de/ });
@@ -314,6 +315,22 @@ describe('Borrar registro (REG-A13, A14)', () => {
     expect(screen.getByRole('heading', { name: 'Historial de RMs' })).toHaveFocus();
   });
 
+  it('SER-A10: con series, la confirmación las nombra', async () => {
+    const { user } = await setup(async (repo) => {
+      const id = await withTwo(repo);
+      const old = (await detail(repo, id))?.entries[1]?.id as string;
+      for (const reps of [5, 3, 2]) {
+        await repo.addSerie(id, old, { reps, kg: 80, date: '2026-11-02' });
+      }
+      return id;
+    });
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Borrar registro del 01/11/2026' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      'Se borra el registro de 100\u00a0kg del 01/11/2026 y sus 3 series.',
+    );
+  });
+
   it('cancelar no borra', async () => {
     const { user, repo, id } = await setup(withTwo);
     await ready();
@@ -443,7 +460,7 @@ describe('El profe edita el catálogo (CAT-A4, A5)', () => {
     backend.putCatalogItem({ ...snatch, deleted: false });
     return 'cat-snatch';
   };
-  const editTitle = () => screen.findByRole('heading', { level: 1, name: 'Editar ejercicio' });
+  const editTitle = () => screen.findByRole('textbox', { name: 'Nombre' });
 
   it('CAT-A4: renombra en el catálogo', async () => {
     const { user, repo } = await setup(catalogItem, { admin: true });

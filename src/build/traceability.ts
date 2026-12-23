@@ -18,6 +18,10 @@ export const PREFIXES = [
   'MEJ',
   'INS',
   'ATL',
+  'USO',
+  'ACC',
+  'LEC',
+  'SER',
 ] as const;
 
 /** Criterios definidos en un spec.md: ítems `- **XXX-An** — …`. */

@@ -94,7 +94,7 @@
     {
       "name": "HistoryRow",
       "group": "Datos",
-      "summary": "Registro del historial, seleccionable: al tocarlo pasa a ser el RM base del cálculo."
+      "summary": "Registro del historial: fecha, valor y diferencia con el anterior. Con series, es el botón que las despliega debajo."
     },
     {
       "name": "IconButton",
@@ -104,7 +104,7 @@
     {
       "name": "LoadDial",
       "group": "Carga",
-      "summary": "El resultado del cálculo: un disco de 240px cuyo arco crece con el porcentaje del RM y toma el color del nivel de carga (1 verde → 5 rojo)."
+      "summary": "El resultado del cálculo: un disco de 168px cuyo arco crece con el porcentaje del RM y toma el color del nivel de carga (1 verde → 5 rojo)."
     },
     {
       "name": "LoadScale",

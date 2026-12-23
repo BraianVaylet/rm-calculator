@@ -58,7 +58,10 @@ describe('AccountRepository sobre Firestore', () => {
 
   it('ensureSeeded crea solo el perfil v2, sin ejercicios (EJE-A1)', async () => {
     expect(await account.ensureSeeded(uid, 'Atleta', TODAY)).toBe('created');
-    expect(await account.getProfile(uid)).toEqual({ alias: 'Atleta' });
+    expect(await account.getProfile(uid)).toEqual({
+      alias: 'Atleta',
+      createdAt: expect.any(Number),
+    });
     const user = await getDoc(doc(services.db, 'users', uid));
     expect(user.data()).toMatchObject({ alias: 'Atleta', schemaVersion: 2 });
     expect((await exercisesOf(uid)).size).toBe(0);
@@ -71,7 +74,10 @@ describe('AccountRepository sobre Firestore', () => {
     ]);
     expect(results.sort()).toEqual(['created', 'existing']);
     expect(await account.ensureSeeded(uid, 'Otro', TODAY)).toBe('existing');
-    expect(await account.getProfile(uid)).toEqual({ alias: 'Atleta' });
+    expect(await account.getProfile(uid)).toEqual({
+      alias: 'Atleta',
+      createdAt: expect.any(Number),
+    });
     expect((await exercisesOf(uid)).size).toBe(0);
   });
 
@@ -121,7 +127,7 @@ describe('AccountRepository sobre Firestore', () => {
 
     await signOut(services.auth);
     await signInWithEmailAndPassword(services.auth, other.email, PASSWORD);
-    expect(await account.getProfile(other.uid)).toEqual({ alias: 'Otra' });
+    expect(await account.getProfile(other.uid)).toMatchObject({ alias: 'Otra' });
     expect((await exercisesOf(other.uid)).size).toBe(1);
   });
 

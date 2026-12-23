@@ -1,10 +1,11 @@
-import { type Ref, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ATHLETE_SORTS,
+  type AthleteCounts,
   type AthleteExercise,
   type AthleteSort,
   type AthleteSummary,
+  type ExerciseMarks,
   filterAthletes,
   sortAthletes,
 } from '../domain/athletes';
@@ -12,7 +13,7 @@ import type { AppError } from '../domain/errors';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import { evolution, formatPercent, PERIODS, type Period, periodStart } from '../domain/stats';
 import { useAthleteSort } from '../hooks/useAthleteSort';
-import { useAthleteExercises, useAthletes } from '../hooks/useAthletes';
+import { useAthleteExercises, type useAthletes } from '../hooks/useAthletes';
 import { Alert } from '../ui/Alert';
 import { AthleteRow } from '../ui/AthleteRow';
 import { Button } from '../ui/Button';
@@ -20,51 +21,137 @@ import { IconButton } from '../ui/IconButton';
 import { Icon } from '../ui/Icons';
 import { ProgressChart } from '../ui/ProgressChart';
 import { Segmented } from '../ui/Segmented';
-import { Loading, STATUS_TEXT } from './statsShared';
+import { ExercisesStats } from './StatsExercises';
+import { LastUpdate, Loading, NOBODY_ENABLED, ReadError, STATUS_TEXT } from './statsShared';
 
 /** Alto de `AthleteRow`: nombre y dos líneas de meta. */
 const ROW_HEIGHT = 101;
 
+type AthletesStatsProps = {
+  list: ReturnType<typeof useAthletes>;
+  /** `?atleta=` de la dirección, o `null` en la lista. */
+  openUid: string | null;
+  /** El de `openUid`; `undefined` si no está entre los activos (ATL-A5). */
+  athlete: AthleteSummary | undefined;
+  /** «Por ejercicio» (LEC-A2), con el abierto si lo hay; `null` en «Por atleta». */
+  byExercise: { openId: string | null; exercise: ExerciseMarks | undefined } | null;
+  /** El título del encabezado: recibe el foco al abrir un atleta (ATL-A4). */
+  titleRef: RefObject<HTMLHeadingElement | null>;
+};
+
 /**
- * «Atletas» del profe (spec 014): la lista buscable y, con `?atleta=`, la vista de uno.
- * No se desmonta al abrir o cerrar un atleta: la búsqueda, el orden, el período y los
- * atletas ya leídos siguen (ATL-A4, MEJ-A13).
+ * «Atletas» del profe (spec 014): la lista buscable y, con `?atleta=`, la vista de uno. Y
+ * «Por ejercicio» (spec 017), con la misma lectura.
+ * No se desmonta al abrir o cerrar un atleta ni al cambiar de vista: la búsqueda, el orden,
+ * el período y los atletas ya leídos siguen (ATL-A4, MEJ-A13).
  */
-export function AthletesStats({ adminUid }: { adminUid: string }) {
-  const { athletes, error } = useAthletes(adminUid);
-  const [params] = useSearchParams();
-  const openUid = params.get('atleta');
-  // ATL-A5: el alias sale de la lista; un uid ajeno a ella no se lee.
-  const athlete = openUid ? athletes?.find((a) => a.uid === openUid) : undefined;
+export function AthletesStats({
+  list,
+  openUid,
+  athlete,
+  byExercise,
+  titleRef,
+}: AthletesStatsProps) {
+  const { athletes, exercises, access, counts, readAt, error } = list;
+  // ACC-A13: están vacías por el código y no por falta de marcas.
+  const nobodyEnabled = access != null && !access.members.some((member) => member.enabled);
   const loaded = useAthleteExercises(athlete?.uid);
   // Viven acá y no en la lista o la vista: siguen al abrir y cerrar un atleta (ATL-A4).
   const [query, setQuery] = useState('');
   const [sort, setSort] = useAthleteSort();
   const [period, setPeriod] = useState<Period>('all');
   // El último atleta abierto: al volver, su fila recibe el foco (ATL-A4). También al
-  // entrar directo a su dirección, que vuelve a la lista reemplazando (ATL-A5).
+  // entrar directo a su dirección (ATL-A5).
   const lastOpened = useRef<string | null>(null);
   useEffect(() => {
     if (openUid !== null) lastOpened.current = openUid;
   }, [openUid]);
 
-  if (error) return <Alert announce>{error.message}</Alert>;
+  if (error) {
+    return (
+      <ReadError error={error} retrying={list.retrying} onRetry={list.retry} titleRef={titleRef} />
+    );
+  }
+  if (byExercise) {
+    return (
+      <ExercisesStats
+        exercises={exercises}
+        nobodyEnabled={nobodyEnabled}
+        readAt={readAt}
+        {...byExercise}
+        titleRef={titleRef}
+      />
+    );
+  }
   if (openUid !== null) {
     if (!athletes) return <Loading />;
-    return <AthleteView athlete={athlete} {...loaded} period={period} onPeriodChange={setPeriod} />;
+    return (
+      <AthleteView
+        athlete={athlete}
+        {...loaded}
+        period={period}
+        onPeriodChange={setPeriod}
+        titleRef={titleRef}
+      />
+    );
   }
   if (!athletes) return <Loading height={ROW_HEIGHT} />;
-  if (athletes.length === 0)
-    return <p className="bv-stats__empty">Todavía ningún atleta registró marcas.</p>;
   return (
-    <AthleteList
-      athletes={athletes}
-      query={query}
-      onQueryChange={setQuery}
-      sort={sort}
-      onSortChange={setSort}
-      lastOpened={lastOpened}
-    />
+    <>
+      <LastUpdate readAt={readAt} />
+      {counts && <AthleteCount {...counts} hasCode={access !== null} listed={athletes.length} />}
+      {athletes.length === 0 ? (
+        <p className="bv-stats__empty">
+          {nobodyEnabled ? NOBODY_ENABLED : 'Todavía ningún atleta registró marcas.'}
+        </p>
+      ) : (
+        <AthleteList
+          athletes={athletes}
+          query={query}
+          onQueryChange={setQuery}
+          sort={sort}
+          onSortChange={setSort}
+          lastOpened={lastOpened}
+        />
+      )}
+    </>
+  );
+}
+
+/** ATL-A8. La lista de abajo es solo de quienes tienen marcas: si falta alguno, se explica. */
+function AthleteCount({
+  active,
+  inactive,
+  hasCode,
+  listed,
+}: AthleteCounts & {
+  hasCode: boolean;
+  /** Cuántos muestra la lista sin buscar. */
+  listed: number;
+}) {
+  const missing = listed > 0 ? active - listed : 0;
+  return (
+    <section className="bv-card bv-count" aria-label="Cantidad de atletas">
+      <dl className="bv-count__values">
+        <div>
+          <dt>Activos</dt>
+          <dd>{active}</dd>
+        </div>
+        <div>
+          <dt>Inactivos</dt>
+          <dd>{inactive}</dd>
+        </div>
+      </dl>
+      <p className="caption bv-count__note">
+        {hasCode
+          ? 'Activos son los que cargaron el código de acceso.'
+          : 'Sin un código de acceso publicado, todos cuentan como activos.'}
+        {missing > 0 &&
+          (missing === 1
+            ? ' En la lista falta 1, que todavía no tiene marcas.'
+            : ` En la lista faltan ${missing}, que todavía no tienen marcas.`)}
+      </p>
+    </section>
   );
 }
 
@@ -150,7 +237,6 @@ function AthleteList({
               <AthleteRow
                 athlete={athlete}
                 to={{ search: athleteSearch(athlete.uid) }}
-                state={FROM_LIST}
                 ref={(node) => {
                   if (node) rows.current.set(athlete.uid, node);
                   return () => {
@@ -166,42 +252,35 @@ function AthleteList({
   );
 }
 
-/** ATL-A4, A5: el alias, «Todos los atletas», el período y una card por ejercicio. */
+/** ATL-A4, A5: el período y una card por ejercicio; el alias va en el encabezado. */
 function AthleteView({
   athlete,
   exercises,
+  readAt,
   error,
   period,
   onPeriodChange,
+  titleRef,
 }: {
   /** `undefined` si no está entre los activos (ATL-A5). */
   athlete: AthleteSummary | undefined;
   exercises: AthleteExercise[] | undefined;
+  readAt: number | undefined;
   error: AppError | null;
   period: Period;
   onPeriodChange: (period: Period) => void;
+  titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const start = periodStart(todayLocal(), period);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
-  const hasTitle = athlete !== undefined;
-  // La vista reemplaza a la lista: el foco va al título (como `focusTitle` de AuthLayout),
-  // que además queda a la vista. Sin título, a «Todos los atletas».
-  useEffect(() => {
-    (hasTitle ? titleRef : backRef).current?.focus();
-  }, [hasTitle]);
+  // La vista reemplaza a la lista: el foco va al título (como `focusTitle` de AuthLayout).
+  useEffect(() => titleRef.current?.focus(), [titleRef]);
   return (
     <>
-      <AllAthletesButton ref={backRef} />
-      {athlete && (
-        <h2 ref={titleRef} className="title-md bv-stats__heading" tabIndex={-1}>
-          {athlete.alias}
-        </h2>
-      )}
       {!athlete ? (
         <NoMarks />
       ) : (
         <>
+          <LastUpdate readAt={readAt} />
           <div className="bv-stats__period">
             <Segmented
               label="Período"
@@ -229,32 +308,6 @@ function AthleteView({
         </>
       )}
     </>
-  );
-}
-
-const FROM_LIST: ListState = { fromList: true };
-type ListState = { fromList?: boolean } | null;
-
-/**
- * ATL-A4: desde la lista vuelve con el atrás del historial, que conserva la búsqueda y el
- * orden. Si se entró directo a la dirección del atleta, reemplaza por la lista: un atrás
- * sacaría de la app.
- */
-function AllAthletesButton({ ref }: { ref: Ref<HTMLButtonElement> }) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const fromList = (location.state as ListState)?.fromList === true;
-  return (
-    <Button
-      ref={ref}
-      variant="ghost"
-      onClick={() =>
-        fromList ? navigate(-1) : navigate({ search: '?vista=atletas' }, { replace: true })
-      }
-    >
-      <Icon name="chevron-left" />
-      Todos los atletas
-    </Button>
   );
 }
 

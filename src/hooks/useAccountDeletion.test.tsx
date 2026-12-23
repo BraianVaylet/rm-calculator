@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { SessionProvider } from '../app/session';
 import { RepositoriesProvider } from '../data/RepositoriesContext';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import { useAccountDeletion } from './useAccountDeletion';
@@ -15,9 +16,17 @@ describe('useAccountDeletion', () => {
       .mockImplementation(() => new Promise<void>(() => {}));
     const { repositories } = fakeRepositories(auth);
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <RepositoriesProvider value={repositories}>{children}</RepositoriesProvider>
+      <RepositoriesProvider value={repositories}>
+        <SessionProvider>{children}</SessionProvider>
+      </RepositoriesProvider>
     );
-    const user = { ...makeUser({ uid: 'ana' }), alias: 'Ana', isAdmin: false, roleKnown: true };
+    const user = {
+      ...makeUser({ uid: 'ana' }),
+      alias: 'Ana',
+      isAdmin: false,
+      roleKnown: true,
+      accountCreatedAt: null,
+    };
     const { result } = renderHook(() => useAccountDeletion(user, false), { wrapper });
     act(() => result.current.confirm());
     act(() => result.current.setPassword('secreto'));
@@ -32,9 +41,17 @@ describe('useAccountDeletion', () => {
   it('cancelar borra la contraseña tipeada', () => {
     const { repositories } = fakeRepositories(new FakeAuthService(null));
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <RepositoriesProvider value={repositories}>{children}</RepositoriesProvider>
+      <RepositoriesProvider value={repositories}>
+        <SessionProvider>{children}</SessionProvider>
+      </RepositoriesProvider>
     );
-    const user = { ...makeUser({ uid: 'ana' }), alias: 'Ana', isAdmin: false, roleKnown: true };
+    const user = {
+      ...makeUser({ uid: 'ana' }),
+      alias: 'Ana',
+      isAdmin: false,
+      roleKnown: true,
+      accountCreatedAt: null,
+    };
     const { result, rerender } = renderHook(({ blocked }) => useAccountDeletion(user, blocked), {
       wrapper,
       initialProps: { blocked: false },

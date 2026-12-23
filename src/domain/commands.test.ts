@@ -8,8 +8,10 @@ import {
   prepareEntry,
   prepareMeta,
   prepareName,
+  prepareSerie,
 } from './commands';
 import { AppError } from './errors';
+import { LIMITS } from './limits';
 
 describe('prepareCreate', () => {
   it('normaliza el alta y aplica el modo al primer registro', () => {
@@ -159,5 +161,47 @@ describe('prepareCatalogInput y prepareCatalogUpdate (009, DATA-9)', () => {
     expect(() => prepareCatalogUpdate({ name: 'a'.repeat(61) })).toThrow(
       expect.objectContaining({ code: 'VALIDATION' }),
     );
+  });
+});
+
+describe('prepareSerie (018 tech §4)', () => {
+  const input = { reps: 5, kg: 82.5, date: '2026-12-22' };
+  const fields = (over: Partial<typeof input>) => {
+    try {
+      prepareSerie({ ...input, ...over });
+      return {};
+    } catch (error) {
+      return (error as AppError).fields;
+    }
+  };
+
+  it('devuelve los datos listos para guardar', () => {
+    expect(prepareSerie(input)).toEqual(input);
+    expect(prepareSerie({ ...input, reps: LIMITS.reps.max, kg: LIMITS.rmKg.max })).toMatchObject({
+      reps: 1000,
+      kg: 1000,
+    });
+  });
+
+  it('las repeticiones son un entero de 1 a 1000 y son obligatorias', () => {
+    for (const reps of [0, -1, 2.5, Number.NaN]) {
+      expect(fields({ reps })).toEqual({ reps: ['Ingresá un número entero mayor a 0'] });
+    }
+    expect(fields({ reps: 1001 })).toEqual({ reps: ['Valor fuera de rango'] });
+  });
+
+  it('la carga es mayor a 0, de hasta 1000 kg, y es obligatoria', () => {
+    for (const kg of [0, -5, Number.NaN]) {
+      expect(fields({ kg })).toEqual({ kg: ['Ingresá un número mayor a 0'] });
+    }
+    expect(fields({ kg: 1000.01 })).toEqual({ kg: ['Valor fuera de rango'] });
+  });
+
+  it('informa todos los errores juntos y rechaza una fecha que no existe', () => {
+    expect(fields({ reps: 0, kg: 0, date: '2026-02-30' })).toEqual({
+      reps: ['Ingresá un número entero mayor a 0'],
+      kg: ['Ingresá un número mayor a 0'],
+      date: ['Fecha inexistente'],
+    });
   });
 });

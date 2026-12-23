@@ -29,6 +29,11 @@ describe('pwaOptions', () => {
     expect(pwaOptions.workbox?.globPatterns).toEqual(['**/*.{js,css,html,svg,png,woff2}']);
   });
 
+  // La usa solo quien arma la vista previa del link: en el teléfono es peso muerto.
+  it('USO-A19: la imagen de la vista previa no se precarga', () => {
+    expect(pwaOptions.workbox?.globIgnores).toContain('share.png');
+  });
+
   // MEJ-A4 (enmienda 2026-12-17): Chrome pinta la barra de navegación de la app
   // instalada con el `theme_color` del manifest, fijo; la web no la puede cambiar al
   // alternar el tema. Sin `theme_color`, la barra sigue el tema del teléfono.

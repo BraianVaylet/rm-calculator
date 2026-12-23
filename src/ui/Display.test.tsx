@@ -1,8 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { Alert } from './Alert';
-import { BackLink } from './BackLink';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -95,19 +93,5 @@ describe('EmptyState', () => {
     );
     expect(screen.getByText('Agregá el primero para empezar.')).toHaveClass('bv-empty__text');
     expect(screen.getByRole('button', { name: 'Nuevo ejercicio' })).toBeInTheDocument();
-  });
-});
-
-describe('BackLink', () => {
-  it('es un link al destino, con su nombre y sin la palabra «Volver»', () => {
-    const router = createMemoryRouter(
-      [{ path: '/exercises/1', element: <BackLink to="/exercises">Ejercicios</BackLink> }],
-      { initialEntries: ['/exercises/1'] },
-    );
-    render(<RouterProvider router={router} />);
-    const link = screen.getByRole('link', { name: 'Ejercicios' });
-    expect(link).toHaveClass('bv-back');
-    expect(link).toHaveAttribute('href', '/exercises');
-    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 });

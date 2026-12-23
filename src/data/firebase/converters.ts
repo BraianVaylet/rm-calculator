@@ -1,5 +1,6 @@
 import { sortEntries } from '../../domain/entries';
-import type { CatalogItem, Current, EntryData, RmEntry } from '../../domain/models';
+import type { CatalogItem, Current, EntryData } from '../../domain/models';
+import type { RmWithSeries, Serie } from '../../domain/series';
 import type { ExerciseDetail } from '../ports';
 
 // Documentos de Firestore → modelos del dominio (000 tech §3). Sin imports de
@@ -35,9 +36,14 @@ export type CatalogDoc = Omit<CatalogItem, 'id'> & {
   updatedAt: TimestampLike;
 };
 
-export type EntryDoc = EntryData & { createdAt: TimestampLike };
+/** `series` no existe hasta que se agrega la primera (018 tech §1). */
+export type EntryDoc = EntryData & { createdAt: TimestampLike; series?: Serie[] };
 
-export function toEntry(id: string, data: EntryData, createdAt: number): RmEntry {
+export function toEntry(
+  id: string,
+  data: EntryData & Pick<EntryDoc, 'series'>,
+  createdAt: number,
+): RmWithSeries {
   return {
     id,
     rmKg: data.rmKg,
@@ -45,13 +51,14 @@ export function toEntry(id: string, data: EntryData, createdAt: number): RmEntry
     date: data.date,
     comment: data.comment,
     createdAt,
+    series: data.series ?? [],
   };
 }
 
 export function toDetail(
   id: string,
   data: ExerciseDoc,
-  entries: readonly RmEntry[],
+  entries: readonly RmWithSeries[],
   createdAt: number,
 ): ExerciseDetail {
   return {
@@ -70,8 +77,8 @@ export function toDetail(
 /** Uno del catálogo: nombre, modo y observación del profe; marcas del atleta (009 tech §2). */
 export function toCatalogDetail(
   id: string,
-  item: CatalogDoc,
-  entries: readonly RmEntry[],
+  item: Omit<CatalogItem, 'id'>,
+  entries: readonly RmWithSeries[],
   createdAt: number,
 ): ExerciseDetail {
   return {

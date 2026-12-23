@@ -57,24 +57,34 @@
 .bv-button--full { width: 100%; }
 
 .bv-button[data-variant="primary"] { background: var(--accent); color: var(--on-accent); }
-.bv-button[data-variant="primary"]:hover { background: var(--accent-strong); }
+@media (hover: hover) { .bv-button[data-variant="primary"]:hover { background: var(--accent-strong); } }
 .bv-button[data-variant="secondary"] { background: var(--surface); color: var(--ink); border-color: var(--line-control); }
-.bv-button[data-variant="secondary"]:hover { background: var(--raised); }
+@media (hover: hover) { .bv-button[data-variant="secondary"]:hover { background: var(--raised); } }
 /* Acento suave: el mismo look que el chip de carga elegido (.bv-pct[aria-pressed="true"]), que tampoco cambia en hover. */
 .bv-button[data-variant="soft"] { background: var(--accent-soft); color: var(--ink); border-color: var(--accent); }
 .bv-button[data-variant="ghost"] { background: transparent; color: var(--ink-muted); }
-.bv-button[data-variant="ghost"]:hover { background: var(--raised); color: var(--ink); }
+@media (hover: hover) { .bv-button[data-variant="ghost"]:hover { background: var(--raised); color: var(--ink); } }
 .bv-button[data-variant="danger"] { background: var(--danger); color: var(--on-danger); }
-.bv-button[data-variant="danger"]:hover { filter: brightness(.92); }
+@media (hover: hover) { .bv-button[data-variant="danger"]:hover { filter: brightness(.92); } }
 .bv-button:disabled, .bv-button[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+
+/* ───────────────────────── Presionado (UI-8) ─────────────────────────
+   Con señal mala, sin esto no se sabe si la app tomó el toque. Aparece al instante y se
+   va con la transición de cada control; cambia color, nunca posición ni tamaño. */
+.bv-app :is(a, button, label, input, select, textarea) { touch-action: manipulation; }
+.bv-app :is(a, button, label):active { transition-duration: 0s; }
+.bv-button[data-variant="primary"]:active { background: var(--accent-strong); }
+.bv-button[data-variant="secondary"]:active, .bv-button[data-variant="soft"]:active { background: var(--raised); border-color: var(--ink-dim); }
+.bv-button[data-variant="ghost"]:active { background: var(--raised); color: var(--ink); }
+.bv-button[data-variant="danger"]:active { filter: brightness(.85); }
 
 /* ─────────────────────── Icon button ─────────────────────── */
 .bv-icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-control-sm);
-  height: var(--size-control-sm);
+  width: var(--size-control-md); /* Mínimo táctil; el ícono sigue en 20px. */
+  height: var(--size-control-md);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -83,8 +93,14 @@
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
-.bv-icon-button:hover { background: var(--raised); color: var(--ink); }
-.bv-icon-button[data-tone="danger"]:hover { color: var(--danger); }
+@media (hover: hover) { .bv-icon-button:hover { background: var(--raised); color: var(--ink); } }
+@media (hover: hover) { .bv-icon-button[data-tone="danger"]:hover { color: var(--danger); } }
+.bv-icon-button:active { background: var(--raised); color: var(--ink); }
+.bv-icon-button[data-tone="danger"]:active { background: var(--danger-soft); color: var(--danger); }
+/* `accent`: la acción principal de una pantalla sin botón primario («+» del inicio). */
+.bv-icon-button[data-tone="accent"] { border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); }
+@media (hover: hover) { .bv-icon-button[data-tone="accent"]:hover { background: var(--accent-strong); color: var(--on-accent); } }
+.bv-icon-button[data-tone="accent"]:active { background: var(--accent-strong); color: var(--on-accent); }
 .bv-icon-button svg { width: 20px; height: 20px; }
 
 /* ───────────────────────── Field ───────────────────────── */
@@ -100,11 +116,11 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px; /* Con menos, el iPhone hace zoom solo al enfocar. */
   transition: border-color .15s ease;
 }
 .bv-field__input::placeholder { color: var(--ink-dim); }
-.bv-field__input:hover { border-color: var(--ink-dim); }
+@media (hover: hover) { .bv-field__input:hover { border-color: var(--ink-dim); } }
 .bv-field__input:focus-visible { border-color: var(--ink); }
 .bv-field__input[aria-invalid="true"] { border-color: var(--danger); }
 .bv-field__input[type="number"] { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -150,6 +166,7 @@
   transform: translateY(-1px) rotate(-45deg);
   opacity: 0;
 }
+.bv-check:active .bv-check__box { background: var(--raised); border-color: var(--ink); }
 .bv-check input:checked + .bv-check__box { background: var(--accent); border-color: var(--accent); }
 .bv-check input:checked + .bv-check__box::after { opacity: 1; }
 .bv-check[data-tone="danger"] input:checked + .bv-check__box { background: var(--danger); border-color: var(--danger); }
@@ -278,11 +295,11 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding-inline: var(--space-7);
+  padding-inline: var(--space-4);
   text-align: center;
 }
-.bv-dial__eyebrow { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); }
-.bv-dial__value { font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bv-dial__eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+.bv-dial__value { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .bv-dial__unit { font-size: 13px; color: var(--ink-muted); }
 .bv-dial__exact { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
 
@@ -301,11 +318,14 @@
   cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
-.bv-pct:hover { background: var(--raised); }
-.bv-pct__pct { font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bv-pct__kg { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-/* Activo: igual que el registro elegido del historial (.bv-hrow). Texto en ink, kg en ink-muted. */
+@media (hover: hover) { .bv-pct:hover { background: var(--raised); } }
+/* Manda el peso, que es lo que se carga en la barra (FE-31). La unidad más chica deja lugar a cinco cifras a 320px. */
+.bv-pct__pct { font: var(--text-num); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.bv-pct__kg { font: var(--text-num-lg); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bv-pct__unit { font: var(--text-num-sm); color: var(--ink-muted); }
+/* Activo: igual que el elegido de «Ordenar por» (.bv-hrow). */
 .bv-pct[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.bv-pct:active { border-color: var(--ink-dim); background: var(--raised); }
 
 /* ───────────────────────── Segmented ───────────────────────── */
 .bv-segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--raised); }
@@ -317,13 +337,14 @@
   height: var(--size-control-md); /* Mínimo táctil: se elige con una mano entre series. */
   padding-inline: var(--space-3);
   border-radius: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-muted);
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
+.bv-segmented label:active { background: var(--line-strong); color: var(--ink); }
 .bv-segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .bv-segmented input:checked + label { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 var(--size-hairline) var(--line-strong); }
 .bv-segmented input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -339,6 +360,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bv-skeleton, .bv-spinner { animation-duration: 4s; }
   .bv-dial__arc { transition: none; }
+  .bv-collapse__toggle svg, .bv-hrow__series svg { transition: none; }
 }
 
 /* ───────────────────────── Empty state ───────────────────────── */
@@ -371,6 +393,8 @@
 }
 .bv-modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .bv-modal__title { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+/* Cerrar: 44px sin agrandar la cabecera; el ícono queda alineado con el borde del panel. */
+.bv-modal__head .bv-icon-button { flex: none; margin: -10px calc(-1 * var(--space-3)) -10px 0; }
 .bv-modal__text { margin: 0; font-size: 14px; color: var(--ink-muted); }
 .bv-modal__actions { display: flex; gap: var(--space-2\.5); margin-top: var(--space-5); }
 
@@ -383,9 +407,15 @@
   background: var(--base);
 }
 .bv-header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); height: var(--size-header); max-width: var(--size-container); margin-inline: auto; padding-inline: var(--space-4); }
-.bv-header__brand { display: flex; align-items: center; gap: var(--space-2\.5); text-decoration: none; color: var(--ink); }
+.bv-header__brand { display: flex; align-items: center; gap: var(--space-2\.5); min-height: var(--size-control-md); text-decoration: none; color: var(--ink); }
 .bv-header__name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.bv-header__actions { display: flex; align-items: center; gap: var(--space-0\.5); }
+/* El último ícono termina en el borde de la columna: se descuenta el aire de su botón. */
+.bv-header__actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-0\.5); margin-inline-start: auto; margin-inline-end: calc(-1 * var(--space-3)); }
+.bv-header__brand:active { color: var(--ink-muted); }
+/* Pantallas que no son el inicio (spec 015): «‹» + título + acciones. El chevron empieza en el borde de la columna. */
+.bv-header__inner--page { justify-content: flex-start; gap: var(--space-1); }
+.bv-header__back { flex: 0 0 auto; margin-inline-start: calc(-1 * var(--space-3)); }
+.bv-header__title { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bv-main { max-width: var(--size-container); margin-inline: auto; padding: var(--space-5) var(--space-4) var(--space-28); }
 .bv-stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .bv-stack--tight { gap: var(--space-2\.5); }
@@ -404,10 +434,35 @@
 .bv-auth__footer { margin-top: var(--space-6); font-size: 14px; color: var(--ink-muted); text-align: center; }
 
 .bv-link { color: var(--accent-ink); font-weight: 500; text-decoration: none; }
-.bv-link:hover { text-decoration: underline; }
-.bv-back { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 14px; font-weight: 500; color: var(--ink-muted); text-decoration: none; }
-.bv-back:hover { color: var(--ink); }
-.bv-back svg { width: 16px; height: 16px; }
+@media (hover: hover) { .bv-link:hover { text-decoration: underline; } }
+.bv-link:active { color: var(--ink); text-decoration: underline; }
+/* Una acción destructiva que no compite con el resto de la pantalla (USO-A18). */
+.bv-link[data-tone="danger"] { color: var(--danger); }
+.bv-link[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+
+/* ───────────────────────── Collapse ───────────────────────── */
+/* Card que se pliega: el título es el botón. «Estimación de RM», «Series», «Ver quién lo cargó». */
+.bv-collapse__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bv-collapse__toggle:active { color: var(--ink-muted); }
+.bv-collapse__toggle svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--ink-muted); transition: transform .15s ease; }
+.bv-collapse__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.bv-collapse__panel { margin-top: var(--space-3); }
+/* `.bv-stack` pone display: flex, que gana sobre el display: none del atributo `hidden`. */
+.bv-collapse__panel[hidden] { display: none; }
 
 /* ───────────────────────── Rows ───────────────────────── */
 .bv-row {
@@ -422,10 +477,13 @@
   text-decoration: none;
   transition: border-color .15s ease, background-color .15s ease;
 }
-.bv-row:hover { border-color: var(--line-control); }
+@media (hover: hover) { .bv-row:hover { border-color: var(--line-control); } }
+.bv-row:active { border-color: var(--line-control); background: var(--raised); }
 .bv-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bv-row__name { display: flex; align-items: center; gap: var(--space-1\.5); min-width: 0; font-size: 17px; font-weight: 500; }
 .bv-row__name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El tag «Nuevo» va entero: el que se corta con puntos suspensivos es el nombre. */
+.bv-row__name .bv-badge { flex: 0 0 auto; overflow: visible; }
 .bv-row__meta { font-size: 13px; color: var(--ink-dim); }
 .bv-row__value { flex: 0 0 auto; font-family: var(--font-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bv-row__unit { font-family: var(--font-sans); font-size: 13px; font-weight: 400; color: var(--ink-muted); }
@@ -442,14 +500,23 @@
   background: var(--surface);
   color: var(--ink);
   text-align: left;
-  cursor: pointer;
   transition: border-color .15s ease, background-color .15s ease;
 }
-.bv-hrow:hover { border-color: var(--line-control); }
+/* Sin series la fila es un <div>: se lee, no se toca. `:where` no suma especificidad. */
+.bv-hrow:where(button) { cursor: pointer; }
+@media (hover: hover) { .bv-hrow:hover:where(button) { border-color: var(--line-control); } }
+/* El elegido de «Ordenar por»; el historial ya no tiene. */
 .bv-hrow[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.bv-hrow:active:where(button) { border-color: var(--line-control); background: var(--raised); }
 .bv-hrow__date { font-size: 14px; font-weight: 500; }
 .bv-hrow__comment { font-size: 13px; color: var(--ink-muted); }
-.bv-hrow__value { margin-left: auto; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bv-hrow__value { margin-left: auto; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* Cuántas series tiene el RM; el chevron gira al desplegarlas debajo de la fila. */
+.bv-hrow__series { flex-basis: 100%; display: inline-flex; align-items: center; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink); }
+.bv-hrow__series svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--ink-muted); transition: transform .15s ease; }
+.bv-hrow[aria-expanded="true"] .bv-hrow__series svg { transform: rotate(90deg); }
+/* Diferencia con el registro anterior: sin color, el signo dice la dirección. */
+.bv-hrow__change { display: block; margin-top: var(--space-0\.5); font: var(--text-num); color: var(--ink-muted); }
 
 /* ───────────────────────── Accent picker ───────────────────────── */
 .bv-accents { display: flex; gap: var(--space-2); }
@@ -463,7 +530,8 @@
   cursor: pointer;
   transition: transform .15s ease;
 }
-.bv-swatch:hover { transform: scale(1.06); }
+@media (hover: hover) { .bv-swatch:hover { transform: scale(1.06); } }
+.bv-swatch:active { border-color: var(--ink); box-shadow: 0 0 0 3px var(--line-strong); }
 .bv-swatch[aria-pressed="true"] { border: 2px solid var(--ink); }
 .bv-swatch[aria-pressed="true"]::after {
   content: "";

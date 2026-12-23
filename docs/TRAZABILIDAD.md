@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-155 criterios, 6 con una parte manual, 0 pendientes de implementar.
+250 criterios, 7 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -13,7 +13,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | FUN-A1 | `e2e/critical-path.spec.ts` |  |
 | FUN-A2 | `src/app/router.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
 | FUN-A3 | `src/app/router.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
-| FUN-A4 | `src/app/router.test.tsx` |  |
+| FUN-A4 | `src/app/router.test.tsx`<br>`src/pages/Account.test.tsx` |  |
 | FUN-A5 | `src/app/router.test.tsx` |  |
 | FUN-A6 | `src/app/router.test.tsx` |  |
 | FUN-A7 | `src/domain/format.test.ts` |  |
@@ -81,7 +81,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | EJE-A13 | `src/pages/EditExercise.test.tsx` |  |
 | EJE-A14 | `src/pages/EditExercise.test.tsx` |  |
 | EJE-A15 | `src/pages/EditExercise.test.tsx` |  |
-| EJE-A16 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ExerciseRow.test.tsx`<br>`src/ui/HistoryRow.test.tsx` |  |
+| EJE-A16 | `src/domain/entries.test.ts`<br>`src/domain/exercises.test.ts`<br>`src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/pages/Stats.test.tsx`<br>`src/ui/ExerciseRow.test.tsx`<br>`src/ui/HistoryRow.test.tsx` |  |
 | EJE-A17 | `src/pages/EditExercise.test.tsx` |  |
 | EJE-A18 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | EJE-A19 | `src/pages/ExerciseDetail.test.tsx` |  |
@@ -100,7 +100,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | REG-A3 | `src/ui/EntryFields.test.tsx` |  |
 | REG-A4 | `src/domain/entries.test.ts` |  |
 | REG-A5 | `src/domain/entries.test.ts` |  |
-| REG-A6 | `src/domain/entries.test.ts` |  |
+| REG-A6 | `src/domain/entries.test.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
 | REG-A7 | `src/domain/entries.test.ts` |  |
 | REG-A8 | `src/pages/Home.test.tsx`<br>`tests/integration/exercisesOffline.test.ts` |  |
 | REG-A9 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/HistoryRow.test.tsx` |  |
@@ -145,13 +145,13 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 
 | Criterio | Tests | Manual |
 | --- | --- | --- |
-| APA-A1 | `src/app/theme.test.tsx`<br>`src/app/themeInit.test.ts`<br>`src/ui/HeaderControls.test.tsx` |  |
+| APA-A1 | `src/app/theme.test.tsx`<br>`src/app/themeInit.test.ts`<br>`src/ui/AppearanceControls.test.tsx` |  |
 | APA-A2 | `src/app/theme.test.tsx`<br>`src/app/themeInit.test.ts` |  |
 | APA-A3 | — | Que cada pantalla y componente se vea bien en ambos temas. La paridad de tokens tiene test. _(Cada pantalla nueva y REL-1)_ |
-| APA-A4 | `src/domain/accent.test.ts`<br>`src/ui/HeaderControls.test.tsx` |  |
-| APA-A5 | `src/ui/HeaderControls.test.tsx` |  |
-| APA-A6 | `src/app/theme.test.tsx`<br>`src/ui/HeaderControls.test.tsx` |  |
-| APA-A7 | `src/ui/InstallButton.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
+| APA-A4 | `src/domain/accent.test.ts`<br>`src/ui/AppearanceControls.test.tsx` |  |
+| APA-A5 | `src/ui/AppearanceControls.test.tsx` |  |
+| APA-A6 | `src/app/theme.test.tsx`<br>`src/ui/AppearanceControls.test.tsx` |  |
+| APA-A7 | `src/pages/Home.test.tsx`<br>`src/ui/InstallButton.test.tsx` |  |
 | APA-A8 | `e2e/install.spec.ts`<br>`src/ui/InstallButton.test.tsx`<br>`src/ui/InstallPrompt.test.tsx` |  |
 | APA-A9 | `src/ui/InstallButton.test.tsx` |  |
 | APA-A10 | `src/build/pwaOptions.test.ts` | Instalada en Android e iPhone: nombre, ícono maskable, vertical y sin barra. El manifest tiene test. _(REL-1)_ |
@@ -162,7 +162,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 
 | Criterio | Tests | Manual |
 | --- | --- | --- |
-| GRA-A1 | `src/domain/chart.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
+| GRA-A1 | `src/domain/chart.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/pages/StatsAthletes.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
 | GRA-A2 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/ProgressChart.test.tsx` |  |
 | GRA-A3 | `src/domain/chart.test.ts`<br>`src/ui/ProgressChart.test.tsx` |  |
 | GRA-A4 | `src/ui/ProgressChart.test.tsx` |  |
@@ -220,3 +220,133 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | STA-A8 | `src/pages/Stats.test.tsx` |  |
 | STA-A9 | `src/hooks/useStats.test.tsx`<br>`src/pages/Stats.test.tsx` |  |
 | STA-A10 | `src/domain/stats.test.ts` |  |
+
+## Spec 012 — Profe visible, ícono, barras del sistema y arranque instantáneo
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| MEJ-A1 | `src/pages/Home.test.tsx`<br>`src/styles/styles.test.ts` |  |
+| MEJ-A2 | `src/pages/ExerciseDetail.test.tsx` |  |
+| MEJ-A3 | `src/build/icons.repo.test.ts` |  |
+| MEJ-A4 | `src/app/theme.test.tsx`<br>`src/app/themeInit.test.ts`<br>`src/build/pwaOptions.test.ts` | Instalada en Android e iPhone, las barras de estado y navegación siguen el tema elegido. Las metas y color-scheme tienen test. _(REL-3)_ |
+| MEJ-A13 | `src/build/icons.repo.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`src/ui/Logo.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| MEJ-A14 | `src/build/brandHtml.test.ts`<br>`src/ui/Splash.test.tsx` |  |
+| MEJ-A15 | `src/app/App.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/Shells.test.tsx` |  |
+| MEJ-A5 | `src/pages/NewExercise.test.tsx` |  |
+| MEJ-A6 | `src/data/firebase/app.test.ts`<br>`src/data/firebase/authService.test.ts` |  |
+| MEJ-A7 | `src/app/session.test.tsx`<br>`src/data/localSnapshot.test.ts` |  |
+| MEJ-A8 | `e2e/privacy.spec.ts`<br>`src/app/session.test.tsx`<br>`src/data/firebase/repositories.test.ts`<br>`src/data/localSnapshot.test.ts` |  |
+| MEJ-A9 | `src/pages/StatsAthletes.test.tsx` |  |
+| MEJ-A10 | `src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| MEJ-A11 | `src/data/localSnapshot.test.ts`<br>`tests/integration/athletesRepository.test.ts`<br>`tests/rules/adminRead.test.ts`<br>`tests/rules/catalog.test.ts` |  |
+| MEJ-A12 | `src/pages/StatsAthletes.test.tsx` |  |
+
+## Spec 013 — Aviso para instalar la app
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| INS-A1 | `src/lib/pwaInstall.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| INS-A2 | `e2e/install.spec.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| INS-A3 | `e2e/install.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| INS-A4 | `src/ui/InstallPrompt.test.tsx` |  |
+| INS-A5 | `e2e/install.spec.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| INS-A6 | `src/ui/InstallPrompt.test.tsx` |  |
+| INS-A7 | `e2e/install.spec.ts`<br>`src/ui/InstallPrompt.test.tsx` |  |
+| INS-A8 | `src/ui/InstallPrompt.test.tsx` |  |
+
+## Spec 014 — Buscar y abrir atletas en «Estadísticas»
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| ATL-A1 | `src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx` |  |
+| ATL-A2 | `src/domain/athletes.test.ts`<br>`src/domain/exercises.test.ts`<br>`src/pages/StatsAthletes.test.tsx` |  |
+| ATL-A3 | `src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx` |  |
+| ATL-A4 | `src/pages/StatsAthletes.test.tsx` |  |
+| ATL-A5 | `src/pages/StatsAthletes.test.tsx` |  |
+| ATL-A6 | `src/data/localSnapshot.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| ATL-A7 | `src/data/localSnapshot.test.ts`<br>`src/domain/format.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| ATL-A8 | `e2e/access.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx` |  |
+
+## Spec 015 — Uso diario: calculadora, registro, inicio y compartir
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| USO-A1 | `src/styles/styles.test.ts` |  |
+| USO-A2 | `e2e/touch.spec.ts`<br>`src/styles/styles.test.ts` |  |
+| USO-A3 | `e2e/touch.spec.ts`<br>`src/styles/styles.test.ts` |  |
+| USO-A4 | `e2e/calculator.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| USO-A5 | `e2e/calculator.spec.ts`<br>`src/ui/PercentGrid.test.tsx` |  |
+| USO-A6 | `e2e/register.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| USO-A7 | `e2e/offline.spec.ts`<br>`e2e/register.spec.ts`<br>`src/domain/entries.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SavedNotice.test.tsx` |  |
+| USO-A8 | `src/domain/entries.test.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| USO-A9 | `e2e/register.spec.ts`<br>`src/domain/entries.test.ts`<br>`src/domain/format.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/HistoryRow.test.tsx` |  |
+| USO-A10 | `e2e/register.spec.ts`<br>`src/domain/exercises.test.ts`<br>`src/pages/Home.test.tsx` |  |
+| USO-A11 | `e2e/new-exercise.spec.ts`<br>`e2e/register.spec.ts`<br>`src/app/session.test.tsx`<br>`src/data/firebase/accountRepository.test.ts`<br>`src/domain/exercises.test.ts`<br>`src/pages/Home.test.tsx`<br>`src/ui/ExerciseRow.test.tsx` |  |
+| USO-A12 | `e2e/critical-path.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| USO-A13 | `src/pages/Account.test.tsx`<br>`src/pages/Home.test.tsx`<br>`src/ui/Shells.test.tsx` |  |
+| USO-A14 | `e2e/navigation.spec.ts`<br>`src/app/router.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/PageHeader.test.tsx` |  |
+| USO-A15 | `src/pages/Account.test.tsx` |  |
+| USO-A16 | `src/pages/Home.test.tsx`<br>`src/styles/styles.test.ts` |  |
+| USO-A17 | `e2e/navigation.spec.ts`<br>`src/app/router.test.tsx`<br>`src/data/localSnapshot.test.ts`<br>`src/hooks/useExercises.test.tsx` |  |
+| USO-A18 | `src/pages/Account.test.tsx`<br>`src/styles/styles.test.ts` |  |
+| USO-A19 | `e2e/share.spec.ts`<br>`src/build/brandHtml.test.ts`<br>`src/build/icons.repo.test.ts`<br>`src/build/pwaOptions.test.ts` |  |
+| USO-A20 | `e2e/share.spec.ts`<br>`src/pages/Account.test.tsx`<br>`src/ui/ShareApp.test.tsx` |  |
+| USO-A21 | `e2e/share.spec.ts`<br>`src/ui/ShareApp.test.tsx`<br>`src/ui/appQr.test.ts` |  |
+| USO-A22 | `e2e/share.spec.ts`<br>`src/domain/share.test.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+
+## Spec 016 — Código de acceso y alias editable
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| ACC-A1 | `src/domain/access.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/AccessCode.test.tsx`<br>`tests/rules/access.test.ts` |  |
+| ACC-A2 | `e2e/access.spec.ts`<br>`src/app/router.test.tsx`<br>`src/pages/AccessCode.test.tsx` |  |
+| ACC-A3 | `e2e/access.spec.ts`<br>`src/pages/AccessCode.test.tsx` |  |
+| ACC-A4 | `e2e/access.spec.ts`<br>`src/domain/schemas.test.ts`<br>`src/pages/AccessCode.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/rules/users.test.ts` |  |
+| ACC-A5 | `e2e/access.spec.ts`<br>`src/domain/access.test.ts`<br>`src/pages/AccessCode.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/rules/users.test.ts` |  |
+| ACC-A6 | `e2e/access.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/domain/access.test.ts`<br>`src/pages/AccessCode.test.tsx`<br>`tests/integration/accessRepository.test.ts` |  |
+| ACC-A7 | `e2e/access.spec.ts`<br>`src/domain/access.test.ts`<br>`tests/rules/access.test.ts`<br>`tests/rules/users.test.ts` |  |
+| ACC-A8 | `src/pages/AccessCode.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/integration/catalogSource.test.ts`<br>`tests/rules/access.test.ts`<br>`tests/rules/users.test.ts` |  |
+| ACC-A9 | `src/pages/AccessAdmin.test.tsx`<br>`src/pages/Account.test.tsx` |  |
+| ACC-A10 | `src/domain/format.test.ts`<br>`src/pages/AccessAdmin.test.tsx` |  |
+| ACC-A11 | `src/domain/access.test.ts`<br>`src/domain/schemas.test.ts`<br>`src/pages/AccessAdmin.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/rules/access.test.ts` |  |
+| ACC-A12 | `e2e/access.spec.ts`<br>`src/data/localSnapshot.test.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/AccessAdmin.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| ACC-A13 | `src/domain/athletes.test.ts`<br>`src/pages/StatsAthletes.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| ACC-A14 | `e2e/access.spec.ts`<br>`e2e/share.spec.ts`<br>`src/domain/share.test.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+| ACC-A16 | `e2e/access.spec.ts`<br>`src/domain/share.test.ts`<br>`src/pages/AccessAdmin.test.tsx` |  |
+| ACC-A15 | `src/data/trackWrites.test.ts`<br>`src/pages/Account.test.tsx`<br>`tests/integration/accessRepository.test.ts`<br>`tests/rules/users.test.ts` |  |
+
+## Spec 017 — Menos lecturas y marcas por ejercicio
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| LEC-A1 | `src/data/firebase/firestoreErrors.test.ts`<br>`src/data/localSnapshot.test.ts` |  |
+| LEC-A2 | `e2e/stats.spec.ts`<br>`src/pages/StatsExercises.test.tsx` |  |
+| LEC-A3 | `src/domain/athletes.test.ts`<br>`src/pages/StatsExercises.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| LEC-A4 | `e2e/stats.spec.ts`<br>`src/domain/athletes.test.ts`<br>`src/pages/StatsExercises.test.tsx` |  |
+| LEC-A5 | `src/pages/StatsExercises.test.tsx` |  |
+| LEC-A6 | `src/data/localSnapshot.test.ts`<br>`src/pages/StatsExercises.test.tsx`<br>`tests/integration/athletesRepository.test.ts` |  |
+| LEC-A7 | `src/data/localSnapshot.test.ts`<br>`tests/integration/athletesRepository.test.ts`<br>`tests/integration/catalogSource.test.ts`<br>`tests/integration/exerciseHistory.test.ts` |  |
+| LEC-A8 | `tests/integration/catalogSource.test.ts`<br>`tests/integration/dataContract.test.ts` |  |
+| LEC-A9 | `src/data/localSnapshot.test.ts`<br>`tests/integration/exerciseHistory.test.ts` |  |
+| LEC-A10 | `tests/integration/dataContract.test.ts`<br>`tests/integration/exerciseHistory.test.ts` |  |
+| LEC-A11 | `e2e/privacy.spec.ts`<br>`src/data/firebase/repositories.test.ts`<br>`src/data/localSnapshot.test.ts` |  |
+
+## Spec 018 — Series por RM
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| SER-A1 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A2 | `src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A3 | `e2e/series.spec.ts`<br>`e2e/touch.spec.ts`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A4 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A5 | `e2e/series.spec.ts`<br>`e2e/touch.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A6 | `src/ui/SeriesSection.test.tsx` |  |
+| SER-A7 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A8 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/styles/styles.test.ts`<br>`src/ui/HistoryRow.test.tsx` |  |
+| SER-A9 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A10 | `src/pages/EditExercise.test.tsx`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| SER-A11 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A12 | `e2e/series.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/SeriesSection.test.tsx` |  |
+| SER-A13 | `tests/integration/exerciseHistory.test.ts` |  |
+| SER-A14 | `src/data/firebase/converters.test.ts`<br>`src/data/localSnapshot.test.ts`<br>`tests/integration/exerciseHistory.test.ts`<br>`tests/rules/entries.test.ts` |  |
+| SER-A15 | `tests/rules/entries.test.ts` |  |

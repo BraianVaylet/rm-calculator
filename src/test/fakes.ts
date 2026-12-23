@@ -2,7 +2,7 @@ import { createLocalSnapshot, createMemoryStorage } from '../data/localSnapshot'
 import { createPendingTracker } from '../data/pendingTracker';
 import type { AuthService, AuthUser, RegisterWithEmailInput } from '../data/ports';
 import type { Repositories } from '../data/RepositoriesContext';
-import { trackCatalogWrites, trackWrites } from '../data/trackWrites';
+import { trackAccountWrites, trackCatalogWrites, trackWrites } from '../data/trackWrites';
 import { MemoryBackend } from './memoryRepositories';
 
 export function makeUser(overrides: Partial<AuthUser> = {}): AuthUser {
@@ -92,7 +92,8 @@ export function fakeRepositories(auth: AuthService = new FakeAuthService(null)) 
   const pending = createPendingTracker();
   const repositories: Repositories = {
     auth,
-    account: backend.account,
+    account: trackAccountWrites(backend.account, pending),
+    access: backend.access,
     exercises: (uid) => trackWrites(backend.exercisesFor(uid), pending),
     catalog: trackCatalogWrites(backend.catalog, pending),
     athletes: backend.athletes,

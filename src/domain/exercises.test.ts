@@ -3,6 +3,7 @@ import {
   DEFAULT_EXERCISES,
   DEFAULT_SORT,
   filterByQuery,
+  isNew,
   matchesQuery,
   mergeExercises,
   parseSortOption,
@@ -10,9 +11,10 @@ import {
   slugify,
   sortByName,
   sortExercises,
+  splitByMark,
   toListItem,
 } from './exercises';
-import type { CatalogItem, Exercise, ExerciseListItem } from './models';
+import type { DatedCatalogItem, Exercise, ExerciseListItem } from './models';
 
 /** Fila de la Home con lo mínimo; el resto, por parámetro. */
 function row(name: string, extra: Partial<ExerciseListItem> = {}): ExerciseListItem {
@@ -26,6 +28,7 @@ function row(name: string, extra: Partial<ExerciseListItem> = {}): ExerciseListI
     currentReps: null,
     source: 'own',
     orphaned: false,
+    addedAt: null,
     ...extra,
   };
 }
@@ -109,17 +112,23 @@ describe('toListItem', () => {
       currentReps: null,
       source: 'own',
       orphaned: false,
+      addedAt: null,
     });
   });
 });
 
 describe('mergeExercises (009 tech §3, DATA-10)', () => {
-  const cat = (id: string, name: string, extra: Partial<CatalogItem> = {}): CatalogItem => ({
+  const cat = (
+    id: string,
+    name: string,
+    extra: Partial<DatedCatalogItem> = {},
+  ): DatedCatalogItem => ({
     id,
     name,
     gimnastico: false,
     observacion: null,
     deleted: false,
+    createdAt: 1000,
     ...extra,
   });
   const own: Exercise = {
@@ -147,6 +156,7 @@ describe('mergeExercises (009 tech §3, DATA-10)', () => {
       currentReps: null,
       source: 'catalog',
       orphaned: false,
+      addedAt: 1000,
     });
   });
 
@@ -177,6 +187,19 @@ describe('mergeExercises (009 tech §3, DATA-10)', () => {
       orphaned: true,
       currentRm: { rmKg: 80, date: '2026-04-01' },
     });
+  });
+
+  it('USO-A11: lleva la fecha de alta en el catálogo; en un propio no hay', () => {
+    const items = mergeExercises(
+      [cat('a', 'A', { createdAt: 5000 }), cat('b', 'B', { createdAt: null })],
+      [own],
+      [],
+    );
+    expect(items.map((i) => [i.name, i.addedAt])).toEqual([
+      ['A', 5000],
+      ['B', null],
+      ['Curl', null],
+    ]);
   });
 
   it('un vínculo sin documento del catálogo se omite', () => {
@@ -293,6 +316,58 @@ describe('sortExercises (DOM-10)', () => {
     const copy = [...items];
     sortExercises(items, 'load');
     expect(items).toEqual(copy);
+  });
+});
+
+describe('isNew (USO-A11)', () => {
+  const ACCOUNT = 1000;
+  const added = row('Snatch', { source: 'catalog', addedAt: 2000 });
+
+  it.each<[string, Partial<ExerciseListItem>, number | null, boolean]>([
+    ['del catálogo, sin marca y posterior a la cuenta', {}, ACCOUNT, true],
+    ['anterior a la cuenta', { addedAt: 500 }, ACCOUNT, false],
+    ['del mismo instante que la cuenta', { addedAt: ACCOUNT }, ACCOUNT, false],
+    ['con marca en kg', { currentRm: { rmKg: 60, date: '2026-12-01' } }, ACCOUNT, false],
+    [
+      'gimnástico con marca en reps',
+      { gimnastico: true, currentReps: { reps: 8, date: '2026-12-01' } },
+      ACCOUNT,
+      false,
+    ],
+    [
+      'pasó a gimnástico y la marca quedó en kg',
+      { gimnastico: true, currentRm: { rmKg: 60, date: '2026-12-01' } },
+      ACCOUNT,
+      false,
+    ],
+    ['propio', { source: 'own' }, ACCOUNT, false],
+    ['borrado por el profe', { orphaned: true }, ACCOUNT, false],
+    ['sin fecha de alta', { addedAt: null }, ACCOUNT, false],
+    ['sin fecha de la cuenta', {}, null, false],
+  ])('%s → %s', (_case, extra, accountCreatedAt, expected) => {
+    expect(isNew({ ...added, ...extra }, accountCreatedAt)).toBe(expected);
+  });
+});
+
+describe('splitByMark (USO-A10)', () => {
+  it('separa con marca y sin marca sin cambiar el orden de cada grupo', () => {
+    const items = [
+      row('Thruster'),
+      row('Snatch', { currentRm: { rmKg: 60, date: '2026-01-01' } }),
+      row('Clean'),
+      row('Back SQ', { currentRm: { rmKg: 100, date: '2026-01-01' } }),
+    ];
+    const { marked, unmarked } = splitByMark(items);
+    expect(names(marked)).toEqual(['Snatch', 'Back SQ']);
+    expect(names(unmarked)).toEqual(['Thruster', 'Clean']);
+  });
+
+  it('cuenta la marca del modo actual: un gimnástico con kg viejos va sin marca (EJE-A16)', () => {
+    const item = row('Anillas', {
+      gimnastico: true,
+      currentRm: { rmKg: 60, date: '2026-01-01' },
+    });
+    expect(splitByMark([item])).toEqual({ marked: [], unmarked: [item] });
   });
 });
 
