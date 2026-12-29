@@ -489,6 +489,33 @@
 }
 
 /* Card de base (CAL-A2, como Card/preview.html). */
+/* CAL-A11: la evolución va en la fila del peso; arriba, a 360 px partiría los badges. */
+.bv-base__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.bv-base__evolution {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.bv-base__evolution-label {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.bv-base__evolution-value {
+  font: var(--text-title-lg);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
 .bv-base__head {
   display: flex;
   flex-wrap: wrap;
@@ -504,6 +531,7 @@
 
 .bv-base__value {
   display: flex;
+  flex: 1 1 0;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--space-1\.5);

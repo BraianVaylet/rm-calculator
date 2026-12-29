@@ -14,6 +14,51 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-29 · `FE-66` — % de evolución en el ejercicio
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/evolucion-en-ejercicio`, sin deploy.
+
+La card «RM base» suma a la derecha la evolución del ejercicio, solo con más de una marca (CAL-A11).
+
+**Decisiones:**
+- **Es el % de «Todo» en Estadísticas,** de la primera marca a la vigente, con la misma función. Así las dos pantallas nunca dicen números distintos.
+- **Lleva el rótulo «Evolución».** Un «+10 %» suelto al lado de los porcentajes de carga se confunde con uno de ellos.
+- **Va en la fila de la cifra y no centrado en toda la card.** Centrado, a 360 px partía los badges en dos líneas y bajaba el dial.
+- **Con una sola marca no se muestra nada,** ni «Una sola marca» como en Estadísticas.
+
+**Tests:** cinco de CAL-A11; tres se vieron fallar primero.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-29 · Firebase 13.5.0 y herramientas de desarrollo (sin tarea del plan)
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en los PR de Dependabot #36 y #38, sin deploy.
+
+Los dos PR tenían CI en rojo y conflictos con `development`. #36 fallaba por el formato de Biome 2.6.11, que junta en una línea las uniones de tipos que entran en el ancho.
+
+**Peso del bundle:** #38 llegó a 363,7 kB contra el presupuesto de 360,0 (`REL-1`). El aumento es código de Auth y de App Check que la app sí usa. No se subió el tope: Firestore trae `re2js` solo para evaluar sin red `like`, `regex_contains` y `regex_match` de los pipelines, que la app no usa. El build lo cambia por `src/build/re2jsNative.ts`, que cubre esas tres llamadas con el `RegExp` del navegador. Queda en 318,4 kB.
+
+**Decisiones:**
+- **Un test lee el Firestore instalado** y falla si una versión nueva usa `re2js` en más lugares o de otra forma. Ahí hay que revisar el reemplazo antes de subir la versión.
+- **Con pipelines y patrones escritos por usuarios hay que volver a `re2js`:** `RegExp` no garantiza tiempo lineal.
+
+**Desvíos:** ninguno.
+
+**Deuda:** ninguna nueva.
+
+## 2026-12-23 · README del proyecto (sin tarea del plan)
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `docs/readme-profesional`.
+
+El repositorio no tenía README. Ahora tiene uno con la marca, capturas en tema claro y oscuro, funciones, arquitectura, instalación y seguridad.
+
+**Decisiones:**
+- **Sin datos sensibles.** El repositorio es público: no van la dirección de producción (lleva el id del proyecto de Firebase, y la app es solo para el box), nombres ni contactos de personas del box, ni la contraseña de las cuentas de prueba, que muestra `pnpm seed`.
+- **Las capturas usan los datos de `pnpm seed`,** contra los emuladores. Las imágenes están en `docs/images/`.
+- **Sin cantidades que envejecen:** ni versiones de librerías ni número de tests.
+
+**Deuda:** las capturas se sacaron a mano; si cambia una pantalla, hay que repetirlas.
+
 ## 2026-12-23 · Todo PR sube la versión de la app (sin tarea del plan)
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** regla vigente desde hoy (`CLAUDE.md`, regla 11).

@@ -734,6 +734,68 @@ describe('Mejor marca y diferencias (USO-A8, A9)', () => {
   });
 });
 
+describe('Evolución en la card de base (CAL-A11)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const evolution = () => within(baseCard()).queryByText('Evolución')?.parentElement ?? null;
+
+  it('CAL-A11: con más de una marca muestra el % desde la primera, como «Todo» en Estadísticas', async () => {
+    await setup(
+      catalogSnatch([
+        [100, '2026-01-01'],
+        [105, '2026-06-01'],
+        [110, '2026-12-01'],
+      ]),
+    );
+    await title('Snatch');
+    expect(evolution()).toHaveTextContent('Evolución +10 %');
+  });
+
+  it('CAL-A11: con una sola marca no se muestra', async () => {
+    await setup(catalogSnatch([[100, '2026-12-01']]));
+    await title('Snatch');
+    expect(evolution()).toBeNull();
+  });
+
+  it('CAL-A11: aparece al registrar la segunda marca', async () => {
+    const { repo } = await setup(catalogSnatch([[100, '2026-01-01']]));
+    await title('Snatch');
+    await act(() =>
+      repo.addEntry('snatch', { rmKg: 90, reps: null, date: '2026-12-01', comment: null }),
+    );
+    expect(evolution()).toHaveTextContent('Evolución −10 %');
+  });
+
+  it('CAL-A11: en gimnásticos compara reps', async () => {
+    await setup(async (repo, backend) => {
+      const id = await catalogSnatch([], { gimnastico: true })(repo, backend);
+      await repo.addEntry(id, { rmKg: null, reps: 10, date: '2026-11-03', comment: null });
+      await repo.addEntry(id, { rmKg: null, reps: 12, date: '2026-12-01', comment: null });
+      return id;
+    });
+    await title('Snatch');
+    expect(evolution()).toHaveTextContent('Evolución +20 %');
+  });
+
+  it('CAL-A11: si la vigente no tiene valor en el modo actual («—»), no se muestra', async () => {
+    await setup(async (repo) => {
+      const id = await create(
+        repo,
+        common({ entry: { rmKg: 100, reps: null, date: '2026-01-01', comment: null } }),
+      );
+      await repo.addEntry(id, { rmKg: 110, reps: null, date: '2026-06-01', comment: null });
+      const meta = { observacion: null, dolor: false };
+      await repo.updateMeta(id, { ...meta, gimnastico: true });
+      await repo.addEntry(id, { rmKg: null, reps: 8, date: '2026-12-01', comment: null });
+      await repo.updateMeta(id, { ...meta, gimnastico: false });
+      return id;
+    });
+    await title('Clean & Jerk');
+    expect(within(baseCard()).getByText('—')).toBeInTheDocument();
+    expect(evolution()).toBeNull();
+  });
+});
+
 type CatalogOptions = { gimnastico?: boolean; observacion?: string | null; deleted?: boolean };
 
 /** Snatch del catálogo del profe; `marks` son las marcas del atleta (kg, fecha). */
