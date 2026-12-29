@@ -14,6 +14,22 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-29 · Firebase 13.5.0 y herramientas de desarrollo (sin tarea del plan)
+
+**Autor:** Claude Opus 5.6 · **Estado:** completado en los PR de Dependabot #36 y #38, sin deploy.
+
+Los dos PR tenían CI en rojo y conflictos con `development`. #36 fallaba por el formato de Biome 2.6.11, que junta en una línea las uniones de tipos que entran en el ancho.
+
+**Peso del bundle:** #38 llegó a 363,7 kB contra el presupuesto de 360,0 (`REL-1`). El aumento es código de Auth y de App Check que la app sí usa. No se subió el tope: Firestore trae `re2js` solo para evaluar sin red `like`, `regex_contains` y `regex_match` de los pipelines, que la app no usa. El build lo cambia por `src/build/re2jsNative.ts`, que cubre esas tres llamadas con el `RegExp` del navegador. Queda en 318,4 kB.
+
+**Decisiones:**
+- **Un test lee el Firestore instalado** y falla si una versión nueva usa `re2js` en más lugares o de otra forma. Ahí hay que revisar el reemplazo antes de subir la versión.
+- **Con pipelines y patrones escritos por usuarios hay que volver a `re2js`:** `RegExp` no garantiza tiempo lineal.
+
+**Desvíos:** ninguno.
+
+**Deuda:** ninguna nueva.
+
 ## 2026-12-23 · README del proyecto (sin tarea del plan)
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `docs/readme-profesional`.
