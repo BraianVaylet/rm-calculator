@@ -2,12 +2,7 @@
 // sin almacenamiento (modo privado estricto, cuota) se sigue en memoria.
 
 export type PrefKey =
-  | 'bv-theme'
-  | 'bv-accent'
-  | 'bv-round'
-  | 'bv-sort'
-  | 'bv-athletes-sort'
-  | 'bv-install-never';
+  'bv-theme' | 'bv-accent' | 'bv-round' | 'bv-sort' | 'bv-athletes-sort' | 'bv-install-never';
 
 export function readPref(key: PrefKey): string | null {
   try {
