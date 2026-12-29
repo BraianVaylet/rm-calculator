@@ -14,9 +14,7 @@ export type AccessStatus =
 
 /** Lo que ve la app: `checking` es solo mientras no se sabe nada de esta cuenta. */
 export type Access =
-  | { state: 'checking' }
-  | { state: 'allowed' }
-  | { state: 'required'; message: string | null };
+  { state: 'checking' } | { state: 'allowed' } | { state: 'required'; message: string | null };
 
 /** 31 caracteres: sin 0 y O, ni 1, I y L, que se confunden al leerlos de una pizarra. */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
