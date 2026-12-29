@@ -26,6 +26,7 @@ En el box el coach dice "3×5 al 80 %" y el atleta necesita saber **ya** cuánto
 - **CAL-A8** — La base es por defecto el registro vigente; tocar un registro del historial cambia la base (spec 004) y todos los valores se recalculan al instante. _(enmienda 2026-12-22, spec 018, implementa `FE-50`)_ **La base es siempre el registro vigente** (SER-A9); al cambiar el vigente, los valores se recalculan al instante.
 - **CAL-A9** _(enmienda v2, implementa `DOM-9`)_ — Resultados de referencia: 85 % de 100 kg = 85; en Aproximado, 80 % de 24 = 19 (exacto 19,2), 50 % de 43 = 21,5, 75 % de 21 = 16 (exacto 15,75) y 80 % de 72,5 = 58; el valor binario 56,25000000000001 se muestra 56,25 en Exacto.
 - **CAL-A10** — Todo el cálculo funciona sin conexión.
+- **CAL-A11** _(2026-12-29, implementa `FE-66`)_ — Con más de una marca, la card de base muestra a la derecha «Evolución» y el % desde la primera marca hasta la vigente: el mismo cálculo y formato que «Todo» en Estadísticas (STA-A3, A4), en reps si es gimnástico. Con una sola marca con valor en el modo actual, o si la vigente no tiene valor («—»), no se muestra nada.
 
 ## Edge cases
 
