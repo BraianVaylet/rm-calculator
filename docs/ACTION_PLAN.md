@@ -1149,6 +1149,11 @@ _(Hecho el 2026-12-23 en `feat/perfil-y-marca-del-box`. El secret `VITE_SUPPORT_
 **Archivos:** `src/domain/support.ts` (nuevo), `src/app/support.ts` (nuevo), `src/pages/Account.tsx`, `src/ui/ActionRow.tsx`, `.env.example`, `.github/workflows/ci.yml`, `src/build/workflows.repo.test.ts`, `playwright.config.ts` + tests y E2E
 **DoD:** CTA-A15 con test · el número no está en la página ni en el repositorio · probado en un teléfono con WhatsApp 👤.
 
+### `[x] FE-66` · % de evolución en el ejercicio
+_(Hecho el 2026-12-29 en `feat/evolucion-en-ejercicio`. Ver BITACORA.md.)_
+**Archivos:** `src/pages/ExerciseDetail.tsx`, `src/styles/app.css` + tests
+**DoD:** CAL-A11 con test · a 320 y 360 px los badges no pierden ancho por el %.
+
 ---
 
 # Backlog · P2

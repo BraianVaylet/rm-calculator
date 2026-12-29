@@ -14,6 +14,22 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-29 · `FE-66` — % de evolución en el ejercicio
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/evolucion-en-ejercicio`, sin deploy.
+
+La card «RM base» suma a la derecha la evolución del ejercicio, solo con más de una marca (CAL-A11).
+
+**Decisiones:**
+- **Es el % de «Todo» en Estadísticas,** de la primera marca a la vigente, con la misma función. Así las dos pantallas nunca dicen números distintos.
+- **Lleva el rótulo «Evolución».** Un «+10 %» suelto al lado de los porcentajes de carga se confunde con uno de ellos.
+- **Va en la fila de la cifra y no centrado en toda la card.** Centrado, a 360 px partía los badges en dos líneas y bajaba el dial.
+- **Con una sola marca no se muestra nada,** ni «Una sola marca» como en Estadísticas.
+
+**Tests:** cinco de CAL-A11; tres se vieron fallar primero.
+
+**Deuda:** ninguna nueva.
+
 ## 2026-12-29 · Firebase 13.5.0 y herramientas de desarrollo (sin tarea del plan)
 
 **Autor:** Claude Opus 5.6 · **Estado:** completado en los PR de Dependabot #36 y #38, sin deploy.

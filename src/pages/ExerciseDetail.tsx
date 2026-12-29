@@ -21,6 +21,7 @@ import {
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
 import type { RmWithSeries } from '../domain/series';
+import { evolution, formatPercent } from '../domain/stats';
 import { useAction } from '../hooks/useAction';
 import { type EntryEditor, entryText, useEntryEditor } from '../hooks/useEntryEditor';
 import { useExercise } from '../hooks/useExercise';
@@ -240,6 +241,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
           base={current}
           gimnastico={gimnastico}
           best={bestEntry(entries, gimnastico)}
+          evolutionPercent={totalEvolution(entries, gimnastico)}
           badges={badges}
         />
       )}
@@ -457,16 +459,23 @@ function Notes({ title, icon, hint, notes }: NotesProps) {
   );
 }
 
+/** CAL-A11: el % de «Todo» en Estadísticas (STA-A3); `null` con menos de dos marcas. */
+function totalEvolution(entries: readonly RmEntry[], gimnastico: boolean): number | null {
+  const result = evolution(entries, gimnastico, null);
+  return result.status === 'ok' ? result.percent : null;
+}
+
 type BaseCardProps = {
   base: RmEntry | undefined;
   gimnastico: boolean;
   best: RmEntry | null;
+  evolutionPercent: number | null;
   /** «Gimnástico» y «Recomendado». */
   badges: ReactNode;
 };
 
 /** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
-function BaseCard({ base, gimnastico, best, badges }: BaseCardProps) {
+function BaseCard({ base, gimnastico, best, evolutionPercent, badges }: BaseCardProps) {
   const labelId = useId();
   // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
   const value = base ? entryValue(base, gimnastico) : null;
@@ -482,11 +491,21 @@ function BaseCard({ base, gimnastico, best, badges }: BaseCardProps) {
         <Badge tone="accent">Vigente</Badge>
         {badges}
       </div>
-      <p className="bv-base__value">
-        <span className="display-lg bv-num">{value == null ? '—' : formatNumber(value)}</span>
-        <span className="bv-base__unit">{gimnastico ? 'reps' : 'kg'}</span>
-        {base && <span className="bv-base__date bv-num">{formatDate(base.date)}</span>}
-      </p>
+      <div className="bv-base__row">
+        <p className="bv-base__value">
+          <span className="display-lg bv-num">{value == null ? '—' : formatNumber(value)}</span>
+          <span className="bv-base__unit">{gimnastico ? 'reps' : 'kg'}</span>
+          {base && <span className="bv-base__date bv-num">{formatDate(base.date)}</span>}
+        </p>
+        {value !== null && evolutionPercent !== null && (
+          <p className="bv-base__evolution">
+            <span className="bv-base__evolution-label">Evolución</span>{' '}
+            <span className="bv-base__evolution-value bv-num">
+              {formatPercent(evolutionPercent)}
+            </span>
+          </p>
+        )}
+      </div>
       {showBest && best && (
         <p className="bv-base__best">
           Mejor marca: <span className="bv-num">{entryText(best, gimnastico)}</span> ·{' '}
