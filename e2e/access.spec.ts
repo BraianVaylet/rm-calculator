@@ -63,7 +63,7 @@ test('el código de acceso: sin cargar, cargado y vencido', async ({
   expect(await whatsappLines(send)).toEqual([
     `Código de acceso de RM DN'T-QT.: ${code}`,
     'Código de enero',
-    'https://rm-calculator-bv.web.app',
+    'https://rmdontquit.site',
   ]);
 
   // ACC-A2, A3: reemplaza a la pantalla que se iba a abrir, con el comentario del profe.
@@ -105,7 +105,7 @@ test('el código de acceso: sin cargar, cargado y vencido', async ({
   const [invitation, ...rest] = await whatsappLines(
     share.getByRole('link', { name: 'Enviar por WhatsApp' }),
   );
-  expect(invitation).toContain('https://rm-calculator-bv.web.app');
+  expect(invitation).toContain('https://rmdontquit.site');
   expect(invitation).not.toContain(code);
   expect(rest).toEqual([`Código de acceso: ${code}`, 'Código de enero']);
 

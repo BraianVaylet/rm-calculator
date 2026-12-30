@@ -110,6 +110,16 @@ _(Hecho. CSP con los orígenes reales del SDK y URLs exactas; cabeceras de segur
 **Contenido:** SPA rewrite a `index.html`; CSP estricta de `000 tech §8` con `connect-src` limitado a los orígenes de Firebase Auth/Firestore/App Check y `font-src 'self'` (fuentes self-hosted); `frame-ancestors 'none'`; nosniff; referrer-policy; caché por tipo de archivo. Excluir `/__/auth/**` del rewrite y del service worker.
 **DoD:** test que parsea `firebase.json` y verifica cada cabecera · login con Google funciona bajo la CSP en el emulador de hosting.
 
+### `[~] INF-6` · Dominio propio · P1
+_(En curso. Código hecho el 2026-12-30 en `feat/dominio-propio`, con el gate y la E2E en verde. Faltan los pasos 👤 y publicar. Ver BITACORA.md.)_
+**Objetivo:** la app se abre desde `rmdontquit.site` y también desde la dirección de Firebase, donde están las PWA ya instaladas.
+**Archivos:** `src/data/firebase/config.ts`, `src/data/firebase/app.ts`, `src/domain/brand.ts`, `src/ui/appQr.ts` + tests y E2E
+**Pasos del autor 👤, antes de mergear a `main`:**
+1. DNS del dominio con los registros que da Hosting, hasta ver «Conectado».
+2. `rmdontquit.site` en los dominios autorizados de Auth, en el cliente OAuth web (origen y `/__/auth/handler`), en la clave de API si restringe por sitio y en la clave de reCAPTCHA. Se agrega: la dirección de Firebase queda en todos.
+3. La variable `VITE_FIREBASE_AUTH_DOMAIN` **no se cambia**: es la de la dirección de Firebase.
+**DoD:** `authDomain` según la dirección abierta, con test · link, QR y vista previa con la dirección nueva · login con Google probado en las dos direcciones, en el navegador y en la PWA instalada 👤.
+
 ---
 
 # Fase 1 — Dominio puro · P0 · **TDD estricto**

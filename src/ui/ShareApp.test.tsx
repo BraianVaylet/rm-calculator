@@ -8,7 +8,7 @@ import { APP_QR } from './appQr';
 import { ShareApp } from './ShareApp';
 
 const MESSAGE =
-  "Sumate a RM DN'T-QT., la app del box para registrar tus RMs y saber cuánto cargar: https://rm-calculator-bv.web.app";
+  "Sumate a RM DN'T-QT., la app del box para registrar tus RMs y saber cuánto cargar: https://rmdontquit.site";
 const UNREAD = 'No pudimos leer el código de acceso. Probá de nuevo con conexión.';
 
 async function open(prepare?: (backend: MemoryBackend) => unknown) {
@@ -63,7 +63,7 @@ describe('ShareApp (spec 015)', () => {
 
   it('USO-A21: también muestra la dirección escrita, la pública y no la del navegador', async () => {
     const { dialog } = await open();
-    expect(within(dialog).getByText('rm-calculator-bv.web.app')).toBeInTheDocument();
+    expect(within(dialog).getByText('rmdontquit.site')).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(window.location.host);
   });
 

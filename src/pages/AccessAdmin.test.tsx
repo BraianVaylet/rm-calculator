@@ -138,10 +138,7 @@ describe('el código vigente (ACC-A10)', () => {
     const url = new URL(link.getAttribute('href') ?? '');
     expect(url.origin + url.pathname).toBe('https://wa.me/');
     expect([...url.searchParams]).toEqual([
-      [
-        'text',
-        "Código de acceso de RM DN'T-QT.: BOX234\nCuota al día.\nhttps://rm-calculator-bv.web.app",
-      ],
+      ['text', "Código de acceso de RM DN'T-QT.: BOX234\nCuota al día.\nhttps://rmdontquit.site"],
     ]);
     // Aparte: la app instalada sigue donde estaba.
     expect(link).toHaveAttribute('target', '_blank');

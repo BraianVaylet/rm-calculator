@@ -14,6 +14,22 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-30 · `INF-6` — Dominio propio
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** en curso en la rama `feat/dominio-propio`, sin deploy. Faltan el DNS, las autorizaciones en las consolas y la prueba en celulares 👤.
+
+La dirección pública pasa a ser `rmdontquit.site`: la llevan el link para compartir, el QR, la vista previa y el mensaje del código de acceso. La de Firebase sigue sirviendo la misma app.
+
+**Decisiones:**
+- **Conviven las dos direcciones, sin redirigir.** Las PWA instaladas y sus datos locales pertenecen a la dirección vieja: mover a la gente obliga a entrar de nuevo y a reinstalar, y deja allá lo cargado sin señal.
+- **`authDomain` se elige según la dirección abierta.** La CSP solo admite el iframe de Auth del mismo dominio, así que un valor fijo dejaba a una de las dos sin login con Google. Se descartó abrir la CSP: el redirect igual pierde el resultado entre dominios (`INF-3`).
+- **Una dirección desconocida usa la configurada,** nunca la que se abrió.
+- **No se mergea a `main` hasta que el dominio figure «Conectado».** El merge publica solo, y el link y el QR llevarían a una dirección que no abre.
+
+**Tests:** tres de `authDomain`, uno visto fallar primero; los de la dirección pública se cambiaron antes que el código y fallaron doce. E2E completa: 65 en verde y 2 omitidos. El login con Google en el dominio nuevo no se puede probar hasta conectarlo.
+
+**Deuda:** pasos 👤 de `INF-6`.
+
 ## 2026-12-29 · `FE-66` — % de evolución en el ejercicio
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/evolucion-en-ejercicio`, sin deploy.

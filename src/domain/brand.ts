@@ -9,8 +9,9 @@ export const BRAND = {
    * Dirección pública, sin barra final. La llevan la vista previa del link (USO-A19), el QR
    * y el mensaje para compartir (USO-A21): es fija aunque la app se abra desde otro lado.
    * Si cambia, hay que regenerar el QR: `node scripts/generate-qr.mjs`.
+   * La de Firebase (`*.web.app`) sigue sirviendo la misma app (INF-6).
    */
-  url: 'https://rm-calculator-bv.web.app',
+  url: 'https://rmdontquit.site',
 } as const;
 
 /** El box dueño de la app (DEC-9): el aviso y los contactos de «Tu cuenta», y el logo del pie. */

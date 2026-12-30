@@ -1,5 +1,6 @@
 import type { FirebaseOptions } from 'firebase/app';
 import * as z from 'zod/mini';
+import { BRAND } from '../../domain/brand';
 
 // Configuración del cliente Firebase desde import.meta.env (DATA-2). Pura:
 // recibe las variables y devuelve qué inicializar, o falla con un mensaje que
@@ -39,7 +40,21 @@ function wantsEmulators(env: RawEnv, dev: boolean): boolean {
   throw new Error(`VITE_USE_EMULATORS tiene que ser true o false (vale "${String(value)}").`);
 }
 
-export function parseFirebaseEnv(env: RawEnv, { dev }: { dev: boolean }): FirebaseEnv {
+/**
+ * La app se abre desde dos direcciones (INF-6): la pública y la de Firebase, que siguen usando
+ * las PWA ya instaladas. La CSP y el redirect de Google piden que `authDomain` sea la misma que
+ * se abrió. Una dirección desconocida no está autorizada en Google: usa la configurada.
+ */
+function authDomainFor(host: string | undefined, configured: string): string {
+  const publicHost = new URL(BRAND.url).host;
+  return host === publicHost ? publicHost : configured;
+}
+
+/** `host` es la dirección que abrió el usuario (`window.location.host`). */
+export function parseFirebaseEnv(
+  env: RawEnv,
+  { dev, host }: { dev: boolean; host?: string },
+): FirebaseEnv {
   // Con emuladores el proyecto es siempre el demo, aunque .env.local traiga el real.
   if (wantsEmulators(env, dev)) return { mode: 'emulators', projectId: DEMO_PROJECT_ID };
 
@@ -57,7 +72,7 @@ export function parseFirebaseEnv(env: RawEnv, { dev }: { dev: boolean }): Fireba
     mode: 'production',
     options: {
       apiKey: v.VITE_FIREBASE_API_KEY,
-      authDomain: v.VITE_FIREBASE_AUTH_DOMAIN,
+      authDomain: authDomainFor(host, v.VITE_FIREBASE_AUTH_DOMAIN),
       projectId: v.VITE_FIREBASE_PROJECT_ID,
       messagingSenderId: v.VITE_FIREBASE_MESSAGING_SENDER_ID,
       appId: v.VITE_FIREBASE_APP_ID,
