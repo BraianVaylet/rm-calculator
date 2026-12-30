@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import firebaserc from '../../../.firebaserc?raw';
 import firebaseJson from '../../../firebase.json';
 import packageJson from '../../../package.json';
+import { BRAND } from '../../domain/brand';
 import { DEMO_PROJECT_ID, EMULATORS, parseFirebaseEnv } from './config';
 
 const PROD = {
@@ -63,6 +64,29 @@ describe('parseFirebaseEnv', () => {
         appId: '1:123:web:abc',
       },
       appCheckSiteKey: 'site-key',
+    });
+  });
+
+  // INF-6: la CSP solo deja cargar el iframe de Auth del mismo dominio (`frame-src 'self'`).
+  // Con dos direcciones, un `authDomain` fijo deja sin login con Google a una de las dos.
+  describe('authDomain con dos direcciones (INF-6)', () => {
+    const authDomain = (host: string) => {
+      const env = parseFirebaseEnv(PROD, { dev: false, host });
+      return env.mode === 'production' ? env.options.authDomain : undefined;
+    };
+
+    it('en la dirección pública es esa misma dirección', () => {
+      const host = new URL(BRAND.url).host;
+      expect(authDomain(host)).toBe(host);
+    });
+
+    it('en la dirección de Firebase es la configurada', () => {
+      expect(authDomain('rm.firebaseapp.com')).toBe('rm.firebaseapp.com');
+    });
+
+    it('en una dirección desconocida es la configurada, nunca la que se abrió', () => {
+      expect(authDomain('rmdontquit.site.otro.com')).toBe('rm.firebaseapp.com');
+      expect(authDomain('localhost:4173')).toBe('rm.firebaseapp.com');
     });
   });
 

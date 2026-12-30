@@ -14,7 +14,7 @@
    | `img-src` | `'self' data: https://www.google.com/images/cleardot.gif` | Sin red, el WebChannel de Firestore prueba la conectividad con esa imagen (lo encontró la E2E) |
    | `font-src` | `'self'` | Fuentes self-hosted |
    | `connect-src` | `'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://apis.google.com/js/gen_204` | `gen_204` es el ping de uso del script que carga Auth (lo encontró la E2E). URLs exactas, no dominios |
-   | `frame-src` | `'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/` | El iframe de Auth vive en `authDomain`, que **tiene que ser el mismo dominio que sirve la app** (bitácora, `INF-3`): por eso alcanza `'self'` |
+   | `frame-src` | `'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/` | El iframe de Auth vive en `authDomain`, que **tiene que ser el mismo dominio que sirve la app** (bitácora, `INF-3`): por eso alcanza `'self'`. Con dos direcciones, el cliente elige `authDomain` según la que se abrió (`INF-6`) |
    | `worker-src`, `manifest-src` | `'self'` | |
    | `object-src` | `'none'` | |
    | `base-uri`, `form-action` | `'self'` | |

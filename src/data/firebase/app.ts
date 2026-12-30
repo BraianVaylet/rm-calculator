@@ -111,6 +111,11 @@ let services: FirebaseServices | undefined;
 
 /** Servicios de la app según import.meta.env; se inicializan una sola vez. */
 export function getFirebase(): FirebaseServices {
-  services ??= initFirebase(parseFirebaseEnv(import.meta.env, { dev: import.meta.env.DEV }));
+  services ??= initFirebase(
+    parseFirebaseEnv(import.meta.env, {
+      dev: import.meta.env.DEV,
+      host: window.location.host,
+    }),
+  );
   return services;
 }

@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { expectNoHorizontalScroll, registerNewUser, signInAsAdmin } from './helpers';
 
-const APP_URL = 'https://rm-calculator-bv.web.app';
+const APP_URL = 'https://rmdontquit.site';
 
 // USO-A20..A22: el profe comparte la app desde un teléfono chico. Se corre contra 127.0.0.1:
 // el QR y el mensaje llevan igual la dirección pública. Sin señal queda el QR, y no se ofrece

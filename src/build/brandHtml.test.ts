@@ -25,7 +25,7 @@ describe('vista previa al compartir el link', () => {
   const head = () => brandHtml(indexHtml);
 
   it('USO-A19: nombre, descripción y dirección pública salen de brand.ts', () => {
-    expect(BRAND.url).toBe('https://rm-calculator-bv.web.app');
+    expect(BRAND.url).toBe('https://rmdontquit.site');
     expect(head()).toContain('<meta property="og:type" content="website" />');
     expect(head()).toContain(`<meta property="og:title" content="${BRAND.name}" />`);
     expect(head()).toContain(`<meta property="og:description" content="${BRAND.tagline}" />`);
