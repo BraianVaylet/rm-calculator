@@ -134,6 +134,8 @@ Mapa de equivalencias:
 | `EmptyState` | EmptyState | `.bv-empty` |
 | `Segmented` | Segmented | `.bv-segmented` |
 | `Modal`, `ConfirmDialog` | Modal | `.bv-modal`, `.bv-modal__panel` |
+| `Tour` | Tutorial (spec 019) | `.bv-tour` y sus partes (app.css) |
+| `ShareMarkDialog` | Modal | `.bv-share-mark` (app.css) |
 | `AppLayout` / `AppHeader` | AppHeader | `.bv-header`, `.bv-main` |
 | `AuthShell` / `AuthLayout` | AuthLayout | `.bv-auth` |
 | `PageHeader` | AppHeader (página) | `.bv-header__inner--page`, `.bv-header__back`, `.bv-header__title` |

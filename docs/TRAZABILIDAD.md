@@ -2,7 +2,7 @@
 
 Cada criterio de aceptación apunta a los tests que lo citan, o a su verificación manual (`000 tech §11`).
 
-254 criterios, 7 con una parte manual, 0 pendientes de implementar.
+273 criterios, 8 con una parte manual, 0 pendientes de implementar.
 
 **Archivo generado** con `pnpm trace`: no se edita a mano. El gate lo hace cumplir con `src/build/traceability.repo.test.ts`. Las verificaciones manuales y los criterios pendientes (con su tarea abierta) se declaran en `src/build/traceability.manual.ts`.
 
@@ -129,6 +129,7 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | CAL-A8 | `src/pages/ExerciseDetail.test.tsx`<br>`src/ui/Calculator.test.tsx` |  |
 | CAL-A9 | `src/domain/calculator.test.ts`<br>`src/ui/Calculator.test.tsx`<br>`src/ui/Load.test.tsx` |  |
 | CAL-A10 | `src/ui/Calculator.test.tsx` |  |
+| CAL-A11 | `src/pages/ExerciseDetail.test.tsx` |  |
 
 ## Spec 006 — Uso sin conexión y sincronización
 
@@ -354,3 +355,26 @@ Cada criterio de aceptación apunta a los tests que lo citan, o a su verificaci�
 | SER-A13 | `tests/integration/exerciseHistory.test.ts` |  |
 | SER-A14 | `src/data/firebase/converters.test.ts`<br>`src/data/localSnapshot.test.ts`<br>`tests/integration/exerciseHistory.test.ts`<br>`tests/rules/entries.test.ts` |  |
 | SER-A15 | `tests/rules/entries.test.ts` |  |
+
+## Spec 019 — Compartir la app y las marcas, y tutorial del ejercicio
+
+| Criterio | Tests | Manual |
+| --- | --- | --- |
+| COM-A1 | `e2e/share.spec.ts`<br>`src/pages/Account.test.tsx` |  |
+| COM-A2 | `e2e/share.spec.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+| COM-A3 | `e2e/share.spec.ts`<br>`src/domain/share.test.ts`<br>`src/ui/ShareApp.test.tsx` |  |
+| COM-A4 | `e2e/share-mark.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| COM-A5 | `e2e/register.spec.ts`<br>`e2e/share-mark.spec.ts`<br>`src/domain/entries.test.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/pages/NewExercise.test.tsx`<br>`src/ui/SavedNotice.test.tsx` |  |
+| COM-A6 | `e2e/share-mark.spec.ts`<br>`src/ui/ShareMarkDialog.test.tsx` |  |
+| COM-A7 | `e2e/share-mark.spec.ts`<br>`src/lib/markImage.test.ts`<br>`src/ui/ShareMarkDialog.test.tsx` |  |
+| COM-A8 | `e2e/share-mark.spec.ts`<br>`src/domain/share.test.ts`<br>`src/ui/ShareMarkDialog.test.tsx` |  |
+| COM-A9 | `e2e/share-mark.spec.ts`<br>`src/lib/share.test.ts`<br>`src/ui/ShareMarkDialog.test.tsx` | En Android e iPhone, Instagram y Facebook aparecen en el menú y reciben la imagen, y el texto copiado se puede pegar. Lo que la app le entrega al menú tiene test. _(REL-6)_ |
+| COM-A10 | `e2e/share-mark.spec.ts`<br>`src/lib/share.test.ts`<br>`src/ui/ShareMarkDialog.test.tsx` |  |
+| COM-A11 | `src/lib/share.test.ts`<br>`src/ui/ShareMarkDialog.test.tsx` |  |
+| COM-A12 | `e2e/share-mark.spec.ts`<br>`src/lib/markImage.test.ts`<br>`src/ui/ShareMarkDialog.test.tsx` |  |
+| COM-A13 | `e2e/tour.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx` |  |
+| COM-A14 | `e2e/tour.spec.ts`<br>`src/ui/Tour.test.tsx` |  |
+| COM-A15 | `e2e/tour.spec.ts`<br>`src/ui/Tour.test.tsx` |  |
+| COM-A16 | `e2e/tour.spec.ts`<br>`src/pages/ExerciseDetail.test.tsx`<br>`src/ui/Tour.test.tsx` |  |
+| COM-A17 | `e2e/tour.spec.ts`<br>`src/ui/tourPlacement.test.ts` |  |
+| COM-A18 | `src/domain/exercises.test.ts`<br>`src/pages/Home.test.tsx` |  |
