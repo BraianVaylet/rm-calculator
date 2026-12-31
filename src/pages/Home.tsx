@@ -33,6 +33,7 @@ const SORT_LABELS: Record<SortOption, string> = {
   name: 'Nombre',
   load: 'Carga',
   updated: 'Última actualización',
+  unmarked: 'Sin marca',
 };
 
 /** `/` — Mis ejercicios (EJE-A3..A8, A23..A25, design-system/01-paginas.md). */
@@ -49,12 +50,17 @@ function HomeContent({ user }: { user: SessionUser }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useSort();
   const [sortOpen, setSortOpen] = useState(false);
-  const unmarkedId = useId();
   // Primero el filtro, después el orden (003 tech) y al final los grupos (USO-A10).
   const { marked, unmarked } = useMemo(
     () => splitByMark(items ? sortExercises(filterByQuery(items, query), sort) : []),
     [items, query, sort],
   );
+
+  const markedGroup = { title: 'Con marca', items: marked };
+  const unmarkedGroup = { title: 'Sin marca', items: unmarked };
+  const groups = (
+    sort === 'unmarked' ? [unmarkedGroup, markedGroup] : [markedGroup, unmarkedGroup]
+  ).filter((group) => group.items.length > 0);
 
   function chooseSort(next: SortOption) {
     setSort(next);
@@ -144,7 +150,7 @@ function HomeContent({ user }: { user: SessionUser }) {
               ))}
             </div>
           </Modal>
-          {marked.length + unmarked.length === 0 ? (
+          {groups.length === 0 ? (
             <div className="bv-empty">
               <p className="bv-empty__text">
                 No hay ejercicios que coincidan con «{query.trim()}».
@@ -154,25 +160,40 @@ function HomeContent({ user }: { user: SessionUser }) {
               </Button>
             </div>
           ) : (
-            <>
-              {marked.length > 0 && <ExerciseList items={marked} user={user} />}
-              {unmarked.length > 0 &&
-                // El título solo separa: con un grupo solo no dice nada.
-                (marked.length > 0 ? (
-                  <section className="bv-stack bv-stack--tight" aria-labelledby={unmarkedId}>
-                    <h2 className="title-md bv-list-title" id={unmarkedId}>
-                      Sin marca
-                    </h2>
-                    <ExerciseList items={unmarked} user={user} />
-                  </section>
-                ) : (
-                  <ExerciseList items={unmarked} user={user} />
-                ))}
-            </>
+            groups.map((group, index) => {
+              // El título solo separa: con un grupo solo no dice nada, y lo que tiene marca
+              // no lo necesita cuando va primero (USO-A10).
+              const titled = groups.length > 1 && (index > 0 || sort === 'unmarked');
+              return titled ? (
+                <TitledList key={group.title} {...group} user={user} />
+              ) : (
+                <ExerciseList key={group.title} items={group.items} user={user} />
+              );
+            })
           )}
         </>
       )}
     </Screen>
+  );
+}
+
+function TitledList({
+  title,
+  items,
+  user,
+}: {
+  title: string;
+  items: ExerciseListItem[];
+  user: SessionUser;
+}) {
+  const id = useId();
+  return (
+    <section className="bv-stack bv-stack--tight" aria-labelledby={id}>
+      <h2 className="title-md bv-list-title" id={id}>
+        {title}
+      </h2>
+      <ExerciseList items={items} user={user} />
+    </section>
   );
 }
 

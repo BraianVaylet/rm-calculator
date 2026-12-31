@@ -53,7 +53,7 @@ export function matchesQuery(text: string, query: string): boolean {
   return !q || normalize(text).includes(q);
 }
 
-export const SORT_OPTIONS = ['name', 'load', 'updated'] as const;
+export const SORT_OPTIONS = ['name', 'load', 'updated', 'unmarked'] as const;
 export type SortOption = (typeof SORT_OPTIONS)[number];
 export const DEFAULT_SORT: SortOption = 'name';
 
@@ -103,7 +103,8 @@ export function isNew(
 
 /**
  * Orden de la Home (003 tech, filtro y orden). Carga: kg desc, después gimnásticos por reps desc, sin marca al
- * final. Actualización: fecha de la marca vigente desc, sin marca al final. Empates por nombre.
+ * final. Actualización: fecha de la marca vigente desc, sin marca al final. Sin marca: esos
+ * primero y después el resto (COM-A18). Empates por nombre.
  */
 export function sortExercises<T extends SortableItem>(
   items: readonly T[],
@@ -111,6 +112,10 @@ export function sortExercises<T extends SortableItem>(
 ): T[] {
   const sorted = sortByName(items);
   if (option === 'name') return sorted;
+  if (option === 'unmarked') {
+    const { marked, unmarked } = splitByMark(sorted);
+    return [...unmarked, ...marked];
+  }
   const keyed = sorted.map((item) => ({ item, mark: shownMark(item) }));
   // `sort` es estable: lo que empata queda en el orden por nombre de arriba.
   keyed.sort((a, b) => {
