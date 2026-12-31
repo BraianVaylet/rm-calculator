@@ -570,23 +570,6 @@
   gap: var(--space-2);
 }
 
-/* COM-A4 · Compartir la marca: 44 px en la esquina, sin agrandar la card. */
-.bv-base {
-  position: relative;
-}
-
-/* Justo el ancho del ícono: con 360 px entran los badges en el mismo renglón. */
-.bv-base__head:has(.bv-base__share) {
-  column-gap: var(--space-1\.5);
-  padding-inline-end: var(--space-7);
-}
-
-.bv-base__share {
-  position: absolute;
-  top: var(--space-1);
-  inset-inline-end: var(--space-1);
-}
-
 .bv-base__label {
   margin: 0;
   font: var(--text-label);
@@ -852,6 +835,43 @@
 
 .bv-qr__error {
   margin-top: var(--space-4);
+}
+
+/* COM-A4 · Card del detalle que es toda botón. El borde más marcado la separa de las plegables. */
+.bv-share-card {
+  display: block;
+  width: 100%;
+  border-color: var(--line-control);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .bv-share-card:hover {
+    background: var(--raised);
+  }
+}
+
+.bv-share-card:active {
+  background: var(--raised);
+}
+
+.bv-share-card__head {
+  display: flex;
+  min-height: var(--size-control-md);
+  align-items: center;
+  gap: var(--space-2\.5);
+}
+
+.bv-share-card__head svg {
+  flex: 0 0 auto;
+  color: var(--ink-muted);
+}
+
+.bv-share-card__hint {
+  display: block;
+  color: var(--ink-muted);
 }
 
 /*

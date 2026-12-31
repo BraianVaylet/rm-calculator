@@ -48,6 +48,7 @@ import { RmEstimate } from '../ui/RmEstimate';
 import { SavedNotice, savedMessage } from '../ui/SavedNotice';
 import { Screen } from '../ui/Screen';
 import { SeriesSection } from '../ui/SeriesSection';
+import { ShareMarkCard } from '../ui/ShareMarkCard';
 import { ShareMarkDialog } from '../ui/ShareMarkDialog';
 import { Skeleton } from '../ui/Skeleton';
 import { Tour } from '../ui/Tour';
@@ -206,6 +207,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   // La vigente (REG-A6) es la base de la calculadora (CAL-A8) y la dueña de las series que se
   // cargan (SER-A7). El historial no la cambia (SER-A9).
   const current = entries[0];
+  const currentValue = current ? entryValue(current, gimnastico) : null;
   const savedText = savedId === null ? null : savedMessage(entries, savedId, gimnastico);
   // COM-A5: si la marca guardada supera a todas, se ofrece compartirla.
   const record = savedId === null ? null : newRecord(entries, savedId, gimnastico);
@@ -301,7 +303,6 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
           best={bestEntry(entries, gimnastico)}
           evolutionPercent={totalEvolution(entries, gimnastico)}
           badges={badges}
-          onShare={(value) => setSharing({ name, gimnastico, value, gain: null, fresh: false })}
         />
       )}
 
@@ -309,6 +310,15 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
 
       {/* CAL-A1; sin RM (registro gimnástico en un ejercicio común) no hay qué calcular. */}
       {!gimnastico && current?.rmKg != null && <Calculator rmKg={current.rmKg} />}
+
+      {currentValue !== null && (
+        <ShareMarkCard
+          gimnastico={gimnastico}
+          onShare={() =>
+            setSharing({ name, gimnastico, value: currentValue, gain: null, fresh: false })
+          }
+        />
+      )}
 
       {/* EJE-A19: lo que escribió el atleta y lo que escribió la profe, cada cosa aparte. */}
       <Notes
@@ -561,12 +571,10 @@ type BaseCardProps = {
   evolutionPercent: number | null;
   /** «Gimnástico» y «Recomendado». */
   badges: ReactNode;
-  /** Compartir el valor que se muestra (COM-A4). */
-  onShare: (value: number) => void;
 };
 
 /** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
-function BaseCard({ base, gimnastico, best, evolutionPercent, badges, onShare }: BaseCardProps) {
+function BaseCard({ base, gimnastico, best, evolutionPercent, badges }: BaseCardProps) {
   const labelId = useId();
   // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
   const value = base ? entryValue(base, gimnastico) : null;
@@ -581,16 +589,6 @@ function BaseCard({ base, gimnastico, best, evolutionPercent, badges, onShare }:
         </h2>
         <Badge tone="accent">Vigente</Badge>
         {badges}
-        {value !== null && (
-          <IconButton
-            label={gimnastico ? 'Compartir tu marca' : 'Compartir tu RM'}
-            className="bv-base__share"
-            data-tour="share"
-            onClick={() => onShare(value)}
-          >
-            <Icon name="share" />
-          </IconButton>
-        )}
       </div>
       <div className="bv-base__row">
         <p className="bv-base__value">

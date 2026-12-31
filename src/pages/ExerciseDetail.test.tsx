@@ -698,9 +698,9 @@ describe('Registrar siempre a mano (USO-A6, A7)', () => {
 describe('Compartir una marca (spec 019)', () => {
   beforeEach(() => localStorage.clear());
 
-  const shareButton = () => within(baseCard()).queryByRole('button', { name: /^Compartir tu/ });
+  const shareButton = () => screen.queryByRole('button', { name: /^Compartir mi/ });
   const offer = (name: string) => screen.queryByRole('button', { name });
-  const dialog = () => screen.queryByRole('dialog', { name: /^Compartir tu/ });
+  const dialog = () => screen.queryByRole('dialog', { name: /^Compartir mi/ });
 
   async function register(user: ReturnType<typeof userEvent.setup>, value: string, date?: string) {
     await user.click(screen.getByRole('button', { name: /^Registrar/ }));
@@ -712,10 +712,16 @@ describe('Compartir una marca (spec 019)', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
   }
 
-  it('COM-A4: la card de base comparte la marca vigente cuando se quiera', async () => {
+  it('COM-A4: debajo del redondeo se comparte la marca vigente cuando se quiera', async () => {
     const { user } = await setup((repo) => create(repo));
     await title('Clean & Jerk');
-    expect(shareButton()).toHaveAccessibleName('Compartir tu RM');
+    expect(shareButton()).toHaveAccessibleName('Compartir mi RM');
+    expect(shareButton()).toHaveAccessibleDescription(
+      "Compartí tu RM en otras apps, obtené una captura de tu RM y no te olvides de etiquetar a Don't Quit.",
+    );
+    const calculator = screen.getByRole('region', { name: 'Carga calculada' });
+    expect(calculator.nextElementSibling).toBe(shareButton());
+    expect(within(baseCard()).queryByRole('button')).toBeNull();
     await user.click(shareButton() as HTMLElement);
     expect(dialog()).toHaveTextContent('Mi RM de Clean & Jerk: 72,5 kg, y voy por más.');
     expect(screen.getByRole('img', { name: 'Mi RM: Clean & Jerk, 72,5 kg' })).toBeInTheDocument();
@@ -726,7 +732,10 @@ describe('Compartir una marca (spec 019)', () => {
       common({ gimnastico: true, entry: { rmKg: null, reps, date: '2026-12-10', comment: null } });
     const { user } = await setup((repo) => create(repo, gym(12)));
     await title('Clean & Jerk');
-    expect(shareButton()).toHaveAccessibleName('Compartir tu marca');
+    expect(shareButton()).toHaveAccessibleName('Compartir mi marca');
+    expect(shareButton()).toHaveAccessibleDescription(
+      "Compartí tu marca en otras apps, obtené una captura de tu marca y no te olvides de etiquetar a Don't Quit.",
+    );
     await user.click(shareButton() as HTMLElement);
     expect(dialog()).toHaveTextContent('Mi máximo de Clean & Jerk: 12 reps, y voy por más.');
   });
@@ -1546,10 +1555,10 @@ describe('Tutorial (spec 019)', () => {
     await title('Clean & Jerk');
     expect(await titles(user)).toEqual([
       'Tu RM base',
-      'Compartí tu marca',
       'Cuánto cargar',
       'Elegí el porcentaje',
       'Otro porcentaje y redondeo',
+      'Compartí tu marca',
       'Mis notas',
       'Mis Series',
       'Registrá tus marcas',

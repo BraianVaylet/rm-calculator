@@ -59,7 +59,7 @@ test('un RM nuevo se comparte con su imagen y el texto copiado, sin señal', asy
   await expectNoHorizontalScroll(page);
   await page.getByRole('button', { name: 'Compartir', exact: true }).tap();
 
-  const dialog = page.getByRole('dialog', { name: 'Compartir tu RM' });
+  const dialog = page.getByRole('dialog', { name: 'Compartir mi RM' });
   await expect(dialog.getByRole('img', { name: 'Nuevo RM: Back SQ, 102,5 kg' })).toBeVisible();
   await expect(dialog.getByText(TEXT)).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -89,13 +89,13 @@ test('la marca vigente se comparte cuando se quiera, y sin menú se descarga', a
   await registerNewUser(page);
   await registerRm(page, 'Back SQ', 100);
   await exerciseRows(page).filter({ hasText: 'Back SQ' }).click();
-  const share = page.getByRole('button', { name: 'Compartir tu RM' });
+  const share = page.getByRole('button', { name: 'Compartir mi RM' });
   const box = await share.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
   await share.tap();
 
-  const dialog = page.getByRole('dialog', { name: 'Compartir tu RM' });
+  const dialog = page.getByRole('dialog', { name: 'Compartir mi RM' });
   await expect(dialog.getByText(/^Mi RM de Back SQ: 100 kg, y voy por más\./)).toBeVisible();
   const button = dialog.getByRole('button', { name: 'Descargar' });
   await expect(button).not.toHaveAttribute('aria-disabled', 'true');

@@ -80,7 +80,7 @@ describe('ShareMarkDialog (spec 019)', () => {
 
   it('COM-A6: muestra la imagen, el texto y las dos acciones, y se cierra', async () => {
     const { user, dialog } = open();
-    expect(dialog).toHaveAccessibleName('Compartir tu RM');
+    expect(dialog).toHaveAccessibleName('Compartir mi RM');
     const image = within(dialog).getByRole('img', { name: 'Nuevo RM: Snatch, 70 kg' });
     expect(renderMark).toHaveBeenCalledExactlyOnceWith(image, MARK);
     // Los colores de la imagen son los del tema oscuro, con cualquier tema elegido (COM-A7).
@@ -95,7 +95,7 @@ describe('ShareMarkDialog (spec 019)', () => {
 
   it('COM-A6: en gimnástico habla de marca', () => {
     const { dialog } = open({ ...MARK, gimnastico: true, value: 12, fresh: false });
-    expect(dialog).toHaveAccessibleName('Compartir tu marca');
+    expect(dialog).toHaveAccessibleName('Compartir mi marca');
     expect(within(dialog).getByRole('img', { name: 'Mi marca: Snatch, 12 reps' })).toBeVisible();
   });
 

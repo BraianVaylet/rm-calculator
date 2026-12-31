@@ -18,11 +18,6 @@ export function exerciseTour(gimnastico: boolean): readonly TourStep[] {
           text: 'Es tu última marca cargada. De acá salen todos los pesos de esta página.',
         },
     {
-      target: 'share',
-      title: 'Compartí tu marca',
-      text: 'Arma una imagen con tu marca para subir a Instagram o Facebook.',
-    },
-    {
       target: 'dial',
       title: 'Cuánto cargar',
       text: 'Es el peso para el porcentaje elegido. El color y el nivel dicen qué tan pesada es la carga.',
@@ -36,6 +31,11 @@ export function exerciseTour(gimnastico: boolean): readonly TourStep[] {
       target: 'options',
       title: 'Otro porcentaje y redondeo',
       text: 'Escribí cualquier otro porcentaje. «Aproximado» redondea al 0,5 kg más cercano.',
+    },
+    {
+      target: 'share',
+      title: 'Compartí tu marca',
+      text: 'Arma una imagen con tu marca para subir a Instagram o Facebook.',
     },
     {
       target: 'notes',

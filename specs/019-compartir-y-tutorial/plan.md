@@ -1,6 +1,6 @@
 # Plan 019 — Compartir la app y las marcas, y tutorial
 
-> Implementa [`spec.md`](spec.md). Tareas `FE-67` a `FE-70` en `docs/ACTION_PLAN.md`, fase 11.
+> Implementa [`spec.md`](spec.md). Tareas `FE-67` a `FE-71` en `docs/ACTION_PLAN.md`, fase 11.
 
 **Objetivo:** que un atleta comparta la app y sus marcas, encuentre lo que le falta cargar y entienda la página del ejercicio.
 
@@ -20,7 +20,7 @@
 
 ## Verificación constitucional
 
-- Art. I: una mano; el ofrecimiento no tapa ni toma el foco; el ícono de compartir no baja el dial (E2E de USO-A4 a 360 × 640).
+- Art. I: una mano; el ofrecimiento no tapa ni toma el foco; la card de compartir va debajo de la calculadora y no baja el dial (E2E de USO-A4 a 360 × 640).
 - Art. II: tokens también en la imagen. Art. VI: la imagen es igual en los dos temas; tutorial y diálogos, en claro y oscuro.
 - Art. IV: el atleta no lee el código (R9 no cambia). Nada sale del dispositivo sin que la persona lo mande.
 - Regla 3: nada espera al servidor.

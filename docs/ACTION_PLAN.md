@@ -1196,7 +1196,13 @@ _(Hecho el 2026-12-31. Ver BITACORA.md.)_
 **Archivos:** `src/ui/Tour.tsx` (nuevo), `src/ui/tourPlacement.ts` (nuevo), `src/ui/exerciseTour.ts` (nuevo), `src/pages/ExerciseDetail.tsx`, `design-system/assets/Icons/info.svg` (nuevo) + tests y E2E
 **DoD:** COM-A13 a A17 con test · 320 × 568 y 360 × 640, claro y oscuro.
 
+### `[x] FE-71` · Compartir en una card propia
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_ Pedido del autor después de probarlo en su celular.
+**Archivos:** `src/ui/ShareMarkCard.tsx` (nuevo), `src/pages/ExerciseDetail.tsx`, `src/ui/ShareMarkDialog.tsx`, `src/ui/exerciseTour.ts`, `src/styles/app.css` + tests y E2E
+**DoD:** COM-A4, A6 y A16 enmendados y con test · el tutorial la señala en su lugar nuevo · 320 y 360 px, claro y oscuro.
+
 ### `[ ] REL-6` · Probar compartir en celulares 👤
+_(El 2026-12-31 el autor lo probó bien en un Android con Chrome, contra la versión local y antes de `FE-71`. Faltan el iPhone y la app instalada.)_
 **Cómo:** con la app publicada, en un Android y un iPhone, desde el navegador y con la app instalada: «Compartir» en un RM → Instagram → historia, y Facebook. Ver que llegue la imagen, que el texto esté copiado para pegar y que al escribir @dontquit.bahiablanca se pueda elegir la cuenta.
 
 ---

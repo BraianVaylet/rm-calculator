@@ -135,6 +135,7 @@ Mapa de equivalencias:
 | `Segmented` | Segmented | `.bv-segmented` |
 | `Modal`, `ConfirmDialog` | Modal | `.bv-modal`, `.bv-modal__panel` |
 | `Tour` | Tutorial (spec 019) | `.bv-tour` y sus partes (app.css) |
+| `ShareMarkCard` | Card | `.bv-share-card` (app.css) |
 | `ShareMarkDialog` | Modal | `.bv-share-mark` (app.css) |
 | `AppLayout` / `AppHeader` | AppHeader | `.bv-header`, `.bv-main` |
 | `AuthShell` / `AuthLayout` | AuthLayout | `.bv-auth` |

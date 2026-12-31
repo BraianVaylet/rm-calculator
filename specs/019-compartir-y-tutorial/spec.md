@@ -30,9 +30,9 @@ Investigado el 2026-12-31. Condiciona COM-A8 a COM-A10.
 
 ### Compartir una marca
 
-- **COM-A4** — La card «RM base» («Máximo de reps») tiene a la derecha del título el botón «Compartir tu RM» («Compartir tu marca»), con el ícono `share`. Comparte la vigente. Sin valor que mostrar no está. No le agrega alto a la card a 360 px.
+- **COM-A4** — Debajo de la card de porcentaje personalizado y redondeo hay una card a todo el ancho que es un botón: ícono `share`, título «Compartir mi RM» y la línea «Compartí tu RM en otras apps, obtené una captura de tu RM y no te olvides de etiquetar a Don't Quit.». En un gimnástico, que no tiene calculadora, va en el mismo lugar y dice «Compartir mi marca» y «tu marca». Comparte la vigente. Sin valor que mostrar no está. _(Enmienda 2026-12-31, `FE-71`: antes era un ícono en la card «RM base».)_
 - **COM-A5** — Al guardar un registro que queda vigente y supera a todos los demás, o que es el primero con valor, el aviso «Guardado» suma «¿Compartís tu nuevo RM?» («¿Compartís tu nueva marca?») con «Ahora no» y «Compartir». No tapa la pantalla ni toma el foco, y queda hasta que se elige o se abre el formulario. También al crear un ejercicio con su primera marca. Una marca igual, más baja o más vieja que la vigente no lo ofrece.
-- **COM-A6** — Compartir abre el diálogo «Compartir tu RM» («Compartir tu marca») con la imagen, el texto a la vista, «Compartir» y «Copiar texto».
+- **COM-A6** — Compartir abre el diálogo «Compartir mi RM» («Compartir mi marca») con la imagen, el texto a la vista, «Compartir» y «Copiar texto».
 - **COM-A7** — La imagen es un PNG de 1080 × 1920 (historia) con fondo `base` y letra `ink` **del tema oscuro**, con cualquier tema elegido. De arriba a abajo: logo y nombre de la app; «NUEVO RM» o «MI RM» («NUEVA MARCA» o «MI MARCA»); el ejercicio; el valor con su unidad; en una nueva que supera a otra, la diferencia («+5 kg»); el logo de Don't Quit y «@dontquit.bahiablanca». Todo lo importante queda dentro del recorte 4:5 del centro, para que sirva también como publicación. Un nombre largo baja de línea o se achica, nunca se corta afuera.
 - **COM-A8** — El texto va en una sola línea:
   - Nueva: «¡Nuevo RM! 70 kg en Snatch, 5 kg más que mi mejor marca. Gracias @dontquit.bahiablanca #DontQuit #NuevoRM #CrossFit». La primera va sin la comparación. Gimnástico: «¡Nueva marca! 12 reps en Dominadas, 2 reps más que mi mejor marca. Gracias @dontquit.bahiablanca #DontQuit #NuevaMarca #CrossFit».
@@ -47,16 +47,16 @@ Investigado el 2026-12-31. Condiciona COM-A8 a COM-A10.
 - **COM-A13** — El encabezado de un ejercicio tiene, último a la derecha, el ícono `info` «Cómo funciona esta página». No está mientras carga ni si el ejercicio no existe. El tutorial nunca se abre solo.
 - **COM-A14** — Abierto, el ícono pasa a una cruz «Cerrar tutorial» en el mismo lugar. Un globo con título, una o dos frases y «{n} de {total}» señala una parte de la página; el resto queda atenuado y no responde.
 - **COM-A15** — Un toque en cualquier lado pasa al siguiente, y en el último cierra. «Siguiente» («Listo» en el último) hace lo mismo con teclado o lector de pantalla, que anuncia cada globo. La cruz y Escape cierran en cualquier momento. Al cerrar, la página vuelve a donde estaba y el foco al ícono.
-- **COM-A16** — Recorre en orden solo lo que hay en pantalla: marca, compartir, disco, porcentajes, otro porcentaje y redondeo, «Mis notas», «Notas de la profe», «Mis Series», registrar, estimación, historial, y editar o eliminar.
+- **COM-A16** — Recorre en orden solo lo que hay en pantalla: marca, disco, porcentajes, otro porcentaje y redondeo, compartir, «Mis notas», «Notas de la profe», «Mis Series», registrar, estimación, historial, y editar o eliminar.
 
   | Parte | Título | Texto |
   | --- | --- | --- |
   | Marca | Tu RM base | Es tu última marca cargada. De acá salen todos los pesos de esta página. |
   | Marca (gimnástico) | Tu máximo de reps | Es tu última marca cargada en este ejercicio. |
-  | Compartir | Compartí tu marca | Arma una imagen con tu marca para subir a Instagram o Facebook. |
   | Disco | Cuánto cargar | Es el peso para el porcentaje elegido. El color y el nivel dicen qué tan pesada es la carga. |
   | Porcentajes | Elegí el porcentaje | Tocá el que pide la clase y el peso cambia al instante. |
   | Opciones | Otro porcentaje y redondeo | Escribí cualquier otro porcentaje. «Aproximado» redondea al 0,5 kg más cercano. |
+  | Compartir | Compartí tu marca | Arma una imagen con tu marca para subir a Instagram o Facebook. |
   | Notas propias | Mis notas | Lo que anotaste para tener en cuenta la próxima vez. Tocá para abrirlas. |
   | Notas del profe | Notas de la profe | Sus indicaciones para hacer mejor este ejercicio. Tocá para abrirlas. |
   | Series | Mis Series | Anotá las repeticiones y el peso de cada serie. Si estiman un RM más alto que el tuyo, te avisa. |

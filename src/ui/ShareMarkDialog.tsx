@@ -29,7 +29,7 @@ export function ShareMarkDialog({ mark, onClose }: ShareMarkDialogProps) {
   return (
     <Modal
       open={mark !== null}
-      title={mark?.gimnastico ? 'Compartir tu marca' : 'Compartir tu RM'}
+      title={mark?.gimnastico ? 'Compartir mi marca' : 'Compartir mi RM'}
       onClose={onClose}
     >
       {mark && <ShareMark mark={mark} />}

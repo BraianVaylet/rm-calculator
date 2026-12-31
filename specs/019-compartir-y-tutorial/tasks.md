@@ -40,5 +40,9 @@
 - [x] `tourPlacement.test.ts`, `Tour.test.tsx`, `ExerciseDetail.test.tsx`.
 - [x] E2E `tour.spec.ts` a 320 × 568 y 360 × 640.
 
+### T7 · Compartir en una card propia (`FE-71`, COM-A4, A6, A16)
+- [x] `ExerciseDetail.test.tsx`: posición, textos y sin botón en la card de base; orden nuevo del tutorial. → `ShareMarkCard({ gimnastico, onShare })`.
+- [x] `ShareMarkDialog.test.tsx` y E2E `share-mark.spec.ts` con el título nuevo.
+
 ### T6 · Cierre
 - [x] Versión 1.4.0, `design-system/`, `pnpm trace`, gate, E2E, 320/360 px en claro y oscuro, bitácora.
