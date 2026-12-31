@@ -34,8 +34,9 @@ Especificaciones **funcionales** (`spec.md`: qué y por qué) y **técnicas agn�
 | [`016-codigo-acceso/`](016-codigo-acceso/) | Código de acceso que publica y renueva el profe, y alias editable |
 | [`017-lecturas-y-ejercicios/`](017-lecturas-y-ejercicios/) | Leer del servidor solo lo que cambió, cupo agotado y estadísticas por ejercicio |
 | [`018-series/`](018-series/) | Series (repeticiones × carga) dentro de cada RM, historial que las despliega y aviso de RM estimado |
+| [`019-compartir-y-tutorial/`](019-compartir-y-tutorial/) | Compartir la app (atletas) y las marcas en redes, tutorial del ejercicio y orden «Sin marca» |
 
-Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011), `MEJ` (012), `INS` (013), `ATL` (014), `USO` (015), `ACC` (016), `LEC` (017), `SER` (018).
+Prefijos de criterios: `FUN` (000), `IDN` (001), `CTA` (002), `EJE` (003), `REG` (004), `CAL` (005), `OFF` (006), `APA` (007), `GRA` (008), `CAT` (009), `EST` (010), `STA` (011), `MEJ` (012), `INS` (013), `ATL` (014), `USO` (015), `ACC` (016), `LEC` (017), `SER` (018), `COM` (019).
 
 ## Orden de implementación sugerido
 

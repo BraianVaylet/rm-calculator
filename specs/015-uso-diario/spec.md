@@ -28,13 +28,13 @@ La app sigue siendo simple: registra la evolución de los RM. Nada de esta spec 
 ### Registrar
 
 - **USO-A6** — En un ejercicio con marcas, «Registrar nuevo RM» («Registrar nueva marca» en gimnásticos) queda fijo abajo, a la vista en toda la pantalla. Con el formulario abierto, el botón fijo no está. No tapa el final del contenido.
-- **USO-A7** — Al guardar una marca aparece un aviso abajo, durante 6 segundos y anunciado como estado, también sin señal. Compara con la marca anterior por fecha: «Guardado: +2,5 kg contra tu marca anterior.», «Guardado: −12,5 kg contra tu marca anterior.» o «Guardado: igual que tu marca anterior.». En gimnásticos, «reps». Si es la primera: «Guardado. Es tu primera marca.». Si no hay con qué comparar (sin reps): «Guardado.».
+- **USO-A7** — Al guardar una marca aparece un aviso abajo, durante 6 segundos y anunciado como estado, también sin señal. Compara con la marca anterior por fecha: «Guardado: +2,5 kg contra tu marca anterior.», «Guardado: −12,5 kg contra tu marca anterior.» o «Guardado: igual que tu marca anterior.». En gimnásticos, «reps». Si es la primera: «Guardado. Es tu primera marca.». Si no hay con qué comparar (sin reps): «Guardado.». _(enmienda 2026-12-31, spec 019)_ Si la marca es la mejor, el aviso ofrece compartirla y queda hasta que se responde (COM-A5).
 - **USO-A8** — Si la marca vigente es menor que la mejor de la historia _(enmienda 2026-12-22, spec 018: ya no se elige otra base)_, la card de base suma «Mejor marca: 117,5 kg · 03/11/2026» («12 reps» en gimnásticos). La base de la calculadora sigue siendo la vigente (REG-A6).
 - **USO-A9** — Cada registro del historial muestra la diferencia con el anterior por fecha: «+2,5 kg», «−5 kg» o «igual». El más viejo, y los que no tienen valor para comparar, no la muestran. No lleva color: el signo dice la dirección.
 
 ### Inicio
 
-- **USO-A10** — Primero van los ejercicios con marca y después, bajo el título «Sin marca», los demás. Cada grupo respeta el orden elegido (EJE-A24) y la búsqueda filtra en los dos. Si solo hay un grupo, no se muestra el título.
+- **USO-A10** — Primero van los ejercicios con marca y después, bajo el título «Sin marca», los demás. Cada grupo respeta el orden elegido (EJE-A24) y la búsqueda filtra en los dos. Si solo hay un grupo, no se muestra el título. _(enmienda 2026-12-31, spec 019)_ Con el orden «Sin marca» los grupos se invierten y el segundo se titula «Con marca» (COM-A18).
 - **USO-A11** — Un ejercicio del catálogo sin marca del atleta, creado después que su cuenta, lleva el tag «Nuevo». Se va al cargar la primera marca, también sin señal. No aparece en ejercicios propios ni eliminados por el profe. Una cuenta recién creada no ve ninguno, y si falta alguna de las dos fechas tampoco se muestra.
 - **USO-A12** — Un ejercicio sin marcas abre con el formulario de registro a la vista. «Cancelar» lo cierra y deja el botón «Registrar RM» («Registrar marca»).
 
@@ -50,7 +50,7 @@ La app sigue siendo simple: registra la evolución de los RM. Nada de esta spec 
 ### Compartir la app
 
 - **USO-A19** — Al pegar el link de la app en un chat se ve una vista previa con el nombre, la descripción y el logo. Es la misma para todos los links y no muestra datos de nadie.
-- **USO-A20** — En «Tu cuenta», solo el admin ve «Compartir la app». Abre un diálogo con un QR y el botón «Enviar por WhatsApp». Un atleta no ve la opción. Funciona sin señal y no lee Firestore. _(enmienda 2026-12-22, spec 016)_ El QR sigue sin necesitar señal; el código de acceso sí se lee del servidor al abrir el diálogo (ACC-A14).
+- **USO-A20** — En «Tu cuenta», solo el admin ve «Compartir la app». Abre un diálogo con un QR y el botón «Enviar por WhatsApp». Un atleta no ve la opción. Funciona sin señal y no lee Firestore. _(enmienda 2026-12-22, spec 016)_ El QR sigue sin necesitar señal; el código de acceso sí se lee del servidor al abrir el diálogo (ACC-A14). _(enmienda 2026-12-31, spec 019)_ El atleta también la ve, en la card del box, con un aviso previo y sin el código (COM-A1 a A3).
 - **USO-A21** — El QR lleva la dirección pública de la app, aunque se la abra desde otra dirección. Va oscuro sobre blanco y con margen, también con tema oscuro, y mide 240 px o más a 320 px de ancho.
 - **USO-A22** — «Enviar por WhatsApp» abre WhatsApp con el mensaje escrito; el profe elige a quién y lo envía. El texto es «Sumate a RM DN'T-QT., la app del box para registrar tus RMs y saber cuánto cargar: {dirección}». _(enmienda 2026-12-22, spec 016)_ Con un código de acceso publicado, suma «Código de acceso: {código}» en otra línea; si no se pudo leer, el botón no se ofrece (ACC-A14).
 
