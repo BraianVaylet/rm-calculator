@@ -21,8 +21,8 @@ import { ShareApp } from '../ui/ShareApp';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { AccountActions } from './accountShared';
 
-// Spec 002: ver la cuenta, cerrar sesión y eliminarla; el admin también comparte la app (015)
-// y maneja el código de acceso (016). Agrupada por tema (CTA-A13). RequireAuth garantiza la sesión.
+// Spec 002: ver la cuenta, cerrar sesión y eliminarla, y compartir la app (015 y 019); el admin
+// también maneja el código de acceso (016). Agrupada por tema (CTA-A13). RequireAuth garantiza la sesión.
 export function AccountPage() {
   const session = useSession();
   if (session.status !== 'signedIn') return null;
@@ -52,7 +52,7 @@ function AccountScreen({ user }: { user: SessionUser }) {
               hint="Publicalo y mirá quién lo cargó."
               to="/cuenta/codigo"
             />
-            <ShareApp />
+            <ShareApp audience="admin" />
           </div>
         </Group>
       )}
@@ -75,6 +75,8 @@ function AccountScreen({ user }: { user: SessionUser }) {
           <p>Administrada por {BOX.admin}.</p>
         </div>
         <div className="bv-actions">
+          {/* COM-A1: solo con el rol confirmado; al admin no le aparece y se le va. */}
+          {user.roleKnown && !user.isAdmin && <ShareApp audience="athlete" />}
           <ActionRow
             icon="instagram"
             title="Instagram"

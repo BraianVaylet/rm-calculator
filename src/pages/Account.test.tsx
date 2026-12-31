@@ -323,9 +323,24 @@ describe('Compartir la app (spec 015)', () => {
     expect(dialog('Compartir la app')).toBeInTheDocument();
   });
 
-  it('USO-A20: un atleta no ve la opción', async () => {
-    await setup();
-    expect(screen.queryByRole('button', { name: 'Compartir la app' })).not.toBeInTheDocument();
+  it('COM-A1: el atleta la tiene en la card del box, antes de Instagram', async () => {
+    const { user } = await setup();
+    const card = within(screen.getByRole('region', { name: BOX.name }));
+    const row = card.getByRole('button', { name: 'Compartir la app' });
+    expect(row).toHaveAccessibleDescription('QR y link para tu gente del box.');
+    expect(row.compareDocumentPosition(card.getByRole('link', { name: 'Instagram' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await user.click(row);
+    expect(dialog("Solo para la gente de Don't Quit")).toBeInTheDocument();
+  });
+
+  it('COM-A1: el admin la tiene una sola vez, en «Administración» y sin el aviso', async () => {
+    const { user } = await setup({ admin: true });
+    const admin = within(await screen.findByRole('region', { name: 'Administración' }));
+    expect(screen.getAllByRole('button', { name: 'Compartir la app' })).toHaveLength(1);
+    await user.click(admin.getByRole('button', { name: 'Compartir la app' }));
+    expect(dialog('Compartir la app')).toBeInTheDocument();
   });
 });
 

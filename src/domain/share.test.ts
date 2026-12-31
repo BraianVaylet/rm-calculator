@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { accessCodeText, invitationText, whatsappUrl } from './share';
+import {
+  accessCodeText,
+  athleteInvitationText,
+  invitationText,
+  markPostText,
+  type SharedMark,
+  whatsappUrl,
+} from './share';
 
 const INVITATION =
   "Sumate a RM DN'T-QT., la app del box para registrar tus RMs y saber cuánto cargar: https://rmdontquit.site";
@@ -28,11 +35,60 @@ describe('mensajes para compartir (specs 015 y 016)', () => {
     expect(invitationText(access)).toBe(text);
   });
 
+  it('COM-A3: la del atleta no lleva el código: manda a pedírselo a la profe', () => {
+    expect(athleteInvitationText()).toBe(`${INVITATION}\nPedile el código de acceso a la profe.`);
+  });
+
   it('USO-A22: la dirección de WhatsApp lleva el texto entero, sin destinatario', () => {
     const text = 'Peso & reps #1: 100 % + ñ\nhttps://rmdontquit.site';
     const url = new URL(whatsappUrl(text));
     expect(url.origin + url.pathname).toBe('https://wa.me/');
     expect([...url.searchParams]).toEqual([['text', text]]);
     expect(url.hash).toBe('');
+  });
+});
+
+describe('texto para publicar una marca (COM-A8)', () => {
+  const mark: SharedMark = {
+    name: 'Snatch',
+    gimnastico: false,
+    value: 70,
+    gain: null,
+    fresh: false,
+  };
+
+  it.each<[string, Partial<SharedMark>, string]>([
+    [
+      'RM nuevo',
+      { fresh: true, gain: 5 },
+      '¡Nuevo RM! 70 kg en Snatch, 5 kg más que mi mejor marca. Gracias @dontquit.bahiablanca #DontQuit #NuevoRM #CrossFit',
+    ],
+    [
+      'primer RM',
+      { fresh: true },
+      '¡Nuevo RM! 70 kg en Snatch. Gracias @dontquit.bahiablanca #DontQuit #NuevoRM #CrossFit',
+    ],
+    [
+      'marca nueva, gimnástico',
+      { name: 'Dominadas', gimnastico: true, value: 12, fresh: true, gain: 2 },
+      '¡Nueva marca! 12 reps en Dominadas, 2 reps más que mi mejor marca. Gracias @dontquit.bahiablanca #DontQuit #NuevaMarca #CrossFit',
+    ],
+    [
+      'en singular',
+      { name: 'Muscle-up', gimnastico: true, value: 2, fresh: true, gain: 1 },
+      '¡Nueva marca! 2 reps en Muscle-up, 1 rep más que mi mejor marca. Gracias @dontquit.bahiablanca #DontQuit #NuevaMarca #CrossFit',
+    ],
+    [
+      'en cualquier momento, con coma decimal',
+      { value: 72.5 },
+      'Mi RM de Snatch: 72,5 kg, y voy por más. Gracias @dontquit.bahiablanca #DontQuit #RM #CrossFit',
+    ],
+    [
+      'en cualquier momento, gimnástico',
+      { name: 'Muscle-up', gimnastico: true, value: 1 },
+      'Mi máximo de Muscle-up: 1 rep, y voy por más. Gracias @dontquit.bahiablanca #DontQuit #CrossFit',
+    ],
+  ])('%s', (_case, extra, expected) => {
+    expect(markPostText({ ...mark, ...extra })).toBe(expected);
   });
 });

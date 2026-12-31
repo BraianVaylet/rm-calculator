@@ -40,11 +40,33 @@ test('el profe comparte la app, con un QR que se puede escanear también sin se�
   await expect(link).toHaveCount(0);
 });
 
-test('un atleta no ve «Compartir la app»', async ({ page }) => {
+// COM-A1..A3: el atleta pasa por el aviso, y sin señal comparte igual porque no lee el código.
+test('un atleta comparte la app después del aviso, sin el código y sin señal', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await registerNewUser(page);
   await page.getByRole('link', { name: 'Tu cuenta' }).click();
-  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Compartir la app' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Compartir la app' })).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Compartir la app' }).click();
+
+  const notice = page.getByRole('dialog', { name: "Solo para la gente de Don't Quit" });
+  await expect(notice.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  await expectNoHorizontalScroll(page);
+  await notice.getByRole('button', { name: 'Aceptar' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Compartir la app' });
+  await expect(dialog.getByRole('img', { name: 'Código QR de la app' })).toBeVisible();
+  await expect(notice).toBeHidden();
+  const href = await dialog.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href');
+  const text = new URL(href ?? '').searchParams.get('text');
+  expect(text).toContain(APP_URL);
+  expect(text).toContain('Pedile el código de acceso a la profe.');
+
+  await dialog.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('button', { name: 'Compartir la app' })).toBeFocused();
 });
 
 // USO-A19: lo que lee quien arma la vista previa es el HTML, sin correr JavaScript.

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BRAND } from '../domain/brand';
-import { invitationText } from '../domain/share';
+import { BOX, BRAND } from '../domain/brand';
+import { ASK_FOR_CODE, athleteInvitationText, invitationText } from '../domain/share';
 import { usePublishedAccess } from '../hooks/usePublishedAccess';
 import { ActionRow } from './ActionRow';
 import { Alert } from './Alert';
@@ -9,27 +9,48 @@ import { Button } from './Button';
 import { Modal } from './Modal';
 import { WhatsAppLink } from './WhatsAppLink';
 
-// Spec 015 (USO-A20..A22): sumar a alguien sin dictarle la dirección, que sale de `BRAND.url`
-// y del QR generado. Lo único que se lee es el código de acceso, al abrir. Lo muestra Account
-// solo al admin.
-export function ShareApp() {
-  const [open, setOpen] = useState(false);
-  const hintId = useId();
+type Step = 'notice' | 'qr' | null;
+
+// Sumar a alguien sin dictarle la dirección, que sale de `BRAND.url` y del QR generado. El
+// admin manda también el código de acceso, que se lee al abrir (spec 015, USO-A20..A22). El
+// atleta no lo puede leer: comparte sin él, después de un aviso (spec 019, COM-A2 y A3).
+export function ShareApp({ audience }: { audience: 'admin' | 'athlete' }) {
+  const [step, setStep] = useState<Step>(null);
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const noticeId = `${id}-notice`;
+  const isAdmin = audience === 'admin';
+  const close = () => setStep(null);
 
   return (
     <>
       <ActionRow
         icon="share"
         title="Compartir la app"
-        hint="QR y link para sumar atletas."
-        onClick={() => setOpen(true)}
+        hint={isAdmin ? 'QR y link para sumar atletas.' : 'QR y link para tu gente del box.'}
+        onClick={() => setStep(isAdmin ? 'qr' : 'notice')}
       />
+      {/* Dos diálogos y no uno que cambia: el lector de pantalla anuncia el segundo. */}
       <Modal
-        open={open}
-        title="Compartir la app"
-        onClose={() => setOpen(false)}
-        descriptionId={hintId}
+        open={step === 'notice'}
+        title={`Solo para la gente de ${BOX.name}`}
+        onClose={close}
+        descriptionId={noticeId}
       >
+        <p className="bv-modal__text" id={noticeId}>
+          Esta app es exclusiva para quienes entrenan en el box. Compartila solo con tus compañeros
+          de {BOX.name}.
+        </p>
+        <div className="bv-modal__actions">
+          <Button full data-autofocus onClick={close}>
+            Cancelar
+          </Button>
+          <Button variant="primary" full onClick={() => setStep('qr')}>
+            Aceptar
+          </Button>
+        </div>
+      </Modal>
+      <Modal open={step === 'qr'} title="Compartir la app" onClose={close} descriptionId={hintId}>
         <p className="bv-modal__text" id={hintId}>
           Que escaneen el código con la cámara del celular.
         </p>
@@ -46,8 +67,19 @@ export function ShareApp() {
           </svg>
         </div>
         <p className="caption bv-qr__address">{new URL(BRAND.url).host}</p>
-        <ShareWithCode />
+        {isAdmin ? <ShareWithCode /> : <ShareWithoutCode />}
       </Modal>
+    </>
+  );
+}
+
+function ShareWithoutCode() {
+  return (
+    <>
+      <p className="bv-qr__access">{ASK_FOR_CODE}</p>
+      <div className="bv-modal__actions">
+        <WhatsAppLink text={athleteInvitationText()} />
+      </div>
     </>
   );
 }
