@@ -13,7 +13,7 @@ type PercentGridProps = {
  */
 export function PercentGrid({ chips, onSelect }: PercentGridProps) {
   return (
-    <div className="bv-pct-grid">
+    <div className="bv-pct-grid" data-tour="percents">
       {chips.map((chip) => (
         <button
           key={chip.pct}

@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useSession } from '../app/session';
 import type { ExerciseDetail } from '../data/ports';
 import { useRepositories } from '../data/RepositoriesContext';
@@ -17,10 +17,12 @@ import {
   type EntryFormValues,
   entryToFormValues,
   entryValue,
+  newRecord,
 } from '../domain/entries';
 import { formatDate, formatNumber, todayLocal } from '../domain/format';
 import type { RmEntry } from '../domain/models';
 import type { RmWithSeries } from '../domain/series';
+import type { SharedMark } from '../domain/share';
 import { evolution, formatPercent } from '../domain/stats';
 import { useAction } from '../hooks/useAction';
 import { type EntryEditor, entryText, useEntryEditor } from '../hooks/useEntryEditor';
@@ -34,6 +36,7 @@ import { CollapseHeading } from '../ui/CollapseHeading';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { EntryForm, emptyEntryValues } from '../ui/EntryForm';
 import { ExerciseNotFound } from '../ui/ExerciseNotFound';
+import { exerciseTour } from '../ui/exerciseTour';
 import { HistoryRow } from '../ui/HistoryRow';
 import { IconButton } from '../ui/IconButton';
 import { Icon, type IconName } from '../ui/Icons';
@@ -45,7 +48,9 @@ import { RmEstimate } from '../ui/RmEstimate';
 import { SavedNotice, savedMessage } from '../ui/SavedNotice';
 import { Screen } from '../ui/Screen';
 import { SeriesSection } from '../ui/SeriesSection';
+import { ShareMarkDialog } from '../ui/ShareMarkDialog';
 import { Skeleton } from '../ui/Skeleton';
+import { Tour } from '../ui/Tour';
 
 /** `/exercises/:id` — detalle, calculadora, notas, series e historial (EJE-A18..A20, REG-A9, A10, spec 005). */
 export function ExerciseDetailPage() {
@@ -66,6 +71,8 @@ function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: 
   const missing = detail === null && !removal.leaving;
   // Editar y eliminar: uno propio, o uno del catálogo para el profe.
   const manage = detail?.source === 'own' || catalogItem;
+  const [touring, setTouring] = useState(false);
+  const tourToggle = useRef<HTMLButtonElement>(null);
 
   return (
     <Screen
@@ -73,7 +80,21 @@ function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: 
         <PageHeader
           title={detail?.name ?? (missing ? 'Ejercicio' : null)}
           back={{ to: '/', label: 'Volver a Ejercicios' }}
-          actions={manage && <ManageActions id={id} onAskRemove={removal.ask} />}
+          actions={
+            detail && (
+              <>
+                {manage && <ManageActions id={id} onAskRemove={removal.ask} />}
+                {/* COM-A13: último, así la cruz que lo reemplaza queda en la esquina. */}
+                <IconButton
+                  ref={tourToggle}
+                  label="Cómo funciona esta página"
+                  onClick={() => setTouring(true)}
+                >
+                  <Icon name="info" />
+                </IconButton>
+              </>
+            )
+          }
         />
       }
     >
@@ -98,13 +119,20 @@ function DetailScreen({ uid, id, isAdmin }: { uid: string; id: string; isAdmin: 
           kind={detail.orphaned ? 'orphan' : catalogItem ? 'catalog' : 'own'}
         />
       )}
+      {detail && touring && (
+        <Tour
+          steps={exerciseTour(detail.gimnastico)}
+          toggleRef={tourToggle}
+          onClose={() => setTouring(false)}
+        />
+      )}
     </Screen>
   );
 }
 
 function ManageActions({ id, onAskRemove }: { id: string; onAskRemove: () => void }) {
   return (
-    <>
+    <div className="bv-header__group" data-tour="manage">
       <Link
         to={`/exercises/${encodeURIComponent(id)}/edit`}
         className="bv-icon-button"
@@ -115,7 +143,7 @@ function ManageActions({ id, onAskRemove }: { id: string; onAskRemove: () => voi
       <IconButton label="Eliminar ejercicio" tone="danger" onClick={onAskRemove}>
         <Icon name="trash" />
       </IconButton>
-    </>
+    </div>
   );
 }
 
@@ -138,7 +166,7 @@ type DetailContentProps = {
 
 function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps) {
   const { exercises } = useRepositories();
-  const { id, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
+  const { id, name, gimnastico, observacion, dolor, entries, source, orphaned } = detail;
   const own = source === 'own';
   // USO-A14: el encabezado lleva solo el nombre; los badges van con la marca.
   const badges = (
@@ -154,7 +182,12 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
     () => (entries.length === 0 ? { key: 0, initial: emptyEntryValues(todayLocal()) } : null),
   );
   // Último registro guardado acá: el aviso «Guardado» habla de este (USO-A7).
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const justCreated = useJustCreated();
+  const [savedId, setSavedId] = useState<string | null>(() => {
+    const first = justCreated && entries[0];
+    // Uno recién creado solo avisa si hay una marca para compartir (COM-A5).
+    return first && newRecord(entries, first.id, gimnastico) ? first.id : null;
+  });
   const clearSaved = useCallback(() => setSavedId(null), []);
   const registerButton = useRef<HTMLButtonElement>(null);
   const formTop = useRef<HTMLDivElement>(null);
@@ -174,6 +207,10 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   // cargan (SER-A7). El historial no la cambia (SER-A9).
   const current = entries[0];
   const savedText = savedId === null ? null : savedMessage(entries, savedId, gimnastico);
+  // COM-A5: si la marca guardada supera a todas, se ofrece compartirla.
+  const record = savedId === null ? null : newRecord(entries, savedId, gimnastico);
+  // La marca que se está compartiendo: fija, aunque llegue otra mientras el diálogo está abierto.
+  const [sharing, setSharing] = useState<SharedMark | null>(null);
 
   // Al cerrar el formulario, el foco vuelve al botón que lo abrió.
   useEffect(() => {
@@ -186,6 +223,27 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
   useEffect(() => {
     if (registering && registering.key > 0) formTop.current?.scrollIntoView?.({ block: 'start' });
   }, [registering]);
+
+  function shareRecord(mark: NonNullable<typeof record>) {
+    clearSaved();
+    setSharing({ name, gimnastico, ...mark, fresh: true });
+  }
+
+  function dismissOffer() {
+    clearSaved();
+    // «Ahora no» se va con el foco adentro.
+    registerButton.current?.focus();
+  }
+
+  // El aviso que abrió el diálogo ya no está: el navegador no tiene a quién devolverle el foco.
+  const wasSharing = useRef(false);
+  useEffect(() => {
+    if (sharing) wasSharing.current = true;
+    else if (wasSharing.current) {
+      wasSharing.current = false;
+      if (document.activeElement === document.body) registerButton.current?.focus();
+    }
+  }, [sharing]);
 
   function closeForm(entryId?: string) {
     if (entryId) setSavedId(entryId);
@@ -243,6 +301,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
           best={bestEntry(entries, gimnastico)}
           evolutionPercent={totalEvolution(entries, gimnastico)}
           badges={badges}
+          onShare={(value) => setSharing({ name, gimnastico, value, gain: null, fresh: false })}
         />
       )}
 
@@ -253,12 +312,14 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
 
       {/* EJE-A19: lo que escribió el atleta y lo que escribió la profe, cada cosa aparte. */}
       <Notes
+        tour="notes"
         title="Mis notas"
         icon="file-text"
         hint="Lo que querés recordar la próxima vez que entrenes."
         notes={[own ? observacion : null, current?.comment]}
       />
       <Notes
+        tour="coach"
         title="Notas de la profe"
         icon="message-square"
         hint="Indicaciones de la profe para entrenar mejor este ejercicio."
@@ -278,7 +339,7 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
 
       {/* El registro va antes de la estimación (EST-A1). */}
       {registering && (
-        <div ref={formTop} className="bv-register-form">
+        <div ref={formTop} className="bv-register-form" data-tour="register">
           <EntryForm
             key={registering.key}
             title={registerLabel}
@@ -295,10 +356,21 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       )}
       {/* USO-A6, A7: la barra va siempre, por la región del aviso; sin botón no pinta nada. */}
       <div className="bv-cta-bar bv-cta-bar--fixed" data-idle={registering ? '' : undefined}>
-        <SavedNotice text={savedText} onExpire={clearSaved} />
+        <SavedNotice
+          text={savedText}
+          onExpire={clearSaved}
+          offer={
+            record && {
+              question: gimnastico ? '¿Compartís tu nueva marca?' : '¿Compartís tu nuevo RM?',
+              onAccept: () => shareRecord(record),
+              onDecline: dismissOffer,
+            }
+          }
+        />
         {!registering && (
           <Button
             ref={registerButton}
+            data-tour="register"
             variant="soft"
             size="lg"
             full
@@ -317,8 +389,23 @@ function DetailContent({ uid, detail, banner, onAskRemove }: DetailContentProps)
       )}
 
       {!own && <ConfirmDialog {...editor.dialog} />}
+      <ShareMarkDialog mark={sharing} onClose={() => setSharing(null)} />
     </>
   );
+}
+
+/**
+ * ¿Se llega de crear el ejercicio (COM-A5)? Se lee una vez y se borra del historial del
+ * navegador: al recargar o volver no es nuevo.
+ */
+function useJustCreated(): boolean {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const [created] = useState(() => (state as { created?: boolean } | null)?.created === true);
+  useEffect(() => {
+    if (created) navigate('.', { replace: true, state: null });
+  }, [created, navigate]);
+  return created;
 }
 
 type HistoryProps = {
@@ -337,7 +424,7 @@ function History({ entries, gimnastico, editor, editable }: HistoryProps) {
   const [open, setOpen] = useState(false);
   const anySeries = !gimnastico && entries.some((entry) => entry.series.length > 0);
   return (
-    <section className="bv-card bv-history" aria-labelledby={headingId}>
+    <section className="bv-card bv-history" aria-labelledby={headingId} data-tour="history">
       <CollapseHeading
         id={headingId}
         panelId={panelId}
@@ -420,6 +507,8 @@ function EditableRow({ editor, ...row }: EditableRowProps) {
 }
 
 type NotesProps = {
+  /** Parte que explica el tutorial (COM-A16). */
+  tour: string;
   title: string;
   icon: IconName;
   hint: string;
@@ -427,7 +516,7 @@ type NotesProps = {
 };
 
 /** Notas del ejercicio (EJE-A19): arrancan ocultas y el encabezado las muestra. */
-function Notes({ title, icon, hint, notes }: NotesProps) {
+function Notes({ tour, title, icon, hint, notes }: NotesProps) {
   const headingId = useId();
   const panelId = useId();
   // No se recuerda entre visitas, como la estimación (EST-A4).
@@ -435,7 +524,7 @@ function Notes({ title, icon, hint, notes }: NotesProps) {
   const written = [...new Set(notes.filter(Boolean))];
   if (written.length === 0) return null;
   return (
-    <section className="bv-card" aria-labelledby={headingId}>
+    <section className="bv-card" aria-labelledby={headingId} data-tour={tour}>
       <CollapseHeading
         id={headingId}
         panelId={panelId}
@@ -472,10 +561,12 @@ type BaseCardProps = {
   evolutionPercent: number | null;
   /** «Gimnástico» y «Recomendado». */
   badges: ReactNode;
+  /** Compartir el valor que se muestra (COM-A4). */
+  onShare: (value: number) => void;
 };
 
 /** Card de base (CAL-A2): qué valor alimenta la calculadora y de cuándo es. */
-function BaseCard({ base, gimnastico, best, evolutionPercent, badges }: BaseCardProps) {
+function BaseCard({ base, gimnastico, best, evolutionPercent, badges, onShare }: BaseCardProps) {
   const labelId = useId();
   // EJE-A16: el modo decide qué valor se lee; el registro no se reescribe.
   const value = base ? entryValue(base, gimnastico) : null;
@@ -483,13 +574,23 @@ function BaseCard({ base, gimnastico, best, evolutionPercent, badges }: BaseCard
   // USO-A8: la vigente manda (REG-A6), pero si bajó se dice cuál fue la mejor.
   const showBest = value !== null && top !== null && top > value;
   return (
-    <section className="bv-card" aria-labelledby={labelId}>
+    <section className="bv-card bv-base" aria-labelledby={labelId} data-tour="base">
       <div className="bv-base__head">
         <h2 className="bv-base__label" id={labelId}>
           {gimnastico ? 'Máximo de reps' : 'RM base'}
         </h2>
         <Badge tone="accent">Vigente</Badge>
         {badges}
+        {value !== null && (
+          <IconButton
+            label={gimnastico ? 'Compartir tu marca' : 'Compartir tu RM'}
+            className="bv-base__share"
+            data-tour="share"
+            onClick={() => onShare(value)}
+          >
+            <Icon name="share" />
+          </IconButton>
+        )}
       </div>
       <div className="bv-base__row">
         <p className="bv-base__value">

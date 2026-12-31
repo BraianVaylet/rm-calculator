@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionProvider } from '../app/session';
 import type { CreateExerciseInput, ExerciseDetail, ExercisesRepository } from '../data/ports';
@@ -9,6 +9,12 @@ import { formatDate, todayLocal } from '../domain/format';
 import { FakeAuthService, fakeRepositories, makeUser } from '../test/fakes';
 import type { MemoryBackend } from '../test/memoryRepositories';
 import { ExerciseDetailPage } from './ExerciseDetail';
+
+// jsdom no dibuja: la imagen se prueba en lib/markImage.test.ts y en e2e/share-mark.spec.ts.
+vi.mock('../lib/markImage', () => ({
+  loadBoxLogo: async () => {},
+  renderMark: async () => new File(['x'], 'rm.png', { type: 'image/png' }),
+}));
 
 const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInput => ({
   name: 'Clean & Jerk',
@@ -25,7 +31,7 @@ const common = (overrides: Partial<CreateExerciseInput> = {}): CreateExerciseInp
  */
 async function setup(
   prepare: (repo: ExercisesRepository, backend: MemoryBackend) => Promise<string>,
-  { admin = false }: { admin?: boolean } = {},
+  { admin = false, state = null }: { admin?: boolean; state?: unknown } = {},
 ) {
   const { repositories, backend } = fakeRepositories(
     new FakeAuthService(makeUser({ uid: 'ana', displayName: 'Ana' })),
@@ -38,7 +44,10 @@ async function setup(
   render(
     <RepositoriesProvider value={value}>
       <SessionProvider>
-        <MemoryRouter initialEntries={[`/exercises/${encodeURIComponent(id)}`]}>
+        <MemoryRouter
+          initialEntries={[{ pathname: `/exercises/${encodeURIComponent(id)}`, state }]}
+        >
+          <LocationState />
           <Routes>
             <Route path="/" element={<h1>Home</h1>} />
             <Route path="/exercises/:id" element={<ExerciseDetailPage />} />
@@ -48,6 +57,10 @@ async function setup(
     </RepositoriesProvider>,
   );
   return { user: userEvent.setup(), repo, id, backend };
+}
+
+function LocationState() {
+  return <output data-testid="state">{JSON.stringify(useLocation().state)}</output>;
 }
 
 async function create(repo: ExercisesRepository, input: CreateExerciseInput = common()) {
@@ -679,6 +692,114 @@ describe('Registrar siempre a mano (USO-A6, A7)', () => {
     await user.click(screen.getByRole('button', { name: 'Editar registro del 01/12/2026' }));
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(screen.queryByText(/^Guardado/)).toBeNull();
+  });
+});
+
+describe('Compartir una marca (spec 019)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const shareButton = () => within(baseCard()).queryByRole('button', { name: /^Compartir tu/ });
+  const offer = (name: string) => screen.queryByRole('button', { name });
+  const dialog = () => screen.queryByRole('dialog', { name: /^Compartir tu/ });
+
+  async function register(user: ReturnType<typeof userEvent.setup>, value: string, date?: string) {
+    await user.click(screen.getByRole('button', { name: /^Registrar/ }));
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), value);
+    if (date) {
+      await user.clear(screen.getByLabelText('Fecha'));
+      await user.type(screen.getByLabelText('Fecha'), date);
+    }
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+  }
+
+  it('COM-A4: la card de base comparte la marca vigente cuando se quiera', async () => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(shareButton()).toHaveAccessibleName('Compartir tu RM');
+    await user.click(shareButton() as HTMLElement);
+    expect(dialog()).toHaveTextContent('Mi RM de Clean & Jerk: 72,5 kg, y voy por más.');
+    expect(screen.getByRole('img', { name: 'Mi RM: Clean & Jerk, 72,5 kg' })).toBeInTheDocument();
+  });
+
+  it('COM-A4: en gimnástico comparte las reps; sin valor que mostrar no está', async () => {
+    const gym = (reps: number | null) =>
+      common({ gimnastico: true, entry: { rmKg: null, reps, date: '2026-12-10', comment: null } });
+    const { user } = await setup((repo) => create(repo, gym(12)));
+    await title('Clean & Jerk');
+    expect(shareButton()).toHaveAccessibleName('Compartir tu marca');
+    await user.click(shareButton() as HTMLElement);
+    expect(dialog()).toHaveTextContent('Mi máximo de Clean & Jerk: 12 reps, y voy por más.');
+  });
+
+  it('COM-A4: un gimnástico sin reps cargadas no tiene qué compartir', async () => {
+    await setup((repo) =>
+      create(
+        repo,
+        common({
+          gimnastico: true,
+          entry: { rmKg: null, reps: null, date: '2026-12-10', comment: null },
+        }),
+      ),
+    );
+    await title('Clean & Jerk');
+    expect(shareButton()).toBeNull();
+  });
+
+  it('COM-A5: una marca que supera a todas ofrece compartirla, sin señal y sin tomar el foco', async () => {
+    const { user, backend } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    backend.setOnline(false);
+    await register(user, '75');
+    expect(screen.getByText('¿Compartís tu nuevo RM?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toHaveFocus();
+
+    await user.click(offer('Compartir') as HTMLElement);
+    expect(dialog()).toHaveTextContent(
+      '¡Nuevo RM! 75 kg en Clean & Jerk, 2,5 kg más que mi mejor marca.',
+    );
+    expect(screen.queryByText('¿Compartís tu nuevo RM?')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    // El botón que lo abrió ya no está: el foco no se pierde.
+    expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toHaveFocus();
+  });
+
+  it('COM-A5: «Ahora no» saca el aviso', async () => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await register(user, '75');
+    await user.click(offer('Ahora no') as HTMLElement);
+    expect(screen.queryByText(/^Guardado/)).toBeNull();
+    expect(dialog()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar nuevo RM' })).toHaveFocus();
+  });
+
+  it('COM-A5: la primera marca también se ofrece', async () => {
+    const { user } = await setup(catalogSnatch([]));
+    await title('Snatch');
+    await user.type(screen.getByRole('textbox', { name: 'RM (kg)' }), '40');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.click(offer('Compartir') as HTMLElement);
+    expect(dialog()).toHaveTextContent('¡Nuevo RM! 40 kg en Snatch. Gracias');
+  });
+
+  it.each([
+    ['igual', '72,5', undefined],
+    ['más baja', '60', undefined],
+    ['más alta pero con fecha vieja', '90', '2026-01-01'],
+  ])('COM-A5: %s: avisa que se guardó y no ofrece compartir', async (_case, kg, date) => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    await register(user, kg, date);
+    expect(screen.getByText(/^Guardado/)).toBeInTheDocument();
+    expect(offer('Compartir')).toBeNull();
+  });
+
+  it('COM-A5: recién creado con su primera marca lo ofrece, y al recargar ya no', async () => {
+    await setup((repo) => create(repo), { state: { created: true } });
+    await title('Clean & Jerk');
+    expect(screen.getByText('¿Compartís tu nuevo RM?')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('null'));
+    expect(screen.getByText('¿Compartís tu nuevo RM?')).toBeInTheDocument();
   });
 });
 
@@ -1384,5 +1505,93 @@ describe('Series en el detalle (spec 018)', () => {
     );
     expect(toggle()).toHaveAccessibleName('Mis Series · 1');
     expect(screen.queryByText(/^Tu RM estimado subió/)).toBeNull();
+  });
+});
+
+describe('Tutorial (spec 019)', () => {
+  beforeEach(() => localStorage.clear());
+
+  const info = () => screen.queryByRole('button', { name: 'Cómo funciona esta página' });
+  const tour = () => screen.getByRole('dialog');
+
+  /** Los títulos de los globos, tocando hasta el final. */
+  async function titles(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(info() as HTMLElement);
+    const seen: string[] = [];
+    while (screen.queryByRole('dialog')) {
+      seen.push(within(tour()).getByRole('heading').textContent ?? '');
+      await user.click(tour());
+    }
+    return seen;
+  }
+
+  it('COM-A13: el ícono va último en el encabezado, y el tutorial no se abre solo', async () => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    const actions = document.querySelector('.bv-header__actions') as HTMLElement;
+    expect(within(actions).getAllByRole('button').at(-1)).toBe(info());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(info() as HTMLElement);
+    expect(tour()).toHaveAccessibleName('Tu RM base');
+  });
+
+  it('COM-A13: si el ejercicio no existe no hay nada que explicar', async () => {
+    await setup(async () => 'no-existe');
+    await title('Ejercicio');
+    expect(info()).toBeNull();
+  });
+
+  it('COM-A16: en uno propio recorre todas sus partes en orden', async () => {
+    const { user } = await setup((repo) => create(repo));
+    await title('Clean & Jerk');
+    expect(await titles(user)).toEqual([
+      'Tu RM base',
+      'Compartí tu marca',
+      'Cuánto cargar',
+      'Elegí el porcentaje',
+      'Otro porcentaje y redondeo',
+      'Mis notas',
+      'Mis Series',
+      'Registrá tus marcas',
+      'Estimación de RM',
+      'Historial',
+      'Editar o eliminar',
+    ]);
+  });
+
+  it('COM-A16: en uno del catálogo sin marcas, solo lo que hay', async () => {
+    const { user } = await setup(catalogSnatch([]));
+    await title('Snatch');
+    const seen = await titles(user);
+    expect(seen).toContain('Registrá tus marcas');
+    expect(seen).toContain('Estimación de RM');
+    for (const absent of [
+      'Tu RM base',
+      'Compartí tu marca',
+      'Cuánto cargar',
+      'Historial',
+      'Editar o eliminar',
+    ])
+      expect(seen).not.toContain(absent);
+  });
+
+  it('COM-A16: en gimnástico habla de repeticiones y no hay calculadora', async () => {
+    const { user } = await setup((repo) =>
+      create(
+        repo,
+        common({
+          gimnastico: true,
+          entry: { rmKg: null, reps: 12, date: '2026-12-10', comment: null },
+        }),
+      ),
+    );
+    await title('Clean & Jerk');
+    expect(await titles(user)).toEqual([
+      'Tu máximo de reps',
+      'Compartí tu marca',
+      'Registrá tus marcas',
+      'Historial',
+      'Editar o eliminar',
+    ]);
   });
 });

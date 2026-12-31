@@ -37,7 +37,7 @@ export function Calculator({ rmKg }: { rmKg: number }) {
         exact={state.showExact ? state.exact : null}
       />
       <PercentGrid chips={state.chips} onSelect={selectPreset} />
-      <Card>
+      <Card data-tour="options">
         {/* UI-5: % personalizado y redondeo en una fila; si no entran, el redondeo baja. */}
         <div className="bv-calc-options">
           <Field label="Porcentaje personalizado" suffix="%" error={state.customError}>

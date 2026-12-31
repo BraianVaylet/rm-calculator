@@ -277,21 +277,68 @@
 }
 
 /* Aviso «Guardado» (USO-A7): invertido, para que se lea sobre cualquier contenido. */
-.bv-saved__text {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+.bv-saved[data-shown] {
+  margin-bottom: var(--space-2);
   padding: var(--space-3) var(--space-3\.5);
   border-radius: var(--radius-md);
   background: var(--ink);
   color: var(--base);
   font: var(--text-label);
   box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+}
+
+.bv-saved__text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
 }
 
 .bv-saved__text svg {
   flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+/* COM-A5 · Ofrecimiento de compartir, dentro del aviso. Alineado con el texto, no con el tilde. */
+.bv-saved__question {
+  margin: var(--space-0\.5) 0 0 calc(18px + var(--space-2));
+  font-weight: 400;
+}
+
+.bv-saved__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: var(--space-2) calc(-1 * var(--space-1\.5)) calc(-1 * var(--space-1\.5)) 0;
+}
+
+/* Sobre `ink` los colores van al revés, también el anillo de foco. */
+.bv-saved__action {
+  display: inline-flex;
+  min-height: var(--size-control-md);
+  align-items: center;
+  gap: var(--space-1\.5);
+  padding: 0 var(--space-3\.5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--base);
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.bv-saved__action[data-main] {
+  background: var(--base);
+  color: var(--ink);
+}
+
+.bv-saved__action:focus-visible {
+  outline-color: var(--base);
+}
+
+.bv-saved__action svg {
   width: 18px;
   height: 18px;
 }
@@ -521,6 +568,23 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* COM-A4 · Compartir la marca: 44 px en la esquina, sin agrandar la card. */
+.bv-base {
+  position: relative;
+}
+
+/* Justo el ancho del ícono: con 360 px entran los badges en el mismo renglón. */
+.bv-base__head:has(.bv-base__share) {
+  column-gap: var(--space-1\.5);
+  padding-inline-end: var(--space-7);
+}
+
+.bv-base__share {
+  position: absolute;
+  top: var(--space-1);
+  inset-inline-end: var(--space-1);
 }
 
 .bv-base__label {
@@ -788,6 +852,41 @@
 
 .bv-qr__error {
   margin-top: var(--space-4);
+}
+
+/*
+ * COM-A6 · Compartir una marca. La vista previa es la imagen misma, achicada, con el texto al
+ * lado: a 320 × 568 entra todo sin desplazar.
+ */
+.bv-share-mark {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.bv-share-mark__image {
+  display: block;
+  width: 7rem;
+  height: auto;
+  border: var(--size-hairline) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--base);
+}
+
+/* Un toque largo lo selecciona entero, por si no se pudo copiar (COM-A11). */
+.bv-share-mark__text {
+  margin: 0;
+  font: var(--text-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.bv-share-mark__tip {
+  margin: 0;
+  color: var(--ink-muted);
 }
 
 /*
@@ -1256,4 +1355,119 @@ body {
   font-size: 17px;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+/* ─────────────── Tutorial del ejercicio (spec 019, COM-A13 a A17) ─────────────── */
+
+.bv-header__group {
+  display: flex;
+  gap: var(--space-0\.5);
+}
+
+/* Capa transparente a pantalla completa: el velo es la sombra del recorte. */
+.bv-tour {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  /* Un arrastre no desplaza la página de abajo; el zoom sí se puede. */
+  touch-action: pinch-zoom;
+}
+
+.bv-tour::backdrop {
+  background: transparent;
+}
+
+.bv-tour__hole {
+  position: fixed;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 200vmax var(--overlay);
+  outline: 2px solid var(--accent);
+}
+
+.bv-tour__bubble {
+  position: fixed;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  width: min(20rem, calc(100% - 2 * var(--space-3)));
+  max-height: calc(100% - 2 * var(--space-3));
+  padding: var(--space-4);
+  border: var(--size-hairline) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.bv-tour__arrow {
+  position: absolute;
+  display: none;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--surface);
+  rotate: 45deg;
+}
+
+.bv-tour__bubble[data-side="below"] .bv-tour__arrow {
+  top: -8px;
+  display: block;
+  border-top: var(--size-hairline) solid var(--line);
+  border-left: var(--size-hairline) solid var(--line);
+}
+
+.bv-tour__bubble[data-side="above"] .bv-tour__arrow {
+  bottom: -8px;
+  display: block;
+  border-right: var(--size-hairline) solid var(--line);
+  border-bottom: var(--size-hairline) solid var(--line);
+}
+
+/* Con el texto del sistema agrandado se desplaza la explicación, y «Siguiente» queda a la vista. */
+.bv-tour__body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bv-tour__title {
+  margin: 0;
+  font: var(--text-title-md);
+}
+
+.bv-tour__text {
+  margin: var(--space-1) 0 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.bv-tour__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.bv-tour__count {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/* Encima del ícono que abrió el tutorial, que queda tapado. */
+.bv-tour .bv-tour__close {
+  position: fixed;
+  top: var(--space-1\.5);
+  right: var(--space-1);
+  background: var(--base);
+  color: var(--ink);
+}
+
+.bv-tour .bv-tour__close[style] {
+  right: auto;
 }

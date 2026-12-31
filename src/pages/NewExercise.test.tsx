@@ -11,7 +11,12 @@ import { NewExercise } from './NewExercise';
 
 function DetailProbe() {
   const { id } = useParams();
-  return <p>Detalle {id}</p>;
+  return (
+    <>
+      <p>Detalle {id}</p>
+      <output data-testid="state">{JSON.stringify(useLocation().state)}</output>
+    </>
+  );
 }
 
 function LocationProbe() {
@@ -155,6 +160,8 @@ describe('Nuevo ejercicio (EJE-A11)', () => {
     await user.click(save());
 
     const probe = await screen.findByText(/^Detalle /);
+    // COM-A5: el detalle ofrece compartir esta primera marca.
+    expect(screen.getByTestId('state')).toHaveTextContent('{"created":true}');
     const id = probe.textContent?.replace('Detalle ', '') ?? '';
     expect(await detail(repo, id)).toMatchObject({
       name: 'Front Squat',

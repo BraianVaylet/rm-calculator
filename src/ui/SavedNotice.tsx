@@ -30,24 +30,48 @@ type SavedNoticeProps = {
   text: string | null;
   /** Pasó el tiempo del aviso. Referencia estable: si cambia, el tiempo arranca de nuevo. */
   onExpire: () => void;
+  /** Ofrecimiento de compartir (COM-A5). Con él, el aviso queda hasta que se responde. */
+  offer?: { question: string; onAccept: () => void; onDecline: () => void } | null;
 };
 
 /** Confirmación de lo guardado, abajo y sin robar el foco (USO-A7). */
-export function SavedNotice({ text, onExpire }: SavedNoticeProps) {
+export function SavedNotice({ text, onExpire, offer = null }: SavedNoticeProps) {
+  const waits = offer !== null;
   useEffect(() => {
-    if (text === null) return;
+    if (text === null || waits) return;
     const timer = setTimeout(onExpire, SAVED_NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [text, onExpire]);
+  }, [text, waits, onExpire]);
 
-  // La región va siempre: un lector de pantalla anuncia lo que aparece adentro.
+  const shown = text !== null;
+  // La región va siempre: un lector de pantalla anuncia lo que aparece adentro. Los botones
+  // quedan afuera: son para responder, no parte del anuncio.
   return (
-    <div role="status" className="bv-saved">
-      {text !== null && (
-        <p className="bv-saved__text">
-          <Icon name="check" />
-          <span>{text}</span>
-        </p>
+    <div className="bv-saved" data-shown={shown ? '' : undefined}>
+      <div role="status">
+        {shown && (
+          <p className="bv-saved__text">
+            <Icon name="check" />
+            <span>{text}</span>
+          </p>
+        )}
+        {shown && offer && (
+          <>
+            {' '}
+            <p className="bv-saved__question">{offer.question}</p>
+          </>
+        )}
+      </div>
+      {shown && offer && (
+        <div className="bv-saved__actions">
+          <button type="button" className="bv-saved__action" onClick={offer.onDecline}>
+            Ahora no
+          </button>
+          <button type="button" className="bv-saved__action" data-main="" onClick={offer.onAccept}>
+            <Icon name="share" />
+            Compartir
+          </button>
+        </div>
       )}
     </div>
   );
