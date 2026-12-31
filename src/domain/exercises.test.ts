@@ -303,6 +303,19 @@ describe('sortExercises (DOM-10)', () => {
     ]);
   });
 
+  it('COM-A18: sin marca primero y después el resto, cada grupo por nombre', () => {
+    expect(names(sortExercises(items, 'unmarked'))).toEqual([
+      'Muscle-up',
+      'Thruster',
+      'Back SQ',
+      'Clean',
+      'Curl',
+      'Dominadas',
+      'Fondos',
+      'snatch',
+    ]);
+  });
+
   it('usa la marca que muestra la fila: un gimnástico con kg viejos cuenta por reps', () => {
     const mixed = [
       row('Anillas', { gimnastico: true, currentRm: { rmKg: 200, date: '2026-09-09' } }),
@@ -373,13 +386,14 @@ describe('splitByMark (USO-A10)', () => {
 
 describe('preferencia de orden (DOM-10)', () => {
   it('opciones y default', () => {
-    expect(SORT_OPTIONS).toEqual(['name', 'load', 'updated']);
+    expect(SORT_OPTIONS).toEqual(['name', 'load', 'updated', 'unmarked']);
     expect(DEFAULT_SORT).toBe('name');
   });
 
   it.each([
     ['load', 'load'],
     ['updated', 'updated'],
+    ['unmarked', 'unmarked'],
     ['name', 'name'],
     [null, 'name'],
     ['', 'name'],

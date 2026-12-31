@@ -18,7 +18,7 @@ async function open(prepare?: (backend: MemoryBackend) => unknown) {
   const published = vi.spyOn(repositories.access, 'published');
   render(
     <RepositoriesProvider value={repositories}>
-      <ShareApp />
+      <ShareApp audience="admin" />
     </RepositoriesProvider>,
   );
   expect(published).not.toHaveBeenCalled();
@@ -120,5 +120,64 @@ describe('ShareApp con código de acceso (ACC-A14)', () => {
     backend.setOnline(true);
     await user.click(within(dialog).getByRole('button', { name: 'Reintentar' }));
     expect(textOf(await whatsapp(dialog))).toContain('Código de acceso: BOX234');
+  });
+});
+
+describe('ShareApp para el atleta (spec 019)', () => {
+  const NOTICE = "Solo para la gente de Don't Quit";
+  const notice = () => screen.queryByRole('dialog', { name: NOTICE });
+  const shared = () => screen.queryByRole('dialog', { name: 'Compartir la app' });
+
+  async function openNotice() {
+    const user = userEvent.setup();
+    const { repositories } = fakeRepositories();
+    const published = vi.spyOn(repositories.access, 'published');
+    render(
+      <RepositoriesProvider value={repositories}>
+        <ShareApp audience="athlete" />
+      </RepositoriesProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Compartir la app' }));
+    return { user, published };
+  }
+
+  it('COM-A2: primero avisa que es solo para el box, con el foco en «Cancelar»', async () => {
+    await openNotice();
+    expect(notice()).toHaveAccessibleDescription(
+      "Esta app es exclusiva para quienes entrenan en el box. Compartila solo con tus compañeros de Don't Quit.",
+    );
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    expect(screen.queryByRole('img', { name: 'Código QR de la app' })).toBeNull();
+  });
+
+  it('COM-A2: «Cancelar» cierra sin mostrar el QR, y el aviso sale de nuevo la próxima', async () => {
+    const { user } = await openNotice();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Compartir la app' }));
+    expect(notice()).toBeInTheDocument();
+  });
+
+  it('COM-A3: «Aceptar» muestra el QR y WhatsApp sin el código, y no lo pide al servidor', async () => {
+    const { user, published } = await openNotice();
+    await user.click(screen.getByRole('button', { name: 'Aceptar' }));
+    expect(notice()).toBeNull();
+    const dialog = shared() as HTMLElement;
+    expect(within(dialog).getByRole('img', { name: 'Código QR de la app' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Pedile el código de acceso a la profe.')).toBeInTheDocument();
+    expect(textOf(await whatsapp(dialog))).toBe(
+      `${MESSAGE}\nPedile el código de acceso a la profe.`,
+    );
+    expect(published).not.toHaveBeenCalled();
+  });
+
+  it('COM-A2: después de compartir, la próxima vez avisa otra vez', async () => {
+    const { user } = await openNotice();
+    await user.click(screen.getByRole('button', { name: 'Aceptar' }));
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Compartir la app' }));
+    expect(notice()).toBeInTheDocument();
+    expect(shared()).toBeNull();
   });
 });

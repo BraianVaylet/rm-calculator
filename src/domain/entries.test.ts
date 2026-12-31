@@ -7,6 +7,7 @@ import {
   changeFromPrevious,
   entryFormToInput,
   entryToFormValues,
+  newRecord,
   pickCurrent,
   sortEntries,
 } from './entries';
@@ -136,6 +137,61 @@ describe('changeFromPrevious (USO-A7, A9)', () => {
     expect(changeFromPrevious(mixed, 'doce', true)).toBe(4);
     expect(changeFromPrevious(mixed, 'nada', true)).toBeNull();
     expect(changeFromPrevious(mixed, 'ocho', true)).toBeNull();
+  });
+});
+
+describe('newRecord (COM-A5)', () => {
+  const reps = (id: string, date: string, value: number | null): RmEntry => ({
+    ...entry(id, date, 1),
+    rmKg: null,
+    reps: value,
+  });
+
+  it.each<[string, RmEntry[], boolean, ReturnType<typeof newRecord>]>([
+    ['la primera', [entry('new', '2026-12-01', 1, 60)], false, { value: 60, gain: null }],
+    [
+      'supera a todas, con la diferencia contra la mejor y no contra la anterior',
+      [
+        entry('new', '2026-12-01', 3, 117.3),
+        entry('b', '2026-11-01', 2, 90),
+        entry('a', '2026-10-01', 1, 100),
+      ],
+      false,
+      { value: 117.3, gain: 17.3 },
+    ],
+    [
+      'sube contra la anterior pero no llega a la mejor',
+      [
+        entry('new', '2026-12-01', 3, 95),
+        entry('b', '2026-11-01', 2, 90),
+        entry('a', '2026-10-01', 1, 100),
+      ],
+      false,
+      null,
+    ],
+    ['igual a la mejor', [entry('new', '2026-12-01', 2), entry('a', '2026-10-01', 1)], false, null],
+    [
+      'más alta pero vieja: no es la vigente',
+      [entry('a', '2026-12-01', 1, 100), entry('new', '2026-10-01', 2, 120)],
+      false,
+      null,
+    ],
+    [
+      'gimnástico',
+      [reps('new', '2026-12-01', 12), reps('a', '2026-10-01', 10)],
+      true,
+      { value: 12, gain: 2 },
+    ],
+    ['gimnástico sin reps', [reps('new', '2026-12-01', null)], true, null],
+    [
+      'las demás no tienen valor en este modo: es la primera',
+      [reps('new', '2026-12-01', 12), entry('a', '2026-10-01', 1, 100)],
+      true,
+      { value: 12, gain: null },
+    ],
+    ['todavía no está en la lista', [entry('a', '2026-10-01', 1)], false, null],
+  ])('%s', (_case, entries, gimnastico, expected) => {
+    expect(newRecord(entries, 'new', gimnastico)).toEqual(expected);
   });
 });
 

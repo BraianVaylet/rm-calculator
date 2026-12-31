@@ -86,4 +86,26 @@ describe('SavedNotice (USO-A7)', () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
     expect(SAVED_NOTICE_MS).toBe(6000);
   });
+
+  describe('con el ofrecimiento de compartir (COM-A5)', () => {
+    const offer = { question: '¿Compartís tu nuevo RM?', onAccept: vi.fn(), onDecline: vi.fn() };
+
+    it('suma la pregunta y las dos respuestas, y no se va solo', () => {
+      const onExpire = vi.fn();
+      render(<SavedNotice text="Guardado." onExpire={onExpire} offer={offer} />);
+      expect(screen.getByRole('status')).toHaveTextContent('Guardado. ¿Compartís tu nuevo RM?');
+      act(() => vi.advanceTimersByTime(SAVED_NOTICE_MS * 10));
+      expect(onExpire).not.toHaveBeenCalled();
+      act(() => screen.getByRole('button', { name: 'Compartir' }).click());
+      expect(offer.onAccept).toHaveBeenCalledOnce();
+      act(() => screen.getByRole('button', { name: 'Ahora no' }).click());
+      expect(offer.onDecline).toHaveBeenCalledOnce();
+    });
+
+    it('sin texto no ofrece nada', () => {
+      render(<SavedNotice text={null} onExpire={() => {}} offer={offer} />);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+  });
 });

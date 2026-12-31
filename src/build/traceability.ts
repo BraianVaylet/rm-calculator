@@ -22,6 +22,7 @@ export const PREFIXES = [
   'ACC',
   'LEC',
   'SER',
+  'COM',
 ] as const;
 
 /** Criterios definidos en un spec.md: ítems `- **XXX-An** — …`. */

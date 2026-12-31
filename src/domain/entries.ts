@@ -64,8 +64,33 @@ export function changeFromPrevious(
     .map((older) => entryValue(older, gimnastico))
     .find((older) => older != null);
   if (value == null || previous == null) return null;
-  // 117,3 − 100 da 17,299999…: los kg llevan hasta dos decimales.
-  return Math.round((value - previous) * 100) / 100;
+  return difference(value, previous);
+}
+
+export type NewRecord = { value: number /** Contra la mejor de las demás. */; gain: number | null };
+
+/**
+ * ¿El registro `id` es un récord para ofrecer compartirlo (COM-A5)? Tiene que ser el vigente y
+ * superar a todos los demás, o ser el primero con valor. `entries` en el orden de `sortEntries`.
+ */
+export function newRecord(
+  entries: readonly RmEntry[],
+  id: string,
+  gimnastico: boolean,
+): NewRecord | null {
+  const [current, ...others] = entries;
+  if (current?.id !== id) return null;
+  const value = entryValue(current, gimnastico);
+  if (value == null) return null;
+  const best = bestEntry(others, gimnastico);
+  const top = best && entryValue(best, gimnastico);
+  if (top == null) return { value, gain: null };
+  return value > top ? { value, gain: difference(value, top) } : null;
+}
+
+/** 117,3 − 100 da 17,299999…: los kg llevan hasta dos decimales. */
+function difference(a: number, b: number): number {
+  return Math.round((a - b) * 100) / 100;
 }
 
 /** El modo decide qué se guarda: kg en común (obligatorio), reps en gimnástico (opcional). */

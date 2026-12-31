@@ -113,7 +113,7 @@ export function SeriesSection({ rmKg, series, add, remove, onSaveAsRm }: SeriesS
   }
 
   return (
-    <section className="bv-card" aria-labelledby={headingId}>
+    <section className="bv-card" aria-labelledby={headingId} data-tour="series">
       <CollapseHeading
         id={headingId}
         panelId={panelId}

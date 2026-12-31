@@ -1166,6 +1166,47 @@ _(Hecho el 2026-12-29 en `feat/evolucion-en-ejercicio`. Ver BITACORA.md.)_
 
 ---
 
+# Fase 11 — Compartir y tutorial (spec 019) · P1
+
+Pedido del autor del 2026-12-31. `specs/019-compartir-y-tutorial/{spec,plan,tasks}.md`; enmiendas en 002, 003, 015 y 016. El tutorial va último: también explica el botón de compartir.
+
+### `[x] DEC-12` · Qué comparte cada uno y cómo se ve
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_
+**Decisiones del autor:**
+- **El atleta comparte la app sin el código de acceso:** quien recibe el link se lo pide a la profe.
+- **La imagen del RM va en fondo negro con letra blanca,** con el diseño de la app y sin «Es una promesa».
+
+### `[x] FE-67` · Ordenar por «Sin marca»
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_
+**Archivos:** `src/domain/exercises.ts`, `src/pages/Home.tsx` + tests
+**DoD:** COM-A18 con test.
+
+### `[x] FE-68` · Compartir la app, para atletas
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_
+**Archivos:** `src/domain/share.ts`, `src/ui/ShareApp.tsx`, `src/pages/Account.tsx` + tests y E2E
+**DoD:** COM-A1 a A3 con test · el atleta no pide el código al servidor.
+
+### `[x] FE-69` · Compartir una marca en redes
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_
+**Archivos:** `src/domain/entries.ts`, `src/domain/share.ts`, `src/lib/share.ts` (nuevo), `src/lib/markImage.ts` (nuevo), `src/ui/ShareMarkDialog.tsx` (nuevo), `src/ui/SavedNotice.tsx`, `src/pages/ExerciseDetail.tsx`, `src/pages/NewExercise.tsx` + tests y E2E
+**DoD:** COM-A4 a A12 con test · a 360 × 640 el dial y los porcentajes siguen entrando.
+
+### `[x] FE-70` · Tutorial en la página del ejercicio
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_
+**Archivos:** `src/ui/Tour.tsx` (nuevo), `src/ui/tourPlacement.ts` (nuevo), `src/ui/exerciseTour.ts` (nuevo), `src/pages/ExerciseDetail.tsx`, `design-system/assets/Icons/info.svg` (nuevo) + tests y E2E
+**DoD:** COM-A13 a A17 con test · 320 × 568 y 360 × 640, claro y oscuro.
+
+### `[x] FE-71` · Compartir en una card propia
+_(Hecho el 2026-12-31. Ver BITACORA.md.)_ Pedido del autor después de probarlo en su celular.
+**Archivos:** `src/ui/ShareMarkCard.tsx` (nuevo), `src/pages/ExerciseDetail.tsx`, `src/ui/ShareMarkDialog.tsx`, `src/ui/exerciseTour.ts`, `src/styles/app.css` + tests y E2E
+**DoD:** COM-A4, A6 y A16 enmendados y con test · el tutorial la señala en su lugar nuevo · 320 y 360 px, claro y oscuro.
+
+### `[ ] REL-6` · Probar compartir en celulares 👤
+_(El 2026-12-31 el autor lo probó bien en un Android con Chrome, contra la versión local y antes de `FE-71`. Faltan el iPhone y la app instalada.)_
+**Cómo:** con la app publicada, en un Android y un iPhone, desde el navegador y con la app instalada: «Compartir» en un RM → Instagram → historia, y Facebook. Ver que llegue la imagen, que el texto esté copiado para pegar y que al escribir @dontquit.bahiablanca se pueda elegir la cuenta.
+
+---
+
 # Backlog · P2
 
 _(`BK-1` pasó a `FE-15`.)_

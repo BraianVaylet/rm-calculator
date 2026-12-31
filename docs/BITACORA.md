@@ -14,6 +14,50 @@ Formato: entradas nuevas **arriba**.
 
 ---
 
+## 2026-12-31 · `FE-71` — Compartir en una card propia
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/compartir-y-tutorial`, sin deploy.
+
+El ícono de compartir sale de la card «RM base». Ahora es una card a todo el ancho, «Compartir mi RM», debajo del porcentaje personalizado y el redondeo. El tutorial la señala después del redondeo.
+
+**Decisiones:**
+- **Reemplaza la decisión de `FE-69` de usar un ícono en la card de base,** a pedido del autor. Debajo de la calculadora tampoco baja el dial ni los porcentajes.
+- **El texto del autor pasa a voseo,** como el resto de la app: «Compartí tu RM en otras apps, obtené una captura de tu RM y no te olvides de etiquetar a Don't Quit.».
+- **El diálogo se llama igual que el botón que lo abre.**
+- **En un gimnástico dice «Compartir mi marca»,** porque ahí no hay RM.
+
+**Desvíos:** ninguno.
+
+**Tests:** los siete que cambiaron se vieron fallar primero. La suite completa queda en 2169 en verde y la E2E en 77 en verde y 2 omitidos. Revisado a 320 × 568 y 360 × 640, en claro y en oscuro.
+
+El autor probó compartir en un Android con Chrome, contra la versión local y antes de este cambio, y anduvo bien.
+
+**Deuda:** `REL-6`, con iPhone y con la app instalada.
+
+## 2026-12-31 · `DEC-12` y `FE-67` a `FE-70` — Compartir la app y las marcas, y tutorial (spec 019)
+
+**Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** completado en la rama `feat/compartir-y-tutorial`, sin deploy. Falta `REL-6` 👤, la prueba en celulares.
+
+El atleta comparte la app desde «Tu cuenta», después de un aviso. El inicio se ordena también por «Sin marca». Cada marca se comparte como imagen, y un récord lo ofrece al guardarlo. El detalle del ejercicio tiene un tutorial que se abre desde el encabezado.
+
+**Decisiones del autor (`DEC-12`):** el atleta comparte sin el código de acceso, y quien recibe el link se lo pide a la profe. La imagen va en fondo negro con letra blanca, sin «Es una promesa».
+
+**Decisiones:**
+- **Se comparte con el menú del sistema, no abriendo Instagram.** Instagram solo acepta historias ya armadas desde una app nativa: una web no puede precargar ni el texto ni la etiqueta. La app entrega la imagen, copia el texto y explica cómo etiquetar. La cuenta del box va escrita en la imagen, pero no es una mención que se pueda tocar.
+- **Al menú va solo la imagen.** Con texto al lado, varias apps descartan una de las dos cosas.
+- **La imagen se arma al abrir el diálogo.** El menú solo se abre dentro del toque, y esperarla ahí lo pierde.
+- **El logo de Don't Quit se pide al abrir el ejercicio y queda en memoria.** Lo encontró el E2E sin señal: en la primera visita el service worker todavía no responde por la página (APA-A11), y pedido recién al compartir la imagen no se armaba.
+- **En la computadora, o donde el navegador no comparte archivos, el botón es «Descargar».**
+- **Se ofrece compartir solo si la marca supera a todas las anteriores.** Una marca vieja cargada después no es un récord. Mientras hay un ofrecimiento, el aviso no se va solo.
+- **El botón de compartir es un ícono en la card de base.** Con texto le sumaba alto y a 360 × 640 los porcentajes dejaban de entrar.
+- **El tutorial es un `<dialog>` propio, sin librería,** y recorre solo lo que hay en pantalla. No usa CSS anchor positioning, que falta en Firefox y en iPhone con iOS anterior a 27.
+
+**Desvíos:** ninguno respecto de la spec 019.
+
+**Tests:** 2169 en verde; cada función nueva se vio fallar primero. E2E completa: 77 en verde y 2 omitidos. El bundle pasa de 318,4 a 325,1 kB, con un tope de 360. Aikido marca un falso positivo: `share-mark.spec.ts` lee el archivo que descargó el propio Playwright. Revisado a 320 × 568 en oscuro y a 360 × 640 en claro.
+
+**Deuda:** `REL-6`.
+
 ## 2026-12-30 · `INF-6` — Dominio propio
 
 **Autor:** Claude Opus 5.6, a pedido del autor · **Estado:** en curso en la rama `feat/dominio-propio`, sin deploy. Faltan el DNS, las autorizaciones en las consolas y la prueba en celulares 👤.

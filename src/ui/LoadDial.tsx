@@ -26,7 +26,7 @@ export function LoadDial({ pct, rmKg, result, exact }: LoadDialProps) {
   const spoken = result == null ? 'sin resultado' : `${value} kg`;
 
   return (
-    <div className="bv-dial-block">
+    <div className="bv-dial-block" data-tour="dial">
       <div
         className="bv-dial"
         role="img"

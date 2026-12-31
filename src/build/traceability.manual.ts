@@ -33,6 +33,10 @@ export const MANUAL_CRITERIA: Readonly<Record<string, ManualCheck>> = {
     what: 'Instalada en Android e iPhone, las barras de estado y navegación siguen el tema elegido. Las metas y color-scheme tienen test.',
     when: 'REL-3',
   },
+  'COM-A9': {
+    what: 'En Android e iPhone, Instagram y Facebook aparecen en el menú y reciben la imagen, y el texto copiado se puede pegar. Lo que la app le entrega al menú tiene test.',
+    when: 'REL-6',
+  },
 };
 
 // v2 (DEC-5): criterios que las specs ya fijan y su tarea de docs/ACTION_PLAN.md todavía no

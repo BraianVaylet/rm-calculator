@@ -67,7 +67,9 @@ function NewExerciseScreen({ user }: { user: SessionUser }) {
           })
         : await exercises(user.uid).create(exerciseFormToInput(form));
       created.current = true;
-      navigate(`/exercises/${encodeURIComponent(id)}`);
+      // COM-A5: el detalle ofrece compartir la primera marca; en el del catálogo no hay.
+      const state = toCatalog ? null : { created: true };
+      navigate(`/exercises/${encodeURIComponent(id)}`, { state });
     });
   }
 

@@ -330,6 +330,37 @@ describe('Primero lo tuyo y tag «Nuevo» (USO-A10, A11)', () => {
     expect(shownNames()).toEqual(['Clean', 'Snatch']);
   });
 
+  it('COM-A18: con el orden «Sin marca», esos van primero y el resto bajo «Con marca»', async () => {
+    const user = userEvent.setup();
+    await renderHome({
+      names: [
+        ['Zercher', 90],
+        ['Push Press', 60],
+      ],
+      catalog: CATALOG,
+    });
+    await row(/Zercher/);
+    await user.click(screen.getByRole('button', { name: 'Ordenar: Nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Sin marca' }));
+
+    expect(shownNames()).toEqual(['Clean', 'Snatch', 'Push Press', 'Zercher']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Sin marca',
+      'Con marca',
+    ]);
+    const group = screen.getByRole('region', { name: 'Con marca' });
+    expect(within(group).getAllByRole('listitem')).toHaveLength(2);
+    expect(localStorage.getItem('bv-sort')).toBe('unmarked');
+  });
+
+  it('COM-A18: si todos tienen marca, o ninguno, no hay títulos', async () => {
+    localStorage.setItem('bv-sort', 'unmarked');
+    await renderHome({ names: ['Zercher', 'Clean'] });
+    await row(/Zercher/);
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(shownNames()).toEqual(['Clean', 'Zercher']);
+  });
+
   it('USO-A11: uno del catálogo posterior a la cuenta lleva «Nuevo» hasta la primera marca, sin señal también', async () => {
     const { backend } = await renderHome({ names: ['Power clean'], catalog: CATALOG });
     expect(await row(/Snatch/)).toHaveTextContent('Nuevo');
@@ -438,7 +469,7 @@ describe('Ordenar (EJE-A24)', () => {
     expect(shownNames()).toEqual(['Back SQ', 'Clean', 'Snatch']);
   });
 
-  it('EJE-A24: el menú «Ordenar por» ofrece los tres criterios y se cierra al elegir', async () => {
+  it('EJE-A24: el menú «Ordenar por» ofrece los cuatro criterios y se cierra al elegir', async () => {
     const user = userEvent.setup();
     await renderHome({ names: NAMES });
     await screen.findByRole('link', { name: /Back SQ/ });
@@ -448,7 +479,12 @@ describe('Ordenar (EJE-A24)', () => {
     const options = within(menu)
       .getAllByRole('button')
       .filter((b) => b.hasAttribute('aria-pressed'));
-    expect(options.map((b) => b.textContent)).toEqual(['Nombre', 'Carga', 'Última actualización']);
+    expect(options.map((b) => b.textContent)).toEqual([
+      'Nombre',
+      'Carga',
+      'Última actualización',
+      'Sin marca',
+    ]);
     expect(within(menu).getByRole('button', { name: 'Nombre' })).toHaveAttribute(
       'aria-pressed',
       'true',

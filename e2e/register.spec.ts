@@ -22,7 +22,8 @@ test('el botón de registro está siempre a la vista y no tapa el final', async 
   }
 });
 
-// USO-A7, A9 (sin señal también): el aviso compara con la marca anterior y se va solo.
+// USO-A7, A9 (sin señal también): el aviso compara con la marca anterior. El de una marca más
+// baja se va solo; el de un récord espera la respuesta (COM-A5).
 test('al guardar sin red avisa la diferencia con la marca anterior', async ({ page, context }) => {
   await registerNewUser(page);
   await registerRm(page, 'Back SQ', 100);
@@ -36,7 +37,16 @@ test('al guardar sin red avisa la diferencia con la marca anterior', async ({ pa
   const notice = page.getByText(/^Guardado: \+2,5\skg contra tu marca anterior\.$/);
   await expect(notice).toBeVisible();
   await expect(page.locator('.bv-hrow__change').first()).toHaveText(/^\+2,5\skg$/);
-  await expect(notice).toBeHidden({ timeout: 10_000 });
+  await page.getByRole('button', { name: 'Ahora no' }).tap();
+  await expect(notice).toBeHidden();
+
+  await page.getByRole('button', { name: 'Registrar nuevo RM' }).tap();
+  await page.getByLabel('RM (kg)').fill('90');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).tap();
+  const lower = page.getByText(/^Guardado: −12,5\skg contra tu marca anterior\.$/);
+  await expect(lower).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ahora no' })).toHaveCount(0);
+  await expect(lower).toBeHidden({ timeout: 10_000 });
 });
 
 // USO-A10: lo que tiene marca va primero y el resto bajo «Sin marca».

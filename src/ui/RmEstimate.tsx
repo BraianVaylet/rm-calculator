@@ -32,7 +32,7 @@ export function RmEstimate({ hasRm, onSaveAsRm }: RmEstimateProps) {
   const state = estimateState(kgText, repsText);
 
   return (
-    <section className="bv-card bv-estimate" aria-labelledby={headingId}>
+    <section className="bv-card bv-estimate" aria-labelledby={headingId} data-tour="estimate">
       <CollapseHeading
         id={headingId}
         panelId={panelId}
